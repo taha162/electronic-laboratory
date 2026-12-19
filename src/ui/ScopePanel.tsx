@@ -49,7 +49,7 @@ export function ScopePanel() {
       dir="ltr"
     >
       <header
-        className="flex cursor-move items-center justify-between border-b border-white/10 px-4 py-2"
+        className="flex cursor-move items-center justify-between border-b border-[var(--color-edge)] px-4 py-2"
         onPointerDown={(e) => {
           const r = (e.currentTarget.parentElement as HTMLElement).getBoundingClientRect();
           drag.current = { dx: e.clientX - r.left, dy: e.clientY - r.top };
@@ -64,7 +64,7 @@ export function ScopePanel() {
         </button>
       </header>
       <div className="p-3">
-        <div className="rounded-xl bg-[#e9e9e6] p-2 shadow-inner">
+        <div className="rounded-xl bg-[#e9e9e6] p-2 shadow-inner ring-1 ring-black/5">
           <div className="rounded-lg bg-black p-1.5">
             <canvas
               ref={canvasRef}
@@ -81,9 +81,9 @@ export function ScopePanel() {
         </div>
         <div className="mt-3 grid grid-cols-1 gap-3 text-xs sm:grid-cols-3">
           {([0, 1] as const).map((i) => (
-            <div key={i} className="rounded-xl border border-white/10 p-2">
+            <div key={i} className="rounded-xl border border-[var(--color-edge)] p-2">
               <div className="mb-2 flex items-center justify-between">
-                <button className="btn !py-1 font-bold" style={{ color: i ? "#22c3f0" : "#f7e521" }} data-on={s.ch[i].on} onClick={() => ch(i, { on: !s.ch[i].on })}>
+                <button className="btn !py-1 font-bold" style={s.ch[i].on ? { background: i ? "#0a8fc0" : "#c9b400", color: "#fff" } : { color: i ? "#0a8fc0" : "#9c8a00" }} data-on={s.ch[i].on} onClick={() => ch(i, { on: !s.ch[i].on })}>
                   CH{i + 1}
                 </button>
                 <select value={s.ch[i].coupling} onChange={(e) => ch(i, { coupling: e.target.value as "AC" })}>
@@ -108,7 +108,7 @@ export function ScopePanel() {
               </label>
             </div>
           ))}
-          <div className="rounded-xl border border-white/10 p-2">
+          <div className="rounded-xl border border-[var(--color-edge)] p-2">
             <div className="flex items-center justify-between gap-1">
               <span className="text-[var(--color-mute)]">{t("tdiv")}</span>
               <button className="btn !px-2 !py-1" onClick={() => set((x) => ({ ...x, tdiv: stepSeq(SEQ_TDIV, x.tdiv, -1) }))}>

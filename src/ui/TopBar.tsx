@@ -7,24 +7,33 @@ import { useT } from "./i18n";
 import { useUi } from "./uiState";
 import { usePhone } from "./usePhone";
 
-/** the lab's name, printed like the trainer's own nameplate */
+/** the lab's mark: a sine on a screen, the same trace the scope shows */
+export function LabMark({ size = 26 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 26 26" aria-hidden className="shrink-0">
+      <rect width="26" height="26" rx="7" fill="var(--color-ink)" />
+      <path d="M4 13c2.2-6.5 4.4-6.5 6.6 0s4.4 6.5 6.6 0 3.3-4.9 4.8-3" fill="none" stroke="#f7e521" strokeWidth="2" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+/** the lab's name and where you are in the experiment */
 function Nameplate({ compact }: { compact: boolean }) {
   const { t, lang } = useT();
   const expId = useBench((s) => s.experimentId);
   const step = useBench((s) => s.step);
   const exp = expId ? EXPERIMENT_BY_ID[expId] : null;
   return (
-    <div className={`enamel pointer-events-auto flex shrink-0 items-center rounded-md ${compact ? "gap-1.5 px-2 py-1.5" : "gap-2.5 px-3 py-2"}`}>
-      <span className="screw !h-2 !w-2" />
-      <div className="leading-tight">
-        <div className={`font-bold italic tracking-tight ${compact ? "text-[12px]" : "text-[14px]"}`}>{compact ? (lang === "ar" ? "مختبر الدوائر" : "Circuits Lab") : t("appTitle")}</div>
+    <div className={`glass pointer-events-auto flex min-w-0 shrink items-center rounded-2xl ${compact ? "gap-2 py-1.5 pe-3 ps-1.5" : "gap-2.5 py-1.5 pe-4 ps-1.5"}`}>
+      <LabMark size={compact ? 28 : 30} />
+      <div className="min-w-0 leading-tight">
+        <div className={`truncate font-semibold ${compact ? "text-[12.5px]" : "text-[13.5px]"}`}>{compact ? (lang === "ar" ? "مختبر الدوائر" : "Circuits Lab") : t("appTitle")}</div>
         {!compact && (
-          <div className="text-[10.5px] text-black/60">
+          <div className="truncate text-[11px] text-[var(--color-mute)]">
             {exp ? `${lang === "ar" ? "التجربة" : "Exp."} ${exp.no} · ${exp.title[lang]} · ${t("step")} ${step + 1}/${exp.steps.length}` : t("appSub")}
           </div>
         )}
       </div>
-      <span className="screw !h-2 !w-2" />
     </div>
   );
 }
@@ -37,16 +46,16 @@ export function TopBar() {
   const st = useBench.getState();
   const [more, setMore] = useState(false);
   const { phone } = usePhone();
-  const cap = phone ? "btn key-cap" : "btn";
+  const cap = phone ? "btn key-cap" : "btn btn-ghost";
   const extras = (
     <>
-      <button className="btn" data-on={sound} title={t("sound")} onClick={() => st.setSound(!sound)}>
+      <button className="btn btn-ghost" data-on={sound} title={t("sound")} onClick={() => st.setSound(!sound)}>
         <Icon name={sound ? "soundOn" : "soundOff"} /> {phone && <span>{t("sound")}</span>}
       </button>
-      <button className="btn" data-on={panel === "help"} onClick={() => st.setPanel("help")}>
+      <button className="btn btn-ghost" data-on={panel === "help"} onClick={() => st.setPanel("help")}>
         <Icon name="help" /> {phone && <span>{t("help")}</span>}
       </button>
-      <button className="btn font-semibold" onClick={() => st.setLang(lang === "ar" ? "en" : "ar")}>
+      <button className="btn btn-ghost font-semibold" onClick={() => st.setLang(lang === "ar" ? "en" : "ar")}>
         {lang === "ar" ? "EN" : "عربي"}
       </button>
     </>
@@ -54,7 +63,7 @@ export function TopBar() {
   return (
     <div className={`pointer-events-none absolute inset-x-0 top-0 flex items-start justify-between ${phone ? "gap-1.5 p-2" : "flex-wrap gap-2 p-3"}`}>
       <Nameplate compact={phone} />
-      <div className={`glass pointer-events-auto relative flex items-center rounded-xl ${phone ? "gap-1 p-1.5" : "gap-1.5 p-2"}`}>
+      <div className={`glass pointer-events-auto relative flex shrink-0 items-center rounded-2xl ${phone ? "gap-0.5 p-1" : "gap-1 p-1.5"}`}>
         <button className={cap} data-on={panel === "experiment"} onClick={() => st.setPanel("experiment")}>
           <Icon name="flask" /> <span>{t("experiments")}</span>
         </button>
@@ -64,7 +73,12 @@ export function TopBar() {
         <button className={cap} data-on={insight} title={t("insightTip")} onClick={() => useUi.getState().setInsight(!insight)}>
           <Icon name="xray" /> <span className={phone ? "" : "hidden lg:inline"}>{phone ? t("s_xray") : t("insight")}</span>
         </button>
-        {!phone && <div className="flex items-center gap-1.5">{extras}</div>}
+        {!phone && (
+          <>
+            <span className="mx-1 h-5 w-px bg-[var(--color-edge)]" />
+            <div className="flex items-center gap-1">{extras}</div>
+          </>
+        )}
         {/* phones: the rarely used buttons live in a small menu */}
         {phone && (
           <button className={cap} data-on={more} aria-label="more" onClick={() => setMore(!more)}>
@@ -72,7 +86,7 @@ export function TopBar() {
           </button>
         )}
         {phone && more && (
-          <div className="glass absolute end-0 top-[calc(100%+6px)] z-40 flex w-44 flex-col gap-1.5 rounded-xl p-2" onClick={() => setMore(false)}>
+          <div className="glass absolute end-0 top-[calc(100%+6px)] z-40 flex w-44 flex-col gap-1 rounded-2xl p-1.5 [&>.btn]:justify-start" onClick={() => setMore(false)}>
             {extras}
           </div>
         )}
