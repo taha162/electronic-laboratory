@@ -6,7 +6,7 @@ import type { DmmId } from "@/lab/types";
 import { drawToSvg } from "@/draw/svgctx";
 import { DIAL, DIAL_ANG, DMM_FACE, DMM_MODES, drawLcd, JACK_U, JACK_V, KEY_U, KEY_V, LCD_PX, LCD_WIN, SCOPE_DEV, SCOPE_GLASS, SCOPE_LCD, SELECT_PAIR } from "@/draw/instruments";
 import { SCREEN_H, SCREEN_W } from "@/scope/renderScope";
-import { drawScopeTo, screenTouch } from "@/scope/scopeState";
+import { drawScopeTo, screenTouch, useScopeUi } from "@/scope/scopeState";
 import { useUi } from "@/ui/uiState";
 import { sfx } from "@/audio/audio";
 import { dmmFaceUrl, scopeGlassUrl } from "./prints";
@@ -83,20 +83,35 @@ export function ScopeScreen({ L }: { L: Layout }) {
     const c = ref.current;
     if (!c) return;
     const ctx = c.getContext("2d")!;
-    let raf = 0,
-      last = 0,
-      lastVer = -1;
+    // redrawn at once when the signal or a setting changes; otherwise a few times a second
+    // so the trace noise and the battery icon stay alive without loading the phone
+    let raf = 0;
     const t0 = performance.now();
-    const tick = (now: number) => {
-      raf = requestAnimationFrame(tick);
-      const ver = useSim.getState().version;
-      if (now - last < 1000 / 24 && ver === lastVer) return;
-      last = now;
-      lastVer = ver;
-      drawScopeTo(ctx, (now - t0) / 1000);
+    const draw = () => {
+      raf = 0;
+      drawScopeTo(ctx, (performance.now() - t0) / 1000);
     };
-    raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
+    const soon = () => {
+      if (!raf) raf = requestAnimationFrame(draw);
+    };
+    draw();
+    const id = setInterval(() => {
+      if (!document.hidden) soon();
+    }, 1000 / 6);
+    const un1 = useSim.subscribe((s, p) => {
+      if (s.version !== p.version || s.busy !== p.busy) soon();
+    });
+    const un2 = useBench.subscribe((s, p) => {
+      if (s.scope !== p.scope) soon();
+    });
+    const un3 = useScopeUi.subscribe(soon);
+    return () => {
+      cancelAnimationFrame(raf);
+      clearInterval(id);
+      un1();
+      un2();
+      un3();
+    };
   }, []);
   const q = typeof window !== "undefined" && window.matchMedia?.("(pointer: coarse)").matches ? 1.25 : 2;
   return (

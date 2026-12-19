@@ -55,9 +55,9 @@ export function StatusHint() {
   const { phone, landscape } = usePhone();
   return (
     <div className={`pointer-events-none absolute inset-x-0 flex flex-col items-center gap-1.5 ${phone ? (landscape ? "bottom-[4.2rem]" : "bottom-[7.4rem]") : "bottom-[4.6rem]"}`}>
-      {hint && <div className="glass max-w-[92vw] rounded-full px-4 py-1.5 text-center text-xs">{hint}</div>}
+      {hint && <div className="max-w-[92vw] rounded-full bg-[var(--color-ink)] px-4 py-1.5 text-center text-xs text-white shadow-lg">{hint}</div>}
       <div className={`items-center gap-2 text-[10px] text-[var(--color-mute)] ${phone ? "hidden" : "flex"}`} dir="ltr">
-        <span className="inline-block h-1.5 w-1.5 rounded-full" style={{ background: err ? "#ff6a5c" : busy ? "#d3a94e" : "#58e08e" }} />
+        <span className="inline-block h-1.5 w-1.5 rounded-full" style={{ background: err ? "var(--color-bad)" : busy ? "#d9a21b" : "var(--color-lamp)" }} />
         {err ? err : busy ? t("simBusy") : stats ? `MNA ${stats.unknowns}×${stats.unknowns} · ${stats.steps} steps · ${stats.ms.toFixed(0)} ms` : ""}
       </div>
     </div>
@@ -78,13 +78,13 @@ export function Readings() {
     {/* phones: one compact line of readings under the top bar */}
     {phone && (
     <div className={`pointer-events-none absolute inset-x-0 flex justify-center ${landscape ? "top-[0.7rem]" : phone ? "top-[4.1rem]" : "top-[3.4rem]"}`} dir="ltr">
-      <div className="glass flex max-w-[96vw] items-center gap-2.5 overflow-hidden whitespace-nowrap rounded-full px-3 py-1 font-mono text-[11px]">
+      <div className="lcd flex max-w-[96vw] items-center gap-2.5 overflow-hidden whitespace-nowrap rounded-full px-3.5 py-1 font-mono text-[11px]">
         <span>
-          <span className="text-[var(--color-mute)]">①</span>
+          <span className="text-[#8b949b]">①</span>
           {dmmMode === "off" ? "OFF" : `${r.dmm.text} ${r.dmm.unit}`}
         </span>
         <span>
-          <span className="text-[var(--color-mute)]">②</span>
+          <span className="text-[#8b949b]">②</span>
           {dmm2Mode === "off" ? "OFF" : `${r.dmm2.text} ${r.dmm2.unit}`}
         </span>
         <span className="text-[#ff5a3c]">{r.dvm.v.toFixed(2)} V</span>
@@ -99,27 +99,27 @@ export function Readings() {
     </div>
     )}
     <div className={`pointer-events-none absolute end-3 top-[4.4rem] flex-col items-end gap-1.5 ${phone ? "hidden" : "hidden md:flex"}`} dir="ltr">
-      <div className="glass flex items-center gap-2 rounded-lg px-2.5 py-1.5">
-        <span className="text-[10px] text-[var(--color-mute)]">{t("dmm")} 1</span>
+      <div className="lcd flex items-center gap-2 rounded-lg px-2.5 py-1.5">
+        <span className="text-[10px] text-[#8b949b]">{t("dmm")} 1</span>
         <span className="font-mono text-sm font-semibold">{dmmMode === "off" ? "OFF" : `${r.dmm.text} ${r.dmm.unit}`}</span>
       </div>
-      <div className="glass flex items-center gap-2 rounded-lg px-2.5 py-1.5">
-        <span className="text-[10px] text-[var(--color-mute)]">{t("dmm")} 2</span>
+      <div className="lcd flex items-center gap-2 rounded-lg px-2.5 py-1.5">
+        <span className="text-[10px] text-[#8b949b]">{t("dmm")} 2</span>
         <span className="font-mono text-sm font-semibold">{dmm2Mode === "off" ? "OFF" : `${r.dmm2.text} ${r.dmm2.unit}`}</span>
       </div>
-      <div className="glass flex items-center gap-2 rounded-lg px-2.5 py-1.5">
-        <span className="text-[10px] text-[var(--color-mute)]">{t("dvm")}</span>
+      <div className="lcd flex items-center gap-2 rounded-lg px-2.5 py-1.5">
+        <span className="text-[10px] text-[#8b949b]">{t("dvm")}</span>
         <span className="font-mono text-sm font-semibold text-[#ff5a3c]">{r.dvm.v.toFixed(2)} V</span>
       </div>
       {[0, 1].map((i) =>
         scope.ch[i].on ? (
-          <div key={i} className="glass flex items-center gap-2 rounded-lg px-2.5 py-1 font-mono text-[11px]">
+          <div key={i} className="lcd flex items-center gap-2 rounded-lg px-2.5 py-1 font-mono text-[11px]">
             <span className="font-bold" style={{ color: i ? "#22c3f0" : "#f7e521" }}>
               CH{i + 1}
             </span>
             <span>{ch[i] ? `${fmtEng(ch[i]!.vpp, "Vpp")}` : "--"}</span>
-            <span className="text-[var(--color-mute)]">{ch[i] && ch[i]!.freq > 0 ? fmtEng(ch[i]!.freq, "Hz") : ""}</span>
-            <span className="text-[var(--color-mute)]">{ch[i] ? `avg ${fmtEng(ch[i]!.mean, "V")}` : ""}</span>
+            <span className="text-[#8b949b]">{ch[i] && ch[i]!.freq > 0 ? fmtEng(ch[i]!.freq, "Hz") : ""}</span>
+            <span className="text-[#8b949b]">{ch[i] ? `avg ${fmtEng(ch[i]!.mean, "V")}` : ""}</span>
           </div>
         ) : null,
       )}

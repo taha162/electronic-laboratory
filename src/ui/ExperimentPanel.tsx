@@ -11,10 +11,10 @@ import { useUi } from "./uiState";
 
 function Panel({ children, onClose, title }: { children: React.ReactNode; onClose: () => void; title: string }) {
   return (
-    <aside className="glass pointer-events-auto absolute end-3 top-[4.4rem] bottom-[5.2rem] z-20 flex w-[min(30rem,calc(100vw-1.5rem))] flex-col rounded-2xl">
-      <header className="flex items-center justify-between px-4 pb-2 pt-3.5">
-        <h2 className="silk !text-[12.5px] text-[var(--color-ink)]">{title}</h2>
-        <button className="btn !px-2" onClick={onClose}>
+    <aside className="glass pointer-events-auto absolute end-3 top-[4.4rem] bottom-[7.9rem] sm:bottom-[5.2rem] z-20 flex w-[min(30rem,calc(100vw-1.5rem))] flex-col rounded-[1.25rem]">
+      <header className="flex items-center justify-between gap-2 border-b border-[var(--color-edge)] py-2.5 pe-2.5 ps-4">
+        <h2 className="silk truncate">{title}</h2>
+        <button className="btn btn-ghost !min-h-0 !rounded-full !p-1.5" onClick={onClose} aria-label="close">
           <Icon name="close" />
         </button>
       </header>
@@ -75,7 +75,7 @@ function MiniChart({ table, data }: { table: TableDef; data: string[][] }) {
   const sy = (y: number) => H - pad - ((y - y0) / (y1 - y0 || 1)) * (H - pad - 10);
   const palette = ["#f7e521", "#3fb4d8", "#d3a94e", "#58e08e", "#ff6a5c", "#c08bff", "#eef0ea", "#e0884a"];
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} className="mt-2 w-full rounded-lg bg-black/30" direction="ltr">
+    <svg viewBox={`0 0 ${W} ${H}`} className="mt-2 w-full rounded-xl bg-[var(--color-lcd)]" direction="ltr">
       <line x1={pad} y1={sy(0)} x2={W - 10} y2={sy(0)} stroke="#667" />
       <line x1={sx(0)} y1={10} x2={sx(0)} y2={H - pad} stroke="#667" />
       <text x={W - 12} y={H - 8} fontSize="10" fill="#9aa4b2" textAnchor="end">
@@ -125,9 +125,9 @@ function ResultsTable({ expId, table }: { expId: string; table: TableDef }) {
         <table className="w-full border-collapse text-[11px]">
           <thead>
             <tr>
-              <th className="border border-white/10 bg-white/5 px-1 py-1" />
+              <th className="border border-[var(--color-edge)] bg-[var(--color-wash)] px-1 py-1" />
               {table.cols.map((c) => (
-                <th key={c} className="border border-white/10 bg-white/5 px-1 py-1 font-medium">
+                <th key={c} className="border border-[var(--color-edge)] bg-[var(--color-wash)] px-1 py-1 font-medium">
                   {c}
                 </th>
               ))}
@@ -136,11 +136,11 @@ function ResultsTable({ expId, table }: { expId: string; table: TableDef }) {
           <tbody>
             {table.rows.map((r, ri) => (
               <tr key={r}>
-                <td className="border border-white/10 bg-white/5 px-1.5 py-1 whitespace-nowrap">{r}</td>
+                <td className="border border-[var(--color-edge)] bg-[var(--color-wash)] px-1.5 py-1 whitespace-nowrap">{r}</td>
                 {table.cols.map((c, ci) => (
-                  <td key={c} className="border border-white/10 p-0">
+                  <td key={c} className="border border-[var(--color-edge)] p-0">
                     <input
-                      className="w-full min-w-[3.4rem] !rounded-none !border-0 !bg-transparent text-center font-mono focus:!bg-[rgba(211,169,78,0.16)]"
+                      className="w-full min-w-[3.4rem] !rounded-none !border-0 !bg-transparent text-center font-mono focus:!bg-[rgba(28,95,212,0.1)]"
                       value={data[ri]?.[ci] ?? ""}
                       onFocus={() => setFocus([ri, ci])}
                       onChange={(e) => setCell(expId, table.id, ri, ci, e.target.value)}
@@ -157,7 +157,7 @@ function ResultsTable({ expId, table }: { expId: string; table: TableDef }) {
           {chips.map((c) => (
             <button
               key={c.k}
-              className="chip hover:bg-white/15"
+              className="chip hover:bg-[#e3e6e1]"
               onMouseDown={(e) => e.preventDefault()}
               onClick={() => {
                 setCell(expId, table.id, focus[0], focus[1], c.v);
@@ -203,14 +203,14 @@ export function ExperimentPanel() {
           {EXPERIMENTS.map((e) => (
             <button
               key={e.id}
-              className="group flex items-start gap-3 rounded-xl border border-white/10 bg-white/[0.03] p-3 text-start hover:bg-white/[0.08]"
+              className="group flex items-start gap-3 rounded-xl border border-[var(--color-edge)] bg-white p-3 text-start transition-colors hover:border-[var(--color-accent)]/40 hover:bg-[var(--color-wash)]"
               onClick={() => {
                 st.setExperiment(e.id);
                 if (useBench.getState().moduleId !== e.module) st.setModule(e.module);
                 setCheck(null);
               }}
             >
-              <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-[var(--color-accent)]/15 font-mono text-sm text-[var(--color-accent)]">{e.no}</span>
+              <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-[var(--color-ink)] font-mono text-sm font-semibold text-white">{e.no}</span>
               <span>
                 <span className="block text-sm font-medium">{e.title[lang]}</span>
                 <span className="mt-0.5 block text-[11px] text-[var(--color-mute)]">{getModule(e.module).code} · {e.objective[lang]}</span>
@@ -246,7 +246,7 @@ export function ExperimentPanel() {
               </button>
             ))}
           </div>
-          <div className="rounded-xl border border-white/10 bg-white/[0.03] p-3">
+          <div className="rounded-xl border border-[var(--color-edge)] bg-white p-3 shadow-[0_1px_2px_rgba(20,30,40,0.05)]">
             <div className="mb-1.5 text-sm font-semibold">
               {t("step")} {stepIdx + 1}: {step.title[lang]}
             </div>
@@ -270,7 +270,7 @@ export function ExperimentPanel() {
               {(step.wires || step.leads) && <GuideToggle />}
             </div>
             {check && (
-              <div className={`mt-2 rounded-lg p-2 text-xs ${check.ok ? "bg-[var(--color-ok)]/15 text-[var(--color-ok)]" : "bg-[var(--color-bad)]/10 text-[#ffb3b3]"}`}>
+              <div className={`mt-2 rounded-lg p-2 text-xs ${check.ok ? "bg-[var(--color-ok)]/10 text-[var(--color-ok)]" : "bg-[var(--color-bad)]/10 text-[var(--color-bad)]"}`}>
                 {check.ok ? (
                   t("allGood")
                 ) : (

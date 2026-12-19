@@ -68,7 +68,7 @@ export function SavesPanel() {
       <div className="mt-4 flex flex-col gap-2">
         {!saves.length && <div className="text-xs text-[var(--color-mute)]">{t("noSaves")}</div>}
         {saves.map((s) => (
-          <div key={s.id} className="flex items-center justify-between gap-2 rounded-xl border border-white/10 bg-white/[0.03] p-2.5">
+          <div key={s.id} className="flex items-center justify-between gap-2 rounded-xl border border-[var(--color-edge)] bg-[var(--color-wash)] p-2.5">
             <div className="min-w-0">
               <div className="truncate text-sm">{s.name}</div>
               <div className="text-[11px] text-[var(--color-mute)]">

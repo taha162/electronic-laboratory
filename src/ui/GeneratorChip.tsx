@@ -28,16 +28,16 @@ export function GeneratorChip() {
   };
   return (
     <div className="pointer-events-auto absolute start-3 bottom-[4.8rem] z-10 hidden md:block" dir="ltr">
-      <button className="glass flex items-center gap-2 rounded-lg px-2.5 py-1.5 font-mono text-[11px]" onClick={() => setOpen(!open)}>
-        <span className="font-sans text-[10px] text-[var(--color-mute)]">FG</span>
+      <button className="lcd flex items-center gap-2 rounded-lg px-2.5 py-1.5 font-mono text-[11px]" onClick={() => setOpen(!open)}>
+        <span className="font-sans text-[10px] text-[#8b949b]">FG</span>
         <Icon name={WAVES[Math.round(knobs["fg.func"] ?? 0)]} size={16} />
         <span>{fmtEng(fg.freq, "Hz")}</span>
         <span>{fg.vpp.toFixed(fg.vpp < 1 ? 3 : 2)} Vpp</span>
-        <span className="text-[var(--color-mute)]">· ±{adjVoltage(knobs["adj.v"] ?? 0).toFixed(1)} V</span>
-        {!power && <span className="text-[var(--color-bad)]">OFF</span>}
+        <span className="text-[#8b949b]">· ±{adjVoltage(knobs["adj.v"] ?? 0).toFixed(1)} V</span>
+        {!power && <span className="text-[#ff6a5c]">OFF</span>}
       </button>
       {open && (
-        <div className="glass mt-1.5 w-64 rounded-xl p-3 text-xs">
+        <div className="glass mt-1.5 w-64 rounded-2xl p-3 text-xs">
           <div className="mb-2 font-semibold">{t("generator")}</div>
           <div className="mb-2 flex gap-1">
             {WAVES.map((w, i) => (

@@ -1,33 +1,33 @@
 @import "tailwindcss";
 
 @theme {
-  /* taken from the bench: instrument casings, KL enamel, brass sockets, panel lamps */
-  --color-panel: rgb(31 38 42 / 0.94);
-  --color-panel-solid: #1f262a;
-  --color-edge: rgb(214 226 230 / 0.13);
-  --color-ink: #eef0ea;
-  --color-mute: #9aa69f;
-  --color-accent: #d3a94e;
-  --color-enamel: #e6e3d9;
-  --color-silk: #1c1d1f;
-  --color-lamp: #58e08e;
-  --color-cyan: #3fb4d8;
+  /* light chrome that sits on the bench like paper; the readouts are dark instrument displays */
+  --color-panel: #ffffff;
+  --color-panel-solid: #ffffff;
+  --color-edge: rgb(23 32 42 / 0.1);
+  --color-ink: #17202a;
+  --color-mute: #6b7580;
+  --color-wash: #f1f2ef;
+  --color-accent: #1c5fd4;
+  --color-lcd: #14181b;
+  --color-lamp: #2fbf71;
+  --color-cyan: #0a8fc0;
   --color-ch1: #f7e521;
-  --color-ok: #58e08e;
-  --color-bad: #ff6a5c;
+  --color-ok: #138a4a;
+  --color-bad: #d33a2c;
   --font-sans: var(--font-readex), system-ui, sans-serif;
   --font-mono: var(--font-plex-mono), ui-monospace, "SF Mono", Menlo, monospace;
 }
 
 :root {
-  color-scheme: dark;
+  color-scheme: light;
 }
 html,
 body {
   height: 100%;
   margin: 0;
   overflow: hidden;
-  background: #1a2023;
+  background: #e4e2dc;
   color: var(--color-ink);
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
@@ -38,153 +38,143 @@ body {
   -webkit-text-size-adjust: 100%;
 }
 
-/* a panel is a piece of instrument casing: matte, with the silkscreen frame line inset like the trainer's sections */
+/* a floating sheet: opaque (no backdrop blur, which phones redraw on every frame) */
 .glass {
-  background: linear-gradient(180deg, rgb(41 49 54 / 0.96), var(--color-panel));
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
-  border: 1px solid rgb(0 0 0 / 0.55);
+  background: var(--color-panel);
+  color: var(--color-ink);
+  border: 1px solid var(--color-edge);
   box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.07),
-    inset 0 0 0 4px rgb(31 38 42 / 0),
-    inset 0 0 0 5px var(--color-edge),
-    0 12px 28px rgb(0 0 0 / 0.38);
+    0 1px 2px rgb(20 30 40 / 0.06),
+    0 6px 20px rgb(20 30 40 / 0.1);
 }
 
-/* keys: a raised cap that sinks when pressed; a lit lamp marks what is on */
 .btn {
   position: relative;
   display: inline-flex;
   align-items: center;
   gap: 0.4rem;
-  border-radius: 0.45rem;
-  padding: 0.42rem 0.72rem;
+  min-height: 2.1rem;
+  border-radius: 0.6rem;
+  padding: 0.4rem 0.72rem;
   font-size: 0.8rem;
   font-weight: 500;
   line-height: 1;
   color: var(--color-ink);
-  background: linear-gradient(180deg, #343e44, #283035);
-  border: 1px solid #10151800;
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.1),
-    0 0 0 1px rgb(0 0 0 / 0.45),
-    0 2px 0 #0f1417;
-  transition: transform 0.08s, box-shadow 0.08s, background 0.15s;
+  background: var(--color-wash);
+  border: 0;
+  transition:
+    background-color 0.12s,
+    color 0.12s,
+    transform 0.08s;
   white-space: nowrap;
   cursor: pointer;
 }
 .btn:hover {
-  background: linear-gradient(180deg, #3c474e, #2e373d);
+  background: #e7e9e5;
 }
 .btn:active {
-  transform: translateY(1px);
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.06),
-    0 0 0 1px rgb(0 0 0 / 0.45),
-    0 1px 0 #0f1417;
+  transform: scale(0.96);
 }
 .btn[data-on="true"] {
-  background: linear-gradient(180deg, #2a3237, #22292d);
-  color: #fff4dc;
-  box-shadow:
-    inset 0 1px 2px rgb(0 0 0 / 0.45),
-    0 0 0 1px rgb(211 169 78 / 0.55),
-    0 1px 0 #0f1417;
-  transform: translateY(1px);
-}
-.btn[data-on="true"]::before {
-  content: "";
-  width: 0.38rem;
-  height: 0.38rem;
-  flex: none;
-  border-radius: 50%;
-  background: var(--color-lamp);
-  box-shadow: 0 0 6px var(--color-lamp), 0 0 1px #fff inset;
+  background: var(--color-accent);
+  color: #fff;
 }
 .btn:disabled {
   cursor: default;
+  opacity: 0.4;
 }
-.btn:focus-visible {
+.btn:focus-visible,
+select:focus-visible,
+input:focus-visible {
   outline: 2px solid var(--color-accent);
   outline-offset: 2px;
 }
-/* phone keys: icon above a short caption */
+.btn-ghost:not([data-on="true"]) {
+  background: transparent;
+}
+.btn-ghost:not([data-on="true"]):hover {
+  background: var(--color-wash);
+}
+/* phone keys: icon above a short caption, no plate until pressed */
 .key-cap {
   flex-direction: column;
-  gap: 0.14rem;
-  padding: 0.3rem 0.42rem 0.24rem;
-  font-size: 0.6rem;
-  min-width: 2.6rem;
+  justify-content: center;
+  gap: 0.2rem;
+  min-height: 2.75rem;
+  min-width: 3rem;
+  padding: 0.3rem 0.4rem;
+  font-size: 0.62rem;
+  color: #3d4650;
+  background: transparent;
 }
-.key-cap[data-on="true"]::before {
-  position: absolute;
-  top: 0.22rem;
-  inset-inline-end: 0.22rem;
+.key-cap[data-on="true"] {
+  background: rgb(28 95 212 / 0.1);
+  color: var(--color-accent);
 }
-/* silkscreened label, like "FUNCTION GENERATOR" on the trainer */
+/* view chips: a quiet segmented row */
+.seg {
+  display: inline-flex;
+  align-items: center;
+  height: 1.9rem;
+  padding: 0 0.75rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: #3d4650;
+  white-space: nowrap;
+  transition: background-color 0.12s, color 0.12s;
+}
+.seg[data-on="true"] {
+  background: var(--color-ink);
+  color: #fff;
+}
 .silk {
-  display: inline-block;
-  border: 1px solid currentColor;
-  border-radius: 0.3rem;
-  padding: 0.18rem 0.55rem;
-  font-size: 0.72rem;
-  font-weight: 600;
-  letter-spacing: 0.04em;
+  font-size: 0.95rem;
+  font-weight: 700;
+}
+/* instrument readout */
+.lcd {
+  background: var(--color-lcd);
+  color: #e9ece6;
+  border: 1px solid #000;
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.06),
+    0 4px 14px rgb(20 30 40 / 0.18);
 }
 .chip {
   font-family: var(--font-mono);
   font-size: 0.72rem;
   padding: 0.25rem 0.5rem;
-  border-radius: 0.35rem;
-  background: rgb(0 0 0 / 0.25);
-  border: 1px solid rgb(255 255 255 / 0.07);
-}
-/* the cream nameplate (top bar, intro) */
-.enamel {
-  background: linear-gradient(180deg, #ece9df, #dedad0);
-  color: var(--color-silk);
-  border: 1px solid rgb(0 0 0 / 0.35);
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.8),
-    inset 0 0 0 4px rgb(0 0 0 / 0),
-    0 8px 22px rgb(0 0 0 / 0.35);
-}
-.screw {
-  width: 0.62rem;
-  height: 0.62rem;
-  border-radius: 50%;
-  background: radial-gradient(circle at 35% 30%, #6b6f73, #1d1f21 70%);
-  box-shadow: 0 1px 0 rgb(255 255 255 / 0.6);
-  position: relative;
-  flex: none;
-}
-.screw::after {
-  content: "";
-  position: absolute;
-  inset: 45% 15%;
-  background: #0b0c0d;
-  transform: rotate(-35deg);
+  border-radius: 0.4rem;
+  background: var(--color-wash);
+  border: 1px solid var(--color-edge);
 }
 .scroll-thin::-webkit-scrollbar {
   width: 6px;
   height: 6px;
 }
 .scroll-thin::-webkit-scrollbar-thumb {
-  background: rgb(255 255 255 / 0.15);
+  background: rgb(0 0 0 / 0.16);
   border-radius: 3px;
+}
+.no-bar {
+  scrollbar-width: none;
+}
+.no-bar::-webkit-scrollbar {
+  display: none;
 }
 input[type="number"],
 input[type="text"],
 select {
-  background: rgb(0 0 0 / 0.28);
-  border: 1px solid rgb(255 255 255 / 0.12);
-  border-radius: 0.4rem;
-  padding: 0.3rem 0.45rem;
+  background: var(--color-wash);
+  border: 1px solid var(--color-edge);
+  border-radius: 0.55rem;
+  padding: 0.38rem 0.55rem;
   color: var(--color-ink);
   font-size: 0.8rem;
 }
 select option {
-  background: #1f262a;
+  background: #fff;
 }
 
 @keyframes loadbar {
