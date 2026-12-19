@@ -13,10 +13,9 @@ import { ExperimentPanel } from "./ExperimentPanel";
 import { ScopePanel } from "./ScopePanel";
 import { SavesPanel } from "./SavesPanel";
 import { PartsPanel } from "./PartsPanel";
-import { HelpPanel, Welcome } from "./HelpPanel";
+import { HelpPanel } from "./HelpPanel";
 import { KnobSheet } from "./KnobSheet";
-import { LoadingScreen } from "./LoadingScreen";
-import { useLoad } from "./loadProgress";
+import { IntroScreen } from "./IntroScreen";
 import { GeneratorChip } from "./GeneratorChip";
 import { Alerts } from "./Alerts";
 import { useT } from "./i18n";
@@ -24,12 +23,8 @@ import { installAudioUnlock } from "@/audio/audio";
 
 const LabScene = dynamic(() => import("@/bench2d/Bench2D"), {
   ssr: false,
-  loading: () => <Loading />,
+  loading: () => null,
 });
-
-function Loading() {
-  return <LoadingScreen visible />;
-}
 
 
 
@@ -43,15 +38,6 @@ export default function AppShell() {
     document.documentElement.lang = lang;
     document.documentElement.dir = lang === "ar" ? "rtl" : "ltr";
   }, [lang]);
-  const ready = useUi((s) => s.ready);
-  const [curtain, setCurtain] = useState(true);
-  useEffect(() => {
-    if (!ready) return;
-    // everything is loaded and drawn: show 100 % for a moment, then open the lab
-    useLoad.getState().reach("done", 100);
-    const id = setTimeout(() => setCurtain(false), 650);
-    return () => clearTimeout(id);
-  }, [ready]);
   useEffect(() => {
     installAudioUnlock();
   }, []);
@@ -80,10 +66,9 @@ export default function AppShell() {
           {panel === "saves" && <SavesPanel />}
           {panel === "help" && <HelpPanel />}
           {(panel === "parts" || moduleId === "breadboard") && panel !== "experiment" && panel !== "saves" && panel !== "help" && panel !== "scope" && <PartsPanel />}
-          {ready && !curtain && <Welcome />}
         </>
       )}
-      <LoadingScreen visible={curtain} />
+      <IntroScreen />
     </main>
   );
 }

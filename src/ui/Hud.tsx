@@ -57,7 +57,7 @@ export function StatusHint() {
     <div className={`pointer-events-none absolute inset-x-0 flex flex-col items-center gap-1.5 ${phone ? (landscape ? "bottom-[4.2rem]" : "bottom-[7.4rem]") : "bottom-[4.6rem]"}`}>
       {hint && <div className="glass max-w-[92vw] rounded-full px-4 py-1.5 text-center text-xs">{hint}</div>}
       <div className={`items-center gap-2 text-[10px] text-[var(--color-mute)] ${phone ? "hidden" : "flex"}`} dir="ltr">
-        <span className="inline-block h-1.5 w-1.5 rounded-full" style={{ background: err ? "#ff6464" : busy ? "#f2b33d" : "#3ccf7a" }} />
+        <span className="inline-block h-1.5 w-1.5 rounded-full" style={{ background: err ? "#ff6a5c" : busy ? "#d3a94e" : "#58e08e" }} />
         {err ? err : busy ? t("simBusy") : stats ? `MNA ${stats.unknowns}×${stats.unknowns} · ${stats.steps} steps · ${stats.ms.toFixed(0)} ms` : ""}
       </div>
     </div>
@@ -77,7 +77,7 @@ export function Readings() {
     <>
     {/* phones: one compact line of readings under the top bar */}
     {phone && (
-    <div className={`pointer-events-none absolute inset-x-0 flex justify-center ${landscape ? "top-[0.7rem]" : "top-[3.4rem]"}`} dir="ltr">
+    <div className={`pointer-events-none absolute inset-x-0 flex justify-center ${landscape ? "top-[0.7rem]" : phone ? "top-[4.1rem]" : "top-[3.4rem]"}`} dir="ltr">
       <div className="glass flex max-w-[96vw] items-center gap-2.5 overflow-hidden whitespace-nowrap rounded-full px-3 py-1 font-mono text-[11px]">
         <span>
           <span className="text-[var(--color-mute)]">①</span>

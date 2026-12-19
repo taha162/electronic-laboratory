@@ -4,7 +4,7 @@ import { useBench } from "@/store/bench";
 import { jackVoltage, useSim } from "@/lab/simController";
 import { EXPERIMENT_BY_ID } from "@/lab/experiments";
 import { checkStep } from "@/lab/experimentActions";
-import type { LeadId, ModuleDef, Wire } from "@/lab/types";
+import type { LeadId, ModuleDef, Wire, WireColor } from "@/lab/types";
 import { PLASTIC_COLORS, fmtVolt } from "@/draw/colors";
 import { useUi } from "@/ui/uiState";
 import { sfx } from "@/audio/audio";
@@ -50,7 +50,7 @@ const WireView = memo(function WireView({ w, a, b, selected }: { w: Wire; a: P; 
         <rect x={a[0] - 2.6} y={a[1] - 2} width={L + 5.2} height={1.6} rx={0.8} fill="#fff" opacity={0.25} />
         <circle cx={a[0]} cy={a[1]} r={1.2} fill="rgba(0,0,0,0.45)" />
         <circle cx={a[0] + L} cy={a[1]} r={1.2} fill="rgba(0,0,0,0.45)" />
-        {selected && <DeleteChip p={[a[0] + L / 2, a[1] - 7]} id={w.id} rot={-ang} />}
+        {selected && <WireTools p={[a[0] + L / 2, a[1] - 7]} w={w} rot={-ang} />}
       </g>
     );
   }
@@ -68,26 +68,51 @@ const WireView = memo(function WireView({ w, a, b, selected }: { w: Wire; a: P; 
       <path d={d} data-hit data-wire className="cursor-pointer" stroke="transparent" strokeWidth={8} fill="none" onClick={select} />
       <Plug p={a} col={col} small={pa < 3} />
       <Plug p={b} col={col} small={pb < 3} />
-      {selected && <DeleteChip p={mid} id={w.id} />}
+      {selected && <WireTools p={mid} w={w} />}
     </g>
   );
 });
 
-function DeleteChip({ p, id, rot = 0 }: { p: P; id: string; rot?: number }) {
+const WIRE_COLORS: WireColor[] = ["red", "black", "yellow", "blue", "green", "white", "greenyellow"];
+
+/** tools on a selected wire: a row of colours to repaint it and the delete button */
+function WireTools({ p, w, rot = 0 }: { p: P; w: Wire; rot?: number }) {
+  const gap = 6.2;
+  const x0 = p[0] - ((WIRE_COLORS.length - 1) * gap) / 2;
+  const y = p[1] - 10.5;
   return (
-    <g
-      data-hit
-      data-del
-      className="cursor-pointer"
-      transform={rot ? `rotate(${rot} ${p[0]} ${p[1]})` : undefined}
-      onClick={(e) => {
-        e.stopPropagation();
-        useBench.getState().removeWire(id);
-        sfx("unplug");
-      }}
-    >
-      <circle cx={p[0]} cy={p[1]} r={4.8} fill="#c62828" stroke="#fff" strokeWidth={0.7} />
-      <path d={`M${p[0] - 2} ${p[1] - 2}l4 4M${p[0] + 2} ${p[1] - 2}l-4 4`} stroke="#fff" strokeWidth={1} strokeLinecap="round" />
+    <g transform={rot ? `rotate(${rot} ${p[0]} ${p[1]})` : undefined}>
+      <rect x={x0 - 4.4} y={y - 4.4} width={(WIRE_COLORS.length - 1) * gap + 8.8} height={8.8} rx={4.4} fill="rgba(18,20,24,0.88)" stroke="rgba(255,255,255,0.18)" strokeWidth={0.4} pointerEvents="none" />
+      {WIRE_COLORS.map((c, i) => (
+        <g
+          key={c}
+          data-wcolor={c}
+          data-hit
+          data-del
+          className="cursor-pointer"
+          onClick={(e) => {
+            e.stopPropagation();
+            useBench.getState().recolorWire(w.id, c);
+            sfx("tick");
+          }}
+        >
+          <circle cx={x0 + i * gap} cy={y} r={3.1} fill="transparent" />
+          <circle cx={x0 + i * gap} cy={y} r={2.3} fill={PLASTIC_COLORS[c]} stroke={w.color === c ? "#ffb000" : "rgba(255,255,255,0.55)"} strokeWidth={w.color === c ? 0.9 : 0.35} />
+        </g>
+      ))}
+      <g
+        data-hit
+        data-del
+        className="cursor-pointer"
+        onClick={(e) => {
+          e.stopPropagation();
+          useBench.getState().removeWire(w.id);
+          sfx("unplug");
+        }}
+      >
+        <circle cx={p[0]} cy={p[1]} r={4.8} fill="#c62828" stroke="#fff" strokeWidth={0.7} />
+        <path d={`M${p[0] - 2} ${p[1] - 2}l4 4M${p[0] + 2} ${p[1] - 2}l-4 4`} stroke="#fff" strokeWidth={1} strokeLinecap="round" />
+      </g>
     </g>
   );
 }
