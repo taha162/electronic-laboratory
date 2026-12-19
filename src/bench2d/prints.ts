@@ -18,21 +18,38 @@ export const meterUrl = (full: number, unit: string, ac: boolean) =>
 export const dmmFaceUrl = () => svgUrl("dmm-face", () => drawToSvg(DMM_FACE.w, DMM_FACE.h, drawDmmFace));
 export const scopeGlassUrl = () => svgUrl("scope-glass", () => drawToSvg(SCOPE_GLASS.w, SCOPE_GLASS.h, drawScopeGlass));
 
-/** draw every print ahead of time, a little per frame so the progress bar keeps moving */
+/**
+ * Draw the prints the first screen needs (the trainer, the board on the bench, the meters),
+ * a little per frame so the progress bar keeps moving. The other boards are drawn later,
+ * when the phone is idle, so switching to them is still instant.
+ */
 export async function preparePrints(currentModule: string) {
+  const cur = MODULES.find((m) => m.id === currentModule) ?? MODULES[0];
   const jobs: [string, () => unknown][] = [
     ["KL-21001", panelUrl],
-    ...MODULES.map((m) => [m.code, () => moduleUrl(m)] as [string, () => unknown]),
+    [cur.code, () => moduleUrl(cur)],
     ...TRAINER_METERS.map((m) => [m.title, () => meterUrl(m.full, m.unit, m.kind.startsWith("ac"))] as [string, () => unknown]),
     ["MT-1232", dmmFaceUrl],
     ["FNIRSI-1013D", scopeGlassUrl],
   ];
-  // the board on the bench first
-  jobs.sort((a, b) => (b[0] === MODULES.find((m) => m.id === currentModule)?.code ? 1 : 0) - (a[0] === MODULES.find((m) => m.id === currentModule)?.code ? 1 : 0));
   for (let i = 0; i < jobs.length; i++) {
     useLoad.getState().reach("prints", 35 + (55 * i) / jobs.length, jobs[i][0]);
     await new Promise((r) => requestAnimationFrame(() => r(null)));
     jobs[i][1]();
   }
   useLoad.getState().reach("prints", 90);
+  // the remaining boards, one per idle moment
+  const rest = MODULES.filter((m) => m.id !== cur.id);
+  const idle = (f: () => void) => {
+    const w = window as unknown as { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number };
+    if (w.requestIdleCallback) w.requestIdleCallback(f, { timeout: 4000 });
+    else setTimeout(f, 400);
+  };
+  const next = () => {
+    const m = rest.shift();
+    if (!m) return;
+    moduleUrl(m);
+    idle(next);
+  };
+  setTimeout(() => idle(next), 1500);
 }

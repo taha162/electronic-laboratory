@@ -34,6 +34,7 @@ export default function AppShell() {
   const panel = useBench((s) => s.panel);
   const moduleId = useBench((s) => s.moduleId);
   const [hydrated, setHydrated] = useState(false);
+  const [intro, setIntro] = useState(true);
   useEffect(() => {
     document.documentElement.lang = lang;
     document.documentElement.dir = lang === "ar" ? "rtl" : "ltr";
@@ -68,7 +69,7 @@ export default function AppShell() {
           {(panel === "parts" || moduleId === "breadboard") && panel !== "experiment" && panel !== "saves" && panel !== "help" && panel !== "scope" && <PartsPanel />}
         </>
       )}
-      <IntroScreen />
+      {intro && <IntroScreen onGone={() => setIntro(false)} />}
     </main>
   );
 }

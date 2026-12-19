@@ -4,6 +4,7 @@ import { useBench } from "@/store/bench";
 import { useLoad } from "./loadProgress";
 import { useUi } from "./uiState";
 import { sfx } from "@/audio/audio";
+import { LabMark } from "./TopBar";
 
 /** once entered, reloads in the same tab go straight to the bench */
 export const ENTERED_KEY = "mosul-elab-entered";
@@ -31,10 +32,6 @@ const TXT = {
   loading: { ar: "يجري تجهيز المختبر", en: "Preparing the bench" },
 };
 
-function Screw({ className }: { className: string }) {
-  return <span className={`screw absolute ${className}`} aria-hidden />;
-}
-
 function InstagramGlyph() {
   return (
     <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
@@ -50,7 +47,7 @@ function InstagramGlyph() {
  * It doubles as the loading curtain: the scope window traces the real load progress
  * and the key unlocks once the bench is drawn.
  */
-export function IntroScreen() {
+export function IntroScreen({ onGone }: { onGone: () => void }) {
   const lang = useBench((s) => s.lang);
   const ready = useUi((s) => s.ready);
   const [shown, setShown] = useState(0);
@@ -63,6 +60,8 @@ export function IntroScreen() {
   useEffect(() => {
     let raf = 0;
     const tick = () => {
+      // the meter stops for good once the bench is ready
+      if (useUi.getState().ready) return setShown(100);
       raf = requestAnimationFrame(tick);
       const s = useLoad.getState();
       const goal = s.stage === "engine" && s.pct < 30 ? 28 * (1 - Math.exp(-(performance.now() - t0.current) / 2600)) : s.pct;
@@ -83,7 +82,7 @@ export function IntroScreen() {
     } catch {}
     sfx("tick");
     setLeaving(true);
-    setTimeout(() => setGone(true), 600);
+    setTimeout(() => (setGone(true), onGone()), 600);
   };
 
   // already entered in this tab: open the bench by itself as soon as it is ready
@@ -95,7 +94,7 @@ export function IntroScreen() {
     } catch {}
     if (again) {
       setLeaving(true);
-      const id = setTimeout(() => setGone(true), 600);
+      const id = setTimeout(() => (setGone(true), onGone()), 600);
       return () => clearTimeout(id);
     }
   }, [ready]);
@@ -121,37 +120,35 @@ export function IntroScreen() {
       style={{
         opacity: leaving ? 0 : 1,
         pointerEvents: leaving ? "none" : "auto",
-        background: "radial-gradient(ellipse at 50% 35%, #26302f 0%, #1a2023 55%, #121618 100%)",
+        background: "radial-gradient(ellipse at 50% 30%, #f4f3ef 0%, #e4e2dc 60%, #d6d3cc 100%)",
       }}
       dir={L === "ar" ? "rtl" : "ltr"}
     >
-      {/* bench mat grid */}
+      {/* graph-paper bench */}
       <div
-        className="pointer-events-none absolute inset-0 opacity-[0.07]"
-        style={{ backgroundImage: "linear-gradient(#cfe 1px, transparent 1px), linear-gradient(90deg, #cfe 1px, transparent 1px)", backgroundSize: "28px 28px" }}
+        className="pointer-events-none absolute inset-0 opacity-[0.35]"
+        style={{ backgroundImage: "linear-gradient(rgba(23,32,42,.06) 1px, transparent 1px), linear-gradient(90deg, rgba(23,32,42,.06) 1px, transparent 1px)", backgroundSize: "24px 24px" }}
       />
 
-      <section className="enamel relative w-[min(100%,31rem)] rounded-lg px-5 pb-5 pt-6 sm:px-7">
-        <Screw className="start-2 top-2" />
-        <Screw className="end-2 top-2" />
-        <Screw className="bottom-2 start-2" />
-        <Screw className="bottom-2 end-2" />
-
+      <section className="glass relative w-[min(100%,31rem)] rounded-[1.5rem] px-5 pb-5 pt-5 sm:px-7 sm:pt-6">
         <div className="flex items-center justify-between gap-3">
-          <span className="text-[11px] font-medium text-black/55">{TXT.uni[L]}</span>
+          <span className="flex items-center gap-2 text-[11px] font-medium text-[var(--color-mute)]">
+            <LabMark size={24} />
+            {TXT.uni[L]}
+          </span>
           <button
-            className="rounded border border-black/25 px-2 py-0.5 text-[11px] font-semibold text-black/70 hover:bg-black/5"
+            className="rounded-full bg-[var(--color-wash)] px-2.5 py-1 text-[11px] font-semibold text-[var(--color-ink)] hover:bg-[#e7e9e5]"
             onClick={() => useBench.getState().setLang(L === "ar" ? "en" : "ar")}
           >
             {L === "ar" ? "EN" : "عربي"}
           </button>
         </div>
 
-        <h1 className="mt-2 text-[1.6rem] font-bold italic leading-[1.15] tracking-tight sm:text-[1.85rem]">{TXT.title[L]}</h1>
-        <p className="mt-2 text-[13px] leading-relaxed text-black/70">{TXT.purpose[L]}</p>
+        <h1 className="mt-3 text-[1.55rem] font-bold leading-[1.2] tracking-tight sm:text-[1.8rem]">{TXT.title[L]}</h1>
+        <p className="mt-2 text-[13px] leading-relaxed text-[#46505a]">{TXT.purpose[L]}</p>
 
         {/* scope window: also the progress meter */}
-        <div className="mt-4 overflow-hidden rounded-md border-[3px] border-[#2b3135] bg-[#05080a] shadow-[inset_0_2px_6px_rgba(0,0,0,0.8)]" dir="ltr">
+        <div className="lcd mt-4 overflow-hidden rounded-xl p-1" dir="ltr">
           <svg viewBox={`0 0 ${W} ${H}`} className="block h-auto w-full" role="img" aria-label={`${pct}%`}>
             {Array.from({ length: 11 }).map((_, i) => (
               <line key={`v${i}`} x1={(i * W) / 10} x2={(i * W) / 10} y1={0} y2={H} stroke="rgba(160,175,170,0.16)" strokeDasharray="1 3" />
@@ -178,9 +175,9 @@ export function IntroScreen() {
               [TXT.f3, TXT.f3s],
             ] as const
           ).map(([a, b]) => (
-            <div key={a.en} className="rounded border border-black/45 px-1 py-2">
+            <div key={a.en} className="rounded-xl bg-[var(--color-wash)] px-1 py-2.5">
               <div className="text-[12.5px] font-bold leading-tight">{a[L]}</div>
-              <div className="mt-0.5 text-[10.5px] leading-tight text-black/55">
+              <div className="mt-0.5 text-[10.5px] leading-tight text-[var(--color-mute)]">
                 {b[L]}
               </div>
             </div>
@@ -188,17 +185,17 @@ export function IntroScreen() {
         </div>
 
         {/* developer */}
-        <div className="mt-4 flex items-center gap-3 border-t border-dashed border-black/30 pt-3.5">
+        <div className="mt-4 flex items-center gap-3 border-t border-[var(--color-edge)] pt-3.5">
           <div className="min-w-0 flex-1">
-            <div className="text-[10.5px] font-medium text-black/50">{TXT.dev[L]}</div>
+            <div className="text-[10.5px] font-medium text-[var(--color-mute)]">{TXT.dev[L]}</div>
             <div className="text-[15px] font-bold leading-tight">{TXT.name[L]}</div>
-            <p className="mt-0.5 text-[11.5px] leading-snug text-black/60">{TXT.bio[L]}</p>
+            <p className="mt-0.5 text-[11.5px] leading-snug text-[var(--color-mute)]">{TXT.bio[L]}</p>
           </div>
           <a
             href="https://instagram.com/tjd_162"
             target="_blank"
             rel="noopener noreferrer"
-            className="flex shrink-0 items-center gap-1.5 rounded-full border border-black/30 px-2.5 py-1.5 font-mono text-[12px] font-medium text-black/75 hover:bg-black/5"
+            className="flex shrink-0 items-center gap-1.5 rounded-full bg-[var(--color-wash)] px-3 py-1.5 font-mono text-[12px] font-medium text-[var(--color-ink)] hover:bg-[#e7e9e5]"
             dir="ltr"
           >
             <InstagramGlyph />
@@ -210,13 +207,9 @@ export function IntroScreen() {
         <button
           onClick={enter}
           disabled={!ready}
-          className="relative mt-4 block h-12 w-full overflow-hidden rounded-md text-[15px] font-bold text-[#1c1a14] transition-transform active:translate-y-px disabled:cursor-wait"
-          style={{
-            background: ready ? "linear-gradient(180deg,#e2bd65,#c89a3c)" : "#c9c4b6",
-            boxShadow: "inset 0 1px 0 rgba(255,255,255,0.45), 0 0 0 1px rgba(0,0,0,0.45), 0 3px 0 #6d5628",
-          }}
+          className={`relative mt-4 block h-12 w-full overflow-hidden rounded-xl text-[15px] font-semibold transition-transform active:scale-[0.98] disabled:cursor-wait ${ready ? "bg-[var(--color-accent)] text-white shadow-[0_6px_16px_rgba(28,95,212,0.3)]" : "bg-[var(--color-wash)] text-[var(--color-ink)]"}`}
         >
-          {!ready && <span className="absolute inset-y-0 start-0 bg-[#d8b25a]/70 transition-[width] duration-300" style={{ width: `${pct}%` }} />}
+          {!ready && <span className="absolute inset-y-0 start-0 bg-[var(--color-accent)]/15 transition-[width] duration-300" style={{ width: `${pct}%` }} />}
           <span className="relative">{ready ? TXT.enter[L] : `${TXT.loading[L]} · ${pct}%`}</span>
         </button>
       </section>

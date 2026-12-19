@@ -130,12 +130,20 @@ class ViewCtl {
     return onCord ? clamp(8 / this.v.s, 2.2, 4) : clamp(20 / this.v.s, 3.5, 11);
   }
 
+  /** the box's place on screen, read once per resize / gesture instead of on every move */
+  geo: { w: number; h: number; left: number; top: number } | null = null;
+  measure() {
+    const b = this.box?.getBoundingClientRect();
+    this.geo = b && b.width ? { w: b.width, h: b.height, left: b.left, top: b.top } : null;
+    return this.geo;
+  }
   size() {
-    return { w: this.box?.clientWidth || 1000, h: this.box?.clientHeight || 700 };
+    const g = this.geo ?? this.measure();
+    return { w: g?.w || 1000, h: g?.h || 700 };
   }
   origin() {
-    const b = this.box?.getBoundingClientRect();
-    return { left: b?.left ?? 0, top: b?.top ?? 0 };
+    const g = this.geo ?? this.measure();
+    return { left: g?.left ?? 0, top: g?.top ?? 0 };
   }
   /** the part of the screen not covered by the bars */
   area() {
@@ -250,6 +258,7 @@ class ViewCtl {
       this.ptrs.clear();
       gesture.pinching = false;
     }
+    if (e.isPrimary) this.measure();
     const owned = !!(e.target as Element | null)?.closest?.("[data-knob]");
     this.ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY, owned });
     if (this.ptrs.size === 1) {
@@ -546,6 +555,7 @@ class ViewCtl {
   /** the window changed size: keep what was in the middle of the screen in the middle */
   resize() {
     this.jacks = null;
+    this.measure();
     const { w, h } = this.size();
     const o = this.lastSize;
     this.lastSize = { w, h };
@@ -587,6 +597,7 @@ export function Viewport({ world, home, children, overlay }: { world: { W: numbe
   useLayoutEffect(() => {
     ctl.box = box.current;
     ctl.inner = inner.current;
+    ctl.measure();
     ctl.lastSize = ctl.size();
     ctl.stop();
     ctl.set(ctl.target(ctl.home));

@@ -163,31 +163,53 @@ function AnalogMeter2D({ m, x, y }: { m: (typeof TRAINER_METERS)[number]; x: num
   const needle = useRef<SVGGElement>(null);
   const pivot = { x: x + m.w / 2, y: y + m.h + 8 };
   useEffect(() => {
+    // the needle only animates while it is moving; at rest nothing is redrawn
     const S = { x: 0, v: 0 };
     let raf = 0,
-      last = performance.now();
+      last = 0,
+      shown = NaN;
+    const target = () => {
+      const r = useSim.getState().readings.meters;
+      const val = r[m.id as keyof typeof r] ?? 0;
+      return Math.min(Math.max(val / m.full, -0.04), 1.08);
+    };
     const tick = () => {
-      raf = requestAnimationFrame(tick);
       const now = performance.now();
       const dt = Math.min((now - last) / 1000, 0.05);
       last = now;
-      const r = useSim.getState().readings.meters;
-      const val = r[m.id as keyof typeof r] ?? 0;
-      const target = Math.min(Math.max(val / m.full, -0.04), 1.08);
+      const tg = target();
       const w0 = 2 * Math.PI * 1.6,
         zeta = 0.55;
       for (let i = 0; i < 4; i++) {
         const h = dt / 4;
-        const acc = w0 * w0 * (target - S.x) - 2 * zeta * w0 * S.v;
+        const acc = w0 * w0 * (tg - S.x) - 2 * zeta * w0 * S.v;
         S.v += acc * h;
         S.x += S.v * h;
       }
       if (S.x < -0.05) (S.x = -0.05), (S.v = 0);
       if (S.x > 1.1) (S.x = 1.1), (S.v = 0);
-      needle.current?.setAttribute("transform", `rotate(${deg(-0.72 + S.x * 1.44)} ${pivot.x - x} ${pivot.y - y})`);
+      const rest = Math.abs(tg - S.x) < 2e-4 && Math.abs(S.v) < 2e-3;
+      if (rest) S.x = tg;
+      const a = deg(-0.72 + S.x * 1.44);
+      if (!(Math.abs(a - shown) < 0.02)) {
+        shown = a;
+        needle.current?.setAttribute("transform", `rotate(${a.toFixed(2)} ${pivot.x - x} ${pivot.y - y})`);
+      }
+      raf = rest ? 0 : requestAnimationFrame(tick);
     };
-    raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
+    const wake = () => {
+      if (raf) return;
+      last = performance.now();
+      raf = requestAnimationFrame(tick);
+    };
+    wake();
+    const un = useSim.subscribe((s, p) => {
+      if (s.readings !== p.readings) wake();
+    });
+    return () => {
+      cancelAnimationFrame(raf);
+      un();
+    };
   }, [m.id, m.full, pivot.x, pivot.y, x, y]);
   const L = m.h + 8 - 6;
   return (
