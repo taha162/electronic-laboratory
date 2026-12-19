@@ -9,7 +9,7 @@ import { PLASTIC_COLORS, fmtVolt } from "@/draw/colors";
 import { useUi } from "@/ui/uiState";
 import { sfx } from "@/audio/audio";
 import { jackWorld, leadOrigin, type Layout, type P } from "./geometry";
-import { usePointer } from "./Viewport";
+import { usePointer, useSnap } from "./Viewport";
 
 const LEADS: LeadId[] = ["osc.ch1", "osc.ch2", "dmm.com", "dmm.v", "dmm2.com", "dmm2.v", "osc.ch1g", "osc.ch2g"];
 
@@ -44,7 +44,7 @@ const WireView = memo(function WireView({ w, a, b, selected }: { w: Wire; a: P; 
     const ang = (Math.atan2(b[1] - a[1], b[0] - a[0]) * 180) / Math.PI;
     const L = Math.hypot(b[0] - a[0], b[1] - a[1]);
     return (
-      <g data-hit className="cursor-pointer" onClick={select} transform={`rotate(${ang} ${a[0]} ${a[1]})`}>
+      <g data-hit data-wire className="cursor-pointer" onClick={select} transform={`rotate(${ang} ${a[0]} ${a[1]})`}>
         <rect x={a[0] - 3.4 + 0.5} y={a[1] - 2.6 + 1} width={L + 6.8} height={5.2} rx={2.2} fill="rgba(0,0,0,0.35)" />
         <rect x={a[0] - 3.4} y={a[1] - 2.6} width={L + 6.8} height={5.2} rx={2.2} fill={col} stroke={selected ? "#ffb000" : "rgba(0,0,0,0.55)"} strokeWidth={selected ? 1 : 0.4} />
         <rect x={a[0] - 2.6} y={a[1] - 2} width={L + 5.2} height={1.6} rx={0.8} fill="#fff" opacity={0.25} />
@@ -65,7 +65,7 @@ const WireView = memo(function WireView({ w, a, b, selected }: { w: Wire; a: P; 
       <path d={d} stroke={selected ? "#ffb000" : "rgba(0,0,0,0.6)"} strokeWidth={selected ? 4.6 : 3.4} fill="none" strokeLinecap="round" pointerEvents="none" />
       <path d={d} stroke={col} strokeWidth={2.6} fill="none" strokeLinecap="round" pointerEvents="none" />
       <path d={d} stroke="#fff" strokeOpacity={0.28} strokeWidth={0.7} fill="none" transform="translate(-0.5 -0.6)" pointerEvents="none" />
-      <path d={d} data-hit className="cursor-pointer" stroke="transparent" strokeWidth={8} fill="none" onClick={select} />
+      <path d={d} data-hit data-wire className="cursor-pointer" stroke="transparent" strokeWidth={8} fill="none" onClick={select} />
       <Plug p={a} col={col} small={pa < 3} />
       <Plug p={b} col={col} small={pb < 3} />
       {selected && <DeleteChip p={mid} id={w.id} />}
@@ -77,6 +77,7 @@ function DeleteChip({ p, id, rot = 0 }: { p: P; id: string; rot?: number }) {
   return (
     <g
       data-hit
+      data-del
       className="cursor-pointer"
       transform={rot ? `rotate(${rot} ${p[0]} ${p[1]})` : undefined}
       onClick={(e) => {
@@ -147,7 +148,8 @@ function Tip({ p, dir, l, held, onTap }: { p: P; dir: P; l: LeadId; held: boolea
 function Leads({ L, mod }: { L: Layout; mod: ModuleDef }) {
   const leads = useBench((s) => s.leads);
   const held = useBench((s) => s.heldLead);
-  const ptr = usePointer((s) => (held ? s.p : null));
+  const hand = useHandEnd(!!held, mod, L);
+  const ptr = hand.p;
   // tip positions first (ground clips hang from their probe's head)
   const tip = (l: LeadId): P => {
     if (held === l && ptr) return ptr;
@@ -317,19 +319,41 @@ function Insight({ L, mod }: { L: Layout; mod: ModuleDef }) {
   );
 }
 
-/** the cord being placed follows the finger / cursor */
+/** where the end in hand is: in the socket it snaps to, else under the finger / cursor */
+function useHandEnd(on: boolean, mod: ModuleDef, L: Layout): { p: P | null; snapped: boolean } {
+  const ptr = usePointer((s) => (on ? s.p : null));
+  const snap = useSnap((s) => (on ? s.id : null));
+  const sp = snap ? jackWorld(snap, mod, L) : null;
+  return sp ? { p: sp, snapped: true } : { p: ptr, snapped: false };
+}
+
+/** a ring on the socket the cord / lead will drop into */
+function SnapRing({ p }: { p: P }) {
+  return (
+    <g pointerEvents="none">
+      <circle cx={p[0]} cy={p[1]} r={6.5} fill="rgba(255,176,0,0.18)" stroke="#ffb000" strokeWidth={1.1} />
+    </g>
+  );
+}
+
+/** the cord being laid hangs from the first socket to the finger / cursor, and snaps into sockets */
 function Carried({ L, mod }: { L: Layout; mod: ModuleDef }) {
   const pending = useBench((s) => s.pending);
+  const held = useBench((s) => s.heldLead);
   const color = useBench((s) => s.wireColor);
-  const ptr = usePointer((s) => (pending ? s.p : null));
-  if (!pending || !ptr) return null;
+  const end = useHandEnd(!!(pending || held), mod, L);
+  if (held) return end.snapped && end.p ? <SnapRing p={end.p} /> : null;
+  if (!pending || !end.p) return null;
   const a = jackWorld(pending, mod, L);
   if (!a) return null;
   const col = PLASTIC_COLORS[color] ?? color;
+  const { d } = cordPath(a, end.p, 4);
   return (
-    <g pointerEvents="none">
-      <path d={cordPath(a, ptr, 4).d} stroke={col} strokeWidth={2.2} fill="none" strokeDasharray="4 2.5" opacity={0.9} />
-      <circle cx={ptr[0]} cy={ptr[1]} r={2.6} fill={col} opacity={0.8} />
+    <g pointerEvents="none" opacity={end.snapped ? 1 : 0.85}>
+      <path d={d} stroke="rgba(0,0,0,0.55)" strokeWidth={3.2} fill="none" strokeLinecap="round" />
+      <path d={d} stroke={col} strokeWidth={2.4} fill="none" strokeLinecap="round" />
+      {end.snapped && <SnapRing p={end.p} />}
+      <Plug p={end.p} col={col} small={!!(end.snapped ? useSnap.getState().id?.startsWith("m:") : pending.startsWith("m:"))} />
     </g>
   );
 }
@@ -340,11 +364,21 @@ export function Cords2D({ L, mod }: { L: Layout; mod: ModuleDef }) {
   const sel = useBench((s) => s.selectedWire);
   // clips lie flat on the board: under the cords
   const sorted = [...wires].sort((a, b) => (a.kind === "clip" ? 0 : 1) - (b.kind === "clip" ? 0 : 1));
+  // stackable banana plugs: each further plug on a socket sits on the one below it
+  const depth = new Map<string, number>();
+  const at = (id: string): P | null => {
+    const p = jackWorld(id, mod, L);
+    if (!p) return null;
+    const k = depth.get(id) ?? 0;
+    depth.set(id, k + 1);
+    const step = id.startsWith("m:") ? 1.9 : 2.6;
+    return [p[0] + k * step * 0.45, p[1] - k * step];
+  };
   return (
     <g>
       {sorted.map((w) => {
-        const a = jackWorld(w.a, mod, L),
-          b = jackWorld(w.b, mod, L);
+        const a = w.kind === "clip" ? jackWorld(w.a, mod, L) : at(w.a),
+          b = w.kind === "clip" ? jackWorld(w.b, mod, L) : at(w.b);
         if (!a || !b) return null;
         return <WireView key={w.id} w={w} a={a} b={b} selected={sel === w.id} />;
       })}

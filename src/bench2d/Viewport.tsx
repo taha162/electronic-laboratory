@@ -2,10 +2,14 @@
 import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { create } from "zustand";
 import { useBench } from "@/store/bench";
+import { sfx } from "@/audio/audio";
 import type { P, Rect } from "./geometry";
 
 /** live pointer position on the bench (world mm) for the cord / lead being carried */
 export const usePointer = create<{ p: P | null; set(p: P | null): void }>((set) => ({ p: null, set: (p) => set({ p }) }));
+
+/** the socket a dragged cord end / lead would drop into (it snaps there) */
+export const useSnap = create<{ id: string | null; set(id: string | null): void }>((set) => ({ id: null, set: (id) => set({ id }) }));
 
 /** set while two fingers are on the bench, so a knob one of them landed on lets go */
 export const gesture = { pinching: false };
@@ -41,7 +45,8 @@ interface Ptr {
   /** went down on a knob: one finger there turns the knob, it doesn't move the bench */
   owned: boolean;
 }
-type Mode = "idle" | "pan" | "pinch" | "tapzoom" | "owned";
+type Mode = "idle" | "pan" | "pinch" | "tapzoom" | "owned" | "drag";
+type Grab = { kind: "wire" | "lead"; id: string; from: string | null };
 interface PtrEvent {
   pointerId: number;
   clientX: number;
@@ -86,6 +91,44 @@ class ViewCtl {
   swallow = false;
   lastTap = { t: 0, x: 0, y: 0 };
   track: { t: number; x: number; y: number }[] = [];
+  /** a socket / lead the finger went down on: dragging from it lays a cord */
+  grab: Grab | null = null;
+  jacks: { id: string; p: P }[] | null = null;
+  edge = { vx: 0, vy: 0, cx: 0, cy: 0 };
+  edgeRaf = 0;
+
+  toWorld(cx: number, cy: number): P {
+    const { left, top } = this.origin();
+    const { s, x, y } = this.v;
+    return [(cx - left - x) / s, (cy - top - y) / s];
+  }
+  /** every socket on the bench, in bench mm (read from the drawing itself) */
+  loadJacks() {
+    const out: { id: string; p: P }[] = [];
+    this.box?.querySelectorAll("[data-jack]").forEach((el) => {
+      const r = el.getBoundingClientRect();
+      out.push({ id: el.getAttribute("data-jack")!, p: this.toWorld(r.left + r.width / 2, r.top + r.height / 2) });
+    });
+    this.jacks = out;
+    return out;
+  }
+  nearest(p: P, R: number, except?: string | null): string | null {
+    let best: string | null = null,
+      bd = R;
+    for (const j of this.jacks ?? this.loadJacks()) {
+      if (j.id === except) continue;
+      const d = Math.hypot(j.p[0] - p[0], j.p[1] - p[1]);
+      if (d < bd) {
+        bd = d;
+        best = j.id;
+      }
+    }
+    return best;
+  }
+  /** how close (mm) a tap or a dropped cord must come to a socket to land in it */
+  snapR(onCord = false) {
+    return onCord ? clamp(8 / this.v.s, 2.2, 4) : clamp(20 / this.v.s, 3.5, 11);
+  }
 
   size() {
     return { w: this.box?.clientWidth || 1000, h: this.box?.clientHeight || 700 };
@@ -216,9 +259,26 @@ class ViewCtl {
       const again = performance.now() - L.t < DOUBLE_MS && Math.hypot(e.clientX - L.x, e.clientY - L.y) < 40;
       this.mode = owned ? "owned" : again && !onHit(e.target) ? "tapzoom" : "pan";
       this.base = { x: e.clientX, y: e.clientY, d: 1, v: { ...this.raw } };
+      this.jacks = null;
+      this.grab = null;
+      if (this.mode === "pan") {
+        const t = e.target as Element | null;
+        const s = useBench.getState();
+        const lead = t?.closest?.("[data-lead]")?.getAttribute("data-lead");
+        if (!s.placing && !s.heldLead) {
+          if (lead) this.grab = { kind: "lead", id: lead, from: s.leads[lead as keyof typeof s.leads] ?? null };
+          else {
+            let jack = t?.closest?.("[data-jack]")?.getAttribute("data-jack") ?? null;
+            if (!jack && t?.closest?.("[data-wire]") && !t.closest("[data-del]")) jack = this.nearest(this.toWorld(e.clientX, e.clientY), this.snapR(true));
+            if (jack) this.grab = { kind: "wire", id: jack, from: null };
+          }
+        }
+        if (this.grab) this.mode = "drag";
+      }
     } else if (this.ptrs.size === 2) this.startPinch();
   }
   startPinch() {
+    if (this.mode === "drag") this.endDrag(false);
     const [a, b] = [...this.ptrs.values()];
     for (const [id, p] of this.ptrs) {
       p.owned = false;
@@ -264,6 +324,7 @@ class ViewCtl {
     if (!this.moved) {
       if (Math.hypot(dx, dy) <= SLOP) return;
       this.moved = true;
+      if (this.mode === "drag") this.startDrag();
       if (this.mode !== "owned")
         try {
           this.box?.setPointerCapture(e.pointerId);
@@ -272,6 +333,7 @@ class ViewCtl {
         }
     }
     if (this.mode === "owned") return; // a knob is being turned
+    if (this.mode === "drag") return this.dragTo(e.clientX, e.clientY);
     if (this.mode === "tapzoom") {
       // double-tap and drag: down zooms in, up zooms out (one-handed zoom)
       this.zoomGesture(clamp(B.v.s * Math.exp(dy * 0.009), min, max), B.x, B.y);
@@ -300,6 +362,13 @@ class ViewCtl {
     const mode = this.mode;
     this.mode = "idle";
     gesture.pinching = false;
+    if (mode === "drag" && this.moved) {
+      this.swallow = true;
+      setTimeout(() => (this.swallow = false), 0);
+      this.lastTap.t = 0;
+      return this.endDrag(!cancelled);
+    }
+    this.grab = null;
     if (this.moved) {
       // the click that follows a drag must not plug or toggle anything
       this.swallow = true;
@@ -316,6 +385,98 @@ class ViewCtl {
     this.lastTap = mode === "pan" && !onHit(e.target) ? { t: performance.now(), x: e.clientX, y: e.clientY } : { t: 0, x: 0, y: 0 };
     this.settle();
   }
+  /* ---- laying a cord by dragging from a socket (or moving a probe / pen) ---- */
+  startDrag() {
+    const G = this.grab;
+    if (!G) return;
+    const s = useBench.getState();
+    if (G.kind === "wire") useBench.setState({ pending: G.id, selectedWire: null });
+    else {
+      s.pickLead(G.id as Parameters<typeof s.pickLead>[0]);
+      sfx("unplug");
+    }
+    this.loadJacks();
+  }
+  dragTo(cx: number, cy: number) {
+    const G = this.grab;
+    if (!G) return;
+    const p = this.toWorld(cx, cy);
+    usePointer.getState().set(p);
+    const snap = this.nearest(p, this.snapR(), G.kind === "wire" ? G.id : null);
+    if (snap !== useSnap.getState().id) useSnap.getState().set(snap);
+    // near the edge of the screen the bench scrolls under the cord
+    const a = this.area(),
+      { left, top } = this.origin();
+    const x = cx - left,
+      y = cy - top,
+      E = 48;
+    const k = (d: number) => Math.min(1, Math.max(0, d / E)) * 10;
+    this.edge = { vx: k(a.x + E - x) - k(x - (a.x + a.w - E)), vy: k(a.y + E - y) - k(y - (a.y + a.h - E)), cx, cy };
+    if ((this.edge.vx || this.edge.vy) && !this.edgeRaf) {
+      const step = () => {
+        const { vx, vy } = this.edge;
+        if (this.mode !== "drag" || (!vx && !vy)) return (this.edgeRaf = 0);
+        this.set(this.inside({ s: this.v.s, x: this.v.x + vx, y: this.v.y + vy }));
+        const q = this.toWorld(this.edge.cx, this.edge.cy);
+        usePointer.getState().set(q);
+        useSnap.getState().set(this.nearest(q, this.snapR(), G.kind === "wire" ? G.id : null));
+        this.edgeRaf = requestAnimationFrame(step);
+      };
+      this.edgeRaf = requestAnimationFrame(step);
+    }
+  }
+  /** drop the cord / lead: into the socket it snapped to, else leave it (cord) or put it back (lead) */
+  endDrag(drop: boolean) {
+    const G = this.grab;
+    this.grab = null;
+    cancelAnimationFrame(this.edgeRaf);
+    this.edgeRaf = 0;
+    this.edge = { vx: 0, vy: 0, cx: 0, cy: 0 };
+    const snap = useSnap.getState().id;
+    useSnap.getState().set(null);
+    if (!G || !this.moved) return;
+    const s = useBench.getState();
+    if (G.kind === "wire") {
+      if (drop && snap && s.pending === G.id) {
+        s.clickJack(snap);
+        sfx("plug");
+      } else if (!drop) useBench.setState({ pending: null });
+      // dropped on nothing: the cord stays in hand, a tap on a socket finishes it
+    } else {
+      const l = G.id as Parameters<typeof s.attachLead>[0];
+      if (drop && snap) {
+        s.attachLead(l, snap);
+        sfx("plug");
+      } else s.attachLead(l, G.from);
+    }
+  }
+  /** a tap near a socket (or on a plug / cord end already in it) lands in that socket */
+  tapSnap(e: { target: EventTarget | null; clientX: number; clientY: number }) {
+    const t = e.target as Element | null;
+    if (!t?.closest || t.closest("[data-del]") || t.closest("[data-jack]")) return false;
+    const s = useBench.getState();
+    const carrying = !!(s.pending || s.heldLead || s.placing);
+    const onCord = !!t.closest("[data-wire]");
+    const bare = !t.closest("[data-hit]");
+    if (!(onCord || bare || (carrying && t.closest("[data-lead]")))) return false;
+    this.loadJacks();
+    const id = this.nearest(this.toWorld(e.clientX, e.clientY), this.snapR(onCord && !carrying));
+    if (!id) return false;
+    s.clickJack(id);
+    sfx("plug");
+    return true;
+  }
+  /** while a cord / lead is in hand (tap mode, mouse): its end snaps to the socket under the cursor */
+  hover(cx: number, cy: number) {
+    const s = useBench.getState();
+    if (this.mode === "drag" || !(s.pending || s.heldLead)) {
+      if (this.mode !== "drag" && useSnap.getState().id) useSnap.getState().set(null);
+      return;
+    }
+    const snap = this.nearest(this.toWorld(cx, cy), this.snapR(), s.pending);
+    if (snap !== useSnap.getState().id) useSnap.getState().set(snap);
+  }
+
   /** double tap: closer in two steps, then back to the whole bench */
   doubleTap(cx: number, cy: number) {
     const home = this.target(this.home);
@@ -384,6 +545,7 @@ class ViewCtl {
   }
   /** the window changed size: keep what was in the middle of the screen in the middle */
   resize() {
+    this.jacks = null;
     const { w, h } = this.size();
     const o = this.lastSize;
     this.lastSize = { w, h };
@@ -417,11 +579,7 @@ export function Viewport({ world, home, children, overlay }: { world: { W: numbe
         ctl.set(to);
       }
     },
-    toWorld: (cx, cy) => {
-      const { left, top } = ctl.origin();
-      const { s, x, y } = ctl.v;
-      return [(cx - left - x) / s, (cy - top - y) / s];
-    },
+    toWorld: (cx, cy) => ctl.toWorld(cx, cy),
     scale: () => ctl.v.s,
   }));
 
@@ -447,6 +605,10 @@ export function Viewport({ world, home, children, overlay }: { world: { W: numbe
       gesture.pinching = false;
     };
     window.addEventListener("blur", forget);
+    // sockets move when the board is swapped: read them again next time
+    const unsub = useBench.subscribe((st, pr) => {
+      if (st.moduleId !== pr.moduleId) ctl.jacks = null;
+    });
     ro.observe(el);
     // the page itself never zooms (Safari's pinch / double-tap zoom on the bars): the bench does
     const stop = (e: Event) => e.preventDefault();
@@ -456,6 +618,7 @@ export function Viewport({ world, home, children, overlay }: { world: { W: numbe
       el.removeEventListener("wheel", onWheel);
       ro.disconnect();
       window.removeEventListener("blur", forget);
+      unsub();
       for (const n of evs) document.removeEventListener(n, stop);
       ctl.stop();
     };
@@ -469,14 +632,15 @@ export function Viewport({ world, home, children, overlay }: { world: { W: numbe
         style={{ touchAction: "none", background: "radial-gradient(ellipse at 40% 35%, #f1f0ec 0%, #dedcd6 70%, #cfccc5 100%)" }}
         onPointerDown={(e) => ctl.down(e)}
         onPointerMove={(e) => {
-          usePointer.getState().set(api.toWorld(e.clientX, e.clientY));
+          usePointer.getState().set(ctl.toWorld(e.clientX, e.clientY));
+          if (e.pointerType === "mouse" && !e.buttons) ctl.hover(e.clientX, e.clientY);
           ctl.move(e);
         }}
         onPointerUp={(e) => ctl.up(e, false)}
         onPointerCancel={(e) => ctl.up(e, true)}
         onPointerLeave={() => usePointer.getState().set(null)}
         onClickCapture={(e) => {
-          if (ctl.swallow) {
+          if (ctl.swallow || ctl.tapSnap(e)) {
             e.stopPropagation();
             e.preventDefault();
           }
