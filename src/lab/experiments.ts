@@ -692,6 +692,151 @@ export const EXPERIMENTS: ExperimentDef[] = [
       { id: "t63", title: { en: "Table 3 (cascade)", ar: "الجدول 3 (متتالي)" }, cols: ["Vin", "Vb1", "Vc1", "Vb2", "Vout"], rows: ["Stage 1", "Stage 2", "Overall"] },
     ],
   },
+  /* ============================ EXP 7 ============================ */
+  {
+    id: "ex7",
+    no: "7",
+    module: "kl23004",
+    title: { en: "FET – Characteristics", ar: "خواص الترانزستور FET" },
+    objective: {
+      en: "Understand the basic characteristics of the JFET: measure IDSS, plot the output characteristic ID–VDS for VGS = 0 … −4 V, measure VGS(off) and plot the transfer characteristic ID–VGS of the 2SK30 (Q3) on KL-23004 block b. ID = IDSS (1 − VGS / VGS(off))².",
+      ar: "فهم الخواص الأساسية للترانزستور JFET: قياس IDSS، ورسم منحني الخرج ID–VDS عند VGS = 0 … −4V، وقياس VGS(off)، ورسم منحني الانتقال ID–VGS للترانزستور 2SK30 (Q3) في block b من KL-23004. ID = IDSS (1 − VGS / VGS(off))².",
+    },
+    steps: [
+      {
+        title: { en: "A. Measurement of IDSS — wire Fig. 1", ar: "A. قياس IDSS — توصيل الشكل 1" },
+        text: {
+          en: "Connect the circuit of Fig. 1: ADJUST POWER V+ of the KL-21001 to the module's V+ supply socket and GND to ⏚. Gate to ground: TP2 to the GND rail, and source S of Q3 to the socket under it. Drain D to the top of R6 (1K). Multimeter 2 (mA) is the ammeter between V+ (red) and the bottom of R6 (COM). Multimeter 1 (DC V) across D–S reads VDS.",
+          ar: "وصّل دائرة الشكل 1: V+ من ADJUST POWER في جهاز KL-21001 إلى مقبس V+ في صف التغذية للبورد و GND إلى ⏚. البوابة إلى الأرضي: TP2 إلى خط الأرضي، والمصدر S للترانزستور Q3 إلى المقبس الذي تحته. المصرف D إلى أعلى R6 (1K). الملتيميتر 2 (mA) هو الأميتر بين V+ (الأحمر) وأسفل R6 (COM). الملتيميتر 1 (DC V) بين D و S يقرأ VDS.",
+        },
+        wires: [
+          ["tr:adj.vp", "m:p.vp", "red"],
+          ["tr:ps.gnd", "m:p.gnd", "black"],
+          ["m:b.tp2", "m:b.g1", "black"],
+          ["m:b.s3", "m:b.g2", "black"],
+          ["m:b.d3", "m:b.r6t", "yellow"],
+        ],
+        leads: { "dmm.v": "m:b.d3", "dmm.com": "m:b.s3", "dmm2.v": "m:b.vp", "dmm2.com": "m:b.r6b" },
+        dmmMode: "dcv",
+        dmm2Mode: "dca",
+        knobs: { "adj.v": 0.42 },
+        expect: { en: "VDS ≈ 5 V and ID ≈ 4.3 mA: the channel is in saturation and ID hardly changes with VDS.", ar: "VDS ≈ 5V و ID ≈ 4.3mA: القناة في منطقة الإشباع ولا يتغير ID كثيراً مع VDS." },
+      },
+      {
+        title: { en: "A. Table 1 (VGS = 0) — find IDSS", ar: "A. الجدول 1 (VGS = 0) — إيجاد IDSS" },
+        text: {
+          en: "Raise VDD with the ADJUST POWER knob (3 – 18 V) and record ID for VDS = 0.5 … 10 V in Table 1 (row VGS = 0). The supply starts at 3 V, so the lowest VDS is about 1 V; for 0.5 V patch the KL-21001 VR1 (1KΩ, A–B) in series with R6. ID rises steeply (ohmic region) then levels off: the flat value is IDSS.",
+          ar: "ارفع VDD بمقبض ADJUST POWER (3 – 18V) وسجّل ID عند VDS = 0.5 … 10V في الجدول 1 (صف VGS = 0). يبدأ المصدر من 3V لذا أقل VDS حوالي 1V؛ ولقيمة 0.5V اربط VR1 (1KΩ، A–B) من جهاز KL-21001 على التوالي مع R6. يرتفع ID بسرعة (المنطقة الأومية) ثم يستقر: القيمة الثابتة هي IDSS.",
+        },
+        wires: [
+          ["tr:adj.vp", "m:p.vp", "red"],
+          ["tr:ps.gnd", "m:p.gnd", "black"],
+          ["m:b.tp2", "m:b.g1", "black"],
+          ["m:b.s3", "m:b.g2", "black"],
+          ["m:b.d3", "m:b.r6t", "yellow"],
+        ],
+        leads: { "dmm.v": "m:b.d3", "dmm.com": "m:b.s3", "dmm2.v": "m:b.vp", "dmm2.com": "m:b.r6b" },
+        dmmMode: "dcv",
+        dmm2Mode: "dca",
+        knobs: { "adj.v": 0.75 },
+        expect: { en: "At VDS ≈ 10 V: ID ≈ IDSS ≈ 4.6 mA.", ar: "عند VDS ≈ 10V يكون ID ≈ IDSS ≈ 4.6mA." },
+      },
+      {
+        title: { en: "B. Output characteristic — VGS from VR4", ar: "B. منحني الخرج — VGS من VR4" },
+        text: {
+          en: "Take the gate off ground. Patch the KL-21001 VR4 (1MΩ) into A, B, C of block b (C is grounded), feed −12V of the KL-21001 to the module's −12V socket and from the −12V socket of block b to the socket beside A. Join TP1 (wiper) to TP2 (gate). The DC VOLTAGE meter of the KL-21001 between TP1 and ground reads VGS. Set VGS = −0.5, −1, −1.5, −2, −2.5, −3, −4 V with VR4 and for each one repeat the VDS sweep (Tables 2 – 8).",
+          ar: "افصل البوابة عن الأرضي. اربط VR4 (1MΩ) من جهاز KL-21001 بالمقابس A و B و C في block b (C مؤرض)، ووصّل −12V من الجهاز إلى مقبس −12V في صف التغذية، ومن مقبس −12V في block b إلى المقبس المجاور لـ A. اربط TP1 (المنزلق) بـ TP2 (البوابة). مقياس DC VOLTAGE في الجهاز بين TP1 والأرضي يقرأ VGS. اضبط VGS = −0.5 و −1 و −1.5 و −2 و −2.5 و −3 و −4V بواسطة VR4 وكرر لكل قيمة مسح VDS (الجداول 2 – 8).",
+        },
+        wires: [
+          ["tr:adj.vp", "m:p.vp", "red"],
+          ["tr:ps.gnd", "m:p.gnd", "black"],
+          ["tr:ps.m12", "m:p.m12", "blue"],
+          ["m:b.m12", "m:b.a1", "blue"],
+          ["tr:vr4.a", "m:b.A", "white"],
+          ["tr:vr4.b", "m:b.B", "white"],
+          ["tr:vr4.c", "m:b.C", "white"],
+          ["m:b.tp1", "m:b.tp2", "green"],
+          ["m:b.s3", "m:b.g2", "black"],
+          ["m:b.d3", "m:b.r6t", "yellow"],
+          ["tr:dvm.v", "m:b.tp1", "yellow"],
+          ["tr:dvm.com", "m:b.g1", "black"],
+        ],
+        leads: { "dmm.v": "m:b.d3", "dmm.com": "m:b.s3", "dmm2.v": "m:b.vp", "dmm2.com": "m:b.r6b" },
+        dmmMode: "dcv",
+        dmm2Mode: "dca",
+        knobs: { "adj.v": 0.42, vr4: 1 - 1 / 12 },
+        expect: { en: "VGS = −1 V: ID levels off near 2.2 mA — every step of VGS gives a lower curve.", ar: "عند VGS = −1V يستقر ID قرب 2.2mA — كل خطوة في VGS تعطي منحنياً أوطأ." },
+      },
+      {
+        title: { en: "C. Measurement of VGS(off) — Fig. 2", ar: "C. قياس VGS(off) — الشكل 2" },
+        text: {
+          en: "Connect Fig. 2: feed the drain from the fixed +12V (module +12V socket) through the ammeter and R6 (1K); keep the gate on the VR4 wiper with 12 V across VR4. Turn VR4 until ID = 0, then read VGS with multimeter 1 between G (TP2) and S. This is VGS(off) (= −VP).",
+          ar: "وصّل الشكل 2: غذِّ المصرف من +12V الثابت (مقبس +12V في البورد) عبر الأميتر و R6 (1K)، وأبقِ البوابة على منزلق VR4 وعليه 12V. دوّر VR4 حتى يصبح ID = 0 ثم اقرأ VGS بالملتيميتر 1 بين G (TP2) و S. هذه هي VGS(off) (= −VP).",
+        },
+        wires: [
+          ["tr:ps.p12", "m:p.v12", "red"],
+          ["tr:ps.m12", "m:p.m12", "blue"],
+          ["tr:ps.gnd", "m:p.gnd", "black"],
+          ["m:b.m12", "m:b.a1", "blue"],
+          ["tr:vr4.a", "m:b.A", "white"],
+          ["tr:vr4.b", "m:b.B", "white"],
+          ["tr:vr4.c", "m:b.C", "white"],
+          ["m:b.tp1", "m:b.tp2", "green"],
+          ["m:b.s3", "m:b.g2", "black"],
+          ["m:b.d3", "m:b.r6t", "yellow"],
+        ],
+        leads: { "dmm.v": "m:b.tp2", "dmm.com": "m:b.s3", "dmm2.v": "m:b.v12", "dmm2.com": "m:b.r6b" },
+        dmmMode: "dcv",
+        dmm2Mode: "dca",
+        knobs: { vr4: 0.69 },
+        expect: { en: "ID = 0 once VGS ≤ ≈ −3.5 V: VGS(off) ≈ −3.5 V for this 2SK30.", ar: "يصبح ID = 0 عندما VGS ≤ ≈ −3.5V: أي VGS(off) ≈ −3.5V لهذا الترانزستور 2SK30." },
+      },
+      {
+        title: { en: "D. Transfer characteristic — Table 9", ar: "D. منحني الانتقال — الجدول 9" },
+        text: {
+          en: "With the Fig. 2 circuit, vary VGS with VR4 in steps of 0.5 V from 0 to −4 V and record ID in Table 9. Plot ID against VGS and compare with ID = IDSS (1 − VGS / VGS(off))² using your IDSS and VGS(off).",
+          ar: "بدائرة الشكل 2 غيّر VGS بواسطة VR4 بخطوات 0.5V من 0 إلى −4V وسجّل ID في الجدول 9. ارسم ID مقابل VGS وقارنه بالعلاقة ID = IDSS (1 − VGS / VGS(off))² باستخدام قيمتي IDSS و VGS(off) اللتين قستهما.",
+        },
+        wires: [
+          ["tr:ps.p12", "m:p.v12", "red"],
+          ["tr:ps.m12", "m:p.m12", "blue"],
+          ["tr:ps.gnd", "m:p.gnd", "black"],
+          ["m:b.m12", "m:b.a1", "blue"],
+          ["tr:vr4.a", "m:b.A", "white"],
+          ["tr:vr4.b", "m:b.B", "white"],
+          ["tr:vr4.c", "m:b.C", "white"],
+          ["m:b.tp1", "m:b.tp2", "green"],
+          ["m:b.s3", "m:b.g2", "black"],
+          ["m:b.d3", "m:b.r6t", "yellow"],
+        ],
+        leads: { "dmm.v": "m:b.tp2", "dmm.com": "m:b.s3", "dmm2.v": "m:b.v12", "dmm2.com": "m:b.r6b" },
+        dmmMode: "dcv",
+        dmm2Mode: "dca",
+        knobs: { vr4: 1 - 1.5 / 12 },
+        expect: { en: "VGS = −1.5 V: ID ≈ 1.5 mA — the square law.", ar: "عند VGS = −1.5V يكون ID ≈ 1.5mA — العلاقة التربيعية." },
+      },
+    ],
+    tables: [
+      {
+        id: "t71",
+        title: { en: "Tables 1 – 8: ID (mA) against VDS (V) — output characteristic", ar: "الجداول 1 – 8: ID (mA) مقابل VDS (V) — منحني الخرج" },
+        cols: ["0.5", "1", "1.5", "2", "2.5", "3", "5", "7", "9", "10"],
+        rows: ["VGS = 0", "VGS = −0.5", "VGS = −1", "VGS = −1.5", "VGS = −2", "VGS = −2.5", "VGS = −3", "VGS = −4"],
+      },
+      { id: "t72", title: { en: "IDSS and VGS(off)", ar: "IDSS و VGS(off)" }, cols: ["IDSS (mA)", "VGS(off) (V)", "VP (V)"], rows: ["Measured"] },
+      {
+        id: "t73",
+        title: { en: "Table 9: ID (mA) against VGS (V) — transfer characteristic", ar: "الجدول 9: ID (mA) مقابل VGS (V) — منحني الانتقال" },
+        cols: ["0", "-0.5", "-1", "-1.5", "-2", "-2.5", "-3", "-3.5", "-4"],
+        rows: ["ID measured", "ID = IDSS(1−VGS/VGS(off))²"],
+      },
+    ],
+    questions: [
+      { en: "From Table 1, what is IDSS? Where does the ohmic region end?", ar: "من الجدول 1، ما قيمة IDSS؟ وأين تنتهي المنطقة الأومية؟" },
+      { en: "Why is the JFET called a voltage-controlled device while the BJT is current controlled?", ar: "لماذا يسمى JFET جهازاً متحكَّماً بالجهد بينما BJT متحكَّم بالتيار؟" },
+      { en: "Compare the measured transfer curve with ID = IDSS(1 − VGS/VGS(off))². Why is the gate current practically zero?", ar: "قارن منحني الانتقال المقاس مع ID = IDSS(1 − VGS/VGS(off))². لماذا يكون تيار البوابة صفراً تقريباً؟" },
+    ],
+  },
   /* ============================ RC / RL (KL-23002 block d) ============================ */
   {
     id: "rc",
@@ -771,5 +916,191 @@ export const EXPERIMENTS: ExperimentDef[] = [
     tables: [{ id: "trc", title: { en: "Frequency response (R10, C10)", ar: "الاستجابة الترددية (R10، C10)" }, cols: ["f (Hz)", "Vin p-p", "Vout p-p", "phase"], rows: ["200", "500", "1k", "1.6k", "2k", "5k", "10k"] }],
   },
 ];
+
+/* ------------------------------------------------------------------ */
+/* Further circuits from the manuals, derived from the step they vary  */
+/* ------------------------------------------------------------------ */
+type W = NonNullable<StepDef["wires"]>[number];
+function addStep(exId: string, afterTitle: string, step: StepDef) {
+  const ex = EXPERIMENTS.find((e) => e.id === exId)!;
+  const i = ex.steps.findIndex((s) => s.title.en.startsWith(afterTitle));
+  ex.steps.splice(i < 0 ? ex.steps.length : i + 1, 0, step);
+}
+function stepOf(exId: string, title: string): StepDef {
+  return EXPERIMENTS.find((e) => e.id === exId)!.steps.find((s) => s.title.en.startsWith(title))!;
+}
+/** a copy of `base` with some wires swapped: [old jack pair → new wire | null] */
+function rewire(base: StepDef, swaps: [string, string, W | null][], add: W[] = []): W[] {
+  const out: W[] = [];
+  for (const w of base.wires ?? []) {
+    const s = swaps.find(([a, b]) => (w[0] === a && w[1] === b) || (w[0] === b && w[1] === a));
+    if (!s) out.push(w);
+    else if (s[2]) out.push(s[2]);
+  }
+  return [...out, ...add];
+}
+
+{
+  // Exp 1 — germanium diode CR2 (second row of Table 1.2) and the LED (3.4, on block e)
+  const si = stepOf("ex1", "3.2 Forward V-I curve (Si");
+  addStep("ex1", "3.2 Reverse bias", {
+    ...si,
+    title: { en: "3.2 Forward V-I curve (Ge, CR2)", ar: "3.2 منحني الانحياز الأمامي (جرمانيوم CR2)" },
+    text: {
+      en: "Same circuit, now on the germanium diode CR2: multimeter (mA) from the OUT row to the CR2 anode, the CR2 cathode clipped down to the bar and the bar to GND; DC VOLTAGE meter across CR2. Turn VR2 for VF = 0.1 … 0.28 V (second row of Table 1.2) — the Ge knee is near 0.2 – 0.3 V.",
+      ar: "نفس الدائرة لكن على دايود الجرمانيوم CR2: الملتيميتر (mA) من صف OUT إلى أنود CR2، وكاثود CR2 بمشبك إلى القضيب والقضيب إلى الأرضي؛ ومقياس الفولتية الرقمي على طرفي CR2. دوّر VR2 لتكون VF = 0.1 … 0.28V (الصف الثاني من الجدول 1.2) — ركبة الجرمانيوم قرب 0.2 – 0.3V.",
+    },
+    wires: rewire(si, [
+      ["m:a.d1k", "m:a.m2", ["m:a.d2k", "m:a.m3", "black", "clip"]],
+      ["tr:dvm.v", "m:a.d1a", ["tr:dvm.v", "m:a.d2a", "yellow"]],
+    ]),
+    leads: { "dmm.v": "m:a.o2", "dmm.com": "m:a.d2a" },
+    knobs: { vr2: 0.97 },
+    expect: { en: "A few mA already at VF ≈ 0.3 V.", ar: "عدة mA عند VF ≈ 0.3V فقط." },
+  });
+  addStep("ex1", "3.3 Zener", {
+    title: { en: "3.4 LED characteristic (block e, CR4)", ar: "3.4 منحني الثنائي الضوئي LED (block e، CR4)" },
+    text: {
+      en: "Block e: clip the +12V IN socket to R2 (470Ω) and patch the KL-21001 VR2 (10KΩ) A–B into VR2 between R2 and the LED CR4. Multimeter (mA) from the CR4 cathode to the bottom bar, and clip the bar to GND. DC VOLTAGE meter across CR4. Turn VR2 and record VF and IF (Table 1.5): the LED lights from ≈ 1.7 V. For reverse bias swap the meter to the anode side — the current stays ≈ 0.",
+      ar: "Block e: اربط مقبس +12V IN بمشبك إلى R2 (470Ω)، واربط VR2 (10KΩ) من جهاز KL-21001 بطرفيها A–B مكان VR2 بين R2 والثنائي CR4. الملتيميتر (mA) من كاثود CR4 إلى القضيب السفلي، واربط القضيب بالأرضي. مقياس الفولتية الرقمي على طرفي CR4. دوّر VR2 وسجّل VF و IF (الجدول 1.5): يضيء الثنائي من ≈ 1.7V. للانحياز العكسي اعكس الأطراف — يبقى التيار ≈ 0.",
+    },
+    wires: [
+      ["tr:ps.p12", "m:p.v12", "red"],
+      ["m:e.v12", "m:e.r2", "red", "clip"],
+      ["tr:vr2.a", "m:e.top", "white"],
+      ["tr:vr2.b", "m:e.A", "white"],
+      ["m:e.b0", "m:e.gnd", "black", "clip"],
+      ["tr:dvm.v", "m:e.A", "yellow"],
+      ["tr:dvm.com", "m:e.k4", "black"],
+    ],
+    leads: { "dmm.v": "m:e.k4", "dmm.com": "m:e.b1" },
+    dmmMode: "dca",
+    knobs: { vr2: 0.4 },
+    expect: { en: "IF ≈ 2 mA at VF ≈ 1.8 V and CR4 glows.", ar: "IF ≈ 2mA عند VF ≈ 1.8V ويضيء CR4." },
+  });
+  const ex1 = EXPERIMENTS.find((e) => e.id === "ex1")!;
+  ex1.tables.splice(2, 0, {
+    id: "t12g",
+    title: { en: "Table 1.2 — forward (Ge, CR2)", ar: "الجدول 1.2 — أمامي (جرمانيوم CR2)" },
+    cols: ["VF (V)", "IF (mA)"],
+    rows: ["0.1", "0.15", "0.175", "0.18", "0.19", "0.2", "0.21", "0.23", "0.25", "0.27", "0.28"],
+  });
+  ex1.tables.push({ id: "t15", title: { en: "Table 1.5 — LED", ar: "الجدول 1.5 — LED" }, cols: ["VF (V)", "IF (mA)"], rows: ["1.5", "1.6", "1.7", "1.75", "1.8", "1.85", "1.9", "2.0"] });
+
+  // Exp 2 — Zener double clipper (block c) and the biased clampers with E = ±3 V
+  addStep("ex2", "2.6.2 Parallel clipper", {
+    title: { en: "Zener clipper (CR10, CR11)", ar: "القاطع بالزينر (CR10، CR11)" },
+    text: {
+      en: "Block c: signal into TP1 → R4 (10K) → TP2. Clip the output bar to CR10: the back-to-back Zeners CR10 and CR11 (5.1 V) go to GND. Raise the sine to 16 Vp-p — both peaks are flattened at ≈ ±(VZ + 0.7) = ±5.8 V. Write down Vr.",
+      ar: "Block c: الإشارة إلى TP1 ← R4 (10K) ← TP2. اربط قضيب الخرج بمشبك إلى CR10: دايودا الزينر CR10 و CR11 (5.1V) المتعاكسان إلى الأرضي. ارفع الإشارة الجيبية إلى 16Vp-p — تُقطع القمتان عند ≈ ±(VZ + 0.7) = ±5.8V. سجّل Vr.",
+    },
+    wires: [
+      ["tr:fg.out", "m:c.tp1", "green"],
+      ["m:c.o1", "m:c.z1", "red", "clip"],
+    ],
+    leads: { "osc.ch1": "m:c.tp1", "osc.ch2": "m:c.tp2" },
+    knobs: { "fg.func": 0, "fg.amp": fg(16), ...F1K },
+    scope: { ch: [{ vdiv: 5, coupling: "DC" }, { vdiv: 5, coupling: "DC" }] },
+    expect: { en: "Output clipped at about +5.6 V and −5.6 V.", ar: "الخرج مقطوع عند ≈ +5.6V و −5.6V." },
+  });
+  const bc = stepOf("ex2", "Biased clamper");
+  addStep("ex2", "Biased clamper", {
+    ...bc,
+    title: { en: "Biased clamper, CR13 to V− (E = −3 V)", ar: "ماسك منحاز، CR13 إلى V− (E = −3V)" },
+    text: {
+      en: "Figure (a) of the extra circuits: the CR13 cathode returns to the V− bar instead, fed by ADJUST POWER V− (−3 V) through the module's V− socket.",
+      ar: "الشكل (a) من الدوائر الإضافية: أرجع كاثود CR13 إلى قضيب V− بدلاً من ذلك، والمغذّى بـ ADJUST POWER V− (−3V) عبر مقبس V− في البورد.",
+    },
+    wires: rewire(bc, [
+      ["tr:adj.vp", "m:p.vp", ["tr:adj.vm", "m:p.vm", "blue"]],
+      ["m:d.77", "m:d.66", ["m:d.77", "m:d.78", "blue", "clip"]],
+    ]),
+    expect: { en: "Ceiling at −3 + 0.6 ≈ −2.4 V.", ar: "السقف عند −3 + 0.6 ≈ −2.4V." },
+  });
+  addStep("ex2", "Biased clamper, CR13", {
+    ...bc,
+    title: { en: "Biased clamper, CR14 to V+ (E = +3 V)", ar: "ماسك منحاز، CR14 إلى V+ (E = +3V)" },
+    text: {
+      en: "Figures (c, d): use CR14 — clip the output to the CR14 cathode and return its anode to the V+ socket beside it (ADJUST POWER V+ = 3 V). The waveform now sits on a floor of 3 − 0.6 ≈ 2.4 V.",
+      ar: "الشكلان (c, d): استخدم CR14 — اربط الخرج بكاثود CR14 بمشبك وأرجع أنوده إلى مقبس V+ المجاور (ADJUST POWER V+ = 3V). يرتكز الشكل الآن على أرضية 3 − 0.6 ≈ 2.4V.",
+    },
+    wires: [
+      ["tr:fg.out", "m:d.in", "green"],
+      ["tr:adj.vp", "m:p.vp", "yellow"],
+      ["m:d.63", "m:d.64", "red", "clip"],
+      ["m:d.79", "m:d.67", "blue", "clip"],
+    ],
+    expect: { en: "Floor at ≈ +2.4 V, peak ≈ +12.4 V.", ar: "الأرضية ≈ +2.4V والقمة ≈ +12.4V." },
+  });
+  const t2 = EXPERIMENTS.find((e) => e.id === "ex2")!.tables[0];
+  t2.rows = ["Series (a)", "Series (b)", "Parallel 3V", "Zener clipper", "Clamper (a)", "Clamper (b)", "Biased clamper +3V (CR13)", "Biased clamper −3V (CR13)", "Biased clamper +3V (CR14)"];
+
+  // Exp 4 — PNP transistor Q1 (Fig. 4.4) on the same block
+  addStep("ex4", "Measure IB, IC, IE", {
+    title: { en: "Measure IB, IC, IE (PNP Q1, Fig. 4.4)", ar: "قياس IB و IC و IE (PNP Q1، الشكل 4.4)" },
+    text: {
+      en: "The PNP Q1 (2N2904) shares R1 and VR2 with Q2. Emitter: multimeter 2 (mA) from the socket under +12V (red) to the Q1 emitter. Base: VR2 patched into A, B, C and B clipped to the socket beside it; multimeter 1 (μA) from R1 (red) to that socket — base current flows out of a PNP. Collector: DC CURRENT METER of the KL-21001 from the Q1 collector to R2 (1K) to GND. DC VOLTAGE meter across E–C. Turn VR2 for IB = 0 … 50 μA (Table 2).",
+      ar: "يشترك الترانزستور PNP ‏Q1 (2N2904) مع Q2 في R1 و VR2. الباعث: الملتيميتر 2 (mA) من المقبس تحت +12V (الأحمر) إلى باعث Q1. القاعدة: VR2 مربوطة بالمقابس A و B و C و B بمشبك إلى المقبس المجاور؛ والملتيميتر 1 (μA) من R1 (الأحمر) إلى ذلك المقبس — تيار القاعدة يخرج من ترانزستور PNP. الجامع: مقياس التيار المستمر للجهاز من جامع Q1 إلى R2 (1K) إلى الأرضي. مقياس الفولتية الرقمي بين E و C. دوّر VR2 ليكون IB = 0 … 50μA (الجدول 2).",
+    },
+    wires: [
+      ["tr:ps.p12", "m:p.v12", "red"],
+      ["tr:vr2.a", "m:a.vr2A", "white"],
+      ["tr:vr2.b", "m:a.vr2B", "white"],
+      ["tr:vr2.c", "m:a.vr2C", "white"],
+      ["m:a.vr2B", "m:a.s7", "yellow", "clip"],
+      ["tr:m2.p", "m:a.q1c", "red"],
+      ["tr:m2.n", "m:a.r2", "black"],
+      ["tr:dvm.v", "m:a.q1e", "yellow"],
+      ["tr:dvm.com", "m:a.q1c", "black"],
+    ],
+    leads: { "dmm.v": "m:a.r1", "dmm.com": "m:a.s7", "dmm2.v": "m:a.t1", "dmm2.com": "m:a.q1e" },
+    dmmMode: "dca",
+    dmm2Mode: "dca",
+    knobs: { vr2: 0.15 },
+    expect: { en: "IB ≈ 20 μA gives IC ≈ 2 – 3 mA (β ≈ 120); IE = IB + IC.", ar: "IB ≈ 20μA يعطي IC ≈ 2 – 3mA (β ≈ 120)؛ و IE = IB + IC." },
+  });
+  EXPERIMENTS.find((e) => e.id === "ex4")!.tables.splice(1, 0, {
+    id: "t42",
+    title: { en: "Table 2 (PNP)", ar: "الجدول 2 (PNP)" },
+    cols: ["IB (μA)", "IC (mA)", "VCE", "VBB", "IE", "VBE", "β=IC/IB"],
+    rows: ["0", "10", "15", "20", "30", "40", "50"],
+  });
+
+  // Exp 5 — B with VR1 at maximum (Table 4) and C without the bypass capacitor (Table 7)
+  const eb = stepOf("ex5", "B — Emitter self-bias");
+  addStep("ex5", "B — Emitter self-bias", {
+    ...eb,
+    title: { en: "B — Emitter self-bias, VR1 maximum (Table 4)", ar: "ب — انحياز الباعث الذاتي، VR1 على الأعلى (الجدول 4)" },
+    text: {
+      en: "Turn the emitter resistor VR1 to maximum (1 kΩ), set VC = ½VCC again with VR4 and record the DC values and the gain (Graph 3, Table 4). More emitter resistance: a steadier Q-point and a lower gain.",
+      ar: "دوّر مقاومة الباعث VR1 إلى الأعلى (1kΩ)، واضبط VC = ½VCC مرة أخرى بواسطة VR4، وسجّل القيم المستمرة والكسب (الرسم 3، الجدول 4). مقاومة باعث أكبر: نقطة تشغيل أثبت وكسب أقل.",
+    },
+    knobs: { ...eb.knobs, vr1: 1, vr4: 0.5 },
+  });
+  const vd = stepOf("ex5", "C — Voltage-divider bias");
+  addStep("ex5", "C — Voltage-divider bias", {
+    ...vd,
+    title: { en: "C — Divider bias without C2 (Table 7)", ar: "ج — انحياز مقسم الجهد بدون C2 (الجدول 7)" },
+    text: {
+      en: "Remove the C2 (22 µF) clip so R7 is no longer bypassed, keep the same input and measure the output again (Table 7). The gain drops to about RC / RE.",
+      ar: "انزع مشبك C2 (22µF) فلا تعود R7 ممررة، وأبقِ الإشارة نفسها وقس الخرج مرة أخرى (الجدول 7). ينخفض الكسب إلى حوالي RC / RE.",
+    },
+    wires: rewire(vd, [["m:a.c2l", "m:a.g2", null]]),
+    scope: { ch: [{ vdiv: 0.01, coupling: "AC" }, { vdiv: 0.05, coupling: "AC" }] },
+  });
+
+  // Exp 6 — cascade with C3 disconnected (step 6)
+  const cas = stepOf("ex6", "3. Cascade");
+  addStep("ex6", "3. Cascade", {
+    ...cas,
+    title: { en: "3. Cascade with the bypass capacitor removed", ar: "3. المتتالي بعد فصل متسعة التمرير" },
+    text: {
+      en: "Step 6 of the manual: disconnect the emitter bypass capacitor of stage 1 (C2, 22 µF here, C3 on the manual's figure) and repeat steps 4 and 5. The first stage loses most of its gain and the overall gain falls.",
+      ar: "الخطوة 6 في الكراسة: افصل متسعة تمرير الباعث للمرحلة الأولى (C2 بسعة 22µF هنا، و C3 في شكل الكراسة) وكرر الخطوتين 4 و 5. تفقد المرحلة الأولى معظم كسبها وينخفض الكسب الكلي.",
+    },
+    wires: rewire(cas, [["m:a.c2l", "m:a.g2", null]]),
+  });
+  EXPERIMENTS.find((e) => e.id === "ex6")!.tables[2].rows = ["Stage 1", "Stage 2", "Overall", "Overall (no bypass)"];
+}
 
 export const EXPERIMENT_BY_ID = Object.fromEntries(EXPERIMENTS.map((e) => [e.id, e]));

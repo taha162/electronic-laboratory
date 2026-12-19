@@ -4,7 +4,8 @@
  *  - Linear elements: R, C (backward-Euler companion), L (backward-Euler companion)
  *  - Independent sources: V (with series resistance, own branch row), I
  *  - Nonlinear: Shockley diode with Zener breakdown, Ebers-Moll / Gummel-Poon-lite BJT
- *    with Early effect, op-amp (saturating VCVS with output resistance)
+ *    with Early effect, square-law JFET / MOSFET channel, op-amp (saturating VCVS with
+ *    output resistance)
  *  - Newton-Raphson with SPICE-style pn-junction voltage limiting
  *  - DC operating point with gmin- and source-stepping fall-backs
  *  - Fixed step transient with automatic step subdivision on non-convergence
@@ -17,6 +18,7 @@ import type {
   SimResult,
   Waveform,
   DiodeModel,
+  FetModel,
 } from "./types";
 import { opampMacro } from "./models";
 
@@ -83,6 +85,38 @@ function diodeEval(v: number, m: DiodeModel): DiodeEval {
     g += (ibv * eb) / nbv;
   }
   return { i, g };
+}
+
+interface FetEval {
+  /** current into the drain (polarity frame) */
+  id: number;
+  /** dId/dVd, dId/dVg, dId/dVs (polarity frame) */
+  gd: number;
+  gg: number;
+  gs: number;
+}
+
+/** square law in the forward frame (vds >= 0): current and gm, gds */
+function fetSq(m: FetModel, vgs: number, vds: number) {
+  const vov = vgs - m.vto;
+  if (vov <= 0) return { i: 0, gm: 0, gds: 0 };
+  const cl = 1 + m.lambda * vds;
+  if (vds < vov) {
+    const q = vds * (2 * vov - vds);
+    return { i: m.beta * q * cl, gm: 2 * m.beta * vds * cl, gds: m.beta * (2 * vov - 2 * vds) * cl + m.beta * q * m.lambda };
+  }
+  return { i: m.beta * vov * vov * cl, gm: 2 * m.beta * vov * cl, gds: m.beta * vov * vov * m.lambda };
+}
+
+/** channel current with drain and source swapping roles when vds < 0 */
+function fetEval(m: FetModel, vgs: number, vds: number): FetEval {
+  if (vds >= 0) {
+    const r = fetSq(m, vgs, vds);
+    return { id: r.i + GMIN * vds, gd: r.gds + GMIN, gg: r.gm, gs: -(r.gm + r.gds) - GMIN };
+  }
+  // reversed: the drain terminal acts as source
+  const r = fetSq(m, vgs - vds, -vds);
+  return { id: -r.i + GMIN * vds, gd: r.gm + r.gds + GMIN, gg: -r.gm, gs: -r.gds - GMIN };
 }
 
 /** Dense LU solve with partial pivoting, in place. Returns false if singular. */
@@ -356,6 +390,30 @@ export class MnaSolver {
           // terminal voltages consistent with the (limited) junction voltages
           const Vvec = [vb - s * vbc, vb, vb - s * vbe];
           this.stampNonlinear([e.c, e.b, e.e], [s * Ic, s * Ib, -s * (Ic + Ib)], [Jc, Jb, Je], Vvec);
+          break;
+        }
+        case "F": {
+          const m = e.m;
+          const p = m.polarity;
+          const vd = this.nv(x, e.d),
+            vg = this.nv(x, e.g),
+            vs = this.nv(x, e.s);
+          const st = this.getJ(e.id, 2);
+          const vgs0 = p * (vg - vs),
+            vds0 = p * (vd - vs);
+          // damp large Newton steps so the square law doesn't overshoot into cutoff and back
+          const vgs = st[0] + Math.max(-2, Math.min(2, vgs0 - st[0]));
+          const vds = st[1] + Math.max(-6, Math.min(6, vds0 - st[1]));
+          if (Math.abs(vgs - vgs0) > 1e-9 || Math.abs(vds - vds0) > 1e-9) this.limited = true;
+          st[0] = vgs;
+          st[1] = vds;
+          const f = fetEval(m, vgs, vds);
+          // polarity cancels in the Jacobian (p * p = 1)
+          const Jd = [f.gd, f.gg, f.gs];
+          const Js = [-f.gd, -f.gg, -f.gs];
+          const Jg = [0, 0, 0];
+          const Vvec = [vs + p * vds, vs + p * vgs, vs];
+          this.stampNonlinear([e.d, e.g, e.s], [p * f.id, 0, -p * f.id], [Jd, Jg, Js], Vvec);
           break;
         }
         case "OA": {
@@ -633,6 +691,11 @@ export class MnaSolver {
         const Ir = el.m.is * (sexp(vbc / (el.m.nr * VT)) - 1);
         return s * ((If - Ir) * Math.max(1 - vbc / el.m.vaf, 0.05) - Ir / el.m.br);
       }
+      case "F": {
+        // drain current (into the drain)
+        const p = el.m.polarity;
+        return p * fetEval(el.m, p * (this.nv(x, el.g) - this.nv(x, el.s)), p * (this.nv(x, el.d) - this.nv(x, el.s))).id;
+      }
       default:
         return 0;
     }
@@ -662,6 +725,11 @@ export class MnaSolver {
         const ic = (If - Ir) * Math.max(1 - vbc / e.m.vaf, 0.05) - Ir / e.m.br;
         const ib = If / e.m.bf + Ir / e.m.br;
         return Math.abs((vbe - vbc) * ic + vbe * ib);
+      }
+      case "F": {
+        const p = e.m.polarity;
+        const vds = p * (this.nv(x, e.d) - this.nv(x, e.s));
+        return Math.abs(vds * fetEval(e.m, p * (this.nv(x, e.g) - this.nv(x, e.s)), vds).id);
       }
       default:
         return 0;
@@ -696,7 +764,7 @@ export function runSimulation(req: SimRequest): SimResult {
     nodeStats: new Float64Array(0),
     power: {},
   };
-  const watched = req.circuit.elements.filter((e) => (e.id.startsWith("m.") || e.id.startsWith("u.")) && (e.t === "R" || e.t === "D" || e.t === "Q"));
+  const watched = req.circuit.elements.filter((e) => (e.id.startsWith("m.") || e.id.startsWith("u.")) && (e.t === "R" || e.t === "D" || e.t === "Q" || e.t === "F"));
   const N = req.circuit.nodeCount;
   if (!solver.operatingPoint(0)) {
     return { ...empty, message: "DC operating point did not converge" };

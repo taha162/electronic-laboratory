@@ -306,6 +306,39 @@ export function drawPart(ctx: CanvasRenderingContext2D, p: PartDef, jackPos: (id
       labelAt = [x - 8, y - 9];
       break;
     }
+    case "NJF":
+    case "NMOS": {
+      // printed like the KL-23004: no envelope, drain up and source down on the right
+      const T = qTransform(p);
+      const [x, y] = p.at ?? [0, 0];
+      const [dj, gj, sj] = pins;
+      const ang = (a: P, b: P) => Math.atan2(b[1] - a[1], b[0] - a[0]);
+      ctx.lineWidth = 0.5 * LW;
+      if (p.kind === "NJF") {
+        ctx.lineWidth = 0.7 * LW;
+        seg(ctx, T(0, -3.4), T(0, 3.4)); // channel
+        ctx.lineWidth = 0.5 * LW;
+        seg(ctx, T(-3.6, 0), T(0, 0)); // gate
+        arrowHead(ctx, T(0, 0), ang(T(-1, 0), T(0, 0)), 1.6);
+        if (gj) leadTo(ctx, T(-3.6, 0), gj);
+      } else {
+        ctx.lineWidth = 0.6 * LW;
+        seg(ctx, T(-1.3, -3), T(-1.3, 3)); // insulated gate plate
+        for (const [a, b] of [[-3.4, -1.7], [-0.75, 0.75], [1.7, 3.4]]) seg(ctx, T(0, a), T(0, b)); // enhancement channel
+        ctx.lineWidth = 0.5 * LW;
+        seg(ctx, T(2.6, 0), T(0, 0)); // body
+        seg(ctx, T(2.6, 0), T(2.6, 2.6)); // body tied to the source
+        arrowHead(ctx, T(0.2, 0), ang(T(2, 0), T(0.2, 0)), 1.5);
+        seg(ctx, T(-1.3, 0), T(-3.6, 0));
+        if (gj) leadTo(ctx, T(-3.6, 0), gj);
+      }
+      seg(ctx, T(0, -2.6), T(2.6, -2.6));
+      seg(ctx, T(0, 2.6), T(2.6, 2.6));
+      if (dj) leadTo(ctx, T(2.6, -2.6), dj);
+      if (sj) leadTo(ctx, T(2.6, 2.6), sj);
+      labelAt = [x + 3.5, y - 1];
+      break;
+    }
     case "OA": {
       const [x, y] = p.at ?? [0, 0];
       ctx.beginPath();

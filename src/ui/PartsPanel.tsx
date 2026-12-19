@@ -29,6 +29,8 @@ const ENTRIES: Entry[] = [
   { kind: "LED", name: { en: "LED", ar: "ثنائي ضوئي" }, models: [{ m: "LED_RED", label: "red", color: "#ff2a1a" }, { m: "LED_GRN", label: "green", color: "#22ff44" }, { m: "LED_YEL", label: "yellow", color: "#ffd21a" }] },
   { kind: "NPN", name: { en: "NPN (C,B,E)", ar: "NPN (C,B,E)" }, models: [{ m: "2N3904", label: "2N3904" }, { m: "C1815", label: "C1815" }] },
   { kind: "PNP", name: { en: "PNP (C,B,E)", ar: "PNP (C,B,E)" }, models: [{ m: "2N3906", label: "2N3906" }] },
+  { kind: "NJF", name: { en: "N-JFET (D,G,S)", ar: "JFET نوع N (D,G,S)" }, models: [{ m: "2SK30", label: "2SK30" }] },
+  { kind: "NMOS", name: { en: "N-MOSFET (D,G,S)", ar: "MOSFET نوع N (D,G,S)" }, models: [{ m: "NMOS", label: "NMOS" }] },
 ];
 
 export function PartsPanel() {
@@ -81,7 +83,7 @@ export function PartsPanel() {
       </div>
       {placing && (
         <div className="mt-2 rounded-lg bg-[var(--color-accent)]/10 p-2 text-[11px]">
-          {t("hintPlacing")} ({placing.pins.length}/{placing.kind === "NPN" || placing.kind === "PNP" ? 3 : 2})
+          {t("hintPlacing")} ({placing.pins.length}/{["NPN", "PNP", "NJF", "NMOS"].includes(placing.kind) ? 3 : 2})
         </div>
       )}
       <div className="mt-2 text-[11px] text-[var(--color-mute)]">

@@ -4,7 +4,7 @@
  */
 import { DIV_X } from "@/scope/renderScope";
 import type { Circuit, Element, ProbeSpec, Waveform } from "@/sim/types";
-import { BJTS, DIODES, OPAMPS, opampMacro } from "@/sim/models";
+import { BJTS, DIODES, FETS, JFET_GATE, OPAMPS, opampMacro } from "@/sim/models";
 import type { CustomPart, PartDef } from "./types";
 import { TRAINER_JACKS, VR_VALUES, adjVoltage, fgAmplitudeVpp, fgFrequency } from "./trainer";
 import { getModule } from "./modules";
@@ -77,6 +77,8 @@ function terminals(e: Element): number[] {
       return [e.a, e.k];
     case "Q":
       return [e.c, e.b, e.e];
+    case "F":
+      return [e.d, e.g, e.s];
     case "OA":
       return [e.inp, e.inn, e.out, ...(e.vcc != null ? [e.vcc] : []), ...(e.vee != null ? [e.vee] : []), ...(e.int != null ? [e.int] : [])];
     default:
@@ -152,6 +154,9 @@ function prune(c0: Circuit, probes: ProbeSpec[], userNodes: Set<number>) {
         break;
       case "Q":
         els.push({ ...e, c: r(e.c), b: r(e.b), e: r(e.e) });
+        break;
+      case "F":
+        els.push({ ...e, d: r(e.d), g: r(e.g), s: r(e.s) });
         break;
       case "OA":
         els.push({
@@ -392,6 +397,20 @@ export function buildCircuit(s: Snapshot, opts: BuildOptions = {}): BuiltCircuit
       case "PNP": {
         const m = BJTS[p.model ?? (p.kind === "NPN" ? "2N3904" : "2N3906")];
         els.push({ t: "Q", id: gid, c: n[0], b: n[1], e: n[2], m });
+        break;
+      }
+      case "NJF":
+      case "NMOS": {
+        // pins: [D, G, S]
+        const m = FETS[p.model ?? (p.kind === "NJF" ? "2SK30" : "NMOS")];
+        els.push({ t: "F", id: gid, d: n[0], g: n[1], s: n[2], m });
+        if (m.jfet) {
+          // gate–channel junctions (anode on the gate for an N channel)
+          const [a, b] = m.polarity === 1 ? [n[1], n[2]] : [n[2], n[1]];
+          const [c, d] = m.polarity === 1 ? [n[1], n[0]] : [n[0], n[1]];
+          els.push({ t: "D", id: `${gid}.gs`, a, k: b, m: JFET_GATE });
+          els.push({ t: "D", id: `${gid}.gd`, a: c, k: d, m: JFET_GATE });
+        }
         break;
       }
       case "OA": {

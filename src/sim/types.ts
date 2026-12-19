@@ -41,6 +41,19 @@ export interface BjtModel {
   vaf: number;
 }
 
+/** square-law field-effect transistor (Shichman–Hodges) */
+export interface FetModel {
+  polarity: 1 | -1; // 1 = N-channel, -1 = P-channel
+  /** transconductance factor (A/V²): JFET beta = IDSS / VGS(off)², MOSFET K */
+  beta: number;
+  /** threshold / pinch-off voltage (V): negative for an N JFET or depletion MOSFET */
+  vto: number;
+  /** channel-length modulation (1/V) */
+  lambda: number;
+  /** junction gate (JFET): the netlist adds the gate diodes */
+  jfet: boolean;
+}
+
 export interface OpAmpModel {
   /** open-loop DC gain */
   gain: number;
@@ -63,6 +76,8 @@ export type Element =
   | { t: "I"; id: string; a: number; b: number; w: Waveform }
   | { t: "D"; id: string; a: number; k: number; m: DiodeModel }
   | { t: "Q"; id: string; c: number; b: number; e: number; m: BjtModel }
+  /** JFET / MOSFET channel (gate draws no current; JFET gate junctions are separate D elements) */
+  | { t: "F"; id: string; d: number; g: number; s: number; m: FetModel }
   | {
       t: "OA";
       id: string;
@@ -88,7 +103,7 @@ export interface Circuit {
 
 export type ProbeSpec =
   | { id: string; kind: "v"; a: number; b: number }
-  /** branch current of a V / AM / OA element, or device current (D: anode->cathode, R, C, L: a->b) */
+  /** branch current of a V / AM / OA element, or device current (D: anode->cathode, R, C, L: a->b, Q: into collector, F: into drain) */
   | { id: string; kind: "i"; el: string };
 
 export interface SimRequest {
