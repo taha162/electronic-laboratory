@@ -137,6 +137,9 @@ function ratingOf(p: PartDef): number {
     case "NPN":
     case "PNP":
       return 0.6;
+    case "NJF":
+    case "NMOS":
+      return 0.4;
     default:
       return Infinity;
   }
@@ -151,6 +154,8 @@ function partIndex() {
     idx.set(`m.${p.id}`, p);
     idx.set(`m.${p.id}.ab`, p);
     idx.set(`m.${p.id}.bc`, p);
+    idx.set(`m.${p.id}.gs`, p);
+    idx.set(`m.${p.id}.gd`, p);
   }
   for (const p of st.customParts) idx.set(`u.${p.id}`, p);
   return idx;

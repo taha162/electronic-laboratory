@@ -73,7 +73,35 @@ function Prop2D({ p }: { p: PropDef }) {
           <circle cx={p.x + w / 2 - 7} cy={p.y} r={2.2} fill="#0b0b0b" stroke="#2e2e2e" strokeWidth={0.5} />
         </g>
       );
+    case "buzzer":
+      // piezo sounder: black drum with the sound port in the middle
+      return (
+        <g pointerEvents="none">
+          <circle cx={p.x + 1.2} cy={p.y + 2} r={w / 2} fill="rgba(0,0,0,0.35)" />
+          <circle cx={p.x} cy={p.y} r={w / 2} fill="#141414" />
+          <circle cx={p.x} cy={p.y} r={w / 2 - 2.2} fill="#1d1d1d" stroke="#2c2c2c" strokeWidth={0.6} />
+          <ellipse cx={p.x - w * 0.12} cy={p.y - h * 0.2} rx={w * 0.22} ry={h * 0.1} fill="#fff" opacity={0.07} />
+          <circle cx={p.x} cy={p.y} r={2.4} fill="#050505" stroke="#333" strokeWidth={0.4} />
+        </g>
+      );
     case "relay":
+      if (p.color)
+        // small sealed PCB relay (KL-23004)
+        return (
+          <g pointerEvents="none">
+            <rect x={p.x - w / 2 + 1} y={p.y - h / 2 + 1.6} width={w} height={h} rx={1} fill="rgba(0,0,0,0.35)" />
+            <rect x={p.x - w / 2} y={p.y - h / 2} width={w} height={h} rx={1} fill={p.color} />
+            <rect x={p.x - w / 2 + 1} y={p.y - h / 2 + 0.8} width={w - 2} height={h * 0.3} rx={0.8} fill="#fff" opacity={0.12} />
+            <g fill="#e8eef8" fontFamily="Arial" textAnchor="middle">
+              <text x={p.x} y={p.y - 1} fontSize={2.6} fontWeight="bold">
+                TRD-12VDC-FB-CL
+              </text>
+              <text x={p.x} y={p.y + 3} fontSize={1.8}>
+                10A 250VAC 15A 120VAC
+              </text>
+            </g>
+          </g>
+        );
       return (
         <g pointerEvents="none">
           <rect x={p.x - w / 2 + 1} y={p.y - h / 2 + 1.6} width={w} height={h} rx={1.2} fill="rgba(0,0,0,0.35)" />
@@ -232,11 +260,13 @@ function CustomPart2D({ p, mod }: { p: CustomPart; mod: ModuleDef }) {
       break;
     case "NPN":
     case "PNP":
+    case "NJF":
+    case "NMOS":
       body = (
         <g>
           <path d={`M${mx - 3} ${my + 1.6}h6a3 3 0 0 0 -6 0z`} transform={`rotate(180 ${mx} ${my})`} fill="#161616" />
           <text x={mx} y={my + 0.6} fontSize={1.6} textAnchor="middle" fill="#ccc">
-            {p.kind}
+            {p.kind === "NJF" ? "JFET" : p.kind === "NMOS" ? "MOS" : p.kind}
           </text>
         </g>
       );

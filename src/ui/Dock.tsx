@@ -37,7 +37,7 @@ export function Dock() {
         setPalette(false);
       }}
       className={`${size} shrink-0 rounded-full border-2 transition-transform hover:scale-110`}
-      style={{ background: PLASTIC_COLORS[c], borderColor: color === c ? "#f2b33d" : "rgba(255,255,255,0.25)", transform: color === c ? "scale(1.15)" : undefined }}
+      style={{ background: PLASTIC_COLORS[c], borderColor: color === c ? "#d3a94e" : "rgba(255,255,255,0.25)", transform: color === c ? "scale(1.15)" : undefined }}
     />
   );
   return (
@@ -59,19 +59,21 @@ export function Dock() {
           </div>
         )}
         <div className={`flex items-center gap-1 ${landscape ? "shrink-0" : ""}`}>
-          <button className="btn !px-2" data-on={power} onClick={() => st.setPower(!power)} aria-label={t("power")}>
+          <button className="btn key-cap" data-on={power} onClick={() => st.setPower(!power)} aria-label={t("power")}>
             <Icon name="power" size={16} style={{ color: power ? "#ff5a45" : undefined, filter: power ? "drop-shadow(0 0 4px #ff3b2f)" : undefined }} />
             {t("power")}
           </button>
-          <button className="btn !px-2" data-on={palette} onClick={() => setPalette(!palette)} aria-label={t("wire")}>
+          <button className="btn key-cap" data-on={palette} onClick={() => setPalette(!palette)} aria-label={t("wire")}>
             <span className="inline-block h-4 w-4 rounded-full border border-white/40" style={{ background: PLASTIC_COLORS[color] }} />
+            {t("s_wire")}
           </button>
-          <button className="btn !px-2" disabled={!canUndo} onClick={() => st.undo()} style={{ opacity: canUndo ? 1 : 0.4 }} aria-label={t("undo")}>
+          <button className="btn key-cap" disabled={!canUndo} onClick={() => st.undo()} style={{ opacity: canUndo ? 1 : 0.4 }} aria-label={t("undo")}>
             <Icon name="undo" />
+            {t("undo")}
           </button>
-          <button className="btn !px-2" disabled={!nWires} onClick={() => st.clearWires()} aria-label={t("clearAll")}>
+          <button className="btn key-cap" disabled={!nWires} onClick={() => st.clearWires()} aria-label={t("clearAll")}>
             <Icon name="clear" />
-            {nWires}
+            {t("s_clear")} {nWires}
           </button>
           <select value={moduleId} onChange={(e) => st.setModule(e.target.value)} className={`!text-[12px] ${landscape ? "w-40" : "min-w-0 flex-1"}`} title={t("module")}>
             {MODULES.map((m) => (

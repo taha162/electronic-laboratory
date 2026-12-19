@@ -1,9 +1,9 @@
 import type { Metadata, Viewport } from "next";
-import { IBM_Plex_Sans_Arabic, Inter } from "next/font/google";
+import { IBM_Plex_Mono, Readex_Pro } from "next/font/google";
 import "./globals.css";
 
-const plex = IBM_Plex_Sans_Arabic({ subsets: ["arabic", "latin"], weight: ["400", "500", "600", "700"], variable: "--font-plex-arabic" });
-const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
+const readex = Readex_Pro({ subsets: ["arabic", "latin"], weight: ["300", "400", "500", "600", "700"], variable: "--font-readex" });
+const mono = IBM_Plex_Mono({ subsets: ["latin"], weight: ["400", "600"], variable: "--font-plex-mono" });
 
 export const metadata: Metadata = {
   title: "مختبر الدوائر الإلكترونية | Electronic Circuits Lab",
@@ -11,11 +11,11 @@ export const metadata: Metadata = {
 };
 
 // the bench has its own pan / zoom; the page itself stays put (no browser zoom on the bars)
-export const viewport: Viewport = { width: "device-width", initialScale: 1, maximumScale: 1, userScalable: false, themeColor: "#1a1d22" };
+export const viewport: Viewport = { width: "device-width", initialScale: 1, maximumScale: 1, userScalable: false, themeColor: "#1a2023" };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="ar" dir="rtl" className={`${plex.variable} ${inter.variable}`}>
+    <html lang="ar" dir="rtl" className={`${readex.variable} ${mono.variable}`}>
       <body>{children}</body>
     </html>
   );

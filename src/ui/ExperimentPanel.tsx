@@ -12,8 +12,8 @@ import { useUi } from "./uiState";
 function Panel({ children, onClose, title }: { children: React.ReactNode; onClose: () => void; title: string }) {
   return (
     <aside className="glass pointer-events-auto absolute end-3 top-[4.4rem] bottom-[5.2rem] z-20 flex w-[min(30rem,calc(100vw-1.5rem))] flex-col rounded-2xl">
-      <header className="flex items-center justify-between border-b border-white/10 px-4 py-3">
-        <h2 className="text-sm font-semibold">{title}</h2>
+      <header className="flex items-center justify-between px-4 pb-2 pt-3.5">
+        <h2 className="silk !text-[12.5px] text-[var(--color-ink)]">{title}</h2>
         <button className="btn !px-2" onClick={onClose}>
           <Icon name="close" />
         </button>
@@ -73,7 +73,7 @@ function MiniChart({ table, data }: { table: TableDef; data: string[][] }) {
     pad = 30;
   const sx = (x: number) => pad + ((x - x0) / (x1 - x0 || 1)) * (W - pad - 10);
   const sy = (y: number) => H - pad - ((y - y0) / (y1 - y0 || 1)) * (H - pad - 10);
-  const palette = ["#f7e521", "#22c3f0", "#f2b33d", "#3ccf7a", "#ff6464", "#c08bff"];
+  const palette = ["#f7e521", "#3fb4d8", "#d3a94e", "#58e08e", "#ff6a5c", "#c08bff", "#eef0ea", "#e0884a"];
   return (
     <svg viewBox={`0 0 ${W} ${H}`} className="mt-2 w-full rounded-lg bg-black/30" direction="ltr">
       <line x1={pad} y1={sy(0)} x2={W - 10} y2={sy(0)} stroke="#667" />
@@ -140,7 +140,7 @@ function ResultsTable({ expId, table }: { expId: string; table: TableDef }) {
                 {table.cols.map((c, ci) => (
                   <td key={c} className="border border-white/10 p-0">
                     <input
-                      className="w-full min-w-[3.4rem] !rounded-none !border-0 !bg-transparent text-center font-mono focus:!bg-[rgba(242,179,61,0.15)]"
+                      className="w-full min-w-[3.4rem] !rounded-none !border-0 !bg-transparent text-center font-mono focus:!bg-[rgba(211,169,78,0.16)]"
                       value={data[ri]?.[ci] ?? ""}
                       onFocus={() => setFocus([ri, ci])}
                       onChange={(e) => setCell(expId, table.id, ri, ci, e.target.value)}

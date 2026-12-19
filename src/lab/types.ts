@@ -24,6 +24,8 @@ export type PartKind =
   | "LED"
   | "NPN"
   | "PNP"
+  | "NJF" // N-channel JFET, pins: [D, G, S]
+  | "NMOS" // N-channel MOSFET, pins: [D, G, S]
   | "POT" // pins: [A, wiper, C]
   | "RV" // rheostat on the module: value = min + knob * value
   | "OA" // pins: [in-, in+, out, V+, V-]
@@ -82,7 +84,7 @@ export type MarkDef =
 
 /** physical parts standing on the board */
 export interface PropDef {
-  kind: "dip" | "relay" | "button" | "photo" | "led";
+  kind: "dip" | "relay" | "button" | "photo" | "led" | "buzzer";
   x: number;
   y: number;
   w?: number;

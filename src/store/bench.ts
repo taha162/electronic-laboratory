@@ -159,6 +159,8 @@ interface BenchState extends Snapshot {
   cancel(): void;
   addWire(a: string, b: string, color?: WireColor, kind?: "wire" | "clip"): void;
   removeWire(id: string): void;
+  /** paint an existing wire another colour */
+  recolorWire(id: string, color: WireColor): void;
   selectWire(id: string | null): void;
   clearWires(): void;
   pickLead(l: LeadId): void;
@@ -194,7 +196,7 @@ function hist(s: { wires: Wire[]; leads: Record<LeadId, string | null>; customPa
 }
 
 const PIN_COUNT: Record<PartKind, number> = {
-  R: 2, C: 2, CP: 2, L: 2, D: 2, Z: 2, LED: 2, NPN: 3, PNP: 3, POT: 3, RV: 2, OA: 5, EXT: 2, SW: 2,
+  R: 2, C: 2, CP: 2, L: 2, D: 2, Z: 2, LED: 2, NPN: 3, PNP: 3, NJF: 3, NMOS: 3, POT: 3, RV: 2, OA: 5, EXT: 2, SW: 2,
 };
 
 /**
@@ -348,6 +350,8 @@ export const useBench = create<BenchState>()(
           };
         }),
       removeWire: (id) => set((s) => ({ ...hist(s), wires: s.wires.filter((w) => w.id !== id), selectedWire: null })),
+      recolorWire: (id, color) =>
+        set((s) => (s.wires.some((w) => w.id === id && w.color !== color) ? { ...hist(s), wires: s.wires.map((w) => (w.id === id ? { ...w, color } : w)), wireColor: color } : {})),
       selectWire: (id) => set({ selectedWire: id, pending: null }),
       clearWires: () => set((s) => ({ ...hist(s), wires: [], leads: { ...DEFAULT_LEADS }, pending: null, heldLead: null })),
       pickLead: (l) =>

@@ -1,4 +1,4 @@
-import type { BjtModel, DiodeModel, OpAmpModel } from "./types";
+import type { BjtModel, DiodeModel, FetModel, OpAmpModel } from "./types";
 
 /** Device model library (parameters tuned to datasheet-typical behaviour). */
 export const DIODES: Record<string, DiodeModel & { label: string }> = {
@@ -18,6 +18,18 @@ export const BJTS: Record<string, BjtModel & { label: string }> = {
   "2N2904": { label: "2N2904 PNP", polarity: -1, is: 1e-14, bf: 120, br: 3, nf: 1, nr: 1, vaf: 60 },
   "2N3906": { label: "2N3906 PNP", polarity: -1, is: 1.4e-15, bf: 180, br: 4, nf: 1, nr: 1, vaf: 18.7 },
 };
+
+const jfet = (idss: number, voff: number, lambda: number, polarity: 1 | -1 = 1): FetModel => ({ polarity, beta: idss / (voff * voff), vto: voff, lambda, jfet: true });
+
+export const FETS: Record<string, FetModel & { label: string }> = {
+  // 2SK30A (Y/GR grade): IDSS ≈ 4 mA, VGS(off) ≈ −3.5 V
+  "2SK30": { label: "2SK30A N-JFET", ...jfet(4e-3, -3.5, 0.015) },
+  // small enhancement N-MOSFET of the KL-23004 (threshold ≈ 2 V)
+  NMOS: { label: "N-MOSFET (enhancement)", polarity: 1, beta: 1.1e-3, vto: 2, lambda: 0.01, jfet: false },
+};
+
+/** gate junction of a JFET (gate to channel) */
+export const JFET_GATE: DiodeModel = { is: 1e-14, n: 1 };
 
 export const OPAMPS: Record<string, OpAmpModel & { label: string }> = {
   UA741: { label: "uA741", gain: 2e5, rout: 75, headroom: 1.5, gbw: 1e6, sr: 0.5e6 },
