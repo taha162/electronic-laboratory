@@ -71,6 +71,8 @@ export interface PartDef {
   mount?: [number, number];
   /** printed only, left out of the simulation (e.g. a phototransistor nothing lights) */
   deco?: boolean;
+  /** power rating (W) when it differs from the default for its kind (e.g. a load resistor) */
+  watts?: number;
 }
 
 /** printed graphics that are not parts or traces */

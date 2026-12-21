@@ -89,8 +89,10 @@ export function fmtEng(x: number, unit: string, digits = 3): string {
   for (const [m, p] of pref) {
     if (ax >= m * 0.9995) {
       const val = x / m;
-      const d = Math.abs(val) >= 100 ? 0 : Math.abs(val) >= 10 ? 1 : 2;
-      return `${val.toFixed(Math.max(0, Math.min(d, digits - 1)))}${p}${unit}`;
+      // three significant figures, judged after rounding (9.9996 shows as 10.0, not 10.00)
+      let d = Math.max(0, Math.min(2, digits - 1));
+      while (d > 0 && Math.abs(+val.toFixed(d)) >= 10 ** (digits - d)) d--;
+      return `${val.toFixed(d)}${p}${unit}`;
     }
   }
   return `${(x / 1e-9).toFixed(1)}n${unit}`;

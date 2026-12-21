@@ -119,12 +119,35 @@ export const EXPERIMENTS: ExperimentDef[] = [
         knobs: { vr2: 0.6 },
       },
       {
-        title: { en: "3.3 Zener diode (CR3) characteristic", ar: "3.3 منحني دايود الزينر (CR3)" },
+        title: { en: "3.3 Zener diode (CR3) forward", ar: "3.3 دايود الزينر (CR3) بانحياز أمامي" },
         text: {
-          en: "For voltages above 10 V feed R1 from the ADJUST POWER V+ output (near 18 V) instead of +12V. CR3 is reverse biased: multimeter (mA) from the OUT row to its cathode, anode clipped down to the bar and the bar to GND. Sweep VR2 to the values of Table 1.4 — VZ stays ≈ 10 V while IZ rises.",
-          ar: "للحصول على فولتيات فوق 10V غذِّ R1 من مخرج ADJUST POWER V+ (قرب 18V) بدلاً من +12V. يكون CR3 بانحياز عكسي: الملتيميتر (mA) من صف OUT إلى الكاثود، والأنود بمشبك إلى القضيب ثم القضيب إلى الأرضي. غيّر VR2 حسب الجدول 1.4 — تبقى VZ ≈ 10V بينما يزداد IZ.",
+          en: "First row of Table 1.4. Same supply and VR2 as 3.2, now on CR3 in the forward direction: multimeter (mA) from the OUT socket beside CR3 to the CR3 anode (lower socket); clip the socket under the CR3 cathode down to the bar and the bar to the GND rail. DC VOLTAGE meter across CR3. Turn VR2 so VF = 0.1 … 0.75 V and record IF — forward biased, a Zener behaves like an ordinary silicon diode.",
+          ar: "الصف الأول من الجدول 1.4. نفس التغذية و VR2 كما في 3.2، لكن على CR3 بالاتجاه الأمامي: الملتيميتر (mA) من مقبس OUT المجاور لـ CR3 إلى أنود CR3 (المقبس السفلي)؛ واربط المقبس الذي تحت كاثود CR3 بمشبك إلى القضيب والقضيب إلى خط الأرضي. مقياس الفولتية الرقمي على طرفي CR3. دوّر VR2 لتكون VF = 0.1 … 0.75V وسجّل IF — في الانحياز الأمامي يتصرف الزينر كدايود سيليكون عادي.",
         },
         dmmMode: "dca",
+        wires: [
+          ["tr:ps.p12", "m:p.v12", "red"],
+          ["m:a.v12", "m:a.r1", "red", "clip"],
+          ["tr:vr2.a", "m:a.A", "white"],
+          ["tr:vr2.b", "m:a.B", "white"],
+          ["tr:vr2.c", "m:a.C", "white"],
+          ["m:a.k34", "m:a.m4", "black", "clip"],
+          ["m:a.m5", "m:a.g4", "black", "clip"],
+          ["tr:dvm.v", "m:a.d3a", "yellow"],
+          ["tr:dvm.com", "m:a.tp3", "black"],
+        ],
+        leads: { "dmm.v": "m:a.out2", "dmm.com": "m:a.d3a" },
+        knobs: { vr2: 0.85 },
+        expect: { en: "Like CR1: almost no current below ≈ 0.5 V, then a few mA by 0.7 V.", ar: "مثل CR1: لا تيار تقريباً تحت ≈ 0.5V، ثم عدة mA عند 0.7V." },
+      },
+      {
+        title: { en: "3.3 Zener diode (CR3) reverse — breakdown", ar: "3.3 دايود الزينر (CR3) بانحياز عكسي — الانهيار" },
+        text: {
+          en: "Second row of Table 1.4. Vr is the applied voltage, so feed R1 from the ADJUST POWER V+ output instead of +12V and read Vr on multimeter 2 (DC V) across V+ and GND. Leave VR2 at its A end. CR3 is reverse biased: multimeter 1 (mA) from the OUT row to its cathode, anode clipped down to the bar and the bar to GND; the DC VOLTAGE meter across CR3 gives Vz (third row). Turn ADJUST POWER for Vr = 3 … 14 V and record Ir and Vz: below ≈ 10 V almost no current flows; above it Ir rises while Vz stays ≈ 10 V.",
+          ar: "الصف الثاني من الجدول 1.4. Vr هو الجهد المسلّط، لذا غذِّ R1 من مخرج ADJUST POWER V+ بدلاً من +12V واقرأ Vr على الملتيميتر 2 (DC V) بين V+ و GND. اترك VR2 عند طرف A. يكون CR3 بانحياز عكسي: الملتيميتر 1 (mA) من صف OUT إلى الكاثود، والأنود بمشبك إلى القضيب ثم القضيب إلى الأرضي؛ ومقياس الفولتية الرقمي على طرفي CR3 يعطي Vz (الصف الثالث). دوّر ADJUST POWER لتكون Vr = 3 … 14V وسجّل Ir و Vz: تحت ≈ 10V لا يمر تيار تقريباً، وفوقها يزداد Ir بينما تبقى Vz ≈ 10V.",
+        },
+        dmmMode: "dca",
+        dmm2Mode: "dcv",
         wires: [
           ["tr:adj.vp", "m:a.r1", "red"],
           ["tr:vr2.a", "m:a.A", "white"],
@@ -135,8 +158,9 @@ export const EXPERIMENTS: ExperimentDef[] = [
           ["tr:dvm.v", "m:a.d3k", "yellow"],
           ["tr:dvm.com", "m:a.tp3", "black"],
         ],
-        leads: { "dmm.v": "m:a.o4", "dmm.com": "m:a.d3k" },
-        knobs: { "adj.v": 1, vr2: 0.1 },
+        leads: { "dmm.v": "m:a.o4", "dmm.com": "m:a.d3k", "dmm2.v": "tr:adj.vp", "dmm2.com": "tr:adj.gnd" },
+        knobs: { "adj.v": 0.6, vr2: 0 },
+        expect: { en: "At Vr = 12 V: Ir ≈ 1 mA and Vz ≈ 10 V.", ar: "عند Vr = 12V: ‏Ir ≈ 1mA و Vz ≈ 10V." },
       },
     ],
     tables: [
@@ -149,15 +173,25 @@ export const EXPERIMENTS: ExperimentDef[] = [
       },
       { id: "t13", title: { en: "Table 1.3 — reverse", ar: "الجدول 1.3 — عكسي" }, cols: ["VR (V)", "IR (μA)"], rows: ["1", "2", "3", "4", "5"] },
       {
+        id: "t14f",
+        title: { en: "Table 1.4 — Zener forward (CR3)", ar: "الجدول 1.4 — الزينر بانحياز أمامي (CR3)" },
+        cols: ["Vf (V)", "IF (mA)"],
+        rows: ["0.1", "0.2", "0.3", "0.4", "0.5", "0.6", "0.7", "0.75"],
+      },
+      {
         id: "t14",
-        title: { en: "Table 1.4 — Zener", ar: "الجدول 1.4 — زينر" },
-        cols: ["Vr (V)", "Ir (mA)"],
+        title: { en: "Table 1.4 — Zener reverse (CR3)", ar: "الجدول 1.4 — الزينر بانحياز عكسي (CR3)" },
+        cols: ["Vr (V)", "Ir (mA)", "Vz (V)"],
         rows: ["3", "5", "7", "10", "11", "11.5", "12", "13", "14"],
       },
     ],
     questions: [
-      { en: "Why is the forward drop of a silicon diode ≈ 0.7 V? Compare with your measurement.", ar: "لماذا يكون هبوط الجهد الأمامي لدايود السيليكون ≈ 0.7 فولت؟ قارن مع قياسك." },
-      { en: "What happens when the reverse voltage exceeds breakdown?", ar: "ماذا يحدث عندما يتجاوز الجهد العكسي جهد الانهيار؟" },
+      { en: "Explain why the forward drop of a silicon diode is typically ≈ 0.7 V. Compare this value with your measurement. What could cause the difference?", ar: "اشرح لماذا يكون هبوط الجهد الأمامي لدايود السيليكون ≈ 0.7V عادةً. قارن هذه القيمة بقياسك. ما الذي قد يسبب الفرق؟" },
+      { en: "Sketch the expected I–V curve of the diode in forward and reverse bias, and describe how your results match or differ from it.", ar: "ارسم منحني I–V المتوقع للدايود في الانحياز الأمامي والعكسي، وصف كيف تتطابق نتائجك معه أو تختلف عنه." },
+      { en: "What happens to a diode when the reverse voltage exceeds the breakdown voltage? Why is this region usually avoided in normal circuits?", ar: "ماذا يحدث للدايود عندما يتجاوز الجهد العكسي جهد الانهيار؟ ولماذا تُتجنب هذه المنطقة عادةً في الدوائر؟" },
+      { en: "Name two practical uses of diodes other than rectification and explain which diode property makes each possible.", ar: "اذكر تطبيقين عمليين للدايود غير التقويم، واشرح أي خاصية للدايود تجعل كلاً منهما ممكناً." },
+      { en: "If the silicon diode were replaced with an LED, how would the I–V curve differ, and what else could you observe?", ar: "لو استبدلت دايود السيليكون بثنائي ضوئي LED، كيف سيختلف منحني I–V، وما الذي يمكنك ملاحظته أيضاً؟" },
+      { en: "With a source swept from −10 V to +10 V through a series resistor, compare the I–V curves of a silicon diode (1N4148), a germanium diode (1N34) and a green LED (Multisim).", ar: "بمصدر يتغير من −10V إلى +10V عبر مقاومة متوالية، قارن منحنيات I–V لدايود سيليكون (1N4148) ودايود جرمانيوم (1N34) وثنائي ضوئي أخضر (Multisim)." },
     ],
   },
   /* ============================ EXP 2 ============================ */
@@ -411,7 +445,9 @@ export const EXPERIMENTS: ExperimentDef[] = [
       },
     ],
     questions: [
-      { en: "Why does the half-wave output contain more ripple than the full-wave?", ar: "لماذا يحتوي خرج نصف الموجة على تموج أكبر من الموجة الكاملة؟" },
+      { en: "Why does the half-wave output contain more ripple than the full-wave output, even with the same filter capacitor?", ar: "لماذا يحتوي خرج مقوم نصف الموجة على تموج أكبر من خرج الموجة الكاملة حتى مع نفس متسعة الترشيح؟" },
+      { en: "How does increasing the load resistance RL affect the DC output voltage and the ripple in both rectifier types?", ar: "كيف تؤثر زيادة مقاومة الحمل RL على جهد الخرج المستمر وعلى التموج في نوعي المقوم؟" },
+      { en: "Why is a full-wave rectifier generally preferred over a half-wave rectifier in DC power supplies? Give at least two technical advantages.", ar: "لماذا يُفضّل مقوم الموجة الكاملة عادةً على نصف الموجة في مجهزات القدرة المستمرة؟ اذكر ميزتين فنيتين على الأقل." },
     ],
   },
   /* ============================ EXP 4 ============================ */
@@ -425,6 +461,14 @@ export const EXPERIMENTS: ExperimentDef[] = [
       ar: "قياس IB و IC و IE و β للترانزستور NPN (Q2) في block a من KL-23002 ورسم منحني الخرج IC–VCE.",
     },
     steps: [
+      {
+        title: { en: "Testing a transistor with the multimeter", ar: "فحص الترانزستور بالملتيميتر" },
+        text: {
+          en: "On the board the base is reached only through R1, so test a loose transistor: choose the free breadboard from the board menu, place an NPN (C1815) and a PNP (2N3906), and set the multimeter to ▶| (diode test). Reading 1: red on B, black on E. Reading 2: red on B, black on C. Reading 3: red on C, black on E. Then swap the leads. An NPN shows ≈ 0.6 – 0.7 V for B→E and B→C (red on the base) and OL otherwise; a PNP shows it with the black lead on the base. C–E is OL both ways. The base is the terminal common to the two junction readings. Fill the test table.",
+          ar: "على اللوحة لا يمكن الوصول إلى القاعدة إلا عبر R1، لذا افحص ترانزستوراً منفرداً: اختر لوحة التجميع الحرة من قائمة اللوحة، وضع ترانزستور NPN (C1815) وآخر PNP (2N3906)، واضبط الملتيميتر على ▶| (فحص الدايود). القراءة 1: الأحمر على B والأسود على E. القراءة 2: الأحمر على B والأسود على C. القراءة 3: الأحمر على C والأسود على E. ثم اعكس الأطراف. الترانزستور NPN يعطي ≈ 0.6 – 0.7V من B إلى E ومن B إلى C (الأحمر على القاعدة) و OL فيما عدا ذلك؛ أما PNP فيعطيها والأسود على القاعدة. وبين C و E تكون القراءة OL بالاتجاهين. القاعدة هي الطرف المشترك بين قراءتي الوصلتين. املأ جدول الفحص.",
+        },
+        expect: { en: "NPN: B–E and B–C ≈ 0.65 V with red on the base, C–E OL.", ar: "NPN: ‏B–E و B–C ≈ 0.65V والأحمر على القاعدة، و C–E ‏OL." },
+      },
       {
         title: { en: "Measure IB, IC, IE (NPN Q2, Fig. 4.3)", ar: "قياس IB و IC و IE (NPN Q2، الشكل 4.3)" },
         text: {
@@ -475,9 +519,15 @@ export const EXPERIMENTS: ExperimentDef[] = [
     ],
     tables: [
       {
+        id: "t40",
+        title: { en: "Transistor test (diode-test mode)", ar: "فحص الترانزستور (وضع فحص الدايود)" },
+        cols: ["Reading 1", "Reading 2", "Reading 3", "Type", "Terminals"],
+        rows: ["Transistor 1", "Transistor 2"],
+      },
+      {
         id: "t41",
         title: { en: "Table 1 (NPN)", ar: "الجدول 1 (NPN)" },
-        cols: ["IB (μA)", "IC (mA)", "VCE", "VBE", "IE", "β=IC/IB"],
+        cols: ["IB (μA)", "IC (mA)", "VCE", "VBB", "VCC", "IE", "VBE", "β=IC/IB"],
         rows: ["cut-off", "10", "20", "30", "40", "saturation"],
       },
       {
@@ -487,7 +537,10 @@ export const EXPERIMENTS: ExperimentDef[] = [
         rows: ["IB=0", "IB=10μA", "IB=20μA", "IB=30μA", "IB=40μA", "IB=50μA"],
       },
     ],
-    questions: [{ en: "Why is IB far smaller than IC?", ar: "لماذا يكون IB أصغر بكثير من IC؟" }],
+    questions: [
+      { en: "Why is IB far smaller than IC?", ar: "لماذا يكون IB أصغر بكثير من IC؟" },
+      { en: "Plot the input and output characteristics (C.E.) of the transistor for both the NPN and the PNP cases.", ar: "ارسم منحنيي الدخل والخرج (باعث مشترك) للترانزستور في حالتي NPN و PNP." },
+    ],
   },
   /* ============================ EXP 5 ============================ */
   {
@@ -602,8 +655,18 @@ export const EXPERIMENTS: ExperimentDef[] = [
       },
     ],
     tables: [
-      { id: "t51", title: { en: "DC (Q-point)", ar: "نقطة التشغيل" }, cols: ["IC", "IB", "β", "VCE", "VBE"], rows: ["Fixed", "Emitter min", "Emitter max", "Divider"] },
-      { id: "t52", title: { en: "AC", ar: "الإشارة المتناوبة" }, cols: ["Vi p-p", "Vo p-p", "Av", "Phase"], rows: ["Fixed", "Emitter", "Divider + C2", "Divider no C2"] },
+      {
+        id: "t51",
+        title: { en: "DC (Q-point) — Tables 1 and 5", ar: "نقطة التشغيل — الجدولان 1 و 5" },
+        cols: ["IC", "IB", "β", "VCE", "VBE"],
+        rows: ["Fixed — measured", "Fixed — theoretical", "Emitter VR1 min — measured", "Emitter VR1 min — theoretical", "Emitter VR1 max — measured", "Emitter VR1 max — theoretical", "Divider — measured", "Divider — theoretical"],
+      },
+      {
+        id: "t52",
+        title: { en: "AC — Tables 2, 3, 4, 6 and 7", ar: "الإشارة المتناوبة — الجداول 2 و 3 و 4 و 6 و 7" },
+        cols: ["Vi p-p", "Vo p-p", "Av", "Phase"],
+        rows: ["Fixed (2)", "Emitter VR1 min (3)", "Emitter VR1 max (4)", "Divider + C2 (6)", "Divider no C2 (7)"],
+      },
     ],
   },
   /* ============================ EXP 6 ============================ */
@@ -658,8 +721,8 @@ export const EXPERIMENTS: ExperimentDef[] = [
       {
         title: { en: "3. Cascade (two stages)", ar: "3. المكبر المتتالي (مرحلتان)" },
         text: {
-          en: "Stage 1 = block a (Q1, fixed bias with VR4, R5 collector, R7 with C2 bypass); stage 2 = block c (Q3: the KL-21001 VR3 patched into block c's A, B, C with R13 and R14 to the base, R17 collector, R16 emitter). Wire TP5 of block a to IN of block c (C5 couples the stages). With no signal adjust VR4 then VR3 so VC1 and VC2 ≈ ½VCC. Then a few mV at 1 kHz to TP1, CH1 on TP1 and CH2 on the Q3 collector (AC); measure Vb1, Vc1, Vb2 and Vout.",
-          ar: "المرحلة 1 = block a (Q1، انحياز ثابت بـ VR4، الجامع R5، و R7 مع متسعة التمرير C2)؛ المرحلة 2 = block c (Q3: اربط VR3 من جهاز KL-21001 بالمقابس A و B و C في block c مع R13 و R14 إلى القاعدة، والجامع R17، والباعث R16). وصّل TP5 في block a إلى IN في block c (المتسعة C5 تربط المرحلتين). بدون إشارة اضبط VR4 ثم VR3 ليكون VC1 و VC2 ≈ ½VCC. ثم أدخل بضعة mV بتردد 1kHz إلى TP1، و CH1 على TP1 و CH2 على جامع Q3 (AC)؛ قس Vb1 و Vc1 و Vb2 و Vout.",
+          en: "Stage 1 = block a (Q1, fixed bias with VR4, R5 collector, R7 with C2 bypass); stage 2 = block c (Q3: the KL-21001 VR3 patched into block c's A, B, C with R13 and R14 to the base, R17 collector, R16 emitter). Wire TP5 of block a to IN of block c (C5 couples the stages). The board's parts differ from the manual's Fig. 6.3 (there stage 1 has an unbypassed 5.1K emitter resistor and stage 2 a 1K resistor bypassed by C3), so the gains differ from the figure's, but the method is the same. With no signal adjust VR4 then VR3 so VC1 and VC2 ≈ ½VCC. Then a few mV at 1 kHz to TP1, CH1 on TP1 and CH2 on the Q3 collector (AC); measure Vb1, Vc1, Vb2 and Vout.",
+          ar: "المرحلة 1 = block a (Q1، انحياز ثابت بـ VR4، الجامع R5، و R7 مع متسعة التمرير C2)؛ المرحلة 2 = block c (Q3: اربط VR3 من جهاز KL-21001 بالمقابس A و B و C في block c مع R13 و R14 إلى القاعدة، والجامع R17، والباعث R16). وصّل TP5 في block a إلى IN في block c (المتسعة C5 تربط المرحلتين). قيم عناصر اللوحة تختلف عن الشكل 6.3 في الكراسة (هناك مقاومة باعث 5.1K بلا تمرير في المرحلة الأولى، و 1K ممررة بـ C3 في الثانية)، لذا تختلف قيم الكسب عن الشكل لكن الطريقة نفسها. بدون إشارة اضبط VR4 ثم VR3 ليكون VC1 و VC2 ≈ ½VCC. ثم أدخل بضعة mV بتردد 1kHz إلى TP1، و CH1 على TP1 و CH2 على جامع Q3 (AC)؛ قس Vb1 و Vc1 و Vb2 و Vout.",
         },
         wires: [
           ["tr:ps.p12", "m:p.v12", "red"],
@@ -958,25 +1021,46 @@ function rewire(base: StepDef, swaps: [string, string, W | null][], add: W[] = [
     knobs: { vr2: 0.97 },
     expect: { en: "A few mA already at VF ≈ 0.3 V.", ar: "عدة mA عند VF ≈ 0.3V فقط." },
   });
-  addStep("ex1", "3.3 Zener", {
+  addStep("ex1", "3.3 Zener diode (CR3) reverse", {
     title: { en: "3.4 LED characteristic (block e, CR4)", ar: "3.4 منحني الثنائي الضوئي LED (block e، CR4)" },
     text: {
-      en: "Block e: clip the +12V IN socket to R2 (470Ω) and patch the KL-21001 VR2 (10KΩ) A–B into VR2 between R2 and the LED CR4. Multimeter (mA) from the CR4 cathode to the bottom bar, and clip the bar to GND. DC VOLTAGE meter across CR4. Turn VR2 and record VF and IF (Table 1.5): the LED lights from ≈ 1.7 V. For reverse bias swap the meter to the anode side — the current stays ≈ 0.",
-      ar: "Block e: اربط مقبس +12V IN بمشبك إلى R2 (470Ω)، واربط VR2 (10KΩ) من جهاز KL-21001 بطرفيها A–B مكان VR2 بين R2 والثنائي CR4. الملتيميتر (mA) من كاثود CR4 إلى القضيب السفلي، واربط القضيب بالأرضي. مقياس الفولتية الرقمي على طرفي CR4. دوّر VR2 وسجّل VF و IF (الجدول 1.5): يضيء الثنائي من ≈ 1.7V. للانحياز العكسي اعكس الأطراف — يبقى التيار ≈ 0.",
+      en: "Block e: clip the +12V IN socket to R2 (470Ω) and patch the KL-21001 VR3 (100KΩ) A–B into the VR place between R2 and the LED CR4. Multimeter (mA) from the CR4 cathode to the bottom bar, and clip the bar to GND. DC VOLTAGE meter across CR4. Turn VR3 so VF takes the values of Table 1.5, record IF and how bright CR4 glows. A red LED conducts only from ≈ 1.7 V.",
+      ar: "Block e: اربط مقبس +12V IN بمشبك إلى R2 (470Ω)، واربط VR3 (100KΩ) من جهاز KL-21001 بطرفيها A–B مكان VR بين R2 والثنائي CR4. الملتيميتر (mA) من كاثود CR4 إلى القضيب السفلي، واربط القضيب بالأرضي. مقياس الفولتية الرقمي على طرفي CR4. دوّر VR3 لتكون VF بقيم الجدول 1.5، وسجّل IF ودرجة إضاءة CR4. الثنائي الأحمر لا يوصل إلا من ≈ 1.7V.",
     },
     wires: [
       ["tr:ps.p12", "m:p.v12", "red"],
       ["m:e.v12", "m:e.r2", "red", "clip"],
-      ["tr:vr2.a", "m:e.top", "white"],
-      ["tr:vr2.b", "m:e.A", "white"],
+      ["tr:vr3.a", "m:e.top", "white"],
+      ["tr:vr3.b", "m:e.A", "white"],
       ["m:e.b0", "m:e.gnd", "black", "clip"],
       ["tr:dvm.v", "m:e.A", "yellow"],
       ["tr:dvm.com", "m:e.k4", "black"],
     ],
     leads: { "dmm.v": "m:e.k4", "dmm.com": "m:e.b1" },
     dmmMode: "dca",
-    knobs: { vr2: 0.4 },
-    expect: { en: "IF ≈ 2 mA at VF ≈ 1.8 V and CR4 glows.", ar: "IF ≈ 2mA عند VF ≈ 1.8V ويضيء CR4." },
+    knobs: { vr3: 0.12 },
+    expect: { en: "IF ≈ 0.8 mA at VF ≈ 1.8 V and CR4 glows dimly; at VF ≈ 1.9 V it is ≈ 6 mA and bright.", ar: "IF ≈ 0.8mA عند VF ≈ 1.8V ويضيء CR4 بخفوت؛ وعند VF ≈ 1.9V يصبح ≈ 6mA ويضيء بقوة." },
+  });
+  addStep("ex1", "3.4 LED characteristic", {
+    title: { en: "3.4 LED reverse bias (Table 1.6)", ar: "3.4 الثنائي الضوئي بانحياز عكسي (الجدول 1.6)" },
+    text: {
+      en: "Turn off and re-locate the connections so the LED is reverse biased: VR3 now works as a voltage divider — A to the R2 side (VR place), C to the GND socket of block e and the wiper B to the CR4 cathode. Multimeter (μA) from the CR4 anode to the bottom bar, bar to GND. DC VOLTAGE meter across CR4 (red on the cathode). Turn VR3 for VR = 1 … 5 V (Table 1.6). The LED stays dark and the current is tiny: the multimeter mostly reads the ≈ 0.1 μA per volt drawn by the 10 MΩ DC voltmeter.",
+      ar: "أطفئ الأجهزة وأعد ترتيب التوصيلات ليكون الثنائي بانحياز عكسي: تعمل VR3 الآن كمقسم جهد — A إلى جهة R2 (مكان VR)، و C إلى مقبس الأرضي في block e، والطرف الأوسط B إلى كاثود CR4. الملتيميتر (μA) من أنود CR4 إلى القضيب السفلي، والقضيب إلى الأرضي. مقياس الفولتية الرقمي على طرفي CR4 (الأحمر على الكاثود). دوّر VR3 لتكون VR = 1 … 5V (الجدول 1.6). يبقى الثنائي مطفأً والتيار ضئيل جداً: يقرأ الملتيميتر غالباً ≈ 0.1μA لكل فولت يسحبها مقياس الفولتية (10MΩ).",
+    },
+    wires: [
+      ["tr:ps.p12", "m:p.v12", "red"],
+      ["m:e.v12", "m:e.r2", "red", "clip"],
+      ["tr:vr3.a", "m:e.top", "white"],
+      ["tr:vr3.c", "m:e.gnd", "white"],
+      ["tr:vr3.b", "m:e.k4", "white"],
+      ["m:e.b0", "m:e.gnd", "black", "clip"],
+      ["tr:dvm.v", "m:e.k4", "yellow"],
+      ["tr:dvm.com", "m:e.A", "black"],
+    ],
+    leads: { "dmm.v": "m:e.A", "dmm.com": "m:e.b1" },
+    dmmMode: "dca",
+    knobs: { vr3: 0.7 },
+    expect: { en: "IR well under 1 μA; no light.", ar: "IR أقل بكثير من 1μA؛ ولا إضاءة." },
   });
   const ex1 = EXPERIMENTS.find((e) => e.id === "ex1")!;
   ex1.tables.splice(2, 0, {
@@ -985,14 +1069,17 @@ function rewire(base: StepDef, swaps: [string, string, W | null][], add: W[] = [
     cols: ["VF (V)", "IF (mA)"],
     rows: ["0.1", "0.15", "0.175", "0.18", "0.19", "0.2", "0.21", "0.23", "0.25", "0.27", "0.28"],
   });
-  ex1.tables.push({ id: "t15", title: { en: "Table 1.5 — LED", ar: "الجدول 1.5 — LED" }, cols: ["VF (V)", "IF (mA)"], rows: ["1.5", "1.6", "1.7", "1.75", "1.8", "1.85", "1.9", "2.0"] });
+  ex1.tables.push(
+    { id: "t15", title: { en: "Table 1.5 — LED forward", ar: "الجدول 1.5 — LED أمامي" }, cols: ["VF (V)", "IF (mA)", "Illumination"], rows: ["1.7", "1.75", "1.8", "1.85", "1.9", "1.95"] },
+    { id: "t16", title: { en: "Table 1.6 — LED reverse", ar: "الجدول 1.6 — LED عكسي" }, cols: ["VR (V)", "IR (μA)", "Illumination"], rows: ["1", "2", "3", "4", "5"] },
+  );
 
   // Exp 2 — Zener double clipper (block c) and the biased clampers with E = ±3 V
   addStep("ex2", "2.6.2 Parallel clipper", {
     title: { en: "Zener clipper (CR10, CR11)", ar: "القاطع بالزينر (CR10، CR11)" },
     text: {
-      en: "Block c: signal into TP1 → R4 (10K) → TP2. Clip the output bar to CR10: the back-to-back Zeners CR10 and CR11 (5.1 V) go to GND. Raise the sine to 16 Vp-p — both peaks are flattened at ≈ ±(VZ + 0.7) = ±5.8 V. Write down Vr.",
-      ar: "Block c: الإشارة إلى TP1 ← R4 (10K) ← TP2. اربط قضيب الخرج بمشبك إلى CR10: دايودا الزينر CR10 و CR11 (5.1V) المتعاكسان إلى الأرضي. ارفع الإشارة الجيبية إلى 16Vp-p — تُقطع القمتان عند ≈ ±(VZ + 0.7) = ±5.8V. سجّل Vr.",
+      en: "Block c: signal into TP1 → R4 (10K) → TP2. Clip the output bar to CR10: the back-to-back Zeners CR10 and CR11 (5.1 V) go to GND. Raise the sine to 16 Vp-p — both peaks are flattened at ≈ ±(VZ + VF) ≈ ±(5.1 + 0.5) ≈ ±5.6 V: the forward-biased Zener of each pair drops only ≈ 0.5 V at this small current. Write down Vr.",
+      ar: "Block c: الإشارة إلى TP1 ← R4 (10K) ← TP2. اربط قضيب الخرج بمشبك إلى CR10: دايودا الزينر CR10 و CR11 (5.1V) المتعاكسان إلى الأرضي. ارفع الإشارة الجيبية إلى 16Vp-p — تُقطع القمتان عند ≈ ±(VZ + VF) ≈ ±(5.1 + 0.5) ≈ ±5.6V: الزينر المنحاز أمامياً في كل نصف يهبط عليه ≈ 0.5V فقط عند هذا التيار الصغير. سجّل Vr.",
     },
     wires: [
       ["tr:fg.out", "m:c.tp1", "green"],
@@ -1032,8 +1119,74 @@ function rewire(base: StepDef, swaps: [string, string, W | null][], add: W[] = [
     ],
     expect: { en: "Floor at ≈ +2.4 V, peak ≈ +12.4 V.", ar: "الأرضية ≈ +2.4V والقمة ≈ +12.4V." },
   });
+  addStep("ex2", "Biased clamper, CR14 to V+", {
+    ...bc,
+    title: { en: "Biased clamper, CR14 to V− (E = −3 V)", ar: "ماسك منحاز، CR14 إلى V− (E = −3V)" },
+    text: {
+      en: "The fourth extra circuit: keep CR14 with the output on its cathode, but return its anode to the V− bar (the socket beside it), fed by ADJUST POWER V− (−3 V) through the module's V− socket. The floor moves down to about −3 − 0.4 ≈ −3.4 V.",
+      ar: "الدائرة الإضافية الرابعة: أبقِ CR14 والخرج على كاثوده، لكن أرجع أنوده إلى قضيب V− (المقبس المجاور)، المغذّى بـ ADJUST POWER V− (−3V) عبر مقبس V− في البورد. تنزل الأرضية إلى حوالي −3 − 0.4 ≈ −3.4V.",
+    },
+    wires: [
+      ["tr:fg.out", "m:d.in", "green"],
+      ["tr:adj.vm", "m:p.vm", "blue"],
+      ["m:d.63", "m:d.64", "red", "clip"],
+      ["m:d.79", "m:d.78", "blue", "clip"],
+    ],
+    expect: { en: "Floor at ≈ −3.4 V, peak ≈ +6.6 V.", ar: "الأرضية ≈ −3.4V والقمة ≈ +6.6V." },
+  });
+
+  // Exp 2 — the other parallel clippers of the manual's table (block c, CR12, V = 3 V from ADJUST POWER)
+  const pc = stepOf("ex2", "2.6.2 Parallel clipper");
+  const pclip = (en: string, ar: string, w: W[], exEn: string, exAr: string, t: string[]): StepDef => ({
+    ...pc,
+    title: { en, ar },
+    text: { en: t[0], ar: t[1] },
+    wires: [["tr:fg.out", "m:c.tp1", "green"], ...w],
+    expect: { en: exEn, ar: exAr },
+  });
+  const outA: W = ["m:c.o1", "m:c.d12a", "red", "clip"]; // output on the CR12 anode (diode pointing down)
+  const outK: W = ["m:c.o2", "m:c.d12k", "red", "clip"]; // output on the CR12 cathode (diode pointing up)
+  const common =
+    "Block c: signal to TP1 → R4 (10K) → TP2, CH1 on TP1 and CH2 on TP2. ";
+  const commonAr = "Block c: الإشارة إلى TP1 ← R4 (10K) ← TP2، و CH1 على TP1 و CH2 على TP2. ";
+  // added in reverse order: each one goes straight after its anchor
+  addStep("ex2", "2.6.2 Parallel clipper with 3 V bias", pclip(
+    "2.6.2 Parallel clipper — diode up, V = +3 V on the anode", "2.6.2 القاطع المتوازي — الدايود للأعلى، V = +3V على الأنود",
+    [outK, ["m:c.d12a2", "tr:adj.vp", "yellow"]],
+    "The output can't fall below ≈ 3 − 0.6 = 2.4 V.", "لا ينزل الخرج تحت ≈ 3 − 0.6 = 2.4V.",
+    [common + "Sixth circuit of the table (Multisim in the manual): clip the output to the CR12 cathode and connect its anode (lower right socket) to ADJUST POWER V+ (3 V).",
+     commonAr + "الدائرة السادسة في الجدول (Multisim في الكراسة): اربط الخرج بكاثود CR12 بمشبك، ووصّل أنوده (المقبس السفلي الأيمن) بـ ADJUST POWER V+ (3V)."],
+  ));
+  addStep("ex2", "2.6.2 Parallel clipper with 3 V bias", pclip(
+    "2.6.2 Parallel clipper — diode down, V = −3 V on the cathode", "2.6.2 القاطع المتوازي — الدايود للأسفل، V = −3V على الكاثود",
+    [outA, ["m:c.d12k2", "tr:adj.vm", "blue"]],
+    "The output can't rise above ≈ −3 + 0.6 = −2.4 V.", "لا يرتفع الخرج فوق ≈ −3 + 0.6 = −2.4V.",
+    [common + "Fifth circuit of the table (Multisim in the manual): clip the output to the CR12 anode and connect its cathode (lower socket) to ADJUST POWER V− (−3 V).",
+     commonAr + "الدائرة الخامسة في الجدول (Multisim في الكراسة): اربط الخرج بأنود CR12 بمشبك، ووصّل كاثوده (المقبس السفلي) بـ ADJUST POWER V− (−3V)."],
+  ));
+  addStep("ex2", "2.6.2 Parallel clipper with 3 V bias", pclip(
+    "2.6.2 Parallel clipper — diode up, V = −3 V on the anode", "2.6.2 القاطع المتوازي — الدايود للأعلى، V = −3V على الأنود",
+    [outK, ["m:c.d12a2", "tr:adj.vm", "blue"]],
+    "The output can't fall below ≈ −3 − 0.6 = −3.6 V.", "لا ينزل الخرج تحت ≈ −3 − 0.6 = −3.6V.",
+    [common + "Fourth circuit of the table (Multisim in the manual): clip the output to the CR12 cathode and connect its anode (lower right socket) to ADJUST POWER V− (−3 V).",
+     commonAr + "الدائرة الرابعة في الجدول (Multisim في الكراسة): اربط الخرج بكاثود CR12 بمشبك، ووصّل أنوده (المقبس السفلي الأيمن) بـ ADJUST POWER V− (−3V)."],
+  ));
+  addStep("ex2", "2.6.1 Series clipper (b)", pclip(
+    "2.6.2 Parallel clipper — diode up, no bias", "2.6.2 القاطع المتوازي — الدايود للأعلى، بدون انحياز",
+    [outK, ["m:c.d12a2", "m:c.g3", "black", "clip"]],
+    "Negative half-cycles cut at ≈ −0.6 V.", "تُقطع الأنصاف السالبة عند ≈ −0.6V.",
+    [common + "Second circuit of the table: clip the output to the CR12 cathode and its anode (lower right socket) down to the GND rail.",
+     commonAr + "الدائرة الثانية في الجدول: اربط الخرج بكاثود CR12 بمشبك، وأنوده (المقبس السفلي الأيمن) إلى خط الأرضي."],
+  ));
+  addStep("ex2", "2.6.1 Series clipper (b)", pclip(
+    "2.6.2 Parallel clipper — diode down, no bias", "2.6.2 القاطع المتوازي — الدايود للأسفل، بدون انحياز",
+    [outA, ["m:c.d12k2", "m:c.g2", "black", "clip"]],
+    "Positive half-cycles cut at ≈ +0.6 V.", "تُقطع الأنصاف الموجبة عند ≈ +0.6V.",
+    [common + "First circuit of the table: clip the output to the CR12 anode and its cathode (lower socket) down to the GND rail.",
+     commonAr + "الدائرة الأولى في الجدول: اربط الخرج بأنود CR12 بمشبك، وكاثوده (المقبس السفلي) إلى خط الأرضي."],
+  ));
   const t2 = EXPERIMENTS.find((e) => e.id === "ex2")!.tables[0];
-  t2.rows = ["Series (a)", "Series (b)", "Parallel 3V", "Zener clipper", "Clamper (a)", "Clamper (b)", "Biased clamper +3V (CR13)", "Biased clamper −3V (CR13)", "Biased clamper +3V (CR14)"];
+  t2.rows = ["Series (a)", "Series (b)", "Parallel, down", "Parallel, up", "Parallel, down +3V", "Parallel, up −3V", "Parallel, down −3V", "Parallel, up +3V", "Zener clipper", "Clamper (a)", "Clamper (b)", "Biased clamper +3V (CR13)", "Biased clamper −3V (CR13)", "Biased clamper +3V (CR14)", "Biased clamper −3V (CR14)"];
 
   // Exp 4 — PNP transistor Q1 (Fig. 4.4) on the same block
   addStep("ex4", "Measure IB, IC, IE", {
@@ -1059,10 +1212,10 @@ function rewire(base: StepDef, swaps: [string, string, W | null][], add: W[] = [
     knobs: { vr2: 0.15 },
     expect: { en: "IB ≈ 20 μA gives IC ≈ 2 – 3 mA (β ≈ 120); IE = IB + IC.", ar: "IB ≈ 20μA يعطي IC ≈ 2 – 3mA (β ≈ 120)؛ و IE = IB + IC." },
   });
-  EXPERIMENTS.find((e) => e.id === "ex4")!.tables.splice(1, 0, {
+  EXPERIMENTS.find((e) => e.id === "ex4")!.tables.splice(2, 0, {
     id: "t42",
     title: { en: "Table 2 (PNP)", ar: "الجدول 2 (PNP)" },
-    cols: ["IB (μA)", "IC (mA)", "VCE", "VBB", "IE", "VBE", "β=IC/IB"],
+    cols: ["IB (μA)", "IC (mA)", "VCE", "VBB", "VCC", "IE", "VBE", "β=IC/IB"],
     rows: ["0", "10", "15", "20", "30", "40", "50"],
   });
 
@@ -1095,8 +1248,8 @@ function rewire(base: StepDef, swaps: [string, string, W | null][], add: W[] = [
     ...cas,
     title: { en: "3. Cascade with the bypass capacitor removed", ar: "3. المتتالي بعد فصل متسعة التمرير" },
     text: {
-      en: "Step 6 of the manual: disconnect the emitter bypass capacitor of stage 1 (C2, 22 µF here, C3 on the manual's figure) and repeat steps 4 and 5. The first stage loses most of its gain and the overall gain falls.",
-      ar: "الخطوة 6 في الكراسة: افصل متسعة تمرير الباعث للمرحلة الأولى (C2 بسعة 22µF هنا، و C3 في شكل الكراسة) وكرر الخطوتين 4 و 5. تفقد المرحلة الأولى معظم كسبها وينخفض الكسب الكلي.",
+      en: "Step 6 of the manual: disconnect the emitter bypass capacitor and repeat steps 4 and 5. On the KL-23003 board the only bypass capacitor is C2 (22 µF) on stage 1, so remove its clip; in the manual's Fig. 6.3 it is C3 (47 µF) on stage 2. Either way, that stage's gain falls to about RC / RE and the overall gain falls with it.",
+      ar: "الخطوة 6 في الكراسة: افصل متسعة تمرير الباعث وكرر الخطوتين 4 و 5. في لوحة KL-23003 متسعة التمرير الوحيدة هي C2 (22µF) في المرحلة الأولى، فانزع مشبكها؛ أما في الشكل 6.3 من الكراسة فهي C3 (47µF) في المرحلة الثانية. في الحالتين ينخفض كسب تلك المرحلة إلى حوالي RC / RE وينخفض معه الكسب الكلي.",
     },
     wires: rewire(cas, [["m:a.c2l", "m:a.g2", null]]),
   });
@@ -1104,3 +1257,36 @@ function rewire(base: StepDef, swaps: [string, string, W | null][], add: W[] = [
 }
 
 export const EXPERIMENT_BY_ID = Object.fromEntries(EXPERIMENTS.map((e) => [e.id, e]));
+
+/**
+ * The full set-up of step `idx`: steps only list what changes from the step before, so
+ * knobs, leads, meter functions and scope settings are gathered from the first step on,
+ * and the wiring is the latest step's that has any. "Show me" and the wiring check use
+ * this, so a step opened directly gets the same bench as one reached step by step.
+ */
+export function effectiveStep(exp: ExperimentDef, idx: number): StepDef {
+  const i = Math.min(Math.max(idx, 0), exp.steps.length - 1);
+  const out: StepDef = { ...exp.steps[i] };
+  let wires: StepDef["wires"];
+  let leads: StepDef["leads"];
+  let knobs: StepDef["knobs"];
+  let dmmMode: StepDef["dmmMode"];
+  let dmm2Mode: StepDef["dmm2Mode"];
+  let tdiv: number | undefined;
+  const ch: [Record<string, unknown>, Record<string, unknown>] = [{}, {}];
+  for (const st of exp.steps.slice(0, i + 1)) {
+    if (st.wires) wires = st.wires;
+    if (st.leads) leads = { ...leads, ...st.leads };
+    if (st.knobs) knobs = { ...knobs, ...st.knobs };
+    if (st.dmmMode) dmmMode = st.dmmMode;
+    if (st.dmm2Mode) dmm2Mode = st.dmm2Mode;
+    if (st.scope?.tdiv) tdiv = st.scope.tdiv;
+    if (st.scope?.ch) {
+      Object.assign(ch[0], st.scope.ch[0]);
+      Object.assign(ch[1], st.scope.ch[1]);
+    }
+  }
+  Object.assign(out, { wires, leads, knobs, dmmMode, dmm2Mode });
+  out.scope = { tdiv, ch: ch as NonNullable<StepDef["scope"]>["ch"] };
+  return out;
+}

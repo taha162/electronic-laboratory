@@ -1,5 +1,5 @@
 "use client";
-import { useBench, newId, snapshotOf, type ScopeSettings } from "@/store/bench";
+import { useBench, newId, snapshotOf, DEFAULT_SCOPE, type ScopeSettings } from "@/store/bench";
 import type { LeadId, Wire } from "./types";
 import type { StepDef } from "./experiments";
 import { buildCircuit } from "./netlist";
@@ -21,12 +21,19 @@ export function applyStep(module: string, step: StepDef) {
   if (step.dmmMode) patch.dmmMode = step.dmmMode;
   if (step.dmm2Mode) patch.dmm2Mode = step.dmm2Mode;
   if (step.scope) {
+    // start from the default screen so nothing is left over from another step or experiment
     const sc = useBench.getState().scope;
+    const d = DEFAULT_SCOPE;
     const ch = step.scope.ch;
     patch.scope = {
       ...sc,
-      tdiv: step.scope.tdiv ?? sc.tdiv,
-      ch: ch ? ([{ ...sc.ch[0], ...ch[0] }, { ...sc.ch[1], ...ch[1] }] as ScopeSettings["ch"]) : sc.ch,
+      tdiv: step.scope.tdiv ?? d.tdiv,
+      hpos: 0,
+      trig: { ...sc.trig, src: d.trig.src, level: d.trig.level },
+      ch: [
+        { ...sc.ch[0], on: true, vdiv: d.ch[0].vdiv, coupling: d.ch[0].coupling, pos: 0, ...ch?.[0] },
+        { ...sc.ch[1], on: true, vdiv: d.ch[1].vdiv, coupling: d.ch[1].coupling, pos: 0, ...ch?.[1] },
+      ] as ScopeSettings["ch"],
       run: true,
     };
   }
@@ -40,37 +47,96 @@ export interface CheckResult {
   pairs: [string, string][];
 }
 
+const PIN_NAMES: Record<string, { en: string[]; ar: string[] }> = {
+  D: { en: ["anode", "cathode"], ar: ["الأنود", "الكاثود"] },
+  Z: { en: ["anode", "cathode"], ar: ["الأنود", "الكاثود"] },
+  LED: { en: ["anode", "cathode"], ar: ["الأنود", "الكاثود"] },
+  CP: { en: ["+", "−"], ar: ["+", "−"] },
+  NPN: { en: ["collector", "base", "emitter"], ar: ["الجامع", "القاعدة", "الباعث"] },
+  PNP: { en: ["collector", "base", "emitter"], ar: ["الجامع", "القاعدة", "الباعث"] },
+  NJF: { en: ["drain", "gate", "source"], ar: ["المصرف", "البوابة", "المصدر"] },
+  NMOS: { en: ["drain", "gate", "source"], ar: ["المصرف", "البوابة", "المصدر"] },
+  POT: { en: ["A", "B", "C"], ar: ["A", "B", "C"] },
+};
+
+/** a socket described the way a student reads it on the board, in the app's language */
 function jackLabel(id: string, module: string): string {
+  const ar = useBench.getState().lang === "ar";
   if (id.startsWith("tr:")) {
     const j = TRAINER_JACKS.find((x) => `tr:${x.id}` === id);
     const sec = id.split(":")[1].split(".")[0];
-    const names: Record<string, string> = { fg: "Generator", ps: "DC supply", adj: "Adjust power", ac: "AC source", dvm: "DC meter", vr1: "VR1", vr2: "VR2", vr3: "VR3", vr4: "VR4", m1: "DC V meter", m2: "DC mA meter", m3: "AC V meter", m4: "AC mA meter", spk: "Speaker" };
-    return `${names[sec] ?? sec} ${j?.label ?? ""}`.trim();
+    const names: Record<string, [string, string]> = {
+      fg: ["Generator", "المولد"],
+      ps: ["DC supply", "مجهز القدرة"],
+      adj: ["Adjust power", "ADJUST POWER"],
+      ac: ["AC source", "مصدر AC"],
+      dvm: ["DC meter", "مقياس الفولتية الرقمي"],
+      vr1: ["VR1", "VR1"],
+      vr2: ["VR2", "VR2"],
+      vr3: ["VR3", "VR3"],
+      vr4: ["VR4", "VR4"],
+      m1: ["DC V meter", "مقياس الفولتية المستمرة"],
+      m2: ["DC mA meter", "مقياس التيار المستمر"],
+      m3: ["AC V meter", "مقياس الفولتية المتناوبة"],
+      m4: ["AC mA meter", "مقياس التيار المتناوب"],
+      spk: ["Speaker", "السماعة"],
+    };
+    const n = names[sec];
+    return `${n ? n[ar ? 1 : 0] : sec} ${j?.label ?? ""}`.trim();
   }
   if (id.startsWith("m:")) {
     const m = getModule(module);
     const local = id.slice(2);
     const j = m.jacks.find((x) => x.id === local);
     const blk = local.split(".")[0];
-    return `block ${blk} ${j?.label || local.split(".")[1]}`;
+    let what = j?.label;
+    if (!what) {
+      // an unlabelled socket: name the part it belongs to, or the part it sits beside
+      const p = m.parts.find((q) => q.pins.includes(local) && q.label);
+      if (p) {
+        const k = p.pins.indexOf(local);
+        const pin = PIN_NAMES[p.kind]?.[ar ? "ar" : "en"][k];
+        what = pin ? (ar ? `${pin} ${p.label}` : `${p.label} ${pin}`) : ar ? `طرف ${p.label}` : `${p.label} end`;
+      } else if (j) {
+        // a rail or row: the trace it sits on leads to earth or to a labelled socket
+        const ids = m.traces.filter((t) => t.includes(local)).flat().filter((x): x is string => typeof x === "string");
+        const labelled = ids.map((x) => m.jacks.find((y) => y.id === x)).find((y) => y?.label && !y.hidden);
+        let best: { d: number; label: string } | null = null;
+        for (const q of m.parts) {
+          if (!q.label) continue;
+          for (const pid of q.pins) {
+            const pj = m.jacks.find((x) => x.id === pid);
+            if (!pj) continue;
+            const d = Math.hypot(pj.x - j.x, pj.y - j.y);
+            if (!best || d < best.d) best = { d, label: q.label };
+          }
+        }
+        if (ids.some((x) => m.earth?.includes(x))) what = ar ? "خط الأرضي" : "GND rail";
+        else if (labelled?.label) what = ar ? `المقبس على خط ${labelled.label}` : `socket on the ${labelled.label} line`;
+        else what = best ? (ar ? `المقبس قرب ${best.label}` : `socket near ${best.label}`) : ar ? "مقبس" : "socket";
+      } else what = ar ? "مقبس" : "socket";
+    }
+    return `block ${blk} · ${what}`;
   }
-  const leadNames: Record<string, string> = {
-    "osc.ch1": "CH1 probe",
-    "osc.ch2": "CH2 probe",
-    "osc.ch1g": "CH1 ground clip",
-    "osc.ch2g": "CH2 ground clip",
-    "dmm.v": "multimeter 1 red lead",
-    "dmm.com": "multimeter 1 COM lead",
-    "dmm2.v": "multimeter 2 red lead",
-    "dmm2.com": "multimeter 2 COM lead",
+  const leadNames: Record<string, [string, string]> = {
+    "osc.ch1": ["CH1 probe", "مجس CH1"],
+    "osc.ch2": ["CH2 probe", "مجس CH2"],
+    "osc.ch1g": ["CH1 ground clip", "ماسك أرضي CH1"],
+    "osc.ch2g": ["CH2 ground clip", "ماسك أرضي CH2"],
+    "dmm.v": ["multimeter 1 red lead", "الطرف الأحمر للملتيميتر 1"],
+    "dmm.com": ["multimeter 1 COM lead", "طرف COM للملتيميتر 1"],
+    "dmm2.v": ["multimeter 2 red lead", "الطرف الأحمر للملتيميتر 2"],
+    "dmm2.com": ["multimeter 2 COM lead", "طرف COM للملتيميتر 2"],
   };
-  return leadNames[id] ?? id;
+  const l = leadNames[id];
+  return l ? l[ar ? 1 : 0] : id;
 }
 
 /** Electrically compare the bench with the step's reference connections. */
 export function checkStep(module: string, step: StepDef): CheckResult {
   const s = useBench.getState();
-  if (s.moduleId !== module) return { ok: false, missing: [`module ${getModule(module).code}`], pairs: [] };
+  const ar = s.lang === "ar";
+  if (s.moduleId !== module) return { ok: false, missing: [`${ar ? "اللوحة" : "module"} ${getModule(module).code}`], pairs: [] };
   const built = buildCircuit(snapshotOf(s));
   const missing: string[] = [];
   const pairs: [string, string][] = [];
@@ -87,8 +153,8 @@ export function checkStep(module: string, step: StepDef): CheckResult {
       pairs.push([lead, jack]);
     }
   }
-  if (step.dmmMode && s.dmmMode !== step.dmmMode) missing.push(`multimeter 1 function: ${step.dmmMode.toUpperCase()}`);
-  if (step.dmm2Mode && (s.dmm2Mode ?? "dca") !== step.dmm2Mode) missing.push(`multimeter 2 function: ${step.dmm2Mode.toUpperCase()}`);
+  if (step.dmmMode && s.dmmMode !== step.dmmMode) missing.push(`${ar ? "وظيفة الملتيميتر 1" : "multimeter 1 function"}: ${step.dmmMode.toUpperCase()}`);
+  if (step.dmm2Mode && (s.dmm2Mode ?? "dca") !== step.dmm2Mode) missing.push(`${ar ? "وظيفة الملتيميتر 2" : "multimeter 2 function"}: ${step.dmm2Mode.toUpperCase()}`);
   return { ok: missing.length === 0, missing, pairs };
 }
 

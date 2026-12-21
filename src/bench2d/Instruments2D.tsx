@@ -162,7 +162,8 @@ export function Dmm2D({ L, which, label }: { L: Layout; which: DmmId; label: str
         const f0 = formatDmm(m, v);
         const dec = (f0.text.split(".")[1] ?? "").length;
         const lsd = Math.pow(10, -dec) * (f0.unit === "mV" || f0.unit === "µA" ? 1e-3 : f0.unit === "kΩ" ? 1e3 : f0.unit === "MΩ" ? 1e6 : 1);
-        v = v + (Math.random() - 0.5) * 1.6 * lsd;
+        // a reading of zero (open leads, nothing connected) stays a steady 0
+        if (Math.abs(v) >= 2 * lsd) v = v + (Math.random() - 0.5) * 1.6 * lsd;
       }
       const f = formatDmm(m, v);
       const key = `${m}|${f.text}|${f.unit}|${hold}|${light}`;
