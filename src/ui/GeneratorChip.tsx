@@ -37,7 +37,7 @@ export function GeneratorChip() {
         {!power && <span className="text-[#ff6a5c]">OFF</span>}
       </button>
       {open && (
-        <div className="glass mt-1.5 w-64 rounded-2xl p-3 text-xs">
+        <div className="glass sheet-in mt-1.5 w-64 rounded-2xl p-3 text-xs">
           <div className="mb-2 font-semibold">{t("generator")}</div>
           <div className="mb-2 flex gap-1">
             {WAVES.map((w, i) => (

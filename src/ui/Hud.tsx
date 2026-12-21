@@ -51,7 +51,8 @@ export function StatusHint() {
   const busy = useSim((s) => s.busy);
   const err = useSim((s) => s.error);
   const stats = useSim((s) => s.result?.stats);
-  const hint = placing ? t("hintPlacing") : held ? t("hintHeld") : pending ? t("hintPending") : sel ? t("hintSelected") : null;
+  // placing a part has its own bar with the leg to place next
+  const hint = placing ? null : held ? t("hintHeld") : pending ? t("hintPending") : sel ? t("hintSelected") : null;
   const { phone, landscape } = usePhone();
   return (
     <div className={`pointer-events-none absolute inset-x-0 flex flex-col items-center gap-1.5 ${phone ? (landscape ? "bottom-[4.2rem]" : "bottom-[7.4rem]") : "bottom-[4.6rem]"}`}>

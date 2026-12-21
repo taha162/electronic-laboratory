@@ -4,6 +4,7 @@ import { create } from "zustand";
 import { useBench } from "@/store/bench";
 import { useSim } from "@/lab/simController";
 import type { CustomPart, JackDef, ModuleDef, PartDef, PropDef } from "@/lab/types";
+import { LEG_TAGS } from "@/lab/partGeometry";
 import { PLASTIC_COLORS } from "@/draw/colors";
 import { sfx } from "@/audio/audio";
 import { moduleUrl } from "./prints";
@@ -285,19 +286,77 @@ function CustomPart2D({ p, mod }: { p: CustomPart; mod: ModuleDef }) {
     >
       {legs}
       {body}
-      {sel && (
-        <g
-          onClick={(e) => {
-            e.stopPropagation();
-            useBench.getState().removeCustomPart(p.id);
-            usePartSel.getState().set(null);
-            sfx("unplug");
-          }}
-        >
-          <circle cx={mx} cy={my - 7} r={3.4} fill="#c62828" stroke="#fff" strokeWidth={0.5} />
-          <path d={`M${mx - 1.4} ${my - 8.4}l2.8 2.8M${mx + 1.4} ${my - 8.4}l-2.8 2.8`} stroke="#fff" strokeWidth={0.7} />
+      {sel && <PartTools p={p} pts={pts} mx={mx} my={my} />}
+    </g>
+  );
+}
+
+/** a placed part's tools: turn, flip, move, remove; and the names of its legs */
+function PartTools({ p, pts, mx, my }: { p: CustomPart; pts: JackDef[]; mx: number; my: number }) {
+  const ar = useBench((s) => s.lang === "ar");
+  const tags = LEG_TAGS[p.kind];
+  const close = () => usePartSel.getState().set(null);
+  const st = useBench.getState();
+  const tools: { key: string; title: string; d: string; color?: string; run: () => void }[] = [
+    {
+      key: "rotate",
+      title: ar ? "تدوير" : "Rotate",
+      d: "M5.4 0a5.4 5.4 0 1 1-1.6-3.8M5.4-5.4v3h-3",
+      run: () => {
+        if (!st.rotatePart(p.id)) st.notify(ar ? "لا يوجد مكان لتدويرها هنا: أحد الأطراف سيخرج من اللوحة." : "No room to turn it here: a leg would leave the board.");
+        sfx("plug");
+      },
+    },
+    { key: "flip", title: ar ? "قلب" : "Flip", d: "M-5-2.5h9.5M2-5l2.5 2.5L2 0M5 2.5h-9.5M-2 0l-2.5 2.5L-2 5", run: () => (st.reversePart(p.id), sfx("plug")) },
+    { key: "move", title: ar ? "نقل" : "Move", d: "M0-5.5v11M-5.5 0h11M0-5.5l-1.8 1.8M0-5.5l1.8 1.8M0 5.5l-1.8-1.8M0 5.5l1.8-1.8M-5.5 0l1.8-1.8M-5.5 0l1.8 1.8M5.5 0l-1.8-1.8M5.5 0l-1.8 1.8", run: () => (close(), st.movePart(p.id)) },
+    {
+      key: "remove",
+      title: ar ? "حذف" : "Remove",
+      d: "M-4.5-3h9M-1.5-3v-1.8h3V-3M-3.2-3l.6 8h5.2l.6-8",
+      color: "#d33a2c",
+      run: () => {
+        close();
+        st.removeCustomPart(p.id);
+        sfx("unplug");
+      },
+    },
+  ];
+  const top = Math.min(...pts.map((j) => j.y), my) - 10;
+  const w = 9;
+  return (
+    <g>
+      {/* where each leg is: the holes ringed, with the leg's letter */}
+      {pts.map((j, k) => (
+        <g key={j.id} pointerEvents="none">
+          <circle cx={j.x} cy={j.y} r={2.3} fill="none" stroke="#1c5fd4" strokeWidth={0.6} />
+          {tags && (
+            <g>
+              <circle cx={j.x + 3} cy={j.y + 3} r={2} fill="#1c5fd4" />
+              <text x={j.x + 3} y={j.y + 3.75} fontSize={2.3} fontWeight={700} textAnchor="middle" fill="#fff">
+                {tags[k]}
+              </text>
+            </g>
+          )}
         </g>
-      )}
+      ))}
+      <g transform={`translate(${mx - ((tools.length - 1) * w) / 2} ${top})`}>
+        <rect x={-w / 2 - 1.2} y={-5.6} width={tools.length * w + 2.4} height={11.2} rx={5.6} fill="#fff" stroke="rgba(20,30,40,0.18)" strokeWidth={0.4} />
+        {tools.map((tl, i) => (
+          <g
+            key={tl.key}
+            transform={`translate(${i * w} 0)`}
+            className="cursor-pointer"
+            onClick={(e) => {
+              e.stopPropagation();
+              tl.run();
+            }}
+          >
+            <title>{tl.title}</title>
+            <circle r={4.2} fill={tl.color ? "rgba(211,58,44,0.1)" : "rgba(28,95,212,0.1)"} />
+            <path d={tl.d} fill="none" stroke={tl.color ?? "#1c5fd4"} strokeWidth={0.9} strokeLinecap="round" strokeLinejoin="round" transform="scale(0.62)" />
+          </g>
+        ))}
+      </g>
     </g>
   );
 }

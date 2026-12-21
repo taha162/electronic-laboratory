@@ -1,21 +1,29 @@
 "use client";
 import { Icon } from "./icons";
 import { useState } from "react";
-import { useBench } from "@/store/bench";
+import { useBench, type Placing } from "@/store/bench";
 import type { PartKind } from "@/lab/types";
+import type { Fig } from "@/lab/schematicTypes";
+import { LEG_NAMES, LEG_TAGS } from "@/lab/partGeometry";
+import { Schematic } from "./Schematic";
 import { useT } from "./i18n";
+import { useUi } from "./uiState";
+import { usePhone } from "./usePhone";
 
 interface Entry {
   kind: PartKind;
   name: { en: string; ar: string };
   values?: { v: number; label: string }[];
   models?: { m: string; label: string; color?: string }[];
+  /** value shown first */
+  pick?: number;
 }
 const ENTRIES: Entry[] = [
   {
     kind: "R",
     name: { en: "Resistor", ar: "مقاومة" },
     values: [100, 220, 470, 1e3, 2.2e3, 4.7e3, 10e3, 22e3, 47e3, 100e3, 1e6].map((v) => ({ v, label: v >= 1e6 ? `${v / 1e6}M` : v >= 1e3 ? `${v / 1e3}K` : `${v}` })),
+    pick: 6,
   },
   {
     kind: "C",
@@ -27,68 +35,181 @@ const ENTRIES: Entry[] = [
   { kind: "D", name: { en: "Diode", ar: "دايود" }, models: [{ m: "1N4001", label: "1N4001" }, { m: "1N4148", label: "1N4148" }, { m: "1N34A", label: "1N34A Ge" }] },
   { kind: "Z", name: { en: "Zener", ar: "زينر" }, models: [{ m: "1N4733", label: "5.1V" }, { m: "1N4740", label: "10V" }] },
   { kind: "LED", name: { en: "LED", ar: "ثنائي ضوئي" }, models: [{ m: "LED_RED", label: "red", color: "#ff2a1a" }, { m: "LED_GRN", label: "green", color: "#22ff44" }, { m: "LED_YEL", label: "yellow", color: "#ffd21a" }] },
-  { kind: "NPN", name: { en: "NPN (C,B,E)", ar: "NPN (C,B,E)" }, models: [{ m: "2N3904", label: "2N3904" }, { m: "C1815", label: "C1815" }] },
-  { kind: "PNP", name: { en: "PNP (C,B,E)", ar: "PNP (C,B,E)" }, models: [{ m: "2N3906", label: "2N3906" }] },
-  { kind: "NJF", name: { en: "N-JFET (D,G,S)", ar: "JFET نوع N (D,G,S)" }, models: [{ m: "2SK30", label: "2SK30" }] },
-  { kind: "NMOS", name: { en: "N-MOSFET (D,G,S)", ar: "MOSFET نوع N (D,G,S)" }, models: [{ m: "NMOS", label: "NMOS" }] },
+  { kind: "NPN", name: { en: "NPN", ar: "NPN" }, models: [{ m: "2N3904", label: "2N3904" }, { m: "C1815", label: "C1815" }] },
+  { kind: "PNP", name: { en: "PNP", ar: "PNP" }, models: [{ m: "2N3906", label: "2N3906" }] },
+  { kind: "NJF", name: { en: "N-JFET", ar: "JFET نوع N" }, models: [{ m: "2SK30", label: "2SK30" }] },
+  { kind: "NMOS", name: { en: "N-MOSFET", ar: "MOSFET نوع N" }, models: [{ m: "NMOS", label: "NMOS" }] },
 ];
 
+/** the part's symbol, small, for the tiles and the placing bar */
+function symbolOf(kind: PartKind): Fig {
+  if (kind === "NPN" || kind === "PNP") return { els: [{ t: kind, at: [0, 0] }] };
+  if (kind === "NJF" || kind === "NMOS") return { els: [{ t: "NJF", at: [0, 0] }] };
+  const t = kind === "R" || kind === "C" || kind === "CP" || kind === "L" || kind === "D" || kind === "Z" || kind === "LED" ? kind : "R";
+  return { els: [{ t, a: [0, 0], b: [4.4, 0] }] };
+}
+
+const isTransistor = (k: PartKind) => k === "NPN" || k === "PNP" || k === "NJF" || k === "NMOS";
+
+function PartTile({ e, on, onClick }: { e: Entry; on: boolean; onClick: () => void }) {
+  const { lang } = useT();
+  return (
+    <button className="part-tile" data-on={on} onClick={onClick}>
+      <span className="flex h-9 w-full items-center justify-center">
+        <Schematic fig={symbolOf(e.kind)} className={isTransistor(e.kind) ? "h-9" : "h-6"} />
+      </span>
+      <span className="w-full truncate text-center text-[11px] font-medium leading-tight">{e.name[lang]}</span>
+    </button>
+  );
+}
+
+/** the free breadboard's drawer of loose parts */
 export function PartsPanel() {
   const { t, lang } = useT();
   const placing = useBench((s) => s.placing);
   const moduleId = useBench((s) => s.moduleId);
-  const parts = useBench((s) => s.customParts);
+  const nParts = useBench((s) => s.customParts.length);
+  const open = useUi((s) => s.partsOpen);
+  const setOpen = useUi.getState().setPartsOpen;
+  const { phone } = usePhone();
+  const [kind, setKind] = useState<PartKind>("R");
   const [sel, setSel] = useState<Record<string, number>>({});
-  const st = useBench.getState();
   if (moduleId !== "breadboard") return null;
+  if (placing) return <PlacingBar placing={placing} />;
+
+  if (!open)
+    return (
+      <button
+        className={`glass pointer-events-auto absolute z-20 flex items-center gap-2 rounded-full py-2 pe-4 ps-3 text-[13px] font-semibold sheet-in ${
+          phone ? "bottom-[calc(8.4rem+env(safe-area-inset-bottom))] start-2" : "start-3 top-[4.6rem]"
+        }`}
+        onClick={() => setOpen(true)}
+      >
+        <span className="grid h-7 w-7 place-items-center rounded-full bg-[var(--color-accent)] text-white">
+          <Icon name="part" size={17} />
+        </span>
+        {t("parts")}
+        {nParts > 0 && <span className="rounded-full bg-[var(--color-wash)] px-2 py-0.5 text-[11px] text-[var(--color-mute)]">{nParts}</span>}
+      </button>
+    );
+
+  const e = ENTRIES.find((x) => x.kind === kind)!;
+  const opts = e.values ?? e.models ?? [];
+  const i = sel[kind] ?? e.pick ?? 0;
+  const start = () => {
+    const v = e.values?.[i];
+    const m = e.models?.[i];
+    useBench.getState().startPlacing({ kind: e.kind, value: v?.v, model: m?.m, color: m?.color, text: v?.label ?? m?.label });
+  };
+
   return (
-    <aside className="glass pointer-events-auto absolute start-3 top-[4.4rem] z-10 w-60 rounded-2xl p-3 text-xs">
-      <div className="mb-2 flex items-center justify-between">
-        <h2 className="text-sm font-semibold">{t("parts")}</h2>
-        {placing && (
-          <button className="btn !py-1" onClick={() => useBench.setState({ placing: null })}>
+    <aside
+      className={`glass pointer-events-auto absolute z-20 flex flex-col sheet-in ${
+        phone
+          ? "inset-x-0 bottom-0 max-h-[62vh] rounded-t-[1.4rem] pb-[max(0.75rem,env(safe-area-inset-bottom))]"
+          : "start-3 top-[4.6rem] max-h-[calc(100vh-11rem)] w-[19rem] rounded-[1.25rem]"
+      }`}
+    >
+      {phone && <div className="mx-auto mt-2 h-1 w-10 rounded-full bg-[rgb(23_32_42/0.15)]" />}
+      <header className="flex items-center justify-between gap-2 px-4 pb-2 pt-3">
+        <div>
+          <h2 className="silk">{t("parts")}</h2>
+          <p className="mt-0.5 text-[11px] text-[var(--color-mute)]">{t("partsHint")}</p>
+        </div>
+        <button className="btn btn-ghost !min-h-0 !rounded-full !p-1.5" onClick={() => setOpen(false)} aria-label="close">
+          <Icon name="close" />
+        </button>
+      </header>
+      <div className="scroll-thin min-h-0 flex-1 overflow-y-auto px-3">
+        <div className={`grid gap-1.5 ${phone ? "grid-cols-4" : "grid-cols-3"}`}>
+          {ENTRIES.map((x) => (
+            <PartTile key={x.kind} e={x} on={x.kind === kind} onClick={() => setKind(x.kind)} />
+          ))}
+        </div>
+      </div>
+      {/* the chosen part: its value, then place it */}
+      <div className="mx-3 mt-2 rounded-2xl border border-[var(--color-edge)] bg-[var(--color-wash)] p-2.5">
+        <div className="mb-2 flex items-center justify-between text-[12px] font-semibold">
+          <span>{e.name[lang]}</span>
+          {LEG_TAGS[kind] && <span className="font-mono text-[11px] text-[var(--color-mute)]">{LEG_TAGS[kind]!.join(" · ")}</span>}
+        </div>
+        {opts.length > 1 && (
+          <div className="no-bar -mx-0.5 mb-2.5 flex gap-1 overflow-x-auto px-0.5">
+            {opts.map((o, k) => (
+              <button key={k} className="value-chip" data-on={k === i} onClick={() => setSel({ ...sel, [kind]: k })}>
+                {o.label}
+              </button>
+            ))}
+          </div>
+        )}
+        <button className="btn btn-primary w-full justify-center !min-h-[2.5rem]" onClick={start}>
+          <Icon name="plus" size={16} /> {t("placeOnBoard")}
+        </button>
+      </div>
+      <p className="px-4 pt-2 text-[11px] leading-snug text-[var(--color-mute)]">
+        {nParts > 0 && (
+          <b className="text-[var(--color-ink)]">
+            {nParts} {t("partsCount")} ·{" "}
+          </b>
+        )}
+        {t("partsTapHint")}
+      </p>
+    </aside>
+  );
+}
+
+/** while a part goes in: which leg the next tap places, turn it round, or stop */
+function PlacingBar({ placing }: { placing: Placing }) {
+  const { t, lang } = useT();
+  const { phone } = usePhone();
+  const st = useBench.getState();
+  const n = isTransistor(placing.kind) ? 3 : 2;
+  const order = placing.order ?? [...Array(n).keys()];
+  const names = LEG_NAMES[placing.kind]?.[lang] ?? [];
+  const tags = LEG_TAGS[placing.kind];
+  const k = placing.pins.length;
+  const leg = order[k] ?? 0;
+  return (
+    <div
+      className={`pointer-events-none absolute inset-x-0 z-30 flex justify-center px-2 ${phone ? "top-[3.9rem]" : "top-[4.6rem]"}`}
+    >
+      <div className="glass pointer-events-auto flex max-w-full items-center gap-3 rounded-2xl py-2 pe-2 ps-3 sheet-in">
+        <span className="grid h-10 w-12 shrink-0 place-items-center rounded-xl bg-[var(--color-wash)]">
+          <Schematic fig={symbolOf(placing.kind)} className={isTransistor(placing.kind) ? "h-8" : "h-5"} />
+        </span>
+        <div className="min-w-0">
+          <div className="truncate text-[11px] text-[var(--color-mute)]">
+            {placing.moving ? t("movingPart") : placing.text ?? ""} · {k + 1}/{n}
+          </div>
+          <div className="truncate text-[13px] font-semibold">
+            {t("tapHoleFor")} {names[leg] ?? `${leg + 1}`}
+          </div>
+          {tags && (
+            <div className="mt-1 flex gap-1">
+              {order.map((o, j) => (
+                <span key={o} className="leg-dot" data-state={j < k ? "done" : j === k ? "now" : "next"}>
+                  {tags[o]}
+                </span>
+              ))}
+            </div>
+          )}
+        </div>
+        <div className="flex shrink-0 items-center gap-1">
+          <button className="btn" onClick={() => st.rotatePlacing()} title={t("turnLegs")}>
+            <Icon name="rotate" size={16} /> {!phone && t("turnLegs")}
+          </button>
+          <button
+            className="btn btn-ghost !px-2"
+            onClick={() => {
+              st.cancel();
+              if (useBench.getState().placing) useBench.getState().cancel();
+            }}
+            aria-label="close"
+          >
             <Icon name="close" />
           </button>
-        )}
-      </div>
-      <div className="flex flex-col gap-1.5">
-        {ENTRIES.map((e) => {
-          const opts = e.values ?? e.models ?? [];
-          const i = sel[e.kind] ?? (e.kind === "R" ? 6 : 0);
-          const active = placing?.kind === e.kind;
-          return (
-            <div key={e.kind} className="flex items-center gap-1.5">
-              <span className="w-24 truncate">{e.name[lang]}</span>
-              <select className="flex-1" value={i} onChange={(ev) => setSel({ ...sel, [e.kind]: +ev.target.value })}>
-                {opts.map((o, k) => (
-                  <option key={k} value={k}>
-                    {o.label}
-                  </option>
-                ))}
-              </select>
-              <button
-                className="btn !px-2 !py-1"
-                data-on={active}
-                onClick={() => {
-                  const v = e.values?.[i];
-                  const m = e.models?.[i];
-                  st.startPlacing({ kind: e.kind, value: v?.v, model: m?.m, color: m?.color, text: v?.label ?? m?.label });
-                }}
-              >
-                {t("place")}
-              </button>
-            </div>
-          );
-        })}
-      </div>
-      {placing && (
-        <div className="mt-2 rounded-lg bg-[var(--color-accent)]/10 p-2 text-[11px]">
-          {t("hintPlacing")} ({placing.pins.length}/{["NPN", "PNP", "NJF", "NMOS"].includes(placing.kind) ? 3 : 2})
         </div>
-      )}
-      <div className="mt-2 text-[11px] text-[var(--color-mute)]">
-        {parts.length} · {lang === "ar" ? "زر أيمن على القطعة لحذفها" : "right-click a part to remove it"}
       </div>
-    </aside>
+    </div>
   );
 }
