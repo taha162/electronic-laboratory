@@ -57,6 +57,7 @@ const D = {
   importJ: { en: "Import", ar: "استيراد" },
   saveName: { en: "Name of this save", ar: "اسم الحفظ" },
   noSaves: { en: "Nothing saved yet.", ar: "لا يوجد أعمال محفوظة بعد." },
+  badSaveFile: { en: "This file is not a saved-work file", ar: "هذا الملف ليس ملف أعمال محفوظة" },
   close: { en: "Close", ar: "إغلاق" },
   freeLab: { en: "Free work (no experiment)", ar: "عمل حر (بدون تجربة)" },
   needModule: { en: "This experiment uses", ar: "هذه التجربة تستخدم" },

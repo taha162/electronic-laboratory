@@ -27,6 +27,9 @@ export interface TableDef {
   title: L10n;
   cols: string[];
   rows: string[];
+  /** Arabic column / row labels where the English ones are words (same order) */
+  colsAr?: string[];
+  rowsAr?: string[];
 }
 
 export interface ExperimentDef {
@@ -273,7 +276,7 @@ export const EXPERIMENTS: ExperimentDef[] = [
         leads: { "osc.ch1": "m:d.in", "osc.ch2": "m:d.out" },
         knobs: { "fg.func": 2, "fg.amp": fg(10), ...F1K },
         scope: { ch: [{ vdiv: 5, coupling: "DC" }, { vdiv: 5, coupling: "DC" }] },
-        expect: { en: "Same 10 Vp-p shape shifted up: min ≈ −0.6 V, max ≈ +9.4 V.", ar: "نفس الشكل مزاح للأعلى: القاع ≈ −0.6 والقمة ≈ +9.4 فولت." },
+        expect: { en: "Same 10 Vp-p shape shifted up: min ≈ −0.5 V (the diode drop), max ≈ +9.5 V.", ar: "نفس الشكل مزاح للأعلى: القاع ≈ −0.5 فولت (هبوط الدايود) والقمة ≈ +9.5 فولت." },
       },
       {
         title: { en: "2.6.3 Clamper (b)", ar: "2.6.3 دائرة المسك (b)" },
@@ -288,7 +291,7 @@ export const EXPERIMENTS: ExperimentDef[] = [
         ],
         leads: { "osc.ch1": "m:d.in", "osc.ch2": "m:d.out" },
         knobs: { "fg.func": 2 },
-        expect: { en: "Shifted down: max ≈ +0.6 V.", ar: "مزاح للأسفل: القمة ≈ +0.6 فولت." },
+        expect: { en: "Shifted down: max ≈ +0.5 V, min ≈ −9.5 V.", ar: "مزاح للأسفل: القمة ≈ +0.5 والقاع ≈ −9.5 فولت." },
       },
       {
         title: { en: "Biased clamper (V+ = 3 V)", ar: "ماسك منحاز (V+ = 3V)" },
@@ -304,7 +307,7 @@ export const EXPERIMENTS: ExperimentDef[] = [
         ],
         leads: { "osc.ch1": "m:d.in", "osc.ch2": "m:d.out" },
         knobs: { "fg.func": 2, "adj.v": 0 },
-        expect: { en: "Shifted down to a +3.6 V ceiling.", ar: "مزاح للأسفل حتى سقف +3.6 فولت." },
+        expect: { en: "Shifted down to a ceiling of ≈ 3 + 0.4 = +3.4 V (the diode conducts only briefly, so its drop is small).", ar: "مزاح للأسفل حتى سقف ≈ 3 + 0.4 = +3.4 فولت (الدايود يوصل لحظات قصيرة فيكون هبوطه صغيراً)." },
       },
     ],
     tables: [
@@ -467,7 +470,7 @@ export const EXPERIMENTS: ExperimentDef[] = [
           en: "On the board the base is reached only through R1, so test a loose transistor: choose the free breadboard from the board menu, place an NPN (C1815) and a PNP (2N3906), and set the multimeter to ▶| (diode test). Reading 1: red on B, black on E. Reading 2: red on B, black on C. Reading 3: red on C, black on E. Then swap the leads. An NPN shows ≈ 0.6 – 0.7 V for B→E and B→C (red on the base) and OL otherwise; a PNP shows it with the black lead on the base. C–E is OL both ways. The base is the terminal common to the two junction readings. Fill the test table.",
           ar: "على اللوحة لا يمكن الوصول إلى القاعدة إلا عبر R1، لذا افحص ترانزستوراً منفرداً: اختر لوحة التجميع الحرة من قائمة اللوحة، وضع ترانزستور NPN (C1815) وآخر PNP (2N3906)، واضبط الملتيميتر على ▶| (فحص الدايود). القراءة 1: الأحمر على B والأسود على E. القراءة 2: الأحمر على B والأسود على C. القراءة 3: الأحمر على C والأسود على E. ثم اعكس الأطراف. الترانزستور NPN يعطي ≈ 0.6 – 0.7V من B إلى E ومن B إلى C (الأحمر على القاعدة) و OL فيما عدا ذلك؛ أما PNP فيعطيها والأسود على القاعدة. وبين C و E تكون القراءة OL بالاتجاهين. القاعدة هي الطرف المشترك بين قراءتي الوصلتين. املأ جدول الفحص.",
         },
-        expect: { en: "NPN: B–E and B–C ≈ 0.65 V with red on the base, C–E OL.", ar: "NPN: ‏B–E و B–C ≈ 0.65V والأحمر على القاعدة، و C–E ‏OL." },
+        expect: { en: "NPN: B–E and B–C ≈ 0.7 V with red on the base, C–E OL; a PNP shows ≈ 0.7 V with black on the base.", ar: "NPN: ‏B–E و B–C ≈ 0.7V والأحمر على القاعدة، و C–E ‏OL؛ و PNP يعطي ≈ 0.7V والأسود على القاعدة." },
       },
       {
         title: { en: "Measure IB, IC, IE (NPN Q2, Fig. 4.3)", ar: "قياس IB و IC و IE (NPN Q2، الشكل 4.3)" },
@@ -1102,14 +1105,14 @@ function rewire(base: StepDef, swaps: [string, string, W | null][], add: W[] = [
       ["tr:adj.vp", "m:p.vp", ["tr:adj.vm", "m:p.vm", "blue"]],
       ["m:d.77", "m:d.66", ["m:d.77", "m:d.78", "blue", "clip"]],
     ]),
-    expect: { en: "Ceiling at −3 + 0.6 ≈ −2.4 V.", ar: "السقف عند −3 + 0.6 ≈ −2.4V." },
+    expect: { en: "Ceiling at ≈ −3 + 0.5 = −2.5 V.", ar: "السقف عند ≈ −3 + 0.5 = −2.5V." },
   });
   addStep("ex2", "Biased clamper, CR13", {
     ...bc,
     title: { en: "Biased clamper, CR14 to V+ (E = +3 V)", ar: "ماسك منحاز، CR14 إلى V+ (E = +3V)" },
     text: {
-      en: "Figures (c, d): use CR14 — clip the output to the CR14 cathode and return its anode to the V+ socket beside it (ADJUST POWER V+ = 3 V). The waveform now sits on a floor of 3 − 0.6 ≈ 2.4 V.",
-      ar: "الشكلان (c, d): استخدم CR14 — اربط الخرج بكاثود CR14 بمشبك وأرجع أنوده إلى مقبس V+ المجاور (ADJUST POWER V+ = 3V). يرتكز الشكل الآن على أرضية 3 − 0.6 ≈ 2.4V.",
+      en: "Figures (c, d): use CR14 — clip the output to the CR14 cathode and return its anode to the V+ socket beside it (ADJUST POWER V+ = 3 V). The waveform now sits on a floor of about 3 − 0.5 ≈ 2.5 V.",
+      ar: "الشكلان (c, d): استخدم CR14 — اربط الخرج بكاثود CR14 بمشبك وأرجع أنوده إلى مقبس V+ المجاور (ADJUST POWER V+ = 3V). يرتكز الشكل الآن على أرضية تقارب 3 − 0.5 ≈ 2.5V.",
     },
     wires: [
       ["tr:fg.out", "m:d.in", "green"],
@@ -1117,7 +1120,7 @@ function rewire(base: StepDef, swaps: [string, string, W | null][], add: W[] = [
       ["m:d.63", "m:d.64", "red", "clip"],
       ["m:d.79", "m:d.67", "blue", "clip"],
     ],
-    expect: { en: "Floor at ≈ +2.4 V, peak ≈ +12.4 V.", ar: "الأرضية ≈ +2.4V والقمة ≈ +12.4V." },
+    expect: { en: "Floor at ≈ +2.5 V, peak ≈ +12.5 V.", ar: "الأرضية ≈ +2.5V والقمة ≈ +12.5V." },
   });
   addStep("ex2", "Biased clamper, CR14 to V+", {
     ...bc,
@@ -1210,10 +1213,10 @@ function rewire(base: StepDef, swaps: [string, string, W | null][], add: W[] = [
     dmmMode: "dca",
     dmm2Mode: "dca",
     knobs: { vr2: 0.15 },
-    expect: { en: "IB ≈ 20 μA gives IC ≈ 2 – 3 mA (β ≈ 120); IE = IB + IC.", ar: "IB ≈ 20μA يعطي IC ≈ 2 – 3mA (β ≈ 120)؛ و IE = IB + IC." },
+    expect: { en: "IB ≈ 23 μA gives IC ≈ 3.1 mA (β ≈ 135); IE = IB + IC.", ar: "IB ≈ 23μA يعطي IC ≈ 3.1mA (β ≈ 135)؛ و IE = IB + IC." },
   });
   EXPERIMENTS.find((e) => e.id === "ex4")!.tables.splice(2, 0, {
-    id: "t42",
+    id: "t42pnp",
     title: { en: "Table 2 (PNP)", ar: "الجدول 2 (PNP)" },
     cols: ["IB (μA)", "IC (mA)", "VCE", "VBB", "VCC", "IE", "VBE", "β=IC/IB"],
     rows: ["0", "10", "15", "20", "30", "40", "50"],
@@ -1254,6 +1257,39 @@ function rewire(base: StepDef, swaps: [string, string, W | null][], add: W[] = [
     wires: rewire(cas, [["m:a.c2l", "m:a.g2", null]]),
   });
   EXPERIMENTS.find((e) => e.id === "ex6")!.tables[2].rows = ["Stage 1", "Stage 2", "Overall", "Overall (no bypass)"];
+}
+
+{
+  // Arabic labels for the results tables (symbols and numbers stay as they are)
+  const AR: Record<string, { cols?: string[]; rows?: string[] }> = {
+    "ex1/t11": { cols: ["القراءة 1", "القراءة 2", "الصلاحية", "النوع"] },
+    "ex1/t15": { cols: ["VF (V)", "IF (mA)", "الإضاءة"] },
+    "ex1/t16": { cols: ["VR (V)", "IR (μA)", "الإضاءة"] },
+    "ex2/t2": {
+      cols: ["Vin p-p", "Vout max", "Vout min", "ملاحظات"],
+      rows: ["متوالي (a)", "متوالي (b)", "متوازي، للأسفل", "متوازي، للأعلى", "متوازي، للأسفل +3V", "متوازي، للأعلى −3V", "متوازي، للأسفل −3V", "متوازي، للأعلى +3V", "قاطع الزينر", "ماسك (a)", "ماسك (b)", "ماسك منحاز +3V (CR13)", "ماسك منحاز −3V (CR13)", "ماسك منحاز +3V (CR14)", "ماسك منحاز −3V (CR14)"],
+    },
+    "ex3/t31": {
+      cols: ["VDC (المتوسط)", "VAC (التموج)"],
+      rows: ["Vin", "نصف موجة بدون C", "نصف موجة مع C، VR4 أدنى", "نصف موجة مع C، VR4 أعلى", "موجة كاملة بدون C", "موجة كاملة مع C، أدنى", "موجة كاملة مع C، أعلى", "قنطرة بدون C", "قنطرة مع C، أدنى", "قنطرة مع C، أعلى"],
+    },
+    "ex4/t40": { cols: ["القراءة 1", "القراءة 2", "القراءة 3", "النوع", "الأطراف"], rows: ["الترانزستور 1", "الترانزستور 2"] },
+    "ex4/t41": { rows: ["القطع", "10", "20", "30", "40", "الإشباع"] },
+    "ex5/t51": { rows: ["ثابت — مقاس", "ثابت — نظري", "الباعث VR1 أدنى — مقاس", "الباعث VR1 أدنى — نظري", "الباعث VR1 أعلى — مقاس", "الباعث VR1 أعلى — نظري", "مقسم الجهد — مقاس", "مقسم الجهد — نظري"] },
+    "ex5/t52": { cols: ["Vi p-p", "Vo p-p", "Av", "الطور"], rows: ["ثابت (2)", "الباعث VR1 أدنى (3)", "الباعث VR1 أعلى (4)", "مقسم الجهد مع C2 (6)", "مقسم الجهد بدون C2 (7)"] },
+    "ex6/t61": { rows: ["قاعدة مشتركة"] },
+    "ex6/t62": { rows: ["الإشباع", "القطع"] },
+    "ex6/t63": { rows: ["المرحلة 1", "المرحلة 2", "الكلي", "الكلي (بدون تمرير)"] },
+    "ex7/t72": { rows: ["مقاس"] },
+    "ex7/t73": { rows: ["ID المقاس", "ID = IDSS(1−VGS/VGS(off))²"] },
+    "rc/trc": { cols: ["f (Hz)", "Vin p-p", "Vout p-p", "الطور"] },
+  };
+  for (const ex of EXPERIMENTS)
+    for (const t of ex.tables) {
+      const a = AR[`${ex.id}/${t.id}`];
+      if (a?.cols && a.cols.length === t.cols.length) t.colsAr = a.cols;
+      if (a?.rows && a.rows.length === t.rows.length) t.rowsAr = a.rows;
+    }
 }
 
 export const EXPERIMENT_BY_ID = Object.fromEntries(EXPERIMENTS.map((e) => [e.id, e]));
