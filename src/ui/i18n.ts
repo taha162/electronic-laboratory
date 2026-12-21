@@ -65,8 +65,6 @@ const D = {
   circuits: { en: "Circuits", ar: "الدوائر" },
   circuitsHint: { en: "Choose a circuit to open its steps.", ar: "اختر دائرة لتفتح خطواتها." },
   backToCircuits: { en: "Circuits", ar: "الدوائر" },
-  stepsCount: { en: "steps", ar: "خطوات" },
-  oneStep: { en: "1 step", ar: "خطوة واحدة" },
   nextCircuit: { en: "Next circuit", ar: "الدائرة التالية" },
   figure: { en: "Fig.", ar: "الشكل" },
   insertModule: { en: "Insert module", ar: "ركّب اللوحة" },
