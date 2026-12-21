@@ -125,6 +125,7 @@ export function formatDmm(mode: DmmMode, value: number | null): { text: string; 
 /* component ratings (W) for overheating / burn-out                  */
 /* ---------------------------------------------------------------- */
 function ratingOf(p: PartDef): number {
+  if (p.watts) return p.watts;
   switch (p.kind) {
     case "R":
     case "RV":

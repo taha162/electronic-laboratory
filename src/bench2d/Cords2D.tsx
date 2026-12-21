@@ -2,7 +2,7 @@
 import { memo, useEffect, useState } from "react";
 import { useBench } from "@/store/bench";
 import { jackVoltage, useSim } from "@/lab/simController";
-import { EXPERIMENT_BY_ID } from "@/lab/experiments";
+import { EXPERIMENT_BY_ID, effectiveStep } from "@/lab/experiments";
 import { checkStep } from "@/lab/experimentActions";
 import type { LeadId, ModuleDef, Wire, WireColor } from "@/lab/types";
 import { PLASTIC_COLORS, fmtVolt } from "@/draw/colors";
@@ -255,7 +255,7 @@ function useMissingPairs(): [string, string][] {
       const exp = s.experimentId ? EXPERIMENT_BY_ID[s.experimentId] : null;
       const step = exp?.steps[s.step];
       if (!exp || !step || !useUi.getState().guide || s.moduleId !== exp.module) return setPairs([]);
-      setPairs(checkStep(exp.module, step).pairs);
+      setPairs(checkStep(exp.module, effectiveStep(exp, s.step)).pairs);
     };
     compute();
     const a = useBench.subscribe(compute);

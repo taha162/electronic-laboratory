@@ -3,7 +3,7 @@ import { Icon } from "./icons";
 import { useMemo, useState } from "react";
 import { useBench } from "@/store/bench";
 import { useSim } from "@/lab/simController";
-import { EXPERIMENTS, EXPERIMENT_BY_ID, type TableDef } from "@/lab/experiments";
+import { EXPERIMENTS, EXPERIMENT_BY_ID, effectiveStep, type TableDef } from "@/lab/experiments";
 import { applyStep, checkStep, type CheckResult } from "@/lab/experimentActions";
 import { getModule } from "@/lab/modules";
 import { useT } from "./i18n";
@@ -258,12 +258,12 @@ export function ExperimentPanel() {
             )}
             <div className="mt-3 flex flex-wrap gap-1.5">
               {(step.wires || step.leads || step.knobs) && (
-                <button className="btn" onClick={() => (applyStep(exp.module, step), setCheck(null))}>
+                <button className="btn" onClick={() => (applyStep(exp.module, effectiveStep(exp, stepIdx)), setCheck(null))}>
                   <Icon name="plug" size={16} /> {t("autowire")}
                 </button>
               )}
               {(step.wires || step.leads) && (
-                <button className="btn" onClick={() => setCheck(checkStep(exp.module, step))}>
+                <button className="btn" onClick={() => setCheck(checkStep(exp.module, effectiveStep(exp, stepIdx)))}>
                   <Icon name="check" size={16} /> {t("check")}
                 </button>
               )}

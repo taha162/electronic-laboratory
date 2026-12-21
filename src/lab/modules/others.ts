@@ -177,9 +177,9 @@ export const KL23002: ModuleDef = (() => {
     { id: "CR5b", kind: "D", model: "1N4001", pins: ["c.bt", "c.br"] },
     { id: "CR5c", kind: "D", model: "1N4001", pins: ["c.bl", "c.bb"] },
     { id: "CR5d", kind: "D", model: "1N4001", pins: ["c.bb", "c.br"] },
-    { id: "R7", kind: "R", value: 1e3, pins: ["c.r7t", "c.r7"], label: "R7", pos: 0.43, lp: at(197, 427) },
+    { id: "R7", kind: "R", value: 1e3, watts: 1, pins: ["c.r7t", "c.r7"], label: "R7", pos: 0.43, lp: at(197, 427) }, // rectifier load, 1 W
     { id: "VR4", kind: "EXT", ext: "rheostat", pins: ["c.vrB", "c.vrA"], label: "VR4", lp: at(238.5, 356) },
-    { id: "R8", kind: "R", value: 200, pins: ["c.vrA", "c.r8"], label: "R8", lp: at(222, 456) },
+    { id: "R8", kind: "R", value: 200, watts: 5, pins: ["c.vrA", "c.r8"], label: "R8", lp: at(222, 456) }, // minimum load in series with VR4, 5 W
     { id: "C5", kind: "CP", value: 47e-6, pins: ["c.c5t", "c.c5"], label: "C5", pos: 0.43, lp: at(264, 447) },
     { id: "C6", kind: "CP", value: 220e-6, pins: ["c.c6t", "c.c6"], label: "C6", pos: 0.43, lp: at(293, 447) },
     { id: "C7", kind: "CP", value: 100e-6, pins: ["c.c7t", "c.c7m"], label: "C7", pos: 0.33, lp: at(345, 384) },
