@@ -13,6 +13,9 @@ for (const ex of EXPERIMENTS) {
     scope: DEFAULT_SCOPE, dmmMode: "dcv", customParts: [],
   };
   for (const [i, st] of ex.steps.entries()) {
+    const mod = st.module ?? ex.module;
+    if (mod !== snap.moduleId) snap = { ...snap, moduleId: mod, wires: [], leads: { ...DEFAULT_LEADS }, customParts: [] };
+    if (st.parts) snap = { ...snap, customParts: st.parts.map((p, k) => ({ id: "S" + k, ...p, gpins: p.pins })) };
     if (st.wires) snap = { ...snap, wires: st.wires.map((w, k) => ({ id: "w" + k, a: w[0], b: w[1], color: w[2] ?? "red", kind: w[3] ?? "wire" })) };
     if (st.leads) snap = { ...snap, leads: { ...snap.leads, ...(st.leads as Record<LeadId, string | null>) } };
     if (st.knobs) snap = { ...snap, knobs: { ...snap.knobs, ...st.knobs } };

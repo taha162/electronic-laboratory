@@ -254,8 +254,10 @@ function useMissingPairs(): [string, string][] {
       const s = useBench.getState();
       const exp = s.experimentId ? EXPERIMENT_BY_ID[s.experimentId] : null;
       const step = exp?.steps[s.step];
-      if (!exp || !step || !useUi.getState().guide || s.moduleId !== exp.module) return setPairs([]);
-      setPairs(checkStep(exp.module, effectiveStep(exp, s.step)).pairs);
+      const eff = exp && step ? effectiveStep(exp, s.step) : null;
+      const mod = eff?.module ?? exp?.module;
+      if (!exp || !eff || !mod || !useUi.getState().guide || s.moduleId !== mod) return setPairs([]);
+      setPairs(checkStep(mod, eff).pairs);
     };
     compute();
     const a = useBench.subscribe(compute);
