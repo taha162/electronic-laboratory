@@ -49,6 +49,17 @@ export function sourceValue(w: Waveform, t: number): number {
   }
 }
 
+/**
+ * Source value used while solving: the DC operating point takes a periodic source at its
+ * average (offset), so capacitors start near their steady-state charge. Taking the value at
+ * t = 0 instead (e.g. +Vp for a square wave) pre-charges clamp capacitors to the full peak,
+ * and a capacitor that can only discharge through a large resistor (the 1 MΩ of a biased
+ * clamper) then needs far longer than the settle window to reach steady state.
+ */
+function dcOrValue(w: Waveform, t: number, mode: "dc" | "tran"): number {
+  return mode === "dc" && w.kind !== "dc" ? w.offset : sourceValue(w, t);
+}
+
 function pnjlim(vnew: number, vold: number, vt: number, vcrit: number): number {
   if (vnew > vcrit && Math.abs(vnew - vold) > 2 * vt) {
     if (vold > 0) {
@@ -306,7 +317,7 @@ export class MnaSolver {
         }
         case "V": {
           const k = this.branchOf.get(e.id)!;
-          const val = sourceValue(e.w, t) * srcScale;
+          const val = dcOrValue(e.w, t, mode) * srcScale;
           this.stampAt(k, e.a, 1);
           this.stampAt(k, e.b, -1);
           if (e.a) this.A[(e.a - 1) * n + k] += 1;
@@ -325,7 +336,7 @@ export class MnaSolver {
           break;
         }
         case "I": {
-          const val = sourceValue(e.w, t) * srcScale;
+          const val = dcOrValue(e.w, t, mode) * srcScale;
           this.stampI(e.b, e.a, val);
           break;
         }

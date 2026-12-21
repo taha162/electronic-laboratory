@@ -544,7 +544,7 @@ export const EXPERIMENTS: ExperimentDef[] = [
         dmmMode: "dca",
         dmm2Mode: "dca",
         knobs: { "fg.func": 0, "fg.amp": fg(0.02), ...F1K, vr4: 0.97 },
-        scope: { tdiv: 500e-6, ch: [{ vdiv: 0.01, coupling: "AC" }, { vdiv: 1, coupling: "AC" }] },
+        scope: { tdiv: 500e-6, ch: [{ vdiv: 0.05, coupling: "AC" }, { vdiv: 1, coupling: "AC" }] },
       },
       {
         title: { en: "B — Emitter self-bias (Fig. 5.4)", ar: "ب — انحياز الباعث الذاتي (الشكل 5.4)" },
@@ -570,7 +570,7 @@ export const EXPERIMENTS: ExperimentDef[] = [
         dmmMode: "dca",
         dmm2Mode: "dca",
         knobs: { vr4: 0.7, vr1: 0, "fg.func": 0, "fg.amp": fg(0.02), ...F1K },
-        scope: { ch: [{ vdiv: 0.01, coupling: "AC" }, { vdiv: 1, coupling: "AC" }] },
+        scope: { ch: [{ vdiv: 0.05, coupling: "AC" }, { vdiv: 1, coupling: "AC" }] },
       },
       {
         title: { en: "C — Voltage-divider bias (Fig. 5.5)", ar: "ج — انحياز مقسم الجهد (الشكل 5.5)" },
@@ -598,7 +598,7 @@ export const EXPERIMENTS: ExperimentDef[] = [
         dmmMode: "dca",
         dmm2Mode: "dca",
         knobs: { vr4: 0, vr2: 0.75, "fg.func": 0, "fg.amp": fg(0.02), ...F1K },
-        scope: { ch: [{ vdiv: 0.01, coupling: "AC" }, { vdiv: 1, coupling: "AC" }] },
+        scope: { ch: [{ vdiv: 0.05, coupling: "AC" }, { vdiv: 1, coupling: "AC" }] },
       },
     ],
     tables: [
@@ -683,7 +683,7 @@ export const EXPERIMENTS: ExperimentDef[] = [
         leads: { "osc.ch1": "m:a.tp1", "osc.ch2": "m:c.c1", "dmm.v": "m:a.qc", "dmm.com": "tr:ps.gnd", "dmm2.v": null, "dmm2.com": null },
         dmmMode: "dcv",
         knobs: { "fg.func": 0, "fg.amp": fg(0.004), ...F1K, vr4: 0.75, vr3: 0.36 },
-        scope: { ch: [{ vdiv: 0.01, coupling: "AC", probe: 1 }, { vdiv: 1, coupling: "AC" }] },
+        scope: { ch: [{ vdiv: 0.05, coupling: "AC", probe: 1 }, { vdiv: 1, coupling: "AC" }] },
       },
     ],
     tables: [
@@ -1086,7 +1086,7 @@ function rewire(base: StepDef, swaps: [string, string, W | null][], add: W[] = [
       ar: "انزع مشبك C2 (22µF) فلا تعود R7 ممررة، وأبقِ الإشارة نفسها وقس الخرج مرة أخرى (الجدول 7). ينخفض الكسب إلى حوالي RC / RE.",
     },
     wires: rewire(vd, [["m:a.c2l", "m:a.g2", null]]),
-    scope: { ch: [{ vdiv: 0.01, coupling: "AC" }, { vdiv: 0.05, coupling: "AC" }] },
+    scope: { ch: [{ vdiv: 0.05, coupling: "AC" }, { vdiv: 0.05, coupling: "AC" }] },
   });
 
   // Exp 6 — cascade with C3 disconnected (step 6)
