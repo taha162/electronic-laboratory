@@ -1,6 +1,6 @@
 "use client";
 import { Icon } from "./icons";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useBench } from "@/store/bench";
 import { useSim } from "@/lab/simController";
 import { EXPERIMENTS, EXPERIMENT_BY_ID, effectiveStep, type TableDef } from "@/lab/experiments";
@@ -11,7 +11,12 @@ import { Schematic } from "./Schematic";
 import { useT } from "./i18n";
 import { useUi } from "./uiState";
 
-function Panel({ children, onClose, title }: { children: React.ReactNode; onClose: () => void; title: string }) {
+function Panel({ children, onClose, title, scrollKey }: { children: React.ReactNode; onClose: () => void; title: string; scrollKey?: string }) {
+  const body = useRef<HTMLDivElement>(null);
+  // a new page of the panel (another experiment or circuit) opens at its top
+  useEffect(() => {
+    body.current?.scrollTo({ top: 0 });
+  }, [scrollKey]);
   return (
     <aside className="glass pointer-events-auto absolute end-3 top-[4.4rem] bottom-[7.9rem] sm:bottom-[5.2rem] z-20 flex w-[min(30rem,calc(100vw-1.5rem))] flex-col rounded-[1.25rem]">
       <header className="flex items-center justify-between gap-2 border-b border-[var(--color-edge)] py-2.5 pe-2.5 ps-4">
@@ -20,7 +25,9 @@ function Panel({ children, onClose, title }: { children: React.ReactNode; onClos
           <Icon name="close" />
         </button>
       </header>
-      <div className="scroll-thin flex-1 overflow-y-auto px-4 py-3">{children}</div>
+      <div ref={body} className="scroll-thin flex-1 overflow-y-auto px-4 py-3">
+        {children}
+      </div>
     </aside>
   );
 }
@@ -177,6 +184,14 @@ function ResultsTable({ expId, table }: { expId: string; table: TableDef }) {
   );
 }
 
+/** "1 step", "2 steps" … with the Arabic dual and plural forms */
+function stepCount(n: number, lang: "en" | "ar") {
+  if (lang === "en") return n === 1 ? "1 step" : `${n} steps`;
+  if (n === 1) return "خطوة واحدة";
+  if (n === 2) return "خطوتان";
+  return n <= 10 ? `${n} خطوات` : `${n} خطوة`;
+}
+
 function GuideToggle() {
   const { t } = useT();
   const guide = useUi((s) => s.guide);
@@ -247,7 +262,7 @@ export function ExperimentPanel() {
   );
 
   return (
-    <Panel title={title} onClose={() => st.setPanel("none")}>
+    <Panel title={title} onClose={() => st.setPanel("none")} scrollKey={`${expId ?? ""}/${circuitId ?? ""}`}>
       {!exp && (
         <div className="flex flex-col gap-2">
           {EXPERIMENTS.map((e) => (
@@ -299,7 +314,7 @@ export function ExperimentPanel() {
                   <span className="text-[12.5px] font-medium leading-snug">{c.title[lang]}</span>
                   {c.note && <span className="mt-0.5 text-[10.5px] leading-snug text-[var(--color-mute)]">{c.note[lang]}</span>}
                   <span className="mt-auto pt-1.5 text-[10.5px] font-medium text-[var(--color-accent)]">
-                    {c.idx.length === 1 ? t("oneStep") : `${c.idx.length} ${t("stepsCount")}`}
+                    {stepCount(c.idx.length, lang)}
                   </span>
                 </span>
               </button>
