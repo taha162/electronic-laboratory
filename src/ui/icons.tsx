@@ -133,6 +133,15 @@ const P: Record<string, ReactNode> = {
   triangle: <path d="M2.5 15.5l4.8-7 4.7 7 4.7-7 4.8 7" />,
   square: <path d="M2.5 15.5h4V8.5h5.5v7h5.5v-7h4" />,
   plus: <path d="M12 5.5v13M5.5 12h13" />,
+  // a quarter turn
+  rotate: <path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3M19.5 4.5v4.2h-4.2" />,
+  // legs swapped end for end
+  swap: <path d="M5 8.5h13.5M15 5l3.5 3.5L15 12M19 15.5H5.5M9 12l-3.5 3.5L9 19" />,
+  // pick up and put down again
+  move: <path d="M12 3.5v17M3.5 12h17M12 3.5l-2.5 2.5M12 3.5l2.5 2.5M12 20.5l-2.5-2.5M12 20.5l2.5-2.5M3.5 12l2.5-2.5M3.5 12l2.5 2.5M20.5 12l-2.5-2.5M20.5 12l-2.5 2.5" />,
+  trash: <path d="M5 7h14M10 7V4.8h4V7M7 7l.8 12.2A1.6 1.6 0 0 0 9.4 20.7h5.2a1.6 1.6 0 0 0 1.6-1.5L17 7M10.3 10.5v6.5M13.7 10.5v6.5" />,
+  // a part: a resistor's zigzag
+  part: <path d="M2.5 12h3.5l1.6-3.5 2.4 7 2.4-7 2.4 7 1.6-3.5h5" />,
   minus: <path d="M5.5 12h13" />,
   up: <path d="M6 15l6-6 6 6" />,
   down: <path d="M6 9l6 6 6-6" />,

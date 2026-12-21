@@ -24,7 +24,7 @@ function Nameplate({ compact }: { compact: boolean }) {
   const step = useBench((s) => s.step);
   const exp = expId ? EXPERIMENT_BY_ID[expId] : null;
   return (
-    <div className={`glass pointer-events-auto flex min-w-0 shrink items-center rounded-2xl ${compact ? "gap-2 py-1.5 pe-3 ps-1.5" : "gap-2.5 py-1.5 pe-4 ps-1.5"}`}>
+    <div className={`glass pointer-events-auto flex min-w-0 shrink items-center rounded-[1.1rem] ${compact ? "gap-2 py-1.5 pe-3 ps-1.5" : "gap-2.5 py-1.5 pe-4 ps-1.5"}`}>
       <LabMark size={compact ? 28 : 30} />
       <div className="min-w-0 leading-tight">
         <div className={`truncate font-semibold ${compact ? "text-[12.5px]" : "text-[13.5px]"}`}>{compact ? (lang === "ar" ? "مختبر الدوائر" : "Circuits Lab") : t("appTitle")}</div>
@@ -63,7 +63,7 @@ export function TopBar() {
   return (
     <div className={`pointer-events-none absolute inset-x-0 top-0 flex items-start justify-between ${phone ? "gap-1.5 p-2" : "flex-wrap gap-2 p-3"}`}>
       <Nameplate compact={phone} />
-      <div className={`glass pointer-events-auto relative flex shrink-0 items-center rounded-2xl ${phone ? "gap-0.5 p-1" : "gap-1 p-1.5"}`}>
+      <div className={`glass pointer-events-auto relative flex shrink-0 items-center rounded-[1.1rem] ${phone ? "gap-0.5 p-1" : "gap-1 p-1.5"}`}>
         <button className={cap} data-on={panel === "experiment"} onClick={() => st.setPanel("experiment")}>
           <Icon name="flask" /> <span>{t("experiments")}</span>
         </button>
@@ -86,7 +86,7 @@ export function TopBar() {
           </button>
         )}
         {phone && more && (
-          <div className="glass absolute end-0 top-[calc(100%+6px)] z-40 flex w-44 flex-col gap-1 rounded-2xl p-1.5 [&>.btn]:justify-start" onClick={() => setMore(false)}>
+          <div className="glass sheet-in absolute end-0 top-[calc(100%+6px)] z-40 flex w-44 flex-col gap-1 rounded-2xl p-1.5 [&>.btn]:justify-start" onClick={() => setMore(false)}>
             {extras}
           </div>
         )}

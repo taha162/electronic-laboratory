@@ -91,7 +91,7 @@ export function Dock() {
     )}
     {!phone && (
     <div className="pointer-events-none absolute inset-x-0 bottom-0 flex justify-center p-3">
-      <div className="glass pointer-events-auto flex max-w-full flex-wrap items-center justify-center gap-2 overflow-x-auto rounded-2xl px-2.5 py-2 scroll-thin">
+      <div className="glass pointer-events-auto flex max-w-full flex-wrap items-center justify-center gap-2 overflow-x-auto rounded-[1.2rem] px-3 py-2 scroll-thin">
         <div className="flex items-center gap-1.5 px-1" title={t("wire")}>
           {COLORS.map((c) => swatch(c))}
         </div>

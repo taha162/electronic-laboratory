@@ -5,6 +5,7 @@ import type { CustomPart, DmmId, LeadId, PartKind, Wire, WireColor } from "@/lab
 import { TRAINER_KNOBS } from "@/lab/trainer";
 import { MODULE_BY_ID, MODULE_KNOB_DEFAULTS, getModule } from "@/lab/modules";
 import { EXPERIMENT_BY_ID } from "@/lab/experiments";
+import { legsShorted, reversePins, rotatePins } from "@/lab/partGeometry";
 
 export type Lang = "ar" | "en";
 export type DmmMode = "off" | "dcv" | "acv" | "ohm" | "diode" | "dca" | "aca";
@@ -69,6 +70,10 @@ export interface Placing {
   color?: string;
   text?: string;
   pins: string[];
+  /** which stored leg each click places, in click order (turned with rotatePlacing) */
+  order?: number[];
+  /** the part being moved, put back as it was if the move is cancelled */
+  moving?: CustomPart;
 }
 
 /** volts per division; 50 mV/div is the FNIRSI-1013D's most sensitive setting */
@@ -174,6 +179,14 @@ interface BenchState extends Snapshot {
   setCell(exp: string, table: string, r: number, c: number, v: string): void;
   startPlacing(p: Omit<Placing, "pins">): void;
   removeCustomPart(id: string): void;
+  /** while placing: start with the next leg instead (turns the part round before it goes in) */
+  rotatePlacing(): void;
+  /** a quarter turn of a placed part about its first leg */
+  rotatePart(id: string): boolean;
+  /** swap a placed part's legs end for end */
+  reversePart(id: string): void;
+  /** take a placed part off the board and place it again leg by leg */
+  movePart(id: string): void;
   saveExperiment(name: string): void;
   loadSave(id: string): void;
   deleteSave(id: string): void;
@@ -296,21 +309,35 @@ export const useBench = create<BenchState>()(
       clickJack: (jack) => {
         const s = get();
         if (s.placing) {
+          if (s.placing.pins.includes(jack)) return;
           const pins = [...s.placing.pins, jack];
-          if (pins.length >= PIN_COUNT[s.placing.kind]) {
+          const n = PIN_COUNT[s.placing.kind];
+          if (pins.length >= n) {
             const p = s.placing;
+            // click k placed leg order[k]; store the legs in their own order
+            const order = p.order ?? pins.map((_, k) => k);
+            const legs: string[] = new Array(n);
+            pins.forEach((j, k) => (legs[order[k]] = j));
             const part: CustomPart = {
-              id: newId("U"),
+              id: p.moving?.id ?? newId("U"),
               kind: p.kind,
               value: p.value,
               model: p.model,
               color: p.color,
               text: p.text,
-              pins: pins,
-              gpins: pins,
+              pins: legs,
+              gpins: legs,
               label: p.text,
             };
-            set({ ...hist(s), customParts: [...s.customParts, part], placing: { ...p, pins: [] } });
+            // a moved part is done once it is back; a new one keeps the tool ready for the next
+            const shorted = legsShorted(getModule(s.moduleId), legs);
+            set({
+              // undo after a move puts the part back where it was before the move
+              ...hist(p.moving ? { ...s, customParts: [...s.customParts, p.moving] } : s),
+              customParts: [...s.customParts, part],
+              placing: p.moving ? null : { ...p, pins: [] },
+              ...(shorted ? { toast: { text: s.lang === "ar" ? "طرفان من هذه القطعة في نفس الشريط، لذا هما موصولان ببعضهما." : "Two legs of this part sit in the same strip, so they are joined together.", t: Date.now() } } : {}),
+            });
           } else set({ placing: { ...s.placing, pins } });
           return;
         }
@@ -340,7 +367,11 @@ export const useBench = create<BenchState>()(
       cancel: () => {
         const s = get();
         if (s.placing && s.placing.pins.length) set({ placing: { ...s.placing, pins: [] } });
-        else set({ pending: null, heldLead: null, selectedWire: null, placing: null });
+        else {
+          // a part that was being moved goes back where it was
+          const back = s.placing?.moving ? [...s.customParts, s.placing.moving] : s.customParts;
+          set({ pending: null, heldLead: null, selectedWire: null, placing: null, customParts: back });
+        }
       },
       addWire: (a, b, color, kind) =>
         set((s) => {
@@ -378,7 +409,44 @@ export const useBench = create<BenchState>()(
           e[table] = t;
           return { results: { ...s.results, [exp]: e } };
         }),
-      startPlacing: (p) => set({ placing: { ...p, pins: [] }, pending: null, heldLead: null }),
+      startPlacing: (p) => {
+        const s = get();
+        // switching tools while a part is being moved puts that part back first
+        const back = s.placing?.moving ? [...s.customParts, s.placing.moving] : s.customParts;
+        set({ customParts: back, placing: { ...p, pins: [], order: [...Array(PIN_COUNT[p.kind]).keys()] }, pending: null, heldLead: null });
+      },
+      rotatePlacing: () =>
+        set((s) => {
+          if (!s.placing) return {};
+          const order = s.placing.order ?? [...Array(PIN_COUNT[s.placing.kind]).keys()];
+          return { placing: { ...s.placing, pins: [], order: [...order.slice(1), order[0]] } };
+        }),
+      rotatePart: (id) => {
+        const s = get();
+        const p = s.customParts.find((q) => q.id === id);
+        if (!p) return false;
+        const pins = rotatePins(getModule(s.moduleId), p.gpins);
+        if (!pins) return false;
+        const shorted = legsShorted(getModule(s.moduleId), pins);
+        set({ ...hist(s), customParts: s.customParts.map((q) => (q.id === id ? { ...q, pins, gpins: pins } : q)), ...(shorted ? { toast: { text: s.lang === "ar" ? "طرفان من هذه القطعة في نفس الشريط، لذا هما موصولان ببعضهما." : "Two legs of this part sit in the same strip, so they are joined together.", t: Date.now() } } : {}) });
+        return true;
+      },
+      reversePart: (id) =>
+        set((s) => ({
+          ...hist(s),
+          customParts: s.customParts.map((q) => (q.id === id ? { ...q, pins: reversePins(q.gpins), gpins: reversePins(q.gpins) } : q)),
+        })),
+      movePart: (id) =>
+        set((s) => {
+          const p = s.customParts.find((q) => q.id === id);
+          if (!p) return {};
+          return {
+            customParts: s.customParts.filter((q) => q.id !== id),
+            placing: { kind: p.kind, value: p.value, model: p.model, color: p.color, text: p.text, pins: [], order: [...Array(PIN_COUNT[p.kind]).keys()], moving: p },
+            pending: null,
+            heldLead: null,
+          };
+        }),
       removeCustomPart: (id) => set((s) => ({ ...hist(s), customParts: s.customParts.filter((p) => p.id !== id) })),
       saveExperiment: (name) =>
         set((s) => ({

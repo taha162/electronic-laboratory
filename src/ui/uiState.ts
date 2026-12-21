@@ -16,6 +16,8 @@ interface UiState {
   guide: boolean;
   /** circuit card opened inside the current experiment (null = the cards page) */
   circuit: string | null;
+  /** the free breadboard's parts drawer is open */
+  partsOpen: boolean;
   setHover(h: UiState["hover"]): void;
   setCtrl(id: string | null): void;
   view(name: string): void;
@@ -23,6 +25,7 @@ interface UiState {
   setInsight(v: boolean): void;
   setGuide(v: boolean): void;
   setCircuit(id: string | null): void;
+  setPartsOpen(v: boolean): void;
 }
 export const useUi = create<UiState>((set) => ({
   hover: null,
@@ -32,6 +35,7 @@ export const useUi = create<UiState>((set) => ({
   insight: false,
   guide: true,
   circuit: null,
+  partsOpen: true,
   setHover: (hover) => set({ hover }),
   setCtrl: (ctrl) => set({ ctrl }),
   view: (name) => set({ viewCmd: { name, t: Date.now() } }),
@@ -39,4 +43,5 @@ export const useUi = create<UiState>((set) => ({
   setInsight: (insight) => set({ insight }),
   setGuide: (guide) => set({ guide }),
   setCircuit: (circuit) => set({ circuit }),
+  setPartsOpen: (partsOpen) => set({ partsOpen }),
 }));

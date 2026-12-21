@@ -42,7 +42,7 @@ export function KnobSheet() {
   const pos = phone ? (landscape ? "bottom-[4.4rem] end-2 w-[22rem]" : "inset-x-2 bottom-[7.6rem]") : "bottom-24 start-1/2 w-[26rem] -translate-x-1/2 rtl:translate-x-1/2";
 
   return (
-    <div className={`glass pointer-events-auto absolute z-30 rounded-2xl p-3 ${pos}`} dir="ltr">
+    <div className={`glass sheet-in pointer-events-auto absolute z-30 rounded-2xl p-3 ${pos}`} dir="ltr">
       <div className="mb-2 flex items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <Icon name="knob" size={18} className="text-[var(--color-accent)]" />

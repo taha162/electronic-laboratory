@@ -44,7 +44,7 @@ export function ScopePanel() {
 
   return (
     <div
-      className="glass pointer-events-auto absolute z-30 w-[min(46rem,calc(100vw-1.5rem))] rounded-2xl"
+      className="glass sheet-in pointer-events-auto absolute z-30 w-[min(46rem,calc(100vw-1.5rem))] rounded-2xl"
       style={pos ? { left: pos.x, top: pos.y } : { left: "50%", top: "4.4rem", transform: "translateX(-50%)" }}
       dir="ltr"
     >
