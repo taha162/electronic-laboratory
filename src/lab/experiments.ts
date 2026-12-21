@@ -2,7 +2,7 @@
  * University of Mosul — Electronic Circuits Laboratory experiments (2026-2027).
  * Each step carries reference wiring so the bench can be auto-wired or checked.
  */
-import type { LeadId, WireColor } from "./types";
+import type { LeadId, PartKind, WireColor } from "./types";
 import type { DmmMode, ScopeSettings } from "@/store/bench";
 
 export type L10n = { en: string; ar: string };
@@ -20,6 +20,19 @@ export interface StepDef {
   scope?: Partial<Pick<ScopeSettings, "tdiv">> & { ch?: [Partial<ScopeSettings["ch"][0]>, Partial<ScopeSettings["ch"][1]>] };
   /** what to observe */
   expect?: L10n;
+  /** the board this step is built on, when it is not the experiment's own (e.g. the free breadboard) */
+  module?: string;
+  /** loose parts placed on that board by "show me" (pins are global jack ids) */
+  parts?: StepPart[];
+}
+
+/** a loose part of a step, placed on the free breadboard */
+export interface StepPart {
+  kind: PartKind;
+  value?: number;
+  model?: string;
+  text?: string;
+  pins: string[];
 }
 
 export interface TableDef {
@@ -1189,7 +1202,7 @@ function rewire(base: StepDef, swaps: [string, string, W | null][], add: W[] = [
      commonAr + "الدائرة الأولى في الجدول: اربط الخرج بأنود CR12 بمشبك، وكاثوده (المقبس السفلي) إلى خط الأرضي."],
   ));
   const t2 = EXPERIMENTS.find((e) => e.id === "ex2")!.tables[0];
-  t2.rows = ["Series (a)", "Series (b)", "Parallel, down", "Parallel, up", "Parallel, down +3V", "Parallel, up −3V", "Parallel, down −3V", "Parallel, up +3V", "Zener clipper", "Clamper (a)", "Clamper (b)", "Biased clamper +3V (CR13)", "Biased clamper −3V (CR13)", "Biased clamper +3V (CR14)", "Biased clamper −3V (CR14)"];
+  t2.rows = ["Series (a)", "Series (b)", "Parallel, down", "Parallel, up", "Parallel, down +3V", "Parallel, up −3V", "Parallel, down −3V", "Parallel, up +3V", "Zener clipper", "Clamper (a)", "Clamper (b)", "Biased clamper +3V (CR13)", "Biased clamper −3V (CR13)", "Biased clamper +3V (CR14)", "Biased clamper −3V (CR14)", "Extra (a)", "Extra (b)", "Extra (c)", "Extra (d)"];
 
   // Exp 4 — PNP transistor Q1 (Fig. 4.4) on the same block
   addStep("ex4", "Measure IB, IC, IE", {
@@ -1257,6 +1270,92 @@ function rewire(base: StepDef, swaps: [string, string, W | null][], add: W[] = [
     wires: rewire(cas, [["m:a.c2l", "m:a.g2", null]]),
   });
   EXPERIMENTS.find((e) => e.id === "ex6")!.tables[2].rows = ["Stage 1", "Stage 2", "Overall", "Overall (no bypass)"];
+
+  // Exp 2 — the four extra circuits of the Multisim page, built on the free breadboard
+  const bb = (x: string) => `m:bb.${x}`;
+  const part = (kind: StepPart["kind"], pins: string[], o: Omit<StepPart, "kind" | "pins">): StepPart => ({ kind, pins: pins.map(bb), ...o });
+  const R1K = (a: string, b: string) => part("R", [a, b], { value: 1e3, text: "1K" });
+  const R10K = (a: string, b: string) => part("R", [a, b], { value: 10e3, text: "10K" });
+  const DI = (an: string, k: string) => part("D", [an, k], { model: "1N4001", text: "1N4001" });
+  const C47 = (plus: string, minus: string) => part("CP", [plus, minus], { value: 47e-6, text: "47µ" });
+  const C100n = (a: string, b: string) => part("C", [a, b], { value: 100e-9, text: "100n" });
+  const genWires: W[] = [
+    ["tr:fg.out", bb("a1"), "green"],
+    ["tr:fg.gnd", bb("tn1"), "black"],
+  ];
+  const extra = (
+    letter: "a" | "b" | "c" | "d",
+    parts: StepPart[],
+    out: string,
+    square: boolean,
+    en: string,
+    ar: string,
+    expEn: string,
+    expAr: string,
+  ): StepDef => ({
+    title: { en: `Extra circuit (${letter})`, ar: `الدائرة الإضافية (${letter})` },
+    text: {
+      en: `Free breadboard (the board menu, or "Show me"). Generator output → column 1 of the top strip, generator GND → the top − rail. ${en} CH1 on column 1 (Vi), CH2 on the output (Vo). ${square ? "Square" : "Sine"} wave 10 Vp-p, 1 kHz; the sheet asks for both waves, so switch the FUNCTION knob to the ${square ? "sine" : "square"} wave afterwards and compare.`,
+      ar: `لوحة التجميع الحرة (من قائمة اللوحة، أو «أرني»). خرج المولد إلى العمود 1 في الشريط العلوي، وأرضي المولد إلى الخط السالب العلوي. ${ar} المجس CH1 على العمود 1 ‏(Vi)، والمجس CH2 على الخرج (Vo). موجة ${square ? "مربعة" : "جيبية"} 10Vp-p و 1kHz؛ والشيت يطلب الموجتين، لذا حوّل مفتاح FUNCTION بعدها إلى الموجة ${square ? "الجيبية" : "المربعة"} وقارن.`,
+    },
+    module: "breadboard",
+    parts,
+    wires: genWires,
+    leads: { "osc.ch1": bb("e1"), "osc.ch2": bb(out), "osc.ch1g": null, "osc.ch2g": null, "dmm.v": bb(out), "dmm.com": bb("tn30") },
+    dmmMode: "dcv",
+    knobs: { "fg.func": square ? 2 : 0, "fg.amp": fg(10), ...F1K },
+    scope: { tdiv: 500e-6, ch: [{ vdiv: 5, coupling: "DC" }, { vdiv: 5, coupling: "DC" }] },
+    expect: { en: expEn, ar: expAr },
+  });
+  const last = "Biased clamper, CR14 to V−";
+  addStep("ex2", last, extra(
+    "a",
+    [R1K("b1", "b5"), DI("c5", "c9"), C47("d9", "tn9"), R10K("e9", "tn12")],
+    "a9",
+    false,
+    "1K from column 1 to column 5, the diode from 5 (anode) to 9, then the 47 µF (+ on column 9) and the 10K from column 9 to the − rail.",
+    "المقاومة 1K من العمود 1 إلى العمود 5، والدايود من 5 (الأنود) إلى 9، ثم المتسعة 47µF (الطرف + على العمود 9) والمقاومة 10K من العمود 9 إلى الخط السالب.",
+    "Vo is a nearly flat positive DC level (≈ +2.7 V here): the diode passes only the positive peaks and the 47 µF holds the charge, while the 10K slowly drains it.", "الخرج Vo مستوى DC موجب شبه ثابت (≈ +2.7V هنا): الدايود يمرر قمم الموجة الموجبة فقط والمتسعة 47µF تحتفظ بالشحنة بينما تفرغها المقاومة 10K ببطء.",
+  ));
+  addStep("ex2", "Extra circuit (a)", extra(
+    "b",
+    [R1K("b1", "b5"), DI("c5", "tn5"), C47("tn7", "d5"), R10K("e5", "tn10")],
+    "a5",
+    false,
+    "1K from column 1 to column 5; from column 5 the diode down to the − rail (anode on 5), the 47 µF with its − on column 5 and + on the rail, and the 10K to the rail.",
+    "المقاومة 1K من العمود 1 إلى العمود 5؛ ومن العمود 5 الدايود إلى الخط السالب (الأنود على 5)، والمتسعة 47µF وطرفها − على العمود 5 و + على الخط، والمقاومة 10K إلى الخط.",
+    "Vo stays close to 0 V with a few tens of mV of ripple: the 47 µF (3.4 Ω at 1 kHz) holds the node still, so it never rises far enough to turn the diode on.", "الخرج Vo يبقى قريباً من 0V مع تموج بعشرات المللي فولت: المتسعة 47µF (‏3.4Ω عند 1kHz) تثبّت جهد النقطة فلا يرتفع بما يكفي لتشغيل الدايود.",
+  ));
+  addStep("ex2", "Extra circuit (b)", extra(
+    "c",
+    [C100n("b1", "b5"), R10K("c5", "tn5"), DI("d5", "d9")],
+    "a9",
+    true,
+    "0.1 µF from column 1 to column 5, the 10K from column 5 to the − rail, and the diode from 5 (anode) to 9.",
+    "المتسعة 0.1µF من العمود 1 إلى العمود 5، والمقاومة 10K من العمود 5 إلى الخط السالب، والدايود من 5 (الأنود) إلى 9.",
+    "Only the positive part reaches Vo: pulses from 0 up to ≈ +5.8 V that sag as C charges (τ = 10K × 0.1 µF = 1 ms); the negative half is blocked.", "يصل الجزء الموجب فقط إلى Vo: نبضات من 0 حتى ≈ +5.8V تنخفض مع شحن المتسعة (‏τ = 10K × 0.1µF = 1ms)، والنصف السالب محجوب.",
+  ));
+  addStep("ex2", "Extra circuit (c)", extra(
+    "d",
+    [C100n("b1", "b5"), R10K("c5", "tn5"), DI("d9", "d5")],
+    "a9",
+    true,
+    "As (c) with the diode turned round: cathode on column 5, anode on column 9.",
+    "مثل (c) لكن الدايود معكوس: الكاثود على العمود 5 والأنود على العمود 9.",
+    "The mirror image of (c): pulses from 0 down to ≈ −5.8 V; the positive half is blocked.", "صورة معكوسة لـ (c): نبضات من 0 حتى ≈ −5.8V، والنصف الموجب محجوب.",
+  ));
+
+  // Exp 4 — the transistor test on loose parts: NPN C1815 on columns 1–5, PNP 2N3906 on 7–11 (C, B, E)
+  Object.assign(stepOf("ex4", "Testing a transistor"), {
+    module: "breadboard",
+    parts: [
+      part("NPN", ["a1", "a3", "a5"], { model: "C1815", text: "C1815" }),
+      part("PNP", ["a7", "a9", "a11"], { model: "2N3906", text: "2N3906" }),
+    ],
+    leads: { "dmm.v": bb("e3"), "dmm.com": bb("e5") },
+    dmmMode: "diode",
+  } satisfies Partial<StepDef>);
+
 }
 
 {
@@ -1267,7 +1366,7 @@ function rewire(base: StepDef, swaps: [string, string, W | null][], add: W[] = [
     "ex1/t16": { cols: ["VR (V)", "IR (μA)", "الإضاءة"] },
     "ex2/t2": {
       cols: ["Vin p-p", "Vout max", "Vout min", "ملاحظات"],
-      rows: ["متوالي (a)", "متوالي (b)", "متوازي، للأسفل", "متوازي، للأعلى", "متوازي، للأسفل +3V", "متوازي، للأعلى −3V", "متوازي، للأسفل −3V", "متوازي، للأعلى +3V", "قاطع الزينر", "ماسك (a)", "ماسك (b)", "ماسك منحاز +3V (CR13)", "ماسك منحاز −3V (CR13)", "ماسك منحاز +3V (CR14)", "ماسك منحاز −3V (CR14)"],
+      rows: ["متوالي (a)", "متوالي (b)", "متوازي، للأسفل", "متوازي، للأعلى", "متوازي، للأسفل +3V", "متوازي، للأعلى −3V", "متوازي، للأسفل −3V", "متوازي، للأعلى +3V", "قاطع الزينر", "ماسك (a)", "ماسك (b)", "ماسك منحاز +3V (CR13)", "ماسك منحاز −3V (CR13)", "ماسك منحاز +3V (CR14)", "ماسك منحاز −3V (CR14)", "إضافية (a)", "إضافية (b)", "إضافية (c)", "إضافية (d)"],
     },
     "ex3/t31": {
       cols: ["VDC (المتوسط)", "VAC (التموج)"],
@@ -1303,6 +1402,9 @@ export const EXPERIMENT_BY_ID = Object.fromEntries(EXPERIMENTS.map((e) => [e.id,
 export function effectiveStep(exp: ExperimentDef, idx: number): StepDef {
   const i = Math.min(Math.max(idx, 0), exp.steps.length - 1);
   const out: StepDef = { ...exp.steps[i] };
+  // only the steps built on the same board carry over (a breadboard step starts afresh)
+  const board = (st: StepDef) => st.module ?? exp.module;
+  const mod = board(exp.steps[i]);
   let wires: StepDef["wires"];
   let leads: StepDef["leads"];
   let knobs: StepDef["knobs"];
@@ -1311,6 +1413,7 @@ export function effectiveStep(exp: ExperimentDef, idx: number): StepDef {
   let tdiv: number | undefined;
   const ch: [Record<string, unknown>, Record<string, unknown>] = [{}, {}];
   for (const st of exp.steps.slice(0, i + 1)) {
+    if (board(st) !== mod) continue;
     if (st.wires) wires = st.wires;
     if (st.leads) leads = { ...leads, ...st.leads };
     if (st.knobs) knobs = { ...knobs, ...st.knobs };
@@ -1322,7 +1425,7 @@ export function effectiveStep(exp: ExperimentDef, idx: number): StepDef {
       Object.assign(ch[1], st.scope.ch[1]);
     }
   }
-  Object.assign(out, { wires, leads, knobs, dmmMode, dmm2Mode });
+  Object.assign(out, { wires, leads, knobs, dmmMode, dmm2Mode, module: mod });
   out.scope = { tdiv, ch: ch as NonNullable<StepDef["scope"]>["ch"] };
   return out;
 }

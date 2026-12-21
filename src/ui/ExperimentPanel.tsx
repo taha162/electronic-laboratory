@@ -1,11 +1,13 @@
 "use client";
 import { Icon } from "./icons";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useBench } from "@/store/bench";
 import { useSim } from "@/lab/simController";
 import { EXPERIMENTS, EXPERIMENT_BY_ID, effectiveStep, type TableDef } from "@/lab/experiments";
 import { applyStep, checkStep, type CheckResult } from "@/lab/experimentActions";
 import { getModule } from "@/lab/modules";
+import { circuitsOf } from "@/lab/circuits";
+import { Schematic } from "./Schematic";
 import { useT } from "./i18n";
 import { useUi } from "./uiState";
 
@@ -190,11 +192,59 @@ export function ExperimentPanel() {
   const expId = useBench((s) => s.experimentId);
   const stepIdx = useBench((s) => s.step);
   const moduleId = useBench((s) => s.moduleId);
+  const circuitId = useUi((s) => s.circuit);
+  const setCircuit = useUi.getState().setCircuit;
   const st = useBench.getState();
   const [check, setCheck] = useState<CheckResult | null>(null);
   const exp = expId ? EXPERIMENT_BY_ID[expId] : null;
-  const step = exp?.steps[Math.min(stepIdx, exp.steps.length - 1)];
+  const circuits = useMemo(() => (exp ? circuitsOf(exp) : []), [exp]);
+  const circuit = circuits.find((c) => c.id === circuitId) ?? null;
+  // the steps on show: those of the open circuit, or all of them for an experiment without cards
+  const list = useMemo(() => (circuit ? circuit.idx : exp ? exp.steps.map((_, i) => i) : []), [circuit, exp]);
+  const cur = list.includes(stepIdx) ? stepIdx : list[0] ?? 0;
+  const pos = list.indexOf(cur);
+  const step = exp?.steps[Math.min(cur, exp.steps.length - 1)];
+  const eff = exp ? effectiveStep(exp, cur) : null;
+  const stepModule = eff?.module ?? exp?.module ?? "";
+  const showCards = !!exp && circuits.length > 0 && !circuit;
+  const shownTables = !exp ? [] : circuit ? exp.tables.filter((tb) => circuit.tables?.includes(tb.id)) : exp.tables;
   const title = useMemo(() => (exp ? `${lang === "ar" ? "التجربة" : "Experiment"} ${exp.no} — ${exp.title[lang]}` : t("experiments")), [exp, lang, t]);
+
+  // keep the bench's step inside the open circuit (the wiring guide follows it)
+  useEffect(() => {
+    if (circuit && list.length && !list.includes(stepIdx)) st.setStep(list[0]);
+  }, [circuit, list, stepIdx]);
+
+  const go = (i: number) => (st.setStep(i), setCheck(null));
+  const openCircuit = (c: (typeof circuits)[number]) => {
+    setCircuit(c.id);
+    if (!c.idx.includes(stepIdx) && c.idx.length) st.setStep(c.idx[0]);
+    setCheck(null);
+  };
+  const nextCircuit = circuit ? circuits[circuits.findIndex((c) => c.id === circuit.id) + 1] : undefined;
+
+  const moduleBanner = (mod: string, key: "needModule" | "needModuleStep") =>
+    moduleId !== mod && (
+      <div className="mb-3 flex items-center justify-between rounded-lg border border-[var(--color-accent)]/40 bg-[var(--color-accent)]/10 p-2 text-xs">
+        <span>
+          {t(key)} {getModule(mod).code}
+        </span>
+        <button className="btn !py-1" onClick={() => st.setModule(mod)}>
+          {t("insertModule")}
+        </button>
+      </div>
+    );
+
+  const questions = exp?.questions && (
+    <>
+      <h3 className="mt-2 mb-1 text-xs font-semibold uppercase tracking-wide text-[var(--color-mute)]">{t("questions")}</h3>
+      <ol className="list-decimal ps-5 text-xs leading-relaxed">
+        {exp.questions.map((q, i) => (
+          <li key={i}>{q[lang]}</li>
+        ))}
+      </ol>
+    </>
+  );
 
   return (
     <Panel title={title} onClose={() => st.setPanel("none")}>
@@ -206,6 +256,7 @@ export function ExperimentPanel() {
               className="group flex items-start gap-3 rounded-xl border border-[var(--color-edge)] bg-white p-3 text-start transition-colors hover:border-[var(--color-accent)]/40 hover:bg-[var(--color-wash)]"
               onClick={() => {
                 st.setExperiment(e.id);
+                setCircuit(null);
                 if (useBench.getState().moduleId !== e.module) st.setModule(e.module);
                 setCheck(null);
               }}
@@ -219,36 +270,85 @@ export function ExperimentPanel() {
           ))}
         </div>
       )}
-      {exp && step && (
+
+      {/* the experiment's circuits as cards */}
+      {exp && showCards && (
         <div>
-          <button className="btn mb-3 !py-1 !text-[11px]" onClick={() => st.setExperiment(null)}>
+          <button className="btn mb-3 !py-1 !text-[11px]" onClick={() => (st.setExperiment(null), setCircuit(null))}>
             <Icon name={lang === "ar" ? "next" : "prev"} size={16} /> {t("experiments")}
           </button>
           <p className="mb-3 text-xs leading-relaxed text-[var(--color-mute)]">
             <b className="text-[var(--color-ink)]">{t("objective")}: </b>
             {exp.objective[lang]}
           </p>
-          {moduleId !== exp.module && (
-            <div className="mb-3 flex items-center justify-between rounded-lg border border-[var(--color-accent)]/40 bg-[var(--color-accent)]/10 p-2 text-xs">
-              <span>
-                {t("needModule")} {getModule(exp.module).code}
-              </span>
-              <button className="btn !py-1" onClick={() => st.setModule(exp.module)}>
-                {t("insertModule")}
-              </button>
-            </div>
-          )}
-          {/* steps */}
-          <div className="mb-2 flex flex-wrap gap-1">
-            {exp.steps.map((s, i) => (
-              <button key={i} className="btn !px-2 !py-1 !text-[11px]" data-on={i === stepIdx} onClick={() => (st.setStep(i), setCheck(null))}>
-                {i + 1}
+          <h3 className="mb-1 text-xs font-semibold uppercase tracking-wide text-[var(--color-mute)]">
+            {t("circuits")} ({circuits.length})
+          </h3>
+          <p className="mb-2 text-[11px] text-[var(--color-mute)]">{t("circuitsHint")}</p>
+          <div className="grid grid-cols-2 gap-2">
+            {circuits.map((c) => (
+              <button
+                key={c.id}
+                className="group flex flex-col overflow-hidden rounded-xl border border-[var(--color-edge)] bg-white text-start transition-colors hover:border-[var(--color-accent)]/50"
+                onClick={() => openCircuit(c)}
+              >
+                <span className="flex h-28 w-full items-center justify-center border-b border-[var(--color-edge)] bg-white p-1.5">
+                  <Schematic fig={c.draw} className="h-full w-full" title={c.title[lang]} />
+                </span>
+                <span className="flex flex-1 flex-col p-2">
+                  <span className="text-[12.5px] font-medium leading-snug">{c.title[lang]}</span>
+                  {c.note && <span className="mt-0.5 text-[10.5px] leading-snug text-[var(--color-mute)]">{c.note[lang]}</span>}
+                  <span className="mt-auto pt-1.5 text-[10.5px] font-medium text-[var(--color-accent)]">
+                    {c.idx.length === 1 ? t("oneStep") : `${c.idx.length} ${t("stepsCount")}`}
+                  </span>
+                </span>
               </button>
             ))}
           </div>
+          <div className="mt-3">{questions}</div>
+        </div>
+      )}
+
+      {/* one circuit and its steps (or, for an experiment without cards, all the steps) */}
+      {exp && !showCards && step && (
+        <div>
+          {circuit ? (
+            <>
+              <button className="btn mb-3 !py-1 !text-[11px]" onClick={() => (setCircuit(null), setCheck(null))}>
+                <Icon name={lang === "ar" ? "next" : "prev"} size={16} /> {t("backToCircuits")}
+              </button>
+              <div className="mb-1 text-sm font-semibold">{circuit.title[lang]}</div>
+              {circuit.note && <div className="mb-2 text-[11px] text-[var(--color-mute)]">{circuit.note[lang]}</div>}
+              <div className="mb-3 rounded-xl border border-[var(--color-edge)] bg-white p-2">
+                <Schematic fig={circuit.draw} className="mx-auto max-h-64 w-full" title={circuit.title[lang]} />
+              </div>
+              {moduleBanner(stepModule, stepModule === exp.module ? "needModule" : "needModuleStep")}
+            </>
+          ) : (
+            <>
+              <button className="btn mb-3 !py-1 !text-[11px]" onClick={() => st.setExperiment(null)}>
+                <Icon name={lang === "ar" ? "next" : "prev"} size={16} /> {t("experiments")}
+              </button>
+              <p className="mb-3 text-xs leading-relaxed text-[var(--color-mute)]">
+                <b className="text-[var(--color-ink)]">{t("objective")}: </b>
+                {exp.objective[lang]}
+              </p>
+              {moduleBanner(stepModule, stepModule === exp.module ? "needModule" : "needModuleStep")}
+            </>
+          )}
+          {/* steps */}
+          {list.length > 1 && (
+            <div className="mb-2 flex flex-wrap gap-1">
+              {list.map((i, k) => (
+                <button key={i} className="btn !px-2 !py-1 !text-[11px]" data-on={i === cur} onClick={() => go(i)}>
+                  {k + 1}
+                </button>
+              ))}
+            </div>
+          )}
           <div className="rounded-xl border border-[var(--color-edge)] bg-white p-3 shadow-[0_1px_2px_rgba(20,30,40,0.05)]">
             <div className="mb-1.5 text-sm font-semibold">
-              {t("step")} {stepIdx + 1}: {step.title[lang]}
+              {t("step")} {pos + 1}: {step.title[lang]}
             </div>
             <p className="text-[13px] leading-relaxed">{step.text[lang]}</p>
             {step.expect && (
@@ -257,17 +357,17 @@ export function ExperimentPanel() {
               </p>
             )}
             <div className="mt-3 flex flex-wrap gap-1.5">
-              {(step.wires || step.leads || step.knobs) && (
-                <button className="btn" onClick={() => (applyStep(exp.module, effectiveStep(exp, stepIdx)), setCheck(null))}>
+              {(step.wires || step.leads || step.knobs || step.parts) && (
+                <button className="btn" onClick={() => (applyStep(stepModule, eff!), setCheck(null))}>
                   <Icon name="plug" size={16} /> {t("autowire")}
                 </button>
               )}
-              {(step.wires || step.leads) && (
-                <button className="btn" onClick={() => setCheck(checkStep(exp.module, effectiveStep(exp, stepIdx)))}>
+              {(step.wires || step.leads || step.parts) && (
+                <button className="btn" onClick={() => setCheck(checkStep(stepModule, eff!))}>
                   <Icon name="check" size={16} /> {t("check")}
                 </button>
               )}
-              {(step.wires || step.leads) && <GuideToggle />}
+              {(step.wires || step.leads || step.parts) && <GuideToggle />}
             </div>
             {check && (
               <div className={`mt-2 rounded-lg p-2 text-xs ${check.ok ? "bg-[var(--color-ok)]/10 text-[var(--color-ok)]" : "bg-[var(--color-bad)]/10 text-[var(--color-bad)]"}`}>
@@ -286,28 +386,29 @@ export function ExperimentPanel() {
               </div>
             )}
             <div className="mt-3 flex justify-between">
-              <button className="btn" disabled={stepIdx === 0} onClick={() => (st.setStep(stepIdx - 1), setCheck(null))}>
+              <button className="btn" disabled={pos <= 0} onClick={() => go(list[pos - 1])}>
                 {t("prev")}
               </button>
-              <button className="btn" disabled={stepIdx >= exp.steps.length - 1} onClick={() => (st.setStep(stepIdx + 1), setCheck(null))}>
-                {t("next")}
-              </button>
+              {pos < list.length - 1 ? (
+                <button className="btn" onClick={() => go(list[pos + 1])}>
+                  {t("next")}
+                </button>
+              ) : nextCircuit ? (
+                <button className="btn" onClick={() => openCircuit(nextCircuit)}>
+                  {t("nextCircuit")}
+                </button>
+              ) : (
+                <button className="btn" disabled>
+                  {t("next")}
+                </button>
+              )}
             </div>
           </div>
-          <h3 className="mt-4 mb-2 text-xs font-semibold uppercase tracking-wide text-[var(--color-mute)]">{t("results")}</h3>
-          {exp.tables.map((tb) => (
+          {shownTables.length > 0 && <h3 className="mt-4 mb-2 text-xs font-semibold uppercase tracking-wide text-[var(--color-mute)]">{t("results")}</h3>}
+          {shownTables.map((tb) => (
             <ResultsTable key={tb.id} expId={exp.id} table={tb} />
           ))}
-          {exp.questions && (
-            <>
-              <h3 className="mt-2 mb-1 text-xs font-semibold uppercase tracking-wide text-[var(--color-mute)]">{t("questions")}</h3>
-              <ol className="list-decimal ps-5 text-xs leading-relaxed">
-                {exp.questions.map((q, i) => (
-                  <li key={i}>{q[lang]}</li>
-                ))}
-              </ol>
-            </>
-          )}
+          {!circuit && questions}
         </div>
       )}
     </Panel>

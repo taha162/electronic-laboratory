@@ -1,6 +1,6 @@
 "use client";
 import { useBench, newId, snapshotOf, DEFAULT_SCOPE, type ScopeSettings } from "@/store/bench";
-import type { LeadId, Wire } from "./types";
+import type { CustomPart, LeadId, Wire } from "./types";
 import type { StepDef } from "./experiments";
 import { buildCircuit } from "./netlist";
 import { getModule } from "./modules";
@@ -20,6 +20,7 @@ export function applyStep(module: string, step: StepDef) {
   if (step.knobs) patch.knobs = { ...useBench.getState().knobs, ...step.knobs };
   if (step.dmmMode) patch.dmmMode = step.dmmMode;
   if (step.dmm2Mode) patch.dmm2Mode = step.dmm2Mode;
+  if (step.parts) patch.customParts = stepParts(step);
   if (step.scope) {
     // start from the default screen so nothing is left over from another step or experiment
     const sc = useBench.getState().scope;
@@ -39,6 +40,24 @@ export function applyStep(module: string, step: StepDef) {
   }
   useBench.getState().applySnapshot({ ...patch, power: true });
 }
+
+/** the loose parts of a step as bench parts */
+export function stepParts(step: StepDef): CustomPart[] {
+  return (step.parts ?? []).map((p, k) => ({ id: `S${k + 1}`, kind: p.kind, value: p.value, model: p.model, text: p.text, label: p.text, pins: p.pins, gpins: p.pins }));
+}
+
+const PART_NAMES: Record<string, [string, string]> = {
+  R: ["resistor", "مقاومة"],
+  C: ["capacitor", "متسعة"],
+  CP: ["electrolytic", "متسعة كيميائية"],
+  L: ["inductor", "ملف"],
+  D: ["diode", "دايود"],
+  Z: ["Zener", "زينر"],
+  LED: ["LED", "LED"],
+  NPN: ["NPN", "NPN"],
+  PNP: ["PNP", "PNP"],
+  NJF: ["JFET", "JFET"],
+};
 
 export interface CheckResult {
   ok: boolean;
@@ -140,6 +159,22 @@ export function checkStep(module: string, step: StepDef): CheckResult {
   const built = buildCircuit(snapshotOf(s));
   const missing: string[] = [];
   const pairs: [string, string][] = [];
+  // each loose part of the step must sit between the same points (either way round for R, C, L)
+  const placed = s.customParts as CustomPart[];
+  for (const p of step.parts ?? []) {
+    const want = p.pins.map((x) => built.nodeOf(x));
+    const sym = p.kind === "R" || p.kind === "C" || p.kind === "L";
+    const same = (q: CustomPart) => {
+      if (q.kind !== p.kind || q.gpins.length !== want.length) return false;
+      const got = q.gpins.map((x) => built.nodeOf(x));
+      if (got.every((n, k) => n === want[k])) return true;
+      return sym && got[0] === want[1] && got[1] === want[0];
+    };
+    if (!placed.some(same)) {
+      const n = PART_NAMES[p.kind] ?? [p.kind, p.kind];
+      missing.push(`${n[ar ? 1 : 0]} ${p.text ?? ""}: ${p.pins.map((x) => x.replace(/^m:bb\./, "")).join(" → ")}`.replace(/  +/, " "));
+    }
+  }
   for (const [a, b] of step.wires ?? []) {
     if (built.nodeOf(a) !== built.nodeOf(b)) {
       missing.push(`${jackLabel(a, module)} ↔ ${jackLabel(b, module)}`);

@@ -14,12 +14,15 @@ interface UiState {
   insight: boolean;
   /** highlight the sockets of the next missing connection of the current step */
   guide: boolean;
+  /** circuit card opened inside the current experiment (null = the cards page) */
+  circuit: string | null;
   setHover(h: UiState["hover"]): void;
   setCtrl(id: string | null): void;
   view(name: string): void;
   setReady(r: boolean): void;
   setInsight(v: boolean): void;
   setGuide(v: boolean): void;
+  setCircuit(id: string | null): void;
 }
 export const useUi = create<UiState>((set) => ({
   hover: null,
@@ -28,10 +31,12 @@ export const useUi = create<UiState>((set) => ({
   ready: false,
   insight: false,
   guide: true,
+  circuit: null,
   setHover: (hover) => set({ hover }),
   setCtrl: (ctrl) => set({ ctrl }),
   view: (name) => set({ viewCmd: { name, t: Date.now() } }),
   setReady: (ready) => set({ ready }),
   setInsight: (insight) => set({ insight }),
   setGuide: (guide) => set({ guide }),
+  setCircuit: (circuit) => set({ circuit }),
 }));
