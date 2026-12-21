@@ -45,7 +45,7 @@ function useReadingChips() {
   return chips;
 }
 
-function MiniChart({ table, data }: { table: TableDef; data: string[][] }) {
+function MiniChart({ table, data, ar }: { table: TableDef; data: string[][]; ar: boolean }) {
   // Either x=column 0 / y=column 1, or (numeric column headers) one series per row
   const num = (s: string | undefined) => (s === undefined || s.trim() === "" ? NaN : parseFloat(s));
   const headNumeric = table.cols.every((c) => !isNaN(parseFloat(c)));
@@ -53,7 +53,7 @@ function MiniChart({ table, data }: { table: TableDef; data: string[][] }) {
   if (headNumeric) {
     table.rows.forEach((r, ri) => {
       const pts = table.cols.map((c, ci) => [parseFloat(c), num(data[ri]?.[ci])] as [number, number]).filter((p) => !isNaN(p[1]));
-      if (pts.length) series.push({ name: r, pts });
+      if (pts.length) series.push({ name: (ar && table.rowsAr?.[ri]) || r, pts });
     });
   } else {
     const pts = table.rows
@@ -62,7 +62,7 @@ function MiniChart({ table, data }: { table: TableDef; data: string[][] }) {
         return [x, num(data[ri]?.[1])] as [number, number];
       })
       .filter((p) => !isNaN(p[0]) && !isNaN(p[1]));
-    if (pts.length) series.push({ name: table.cols[1], pts });
+    if (pts.length) series.push({ name: (ar && table.colsAr?.[1]) || table.cols[1], pts });
   }
   if (!series.length) return <div className="py-3 text-xs text-[var(--color-mute)]">—</div>;
   const all = series.flatMap((s) => s.pts);
@@ -85,7 +85,7 @@ function MiniChart({ table, data }: { table: TableDef; data: string[][] }) {
         {y1.toPrecision(3)}
       </text>
       {series.map((s, i) => (
-        <g key={s.name}>
+        <g key={i}>
           <polyline
             fill="none"
             stroke={palette[i % palette.length]}
@@ -126,19 +126,19 @@ function ResultsTable({ expId, table }: { expId: string; table: TableDef }) {
           <thead>
             <tr>
               <th className="border border-[var(--color-edge)] bg-[var(--color-wash)] px-1 py-1" />
-              {table.cols.map((c) => (
-                <th key={c} className="border border-[var(--color-edge)] bg-[var(--color-wash)] px-1 py-1 font-medium">
-                  {c}
+              {table.cols.map((c, ci) => (
+                <th key={ci} className="border border-[var(--color-edge)] bg-[var(--color-wash)] px-1 py-1 font-medium">
+                  {(lang === "ar" && table.colsAr?.[ci]) || c}
                 </th>
               ))}
             </tr>
           </thead>
           <tbody>
             {table.rows.map((r, ri) => (
-              <tr key={r}>
-                <td className="border border-[var(--color-edge)] bg-[var(--color-wash)] px-1.5 py-1 whitespace-nowrap">{r}</td>
+              <tr key={ri}>
+                <td className="border border-[var(--color-edge)] bg-[var(--color-wash)] px-1.5 py-1 whitespace-nowrap">{(lang === "ar" && table.rowsAr?.[ri]) || r}</td>
                 {table.cols.map((c, ci) => (
-                  <td key={c} className="border border-[var(--color-edge)] p-0">
+                  <td key={ci} className="border border-[var(--color-edge)] p-0">
                     <input
                       className="w-full min-w-[3.4rem] !rounded-none !border-0 !bg-transparent text-center font-mono focus:!bg-[rgba(28,95,212,0.1)]"
                       value={data[ri]?.[ci] ?? ""}
@@ -170,7 +170,7 @@ function ResultsTable({ expId, table }: { expId: string; table: TableDef }) {
           ))}
         </div>
       )}
-      {showPlot && <MiniChart table={table} data={data} />}
+      {showPlot && <MiniChart table={table} data={data} ar={lang === "ar"} />}
     </div>
   );
 }

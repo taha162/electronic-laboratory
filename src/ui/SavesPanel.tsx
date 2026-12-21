@@ -58,8 +58,9 @@ export function SavesPanel() {
             try {
               const j = JSON.parse(await f.text()) as { saves?: SavedExperiment[] };
               if (Array.isArray(j.saves)) useBench.setState((s) => ({ saves: [...j.saves!, ...s.saves] }));
+              else st.notify(t("badSaveFile"));
             } catch {
-              st.notify("JSON ?");
+              st.notify(t("badSaveFile"));
             }
             e.target.value = "";
           }}
