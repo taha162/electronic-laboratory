@@ -78,7 +78,7 @@ const D = {
   placeOnBoard: { en: "Place on the board", ar: "ضعها على اللوحة" },
   partsHint: { en: "Choose a part, then tap a hole for each leg.", ar: "اختر قطعة ثم اضغط على ثقب لكل طرف من أطرافها." },
   partsTapHint: { en: "Tap a part on the board to turn, flip, move or remove it.", ar: "اضغط على قطعة في اللوحة لتدويرها أو قلبها أو نقلها أو حذفها." },
-  tapHoleFor: { en: "Tap the hole for the", ar: "اضغط على الثقب الخاص بـ" },
+  tapHoleFor: { en: "Tap the hole for the", ar: "اضغط على ثقب" },
   movingPart: { en: "Moving the part", ar: "نقل القطعة" },
   turnLegs: { en: "Turn round", ar: "تدوير" },
   rotate: { en: "Rotate", ar: "تدوير" },
