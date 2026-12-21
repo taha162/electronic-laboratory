@@ -241,9 +241,12 @@ export function buildCircuit(s: Snapshot, opts: BuildOptions = {}): BuiltCircuit
   for (const [x, y] of mod.links ?? []) uf.union(`m:${x}`, `m:${y}`);
   // trainer grounds
   for (const g of ["fg.gnd", "ps.gnd", "ps.gnd2", "ps.gnd3", "ps.gnd4", "adj.gnd"]) uf.union(`tr:${g}`, EARTH);
-  // scope ground clips are bonded to mains earth through the scope chassis
-  uf.union("osc.ch1g", EARTH);
-  uf.union("osc.ch2g", EARTH);
+  // The FNIRSI-1013D runs on its internal battery, so its ground is not bonded to mains
+  // earth: both ground clips share the scope's own common, which floats with the circuit
+  // the clips are attached to. With no clip attached the reading is taken against the
+  // bench ground, so a probe used without its clip still shows a sensible trace.
+  uf.union("osc.ch1g", "osc.ch2g");
+  if (!s.leads["osc.ch1g"] && !s.leads["osc.ch2g"]) uf.union("osc.ch1g", EARTH);
   uf.add("osc.ch1");
   uf.add("osc.ch2");
   for (const l of ["dmm.v", "dmm.com", "dmm2.v", "dmm2.com"]) uf.add(l);
@@ -429,9 +432,21 @@ export function buildCircuit(s: Snapshot, opts: BuildOptions = {}): BuiltCircuit
   for (const p of s.customParts as CustomPart[]) addPart({ ...p, pins: p.gpins }, "", `u.${p.id}`);
 
   // ---------------- instruments ----------------
-  els.push({ t: "R", id: "osc.r1", a: nodeOf("osc.ch1"), b: 0, r: 1e6 });
-  els.push({ t: "R", id: "osc.r2", a: nodeOf("osc.ch2"), b: 0, r: 1e6 });
-  probes.push({ id: "ch1", kind: "v", a: nodeOf("osc.ch1"), b: 0 }, { id: "ch2", kind: "v", a: nodeOf("osc.ch2"), b: 0 });
+  // 1 MΩ inputs, measured against the scope's common (the ground clips)
+  const scopeCommon = nodeOf("osc.ch1g");
+  // The floating battery scope still couples weakly to earth (through a USB charger's
+  // Y-capacitor, a few MΩ at 50 Hz; 1 MΩ is used here). This also keeps a circuit that
+  // floats as a whole, such as a bridge rectifier on the floating transformer, solvable.
+  if (scopeCommon !== 0) els.push({ t: "R", id: "osc.leak", a: scopeCommon, b: 0, r: 1e6 });
+  for (const [id, lead] of [["ch1", "osc.ch1"], ["ch2", "osc.ch2"]] as const) {
+    if (!s.leads[lead]) {
+      // probe tip hanging free: no signal
+      probes.push({ id, kind: "v", a: scopeCommon, b: scopeCommon });
+      continue;
+    }
+    els.push({ t: "R", id: `osc.r${id.slice(2)}`, a: nodeOf(lead), b: scopeCommon, r: 1e6 });
+    probes.push({ id, kind: "v", a: nodeOf(lead), b: scopeCommon });
+  }
 
   // the multimeters: a 10 MΩ voltmeter, a mA shunt, or a test source for Ω / diode
   const dmm = (p: "dmm" | "dmm2", mode: DmmMode) => {

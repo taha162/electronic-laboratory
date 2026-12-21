@@ -97,13 +97,15 @@ export function formatDmm(mode: DmmMode, value: number | null): { text: string; 
     }
     case "dca":
     case "aca": {
-      // value in mA
+      // value in mA; the MT-1232 auto-ranges 400 µA / 4000 µA / 40 mA / 400 mA
       const r = pick(value, [
+        [0.4, 1, "µA"],
+        [4, 0, "µA"],
         [40, 2, "mA"],
         [400, 1, "mA"],
       ]);
       if (!r) return { text: "OL", unit: "mA" };
-      return { text: value.toFixed(r.dec), unit: "mA" };
+      return r.unit === "µA" ? { text: (value * 1000).toFixed(r.dec), unit: "µA" } : { text: value.toFixed(r.dec), unit: "mA" };
     }
     case "ohm": {
       if (value > 40e6) return { text: "OL", unit: "MΩ" };

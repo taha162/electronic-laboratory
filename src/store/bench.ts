@@ -71,7 +71,8 @@ export interface Placing {
   pins: string[];
 }
 
-export const SEQ_VDIV = [0.01, 0.02, 0.05, 0.1, 0.2, 0.5, 1, 2, 5, 10];
+/** volts per division; 50 mV/div is the FNIRSI-1013D's most sensitive setting */
+export const SEQ_VDIV = [0.05, 0.1, 0.2, 0.5, 1, 2, 5, 10];
 export const SEQ_TDIV = [
   1e-6, 2e-6, 5e-6, 10e-6, 20e-6, 50e-6, 100e-6, 200e-6, 500e-6, 1e-3, 2e-3, 5e-3, 10e-3, 20e-3, 50e-3, 100e-3,
 ];
