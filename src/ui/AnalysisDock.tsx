@@ -131,7 +131,7 @@ function Tables({ an }: { an: Analysis | null }) {
   const row = "cursor-pointer border-t border-[var(--color-edge)] hover:bg-[var(--color-wash)]";
   const cell = "w-full min-h-[2.1rem] text-start [@media(pointer:coarse)]:min-h-[44px]";
   return (
-    <div className="scroll-thin min-h-0 flex-1 overflow-y-auto bg-white px-3 pb-3 text-[12.5px]" data-analysis-table>
+    <div className="scroll-thin min-h-0 flex-1 overflow-y-auto bg-white px-3 pb-14 text-[12.5px]" data-analysis-table>
       <table className="w-full">
         <caption className="pb-1 pt-2 text-start text-[12px] font-bold">{t("nodes")}</caption>
         <thead className="text-[11px] text-[var(--color-mute)]">
@@ -155,8 +155,8 @@ function Tables({ an }: { an: Analysis | null }) {
                     <bdi>{n.name}</bdi>
                   </button>
                 </td>
-                <td className="whitespace-nowrap text-end font-mono" dir="ltr">
-                  {n.state === "ground" ? "⏚ 0 V" : v === null ? t("floating") : reading(v, "V")}
+                <td className="whitespace-nowrap text-end font-mono">
+                  <bdi dir={v === null && n.state !== "ground" ? undefined : "ltr"}>{n.state === "ground" ? "⏚ 0 V" : v === null ? t("floating") : reading(v, "V")}</bdi>
                 </td>
               </tr>
             );
@@ -293,8 +293,8 @@ export function AnalysisDock() {
   const tab = "btn shrink-0 border border-[var(--color-edge)] !px-2.5 !text-[12px]";
   const tabs = (
     <>
-      <button className={tab} style={view === "table" ? undefined : { background: "rgb(255 255 255 / 0.92)" }} aria-pressed={view === "table"} data-on={view === "table"} onClick={() => useUi.setState({ schematicView: view === "table" ? "drawing" : "table" })}>
-        {t("table")}
+      <button className={tab} style={{ background: "rgb(255 255 255 / 0.92)" }} onClick={() => useUi.setState({ schematicView: view === "table" ? "drawing" : "table" })}>
+        {t(view === "table" ? "drawing" : "table")}
       </button>
       {!breadboard && view === "drawing" && (
         <button className={tab} style={all ? undefined : { background: "rgb(255 255 255 / 0.92)" }} aria-pressed={all} data-on={all} title={t("allBlocksTip")} onClick={() => setAll(!all)}>
@@ -327,20 +327,13 @@ export function AnalysisDock() {
       {open ? (
         <div className={`flex min-h-0 flex-1 ${phone && landscape ? "flex-row" : "flex-col"}`}>
           <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-            {view === "drawing" ? (
-              <div className="relative flex min-h-0 flex-1 flex-col">
-                <SchematicView an={an} path={path} all={all} />
-                <div className="absolute bottom-1.5 start-1.5 flex gap-1">{tabs}</div>
-                {!used && !nothing && (
-                  <p className="pointer-events-none absolute inset-x-0 bottom-[3.4rem] mx-auto w-fit max-w-[90%] rounded-full bg-[var(--color-ink)]/85 px-3 py-1 text-center text-[11px] text-white">{t("tapToInspect")}</p>
-                )}
-              </div>
-            ) : (
-              <>
-                <Tables an={an} />
-                <div className="flex shrink-0 gap-1 border-t border-[var(--color-edge)] p-1">{tabs}</div>
-              </>
-            )}
+            <div className="relative flex min-h-0 flex-1 flex-col">
+              {view === "drawing" ? <SchematicView an={an} path={path} all={all} /> : <Tables an={an} />}
+              <div className="absolute bottom-1.5 start-1.5 flex gap-1">{tabs}</div>
+              {view === "drawing" && !used && !nothing && (
+                <p className="pointer-events-none absolute inset-x-0 bottom-[3.4rem] mx-auto w-fit max-w-[90%] rounded-full bg-[var(--color-ink)]/85 px-3 py-1 text-center text-[11px] text-white">{t("tapToInspect")}</p>
+              )}
+            </div>
           </div>
           {inspector && <div className={`flex min-h-0 shrink-0 flex-col ${phone && landscape ? "w-[46%] border-s border-[var(--color-edge)]" : "max-h-[50%]"}`}>{inspector}</div>}
         </div>

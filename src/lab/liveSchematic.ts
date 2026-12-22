@@ -450,6 +450,42 @@ interface Link {
   color?: WireColor;
 }
 
+/**
+ * Points the student plugged nothing into, but which lie on a way from one point in use to another
+ * (or to ground) through the board's own parts, as an emitter with its printed resistor to ground.
+ * They carry current like the rest. What only hangs from one point does not.
+ */
+function throughPrint(mod: ModuleDef, net: (j: string) => number, touched: Set<number>): Set<number> {
+  const anchor = (n: number) => n === 0 || touched.has(n);
+  let parts = mod.parts.filter((p) => !p.deco && p.kind !== "EXT" && p.kind !== "SW").map((p) => new Set(p.pins.map((x) => net(`m:${x}`))));
+  for (let more = true; more; ) {
+    more = false;
+    const ends = new Map<number, number>();
+    for (const p of parts) for (const n of p) ends.set(n, (ends.get(n) ?? 0) + 1);
+    for (const p of parts) for (const n of p) if (!anchor(n) && ends.get(n) === 1) p.delete(n), (more = true);
+    parts = parts.filter((p) => p.size > 1);
+  }
+  const out = new Set<number>();
+  const seen = new Set<Set<number>>();
+  for (const p0 of parts) {
+    if (seen.has(p0)) continue;
+    const inner = new Set<number>(),
+      ends = new Set<number>(),
+      todo = [p0];
+    seen.add(p0);
+    for (let p; (p = todo.pop()); )
+      for (const n of p) {
+        if (anchor(n)) ends.add(n);
+        else if (!inner.has(n)) {
+          inner.add(n);
+          for (const q of parts) if (q.has(n) && !seen.has(q)) seen.add(q), todo.push(q);
+        }
+      }
+    if (ends.size > 1) for (const n of inner) out.add(n);
+  }
+  return out;
+}
+
 export function drawSchematic(s: Snapshot, all = false): Drawing {
   const mod = getModule(s.moduleId);
   const net = buildCircuit(s).nodeOf;
@@ -470,6 +506,7 @@ export function drawSchematic(s: Snapshot, all = false): Drawing {
       if (ns.some((n) => n !== 0 && touched.has(n))) for (const n of ns) if (n !== 0 && !open.has(n) && !touched.has(n)) touched.add(n), (more = true);
     }
   }
+  for (const n of throughPrint(mod, net, touched)) touched.add(n);
   // ground is one net everywhere, so a printed ground line counts as reached only if something in use stands on it
   const groundRun = groundRuns(mod, wired, (j) => net(j) !== 0 && touched.has(net(j)));
   const reached = (jacks: string[]) => {
@@ -673,7 +710,8 @@ export function drawSchematic(s: Snapshot, all = false): Drawing {
         const back = N4[(d + 2) & 3];
         if (d >= 0 && back && p[0] + back[0] >= b[0] && p[0] + back[0] <= b[2] && p[1] + back[1] >= b[1] && p[1] + back[1] <= b[3]) continue;
         if (d < 0) continue; // at least one unit of line, so the cord can be seen and tapped
-        if (!g.free(b)) continue;
+        // ending on another net's line would look like a joint
+        if (!g.free(b) || g.foreign(g.ix(p), n + 1, "any")) continue;
         dir = k;
         return true;
       }
@@ -779,10 +817,17 @@ export function drawSchematic(s: Snapshot, all = false): Drawing {
     g.fill([c[0] + how.room[0], c[1] + how.room[1], c[0] + how.room[2], c[1] + how.room[3]], "hard");
     for (const [j, q] of pins) {
       const a = abs(q);
+      // the two ranges of a meter share its common terminal: joined inside the trainer
+      const other = pos.get(j);
       pos.set(j, a);
       g.hard[g.ix(a)] = 0;
       g.node[g.ix(a)] = net(j) + 1;
       out.sockets.push({ jack: j, at: a, lp: "n", used: wired.has(j), faint: false });
+      if (other) {
+        const pts = g.route(a, net(j), (p) => p[0] === other[0] && p[1] === other[1], other);
+        out.lines.push({ id: null, kind: "print", jack: j, pts: pts ?? [a, other], faint: false, ...(pts ? {} : { crossing: true }) });
+        if (pts) g.line(pts, net(j));
+      }
     }
   }
 

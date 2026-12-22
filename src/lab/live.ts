@@ -124,25 +124,51 @@ export const scaleMax = (an: Analysis | null) => niceMax(Math.max(an?.extremes()
 
 export const reducedMotion = () => typeof matchMedia !== "undefined" && matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-/* ---- the clock of the slowed-down view ---- */
-let timer: ReturnType<typeof setInterval> | null = null;
+/* ---- one clock for the slowed-down view and the running dashes ---- */
+let timer: ReturnType<typeof setTimeout> | null = null;
 let at = 0;
-function runClock() {
+/** which parts of the clock are needed now */
+function needs() {
   const l = useLive.getState(),
     u = useUi.getState();
-  const on = l.quantity === "inst" && l.playing && (u.insight || u.flow || u.schematic) && !!useSim.getState().result?.detail?.period;
-  if (on && !timer) {
-    at = performance.now();
-    timer = setInterval(() => {
-      const now = performance.now();
-      const dt = Math.min(now - at, 400);
-      at = now;
-      if (!document.hidden) useLive.setState((s) => ({ phase: (s.phase + dt / 1000 / SLOW_PERIOD) % 1 }));
-    }, 1000 / FPS);
-  } else if (!on && timer) {
-    clearInterval(timer);
-    timer = null;
+  return {
+    phase: l.quantity === "inst" && l.playing && (u.insight || u.flow || u.schematic) && !!useSim.getState().result?.detail?.period,
+    // a paused instant stands still, its currents too
+    dash: u.flow && !(l.quantity === "inst" && !l.playing) && !reducedMotion(),
+  };
+}
+function tick() {
+  const n = needs();
+  if (!n.phase && !n.dash) return void (timer = null);
+  const now = performance.now();
+  const dt = Math.min(now - at, 400) / 1000;
+  at = now;
+  if (!document.hidden) {
+    if (n.phase) useLive.setState((s) => ({ phase: (s.phase + dt / SLOW_PERIOD) % 1 }));
+    if (n.dash)
+      for (const el of document.querySelectorAll<SVGPathElement>("[data-flow]")) {
+        const [v, len] = el.dataset.flow!.split(" ").map(Number);
+        // never more than a third of a dash and gap at once, or it would seem to run backwards
+        const by = Math.sign(v) * Math.min(Math.abs(v) * dt, len / 3);
+        el.style.strokeDashoffset = String(((parseFloat(el.style.strokeDashoffset) || 0) + by) % len);
+      }
   }
+  // a slow phone gets fewer frames, not a busy one: the drawing takes at most about a third of the time
+  requestAnimationFrame(() => {
+    const ch = new MessageChannel();
+    ch.port1.onmessage = () => {
+      const cost = performance.now() - now;
+      timer = setTimeout(tick, Math.min(Math.max(1000 / FPS - cost, cost * 2), 300));
+    };
+    ch.port2.postMessage(0);
+  });
+}
+function runClock() {
+  if (timer) return;
+  const n = needs();
+  if (!n.phase && !n.dash) return;
+  at = performance.now();
+  timer = setTimeout(tick, 1000 / FPS);
 }
 if (typeof window !== "undefined") {
   if (reducedMotion()) useLive.setState({ playing: false });

@@ -348,18 +348,7 @@ select option {
   animation: smoke-rise 1.4s ease-out infinite;
 }
 
-/* current: dashes that run with it, in steps so that a phone redraws only a few times a second */
-@keyframes flow-dash {
-  to { stroke-dashoffset: var(--flow-len); }
-}
-.flow-dash {
-  animation: flow-dash 1s steps(8) infinite;
-}
-
 @media (prefers-reduced-motion: reduce) {
-  .flow-dash {
-    animation: none !important;
-  }
   *,
   *::before,
   *::after {

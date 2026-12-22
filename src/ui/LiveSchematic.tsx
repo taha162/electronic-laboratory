@@ -364,8 +364,8 @@ export function FlowPath({ d, i, signed, still, w = 1 }: { d: string; i: number;
       fill="none"
       strokeLinecap="round"
       strokeDasharray={`${3.2 * w} ${6.8 * w}`}
-      className={still ? undefined : "flow-dash"}
-      style={still ? undefined : ({ "--flow-len": `${(i > 0 ? -10 : 10) * w}`, animationDuration: `${look.seconds}s` } as React.CSSProperties)}
+      // moved by the shared clock (lib/live.ts): user units per second, and the length of one dash and gap
+      data-flow={still ? undefined : `${((i > 0 ? -10 : 10) * w) / look.seconds} ${10 * w}`}
     />
   );
 }

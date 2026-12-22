@@ -85,6 +85,8 @@ interface Fix {
   /** which side of the body the name goes on */
   side?: Record<string, 1 | -1>;
   pos?: Record<string, number>;
+  /** the corners of a printed line ("socket>socket") moved by [dx, dy] units */
+  line?: Record<string, Pt>;
 }
 export const FIX: Record<string, Fix> = {
   kl23001: {},
@@ -92,7 +94,8 @@ export const FIX: Record<string, Fix> = {
   kl23002: { move: { "a.q1bR": [2, 0] }, side: { CR5: -1, CR5b: 1, CR5c: -1, CR5d: 1 } },
   // the relay coil stands clear of the diode across it
   kl23003: { move: { "c.kct": [6, 0], "c.kcb": [6, 0] }, side: { CRk: -1 } },
-  kl23004: { move: { "a.kct": [7, 0], "a.kcb": [7, 0], "b.g4": [2, 0] }, side: { CRk: -1 } },
+  // the line between the gates of Q3 and Q4 crosses the source lead of Q3 clear of its symbol
+  kl23004: { move: { "a.kct": [7, 0], "a.kcb": [7, 0], "b.g4": [2, 0] }, side: { CRk: -1 }, line: { "b.g3>b.g4": [0, 1] } },
 };
 
 export const blockOf = (id: string) => id.split(".")[0];
@@ -168,7 +171,8 @@ function build(m: ModuleDef): FixedLayout {
       }
       if (prev && prev !== p) {
         const b = blockOf(prev);
-        lines.push({ id: `trace:${t}:${k++}`, a: `m:${prev}`, b: `m:${p}`, pts: bend([at(prev), ...mid.map((q) => grid(q[0], q[1], b)), at(p)], grid(...jackAt(m, prev), b), grid(...jackAt(m, p), b)) });
+        const by = fix.line?.[`${prev}>${p}`] ?? [0, 0];
+        lines.push({ id: `trace:${t}:${k++}`, a: `m:${prev}`, b: `m:${p}`, pts: bend([at(prev), ...mid.map((q): Pt => ((g) => [g[0] + by[0], g[1] + by[1]])(grid(q[0], q[1], b))), at(p)], grid(...jackAt(m, prev), b), grid(...jackAt(m, p), b)) });
       }
       prev = p;
       mid = [];
