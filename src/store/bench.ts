@@ -1,6 +1,6 @@
 "use client";
 import { create } from "zustand";
-import { persist, createJSONStorage } from "zustand/middleware";
+import { persist, createJSONStorage, type StateStorage } from "zustand/middleware";
 import type { CustomPart, DmmId, LeadId, PartKind, Wire, WireColor } from "@/lab/types";
 import { TRAINER_KNOBS } from "@/lab/trainer";
 import { MODULE_BY_ID, MODULE_KNOB_DEFAULTS, getModule } from "@/lab/modules";
@@ -57,6 +57,8 @@ export interface SavedExperiment {
   name: string;
   date: number;
   experimentId: string | null;
+  /** step that was open (saves from before phase 1 have none) */
+  step?: number;
   snapshot: Snapshot;
   results: Record<string, string[][]>;
 }
@@ -188,7 +190,10 @@ interface BenchState extends Snapshot {
   /** take a placed part off the board and place it again leg by leg */
   movePart(id: string): void;
   saveExperiment(name: string): void;
-  loadSave(id: string): void;
+  /** false when the save cannot be used */
+  loadSave(id: string): boolean;
+  /** add saves from an exported file, leaving out entries that are not saved work; returns how many were added */
+  importSaves(list: unknown): number;
   deleteSave(id: string): void;
   applySnapshot(s: Partial<Snapshot>): void;
   setQuality(q: "high" | "low"): void;
@@ -198,16 +203,22 @@ interface BenchState extends Snapshot {
 }
 
 export interface HistoryEntry {
+  /** sockets belong to a board, so the board is part of what undo restores */
+  moduleId: string;
+  damaged?: string[];
   wires: Wire[];
   leads: Record<LeadId, string | null>;
   customParts: CustomPart[];
 }
 const HISTORY_MAX = 120;
-function hist(s: { wires: Wire[]; leads: Record<LeadId, string | null>; customParts: CustomPart[]; past: HistoryEntry[] }) {
-  const past = [...s.past, { wires: s.wires, leads: s.leads, customParts: s.customParts }];
+const entryOf = (s: HistoryEntry): HistoryEntry => ({ moduleId: s.moduleId, damaged: s.damaged, wires: s.wires, leads: s.leads, customParts: s.customParts });
+function hist(s: HistoryEntry & { past: HistoryEntry[] }) {
+  const past = [...s.past, entryOf(s)];
   if (past.length > HISTORY_MAX) past.shift();
   return { past, future: [] as HistoryEntry[] };
 }
+/** the bench as it was; undoing a cord does not un-burn a part, but going back to another board does bring that board's parts */
+const restore = (s: HistoryEntry, e: HistoryEntry) => ({ ...e, damaged: e.moduleId === s.moduleId ? s.damaged : e.damaged });
 
 const PIN_COUNT: Record<PartKind, number> = {
   R: 2, C: 2, CP: 2, L: 2, D: 2, Z: 2, LED: 2, NPN: 3, PNP: 3, NJF: 3, NMOS: 3, POT: 3, RV: 2, OA: 5, EXT: 2, SW: 2,
@@ -227,6 +238,65 @@ function sanitizeSnapshot<T extends Partial<Snapshot>>(snap: T): T | null {
   if (snap.customParts) out.customParts = snap.customParts.filter((p) => p.gpins.every(ok));
   return out;
 }
+
+const isObj = (x: unknown): x is Record<string, unknown> => typeof x === "object" && x !== null && !Array.isArray(x);
+
+/** a saved experiment read from outside (an imported file, browser storage): null unless it is usable */
+export function readSave(x: unknown, keepId = false): SavedExperiment | null {
+  if (!isObj(x) || !isObj(x.snapshot)) return null;
+  const s = x.snapshot as unknown as Snapshot;
+  const pins = (p: unknown) => isObj(p) && typeof p.kind === "string" && p.kind in PIN_COUNT && Array.isArray(p.gpins) && p.gpins.length === PIN_COUNT[p.kind as PartKind] && p.gpins.every((g) => typeof g === "string");
+  if (typeof s.moduleId !== "string" || !MODULE_BY_ID[s.moduleId]) return null;
+  if (!Array.isArray(s.wires) || !s.wires.every((w) => isObj(w) && typeof w.a === "string" && typeof w.b === "string")) return null;
+  if (!isObj(s.leads) || !isObj(s.knobs) || !Object.values(s.knobs).every((v) => Number.isFinite(v))) return null;
+  if (s.customParts !== undefined && !(Array.isArray(s.customParts) && s.customParts.every(pins))) return null;
+  if (s.scope !== undefined && !(isObj(s.scope) && Array.isArray(s.scope.ch) && s.scope.ch.length === 2 && isObj(s.scope.trig) && s.scope.tdiv > 0)) return null;
+  const snap = sanitizeSnapshot({ ...s, customParts: s.customParts ?? [], scope: s.scope ?? DEFAULT_SCOPE, power: s.power !== false, dmmMode: s.dmmMode ?? "dcv", damaged: Array.isArray(s.damaged) ? s.damaged : [] });
+  if (!snap) return null;
+  const experimentId = typeof x.experimentId === "string" && EXPERIMENT_BY_ID[x.experimentId] ? x.experimentId : null;
+  return {
+    id: keepId && typeof x.id === "string" ? x.id : newId("s"),
+    name: typeof x.name === "string" ? x.name.slice(0, 200) : "",
+    date: Number.isFinite(x.date) ? (x.date as number) : Date.now(),
+    experimentId,
+    step: Number.isInteger(x.step) && (x.step as number) >= 0 ? (x.step as number) : 0,
+    snapshot: snap,
+    results: isObj(x.results) ? (x.results as Record<string, string[][]>) : {},
+  };
+}
+
+/**
+ * localStorage that cannot break the lab: when it is full or blocked (private window) the bench
+ * keeps working and the student is told once that it will not be kept.
+ */
+let warned = false;
+const safeStorage: StateStorage = {
+  getItem: (k) => {
+    try {
+      return localStorage.getItem(k);
+    } catch {
+      return null;
+    }
+  },
+  setItem: (k, v) => {
+    try {
+      localStorage.setItem(k, v);
+      warned = false;
+    } catch {
+      if (warned) return;
+      warned = true;
+      queueMicrotask(() => {
+        const s = useBench.getState();
+        s.notify(s.lang === "ar" ? "تعذر الحفظ في هذا المتصفح (الذاكرة ممتلئة أو محجوبة). صدّر عملك كملف قبل إغلاق الصفحة." : "This browser cannot save (storage full or blocked). Export your work to a file before closing the page.");
+      });
+    }
+  },
+  removeItem: (k) => {
+    try {
+      localStorage.removeItem(k);
+    } catch {}
+  },
+};
 
 export const useBench = create<BenchState>()(
   persist(
@@ -266,9 +336,9 @@ export const useBench = create<BenchState>()(
           const prev = s.past[s.past.length - 1];
           if (!prev) return {};
           return {
-            ...prev,
+            ...restore(s, prev),
             past: s.past.slice(0, -1),
-            future: [...s.future, { wires: s.wires, leads: s.leads, customParts: s.customParts }],
+            future: [...s.future, entryOf(s)],
             pending: null,
             heldLead: null,
             selectedWire: null,
@@ -279,9 +349,9 @@ export const useBench = create<BenchState>()(
           const nxt = s.future[s.future.length - 1];
           if (!nxt) return {};
           return {
-            ...nxt,
+            ...restore(s, nxt),
             future: s.future.slice(0, -1),
-            past: [...s.past, { wires: s.wires, leads: s.leads, customParts: s.customParts }],
+            past: [...s.past, entryOf(s)],
             pending: null,
             heldLead: null,
             selectedWire: null,
@@ -297,6 +367,7 @@ export const useBench = create<BenchState>()(
       setPower: (power) => set({ power }),
       setModule: (id) =>
         set((s) => ({
+          ...(s.moduleId !== id ? hist(s) : {}),
           moduleId: id,
           wires: s.wires.filter((w) => !w.a.startsWith("m:") && !w.b.startsWith("m:")),
           leads: Object.fromEntries(
@@ -456,6 +527,7 @@ export const useBench = create<BenchState>()(
               name,
               date: Date.now(),
               experimentId: s.experimentId,
+              step: s.step,
               snapshot: snapshotOf(s),
               results: s.experimentId ? s.results[s.experimentId] ?? {} : {},
             },
@@ -465,14 +537,29 @@ export const useBench = create<BenchState>()(
       loadSave: (id) => {
         const sv = get().saves.find((x) => x.id === id);
         const snap = sv && sanitizeSnapshot(sv.snapshot);
-        if (!sv || !snap) return;
+        if (!sv || !snap) return false;
         set((s) => ({
+          ...hist(s),
           ...snap,
+          // settings a save from an older version does not have yet
+          knobs: { ...defaultKnobs(), ...snap.knobs },
+          leads: { ...DEFAULT_LEADS, ...snap.leads },
+          dmm2Mode: snap.dmm2Mode ?? "dca",
+          damaged: snap.damaged ?? [],
           experimentId: sv.experimentId,
+          step: sv.step ?? 0,
+          placing: null,
+          selectedWire: null,
           results: sv.experimentId ? { ...s.results, [sv.experimentId]: sv.results } : s.results,
           pending: null,
           heldLead: null,
         }));
+        return true;
+      },
+      importSaves: (list) => {
+        const good = (Array.isArray(list) ? list : []).map((x) => readSave(x)).filter((x): x is SavedExperiment => !!x);
+        if (good.length) set((s) => ({ saves: [...good, ...s.saves] }));
+        return good.length;
       },
       deleteSave: (id) => set((s) => ({ saves: s.saves.filter((x) => x.id !== id) })),
       applySnapshot: (snap) => set((s) => ({ ...hist(s), ...snap, pending: null, heldLead: null })),
@@ -480,22 +567,27 @@ export const useBench = create<BenchState>()(
       setShowHints: (showHints) => set({ showHints }),
       notify: (text) => set({ toast: { text, t: Date.now() } }),
       resetBench: () =>
-        set({
+        set((s) => ({
+          ...hist(s),
           wires: [],
           leads: { ...DEFAULT_LEADS },
           knobs: defaultKnobs(),
           scope: DEFAULT_SCOPE,
           dmmMode: "dcv",
+          dmm2Mode: "dca",
           customParts: [],
+          damaged: [],
           devices: DEFAULT_DEVICES,
           pending: null,
           heldLead: null,
+          placing: null,
+          selectedWire: null,
           power: true,
-        }),
+        })),
     }),
     {
       name: "mosul-elab-bench-v2",
-      storage: createJSONStorage(() => localStorage),
+      storage: createJSONStorage(() => safeStorage),
       // v3: the KL-21001 panel was re-laid out from the photographs (sockets, generator ranges).
       // Keep the student's saved work, results and settings; start the bench wiring fresh.
       // v4: the render quality is chosen per device again (phones start in the light renderer)
@@ -553,6 +645,8 @@ export const useBench = create<BenchState>()(
         return {
           ...current,
           ...p,
+          // a damaged entry must not stop the saves panel from opening
+          saves: (Array.isArray(p.saves) ? p.saves : []).map((x) => readSave(x, true)).filter((x): x is SavedExperiment => !!x),
           knobs: { ...defaultKnobs(), ...(p.knobs ?? {}) },
           leads: { ...DEFAULT_LEADS, ...(p.leads ?? {}) },
         };
