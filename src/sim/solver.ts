@@ -49,8 +49,9 @@ export function sourceValue(w: Waveform, t: number): number {
       return w.offset + w.amp * Math.sin(x);
     case "square": {
       const duty = w.duty ?? 0.5;
-      // a step that ends exactly on an edge always sees the new level (rounding must not decide)
-      let frac = (x / (2 * Math.PI) + 1e-7) % 1;
+      // a step that ends exactly on an edge still belongs to the old level and the next one starts
+      // with the new level: the response begins at the edge, and rounding does not decide
+      let frac = (x / (2 * Math.PI) - 1e-7) % 1;
       if (frac < 0) frac += 1;
       return w.offset + (frac < duty ? w.amp : -w.amp);
     }
@@ -207,6 +208,7 @@ export class MnaSolver {
   /** op-amp rails cache */
   private rails = new Map<string, [number, number]>();
   iterations = 0;
+  private nonlinear: boolean;
   /** set during assemble when a junction voltage had to be limited */
   private limited = false;
   /** Newton iteration index within the current solve */
@@ -215,6 +217,7 @@ export class MnaSolver {
   constructor(c: Circuit) {
     this.els = c.elements;
     this.nodes = c.nodeCount - 1;
+    this.nonlinear = c.elements.some((e) => e.t === "D" || e.t === "Q" || e.t === "F" || e.t === "OA" || (e.t === "V" && !!e.ilim));
     let k = this.nodes;
     for (const e of c.elements) {
       if (e.t === "V" || e.t === "AM" || e.t === "OA") this.branchOf.set(e.id, k++);
@@ -569,6 +572,10 @@ export class MnaSolver {
       this.iterInNewton = it;
       this.assemble(this.x, t, dt, mode, srcScale, gminExtra);
       if (!solveDense(this.A, this.rhs, n, this.xNew)) return false;
+      // A net floating on picoampere leakage (a transformer while every diode is off) keeps jittering
+      // by rounding alone. After many iterations its voltage may move a little more, but then the
+      // currents must balance a thousand times better than required.
+      const stubborn = it > 12;
       let conv = true;
       for (let i = 0; i < n; i++) {
         const xn = this.xNew[i];
@@ -576,7 +583,7 @@ export class MnaSolver {
         const d = Math.abs(xn - this.x[i]);
         // tight enough that the exponential junctions satisfy KCL to a millionth
         const tol = i < this.nodes ? 1e-7 + 1e-5 * Math.abs(xn) : 1e-10 + 1e-5 * Math.abs(xn);
-        if (d > tol) conv = false;
+        if (d > (stubborn ? 100 * tol : tol)) conv = false;
       }
       // damp very large node jumps (helps op-amp / bjt start-up)
       for (let i = 0; i < n; i++) {
@@ -584,7 +591,8 @@ export class MnaSolver {
         if (i < this.nodes && Math.abs(d) > 20) d = Math.sign(d) * 20;
         this.x[i] += d;
       }
-      if (conv && it > 0 && !this.limited) return true;
+      // small steps alone do not prove a solution: Kirchhoff's law must hold as well
+      if (conv && it > 0 && !this.limited && (!this.nonlinear || srcScale !== 1 || gminExtra || this.kcl(t, mode, dt).ratio <= (stubborn ? 1e-3 : 0.5))) return true;
     }
     return false;
   }
@@ -597,14 +605,21 @@ export class MnaSolver {
     // gmin stepping
     this.x.fill(0);
     this.junc.clear();
-    let ok = true;
-    for (let g = 1e-2; g > 1e-11; g /= 10) {
-      if (!this.newton(t, 1, "dc", 1, g, 120)) {
-        ok = false;
-        break;
+    // follow the solution as the extra conductance is removed, with smaller steps where it turns sharply
+    let ok = this.newton(t, 1, "dc", 1, 1e-1, 150);
+    for (let g = 1e-1, f = 10; ok && g > 1e-12; ) {
+      const good = this.x.slice();
+      if (this.newton(t, 1, "dc", 1, g / f, 150)) {
+        g /= f;
+        f = Math.min(f * f, 10);
+      } else {
+        this.x.set(good);
+        this.junc.clear();
+        f = Math.sqrt(f);
+        ok = f > 1.02;
       }
     }
-    if (ok && this.newton(t, 1, "dc")) return this.commitDc();
+    if (ok && this.newton(t, 1, "dc", 1, 0, 150)) return this.commitDc();
     // source stepping
     this.x.fill(0);
     this.junc.clear();
@@ -663,22 +678,29 @@ export class MnaSolver {
     return true;
   }
 
+  /** current of a capacitor after a step of length dt to the present solution (committed value without dt) */
+  private capCurrent(e: Extract<Element, { t: "C" }>, dt?: number): number {
+    const ip = this.capI.get(e.id) ?? 0;
+    if (dt === undefined) return ip;
+    const dv = this.nv(this.x, e.a) - this.nv(this.x, e.b) - (this.capV.get(e.id) ?? 0);
+    return this.trap ? ((2 * e.c) / dt) * dv - ip : (e.c / dt) * dv;
+  }
+
+  private indCurrent(e: Extract<Element, { t: "L" }>, dt?: number): number {
+    const ip = this.indI.get(e.id) ?? 0;
+    if (dt === undefined) return ip;
+    const v = this.nv(this.x, e.a) - this.nv(this.x, e.b);
+    return this.trap ? ip + (dt / (2 * e.l)) * (v + (this.indV.get(e.id) ?? 0)) : ip + (dt / e.l) * v;
+  }
+
   private commitTran(dt: number) {
     for (const e of this.els) {
       if (e.t === "C") {
-        const v = this.nv(this.x, e.a) - this.nv(this.x, e.b);
-        const vp = this.capV.get(e.id) ?? 0;
-        const ip = this.capI.get(e.id) ?? 0;
-        const i = this.trap ? ((2 * e.c) / dt) * (v - vp) - ip : (e.c / dt) * (v - vp);
-        this.capV.set(e.id, v);
-        this.capI.set(e.id, i);
+        this.capI.set(e.id, this.capCurrent(e, dt));
+        this.capV.set(e.id, this.nv(this.x, e.a) - this.nv(this.x, e.b));
       } else if (e.t === "L") {
-        const v = this.nv(this.x, e.a) - this.nv(this.x, e.b);
-        const ip = this.indI.get(e.id) ?? 0;
-        const vp = this.indV.get(e.id) ?? 0;
-        const i = this.trap ? ip + (dt / (2 * e.l)) * (v + vp) : ip + (dt / e.l) * v;
-        this.indI.set(e.id, i);
-        this.indV.set(e.id, v);
+        this.indI.set(e.id, this.indCurrent(e, dt));
+        this.indV.set(e.id, this.nv(this.x, e.a) - this.nv(this.x, e.b));
       }
     }
   }
@@ -760,8 +782,10 @@ export class MnaSolver {
   /**
    * Net current leaving every node, summed from the element equations at the present solution.
    * Independent of the MNA matrix, so it catches a solution that "converged" to a wrong point.
+   * `dt` is given while a transient step is still being solved (its reactive currents are not
+   * committed yet).
    */
-  kcl(t: number, mode: "dc" | "tran"): KclReport {
+  kcl(t: number, mode: "dc" | "tran", dt?: number): KclReport {
     const x = this.x;
     const sum = (this.kclSum ??= new Float64Array(this.nodes + 1));
     let branch = 0;
@@ -777,10 +801,10 @@ export class MnaSolver {
           flow(e.a, e.b, (this.nv(x, e.a) - this.nv(x, e.b)) / Math.max(e.r, 1e-6));
           break;
         case "C":
-          flow(e.a, e.b, mode === "dc" ? CAP_GMIN * (this.nv(x, e.a) - this.nv(x, e.b)) : this.capI.get(e.id) ?? 0);
+          flow(e.a, e.b, mode === "dc" ? CAP_GMIN * (this.nv(x, e.a) - this.nv(x, e.b)) : this.capCurrent(e, dt));
           break;
         case "L":
-          flow(e.a, e.b, this.indI.get(e.id) ?? 0);
+          flow(e.a, e.b, mode === "dc" ? L_DC * (this.nv(x, e.a) - this.nv(x, e.b)) : this.indCurrent(e, dt));
           break;
         case "V": {
           // current from the source's own equation, except for an ideal source (rs = 0)
@@ -910,9 +934,24 @@ export function runSimulation(req: SimRequest): SimResult {
   let stepsDone = 0;
   let beSteps = 2; // start-up with backward Euler
   let failure: SimResult | null = null;
-  /** one step of length h; false (with `failure` set) when it cannot be solved */
-  const advance = (h: number): boolean => {
-    if (solver.hasEdge(t, h)) beSteps = 2;
+  /**
+   * One step of length h; false (with `failure` set) when it cannot be solved. A step that starts
+   * on a square-wave edge is split just after it, so the jump itself is resolved (and recorded).
+   */
+  const advance = (h: number, onEdge?: (h: number) => void): boolean => {
+    if (solver.hasEdge(t, h)) {
+      const tiny = h * 1e-3;
+      beSteps = 2;
+      if (!solver.hasEdge(t + tiny, h - tiny)) {
+        if (!one(tiny)) return false;
+        onEdge?.(tiny);
+        beSteps = 2;
+        return one(h - tiny);
+      }
+    }
+    return one(h);
+  };
+  const one = (h: number): boolean => {
     const useTrap = beSteps <= 0;
     beSteps--;
     if (!solver.step(t, h, useTrap)) {
@@ -933,7 +972,7 @@ export function runSimulation(req: SimRequest): SimResult {
   let settled = true;
   if (req.tCapture > 0 && req.period) {
     const T = req.period;
-    const perT = Math.max(16, Math.round(T / dtS));
+    const perT = 2 * Math.max(8, Math.round(T / dtS / 2)); // even: edges fall on step ends
     const maxPeriods = Math.max(1, Math.round(req.tCapture / T));
     const minPeriods = Math.min(Math.max(8, Math.ceil((req.settleMin ?? 0) / T)), maxPeriods);
     // compared a little after a third of the period, clear of a square wave's edges
@@ -960,7 +999,8 @@ export function runSimulation(req: SimRequest): SimResult {
   // ---- the recorded window ----
   const capSteps = Math.max(1, Math.ceil((req.tStop - req.tCapture) / dt));
   const stride = Math.max(1, Math.ceil(capSteps / req.maxPoints));
-  const nPts = Math.floor((capSteps - 1) / stride) + 1;
+  const edges = req.circuit.elements.reduce((n, e) => n + ((e.t === "V" || e.t === "I") && e.w.kind === "square" ? Math.ceil(2 * e.w.freq * (req.tStop - req.tCapture)) + 2 : 0), 0);
+  const nPts = Math.floor((capSteps - 1) / stride) + 1 + edges;
   const tArr = new Float64Array(nPts);
   const data: Record<string, Float64Array> = {};
   for (const p of req.probes) data[p.id] = new Float64Array(nPts);
@@ -970,36 +1010,45 @@ export function runSimulation(req: SimRequest): SimResult {
     nMin = new Float64Array(N).fill(Infinity),
     nMax = new Float64Array(N).fill(-Infinity);
   const pSum = new Float64Array(watched.length);
-  beSteps = Math.max(beSteps, 1);
-  for (let s = 0; s < capSteps; s++) {
-    if (!advance(dt)) return failure!;
+  let span = 0;
+  /** add the present solution, reached by a step of length h, to the statistics */
+  const tally = (h: number) => {
+    span += h;
     for (let i = 1; i < N; i++) {
       const v = solver.nodeVoltage(i);
-      nSum[i] += v;
-      nSq[i] += v * v;
+      nSum[i] += v * h;
+      nSq[i] += v * v * h;
       if (v < nMin[i]) nMin[i] = v;
       if (v > nMax[i]) nMax[i] = v;
     }
-    for (let k = 0; k < watched.length; k++) pSum[k] += solver.elementPower(watched[k]);
-    if (s % stride === 0) {
-      tArr[idx] = t - tCap;
-      for (const p of req.probes) data[p.id][idx] = solver.probe(p, t);
-      idx++;
-      const k = solver.kcl(t, "tran");
-      if (k.ratio > worst.ratio) worst = k;
-    }
+    for (let k = 0; k < watched.length; k++) pSum[k] += solver.elementPower(watched[k]) * h;
+  };
+  const record = () => {
+    if (idx >= nPts) return;
+    tArr[idx] = t - tCap;
+    for (const p of req.probes) data[p.id][idx] = solver.probe(p, t);
+    idx++;
+    const k = solver.kcl(t, "tran");
+    if (k.ratio > worst.ratio) worst = k;
+  };
+  const onEdge = (h: number) => (tally(h), record());
+  beSteps = Math.max(beSteps, 1);
+  for (let s = 0; s < capSteps; s++) {
+    if (!advance(dt, onEdge)) return failure!;
+    tally(dt);
+    if (s % stride === 0) record();
   }
   if (worst.ratio > 1) return fail("kcl", `KCL residual ${worst.residual.toExponential(2)} A in the transient`);
   const nodeStats = new Float64Array(N * 4);
-  for (let i = 1; i < N; i++) nodeStats.set([nSum[i] / capSteps, nMin[i], nMax[i], Math.sqrt(nSq[i] / capSteps)], i * 4);
+  for (let i = 1; i < N; i++) nodeStats.set([nSum[i] / span, nMin[i], nMax[i], Math.sqrt(nSq[i] / span)], i * 4);
   const power: Record<string, number> = {};
-  watched.forEach((e, k) => (power[e.id] = pSum[k] / capSteps));
+  watched.forEach((e, k) => (power[e.id] = pSum[k] / span));
   return {
     seq: req.seq,
     ok: true,
     settled,
-    t: tArr,
-    data,
+    t: tArr.slice(0, idx),
+    data: Object.fromEntries(Object.entries(data).map(([k, d]) => [k, d.slice(0, idx)])),
     op,
     stats: { steps: stepsDone, iterations: solver.iterations, ms: clock() - t0, nodes: solver.nodes, unknowns: solver.n, kcl: worst },
     nodeStats,

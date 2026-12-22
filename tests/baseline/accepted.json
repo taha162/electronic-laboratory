@@ -1,0 +1,1389 @@
+{
+ "commit": "abef9c6",
+ "steps": {
+  "ex1.0": {
+   "title": "3.1 Diode test mode (forward)",
+   "ok": true,
+   "probes": {
+    "dmm": {
+     "mean": 0.593896,
+     "min": 0.593896,
+     "max": 0.593896,
+     "acRms": 0,
+     "freq": 0
+    }
+   }
+  },
+  "ex1.1": {
+   "title": "3.1 Diode test mode (reverse)",
+   "ok": true,
+   "probes": {
+    "dmm": {
+     "mean": 2.999978,
+     "min": 2.999978,
+     "max": 2.999978,
+     "acRms": 0,
+     "freq": 0
+    }
+   }
+  },
+  "ex1.2": {
+   "title": "3.2 Forward V-I curve (Si, CR1)",
+   "ok": true,
+   "probes": {
+    "dmm": {
+     "mean": 0.0008134533,
+     "min": 0.0008134533,
+     "max": 0.0008134533,
+     "acRms": 0,
+     "freq": 0
+    },
+    "dvm.v": {
+     "mean": 0.5787402,
+     "min": 0.5787402,
+     "max": 0.5787402,
+     "acRms": 0,
+     "freq": 0
+    }
+   }
+  },
+  "ex1.3": {
+   "title": "3.2 Reverse bias (CR1)",
+   "ok": true,
+   "probes": {
+    "dmm": {
+     "mean": 4.466882e-7,
+     "min": 4.466882e-7,
+     "max": 4.466882e-7,
+     "acRms": 0,
+     "freq": 0
+    },
+    "dvm.v": {
+     "mean": 4.362476,
+     "min": 4.362476,
+     "max": 4.362476,
+     "acRms": 0,
+     "freq": 0
+    }
+   }
+  },
+  "ex1.4": {
+   "title": "3.2 Forward V-I curve (Ge, CR2)",
+   "ok": true,
+   "probes": {
+    "dmm": {
+     "mean": 0.000281836,
+     "min": 0.000281836,
+     "max": 0.000281836,
+     "acRms": 0,
+     "freq": 0
+    },
+    "dvm.v": {
+     "mean": 0.2437017,
+     "min": 0.2437017,
+     "max": 0.2437017,
+     "acRms": 0,
+     "freq": 0
+    }
+   }
+  },
+  "ex1.5": {
+   "title": "3.3 Zener diode (CR3) forward",
+   "ok": true,
+   "probes": {
+    "dmm": {
+     "mean": 0.0007725834,
+     "min": 0.0007725834,
+     "max": 0.0007725834,
+     "acRms": 0,
+     "freq": 0
+    },
+    "dvm.v": {
+     "mean": 0.6318774,
+     "min": 0.6318774,
+     "max": 0.6318774,
+     "acRms": 0,
+     "freq": 0
+    }
+   }
+  },
+  "ex1.6": {
+   "title": "3.3 Zener diode (CR3) reverse — breakdown",
+   "ok": true,
+   "probes": {
+    "dmm": {
+     "mean": 0.0009939631,
+     "min": 0.0009939631,
+     "max": 0.0009939631,
+     "acRms": 0,
+     "freq": 0
+    },
+    "dmm2": {
+     "mean": 11.9999,
+     "min": 11.9999,
+     "max": 11.9999,
+     "acRms": 0,
+     "freq": 0
+    },
+    "dvm.v": {
+     "mean": 9.999817,
+     "min": 9.999817,
+     "max": 9.999817,
+     "acRms": 0,
+     "freq": 0
+    }
+   }
+  },
+  "ex1.7": {
+   "title": "3.4 LED characteristic (block e, CR4)",
+   "ok": true,
+   "probes": {
+    "dmm": {
+     "mean": 0.000817675,
+     "min": 0.000817675,
+     "max": 0.000817675,
+     "acRms": 0,
+     "freq": 0
+    },
+    "dmm2": {
+     "mean": 12,
+     "min": 12,
+     "max": 12,
+     "acRms": 0,
+     "freq": 0
+    },
+    "dvm.v": {
+     "mean": 1.799706,
+     "min": 1.799706,
+     "max": 1.799706,
+     "acRms": 0,
+     "freq": 0
+    }
+   }
+  },
+  "ex1.8": {
+   "title": "3.4 LED reverse bias (Table 1.6)",
+   "ok": true,
+   "probes": {
+    "dmm": {
+     "mean": 3.57566e-7,
+     "min": 3.57566e-7,
+     "max": 3.57566e-7,
+     "acRms": 0,
+     "freq": 0
+    },
+    "dmm2": {
+     "mean": 12,
+     "min": 12,
+     "max": 12,
+     "acRms": 0,
+     "freq": 0
+    },
+    "dvm.v": {
+     "mean": 3.575624,
+     "min": 3.575624,
+     "max": 3.575624,
+     "acRms": 0,
+     "freq": 0
+    }
+   }
+  },
+  "ex2.0": {
+   "title": "Adjust the function generator",
+   "ok": true,
+   "probes": {
+    "ch1": {
+     "mean": -0.00001227456,
+     "min": -4.99975,
+     "max": 4.99975,
+     "acRms": 3.53591,
+     "freq": 1000
+    }
+   }
+  },
+  "ex2.1": {
+   "title": "2.6.1 Series clipper (a)",
+   "ok": true,
+   "probes": {
+    "ch1": {
+     "mean": -0.006756419,
+     "min": -4.99975,
+     "max": 4.977377,
+     "acRms": 3.528227,
+     "freq": 1000
+    },
+    "ch2": {
+     "mean": 1.33554,
+     "min": -0.00002499997,
+     "max": 4.430542,
+     "acRms": 1.691732,
+     "freq": 1000
+    }
+   }
+  },
+  "ex2.2": {
+   "title": "2.6.1 Series clipper (b) — reversed diode",
+   "ok": true,
+   "probes": {
+    "ch1": {
+     "mean": 0.00673187,
+     "min": -4.977377,
+     "max": 4.99975,
+     "acRms": 3.528227,
+     "freq": 1000
+    },
+    "ch2": {
+     "mean": -1.33554,
+     "min": -4.430542,
+     "max": 0.00002499997,
+     "acRms": 1.691732,
+     "freq": 1000
+    }
+   }
+  },
+  "ex2.3": {
+   "title": "2.6.2 Parallel clipper — diode down, no bias",
+   "ok": true,
+   "probes": {
+    "ch1": {
+     "mean": -0.006612729,
+     "min": -4.999502,
+     "max": 4.977595,
+     "acRms": 3.528214,
+     "freq": 1000
+    },
+    "ch2": {
+     "mean": -1.32677,
+     "min": -4.949972,
+     "max": 0.5463358,
+     "acRms": 2.120144,
+     "freq": 1000
+    }
+   }
+  },
+  "ex2.4": {
+   "title": "2.6.2 Parallel clipper — diode up, no bias",
+   "ok": true,
+   "probes": {
+    "ch1": {
+     "mean": 0.006588182,
+     "min": -4.977595,
+     "max": 4.999502,
+     "acRms": 3.528214,
+     "freq": 1000
+    },
+    "ch2": {
+     "mean": 1.326745,
+     "min": -0.5463358,
+     "max": 4.949972,
+     "acRms": 2.12016,
+     "freq": 1000
+    }
+   }
+  },
+  "ex2.5": {
+   "title": "2.6.2 Parallel clipper with 3 V bias",
+   "ok": true,
+   "probes": {
+    "ch1": {
+     "mean": -0.001242057,
+     "min": -4.999502,
+     "max": 4.99227,
+     "acRms": 3.534107,
+     "freq": 1000
+    },
+    "ch2": {
+     "mean": -0.2472109,
+     "min": -4.949972,
+     "max": 3.496205,
+     "acRms": 3.191824,
+     "freq": 1000
+    }
+   }
+  },
+  "ex2.6": {
+   "title": "2.6.2 Parallel clipper — diode up, V = −3 V on the anode",
+   "ok": true,
+   "probes": {
+    "ch1": {
+     "mean": 0.001217509,
+     "min": -4.99227,
+     "max": 4.999502,
+     "acRms": 3.534107,
+     "freq": 1000
+    },
+    "ch2": {
+     "mean": 0.2471866,
+     "min": -3.496205,
+     "max": 4.949972,
+     "acRms": 3.191826,
+     "freq": 1000
+    }
+   }
+  },
+  "ex2.7": {
+   "title": "2.6.2 Parallel clipper — diode down, V = −3 V on the cathode",
+   "ok": true,
+   "probes": {
+    "ch1": {
+     "mean": -0.01497789,
+     "min": -4.999502,
+     "max": 4.962787,
+     "acRms": 3.52183,
+     "freq": 1000
+    },
+    "ch2": {
+     "mean": -3.008251,
+     "min": -4.949972,
+     "max": -2.430266,
+     "acRms": 0.8815271,
+     "freq": 1000
+    }
+   }
+  },
+  "ex2.8": {
+   "title": "2.6.2 Parallel clipper — diode up, V = +3 V on the anode",
+   "ok": true,
+   "probes": {
+    "ch1": {
+     "mean": 0.01495346,
+     "min": -4.962787,
+     "max": 4.999502,
+     "acRms": 3.52183,
+     "freq": 1000
+    },
+    "ch2": {
+     "mean": 3.00825,
+     "min": 2.430266,
+     "max": 4.949972,
+     "acRms": 0.8815273,
+     "freq": 1000
+    }
+   }
+  },
+  "ex2.9": {
+   "title": "Zener clipper (CR10, CR11)",
+   "ok": true,
+   "probes": {
+    "ch1": {
+     "mean": -0.00001963539,
+     "min": -7.987415,
+     "max": 7.987415,
+     "acRms": 5.65183,
+     "freq": 1000
+    },
+    "ch2": {
+     "mean": -0.00001885284,
+     "min": -5.550213,
+     "max": 5.550213,
+     "acRms": 4.567257,
+     "freq": 1000
+    }
+   }
+  },
+  "ex2.10": {
+   "title": "2.6.3 Clamper (a)",
+   "ok": true,
+   "probes": {
+    "ch1": {
+     "mean": 2.936143e-7,
+     "min": -4.999332,
+     "max": 4.998796,
+     "acRms": 4.998791,
+     "freq": 1000
+    },
+    "ch2": {
+     "mean": 4.59617,
+     "min": -0.4560146,
+     "max": 9.635483,
+     "acRms": 4.991343,
+     "freq": 1000
+    }
+   }
+  },
+  "ex2.11": {
+   "title": "2.6.3 Clamper (b)",
+   "ok": true,
+   "probes": {
+    "ch1": {
+     "mean": -2.920781e-7,
+     "min": -4.998796,
+     "max": 4.999332,
+     "acRms": 4.998791,
+     "freq": 1000
+    },
+    "ch2": {
+     "mean": -4.596177,
+     "min": -9.635483,
+     "max": 0.4560141,
+     "acRms": 4.991351,
+     "freq": 1000
+    }
+   }
+  },
+  "ex2.12": {
+   "title": "Biased clamper (V+ = 3 V)",
+   "ok": true,
+   "probes": {
+    "ch1": {
+     "mean": -1.468817e-7,
+     "min": -4.999089,
+     "max": 4.999259,
+     "acRms": 4.999086,
+     "freq": 1000
+    },
+    "ch2": {
+     "mean": -1.644981,
+     "min": -6.675362,
+     "max": 3.389089,
+     "acRms": 4.997123,
+     "freq": 1000
+    }
+   }
+  },
+  "ex2.13": {
+   "title": "Biased clamper, CR13 to V− (E = −3 V)",
+   "ok": true,
+   "probes": {
+    "ch1": {
+     "mean": -0.000001318125,
+     "min": -4.998501,
+     "max": 4.999428,
+     "acRms": 4.998493,
+     "freq": 1000
+    },
+    "ch2": {
+     "mean": -7.569483,
+     "min": -12.61603,
+     "max": -2.49981,
+     "acRms": 4.983776,
+     "freq": 1000
+    }
+   }
+  },
+  "ex2.14": {
+   "title": "Biased clamper, CR14 to V+ (E = +3 V)",
+   "ok": true,
+   "probes": {
+    "ch1": {
+     "mean": 0.000001320761,
+     "min": -4.999428,
+     "max": 4.998501,
+     "acRms": 4.998493,
+     "freq": 1000
+    },
+    "ch2": {
+     "mean": 7.569473,
+     "min": 2.49981,
+     "max": 12.61603,
+     "acRms": 4.983766,
+     "freq": 1000
+    }
+   }
+  },
+  "ex2.15": {
+   "title": "Biased clamper, CR14 to V− (E = −3 V)",
+   "ok": true,
+   "probes": {
+    "ch1": {
+     "mean": 1.485e-7,
+     "min": -4.999259,
+     "max": 4.999089,
+     "acRms": 4.999086,
+     "freq": 1000
+    },
+    "ch2": {
+     "mean": 1.644968,
+     "min": -3.38909,
+     "max": 6.675362,
+     "acRms": 4.99711,
+     "freq": 1000
+    }
+   }
+  },
+  "ex2.16": {
+   "title": "Extra circuit (a)",
+   "ok": true,
+   "probes": {
+    "ch1": {
+     "mean": -0.0139379,
+     "min": -4.999749,
+     "max": 4.92211,
+     "acRms": 3.5171,
+     "freq": 1000
+    },
+    "ch2": {
+     "mean": 2.757382,
+     "min": 2.755199,
+     "max": 2.759565,
+     "acRms": 0.001352761,
+     "freq": 1000
+    },
+    "dmm": {
+     "mean": 2.757382,
+     "min": 2.755199,
+     "max": 2.759565,
+     "acRms": 0.001352761,
+     "freq": 1000
+    }
+   }
+  },
+  "ex2.17": {
+   "title": "Extra circuit (b)",
+   "ok": true,
+   "probes": {
+    "ch1": {
+     "mean": 4.223278e-7,
+     "min": -4.76168,
+     "max": 4.761681,
+     "acRms": 3.367017,
+     "freq": 1000
+    },
+    "ch2": {
+     "mean": 0.000008869297,
+     "min": -0.01611574,
+     "max": 0.01613342,
+     "acRms": 0.01140133,
+     "freq": 999.998
+    },
+    "dmm": {
+     "mean": 0.000008869297,
+     "min": -0.01611574,
+     "max": 0.01613342,
+     "acRms": 0.01140133,
+     "freq": 999.998
+    }
+   }
+  },
+  "ex2.18": {
+   "title": "Extra circuit (c)",
+   "ok": true,
+   "probes": {
+    "ch1": {
+     "mean": 2.175401e-7,
+     "min": -4.980848,
+     "max": 4.980904,
+     "acRms": 4.97526,
+     "freq": 1000
+    },
+    "ch2": {
+     "mean": 2.261063,
+     "min": -0.009095726,
+     "max": 5.837866,
+     "acRms": 2.322621,
+     "freq": 1000
+    },
+    "dmm": {
+     "mean": 2.261063,
+     "min": -0.009095726,
+     "max": 5.837866,
+     "acRms": 2.322621,
+     "freq": 1000
+    }
+   }
+  },
+  "ex2.19": {
+   "title": "Extra circuit (d)",
+   "ok": true,
+   "probes": {
+    "ch1": {
+     "mean": 2.308456e-7,
+     "min": -4.980903,
+     "max": 4.980849,
+     "acRms": 4.97526,
+     "freq": 1000
+    },
+    "ch2": {
+     "mean": -2.261107,
+     "min": -5.838084,
+     "max": 0.009095726,
+     "acRms": 2.322666,
+     "freq": 1000
+    },
+    "dmm": {
+     "mean": -2.261107,
+     "min": -5.838084,
+     "max": 0.009095726,
+     "acRms": 2.322666,
+     "freq": 1000
+    }
+   }
+  },
+  "ex3.0": {
+   "title": "Half-wave rectifier, no capacitor (Fig. 3.5)",
+   "ok": true,
+   "probes": {
+    "ch1": {
+     "mean": 3.713508,
+     "min": -0.00001997127,
+     "max": 12.0014,
+     "acRms": 4.60614,
+     "freq": 50
+    },
+    "dmm": {
+     "mean": 3.713508,
+     "min": -0.00001997127,
+     "max": 12.0014,
+     "acRms": 4.60614,
+     "freq": 50
+    }
+   }
+  },
+  "ex3.1": {
+   "title": "Half-wave with 220 μF, VR4 min/max (Fig. 3.6)",
+   "ok": true,
+   "probes": {
+    "ch1": {
+     "mean": 9.917954,
+     "min": 8.055563,
+     "max": 11.83279,
+     "acRms": 1.142372,
+     "freq": 49.99999
+    },
+    "dmm": {
+     "mean": 9.917954,
+     "min": 8.055563,
+     "max": 11.83279,
+     "acRms": 1.142372,
+     "freq": 49.99999
+    }
+   }
+  },
+  "ex3.2": {
+   "title": "Full-wave, centre tapped (Fig. 3.7)",
+   "ok": true,
+   "probes": {
+    "ch1": {
+     "mean": 7.427035,
+     "min": 0,
+     "max": 12.0014,
+     "acRms": 3.853893,
+     "freq": 100
+    },
+    "dmm": {
+     "mean": 7.427035,
+     "min": 0,
+     "max": 12.0014,
+     "acRms": 3.853893,
+     "freq": 100
+    }
+   }
+  },
+  "ex3.3": {
+   "title": "Full-wave with 220 μF (Fig. 3.8)",
+   "ok": true,
+   "probes": {
+    "ch1": {
+     "mean": 10.91714,
+     "min": 9.934923,
+     "max": 11.83283,
+     "acRms": 0.5859095,
+     "freq": 99.99992
+    },
+    "dmm": {
+     "mean": 10.91714,
+     "min": 9.934923,
+     "max": 11.83283,
+     "acRms": 0.5859095,
+     "freq": 99.99992
+    }
+   }
+  },
+  "ex3.4": {
+   "title": "Bridge rectifier (Fig. 3.9)",
+   "ok": true,
+   "probes": {
+    "ch1": {
+     "mean": 14.77417,
+     "min": 0,
+     "max": 23.91315,
+     "acRms": 7.69726,
+     "freq": 100
+    },
+    "dmm": {
+     "mean": 14.77417,
+     "min": 0,
+     "max": 23.91315,
+     "acRms": 7.69726,
+     "freq": 100
+    }
+   }
+  },
+  "ex3.5": {
+   "title": "Bridge with 100 μF (Fig. 3.10)",
+   "ok": true,
+   "probes": {
+    "ch1": {
+     "mean": 20.23313,
+     "min": 16.59442,
+     "max": 23.53933,
+     "acRms": 2.184085,
+     "freq": 99.99999
+    },
+    "dmm": {
+     "mean": 20.23313,
+     "min": 16.59442,
+     "max": 23.53933,
+     "acRms": 2.184085,
+     "freq": 99.99999
+    }
+   }
+  },
+  "ex4.0": {
+   "title": "Testing a transistor with the multimeter",
+   "ok": true,
+   "probes": {
+    "dmm": {
+     "mean": 0.6914064,
+     "min": 0.6914064,
+     "max": 0.6914064,
+     "acRms": 0,
+     "freq": 0
+    }
+   }
+  },
+  "ex4.1": {
+   "title": "Measure IB, IC, IE (NPN Q2, Fig. 4.3)",
+   "ok": true,
+   "probes": {
+    "dmm": {
+     "mean": 0.00001775008,
+     "min": 0.00001775008,
+     "max": 0.00001775008,
+     "acRms": 0,
+     "freq": 0
+    },
+    "dmm2": {
+     "mean": 0.003833713,
+     "min": 0.003833713,
+     "max": 0.003833713,
+     "acRms": 0,
+     "freq": 0
+    },
+    "dvm.v": {
+     "mean": 8.157371,
+     "min": 8.157371,
+     "max": 8.157371,
+     "acRms": 0,
+     "freq": 0
+    },
+    "m2": {
+     "mean": 0.003815964,
+     "min": 0.003815964,
+     "max": 0.003815964,
+     "acRms": 0,
+     "freq": 0
+    }
+   }
+  },
+  "ex4.2": {
+   "title": "Measure IB, IC, IE (PNP Q1, Fig. 4.4)",
+   "ok": true,
+   "probes": {
+    "dmm": {
+     "mean": 0.00002287196,
+     "min": 0.00002287196,
+     "max": 0.00002287196,
+     "acRms": 0,
+     "freq": 0
+    },
+    "dmm2": {
+     "mean": 0.003143043,
+     "min": 0.003143043,
+     "max": 0.003143043,
+     "acRms": 0,
+     "freq": 0
+    },
+    "dvm.v": {
+     "mean": 8.857982,
+     "min": 8.857982,
+     "max": 8.857982,
+     "acRms": 0,
+     "freq": 0
+    },
+    "m2": {
+     "mean": 0.003120165,
+     "min": 0.003120165,
+     "max": 0.003120165,
+     "acRms": 0,
+     "freq": 0
+    }
+   }
+  },
+  "ex4.3": {
+   "title": "Output characteristic IC–VCE (Fig. 4.5)",
+   "ok": true,
+   "probes": {
+    "dmm": {
+     "mean": 0.0000177613,
+     "min": 0.0000177613,
+     "max": 0.0000177613,
+     "acRms": 0,
+     "freq": 0
+    },
+    "dmm2": {
+     "mean": 0.003703132,
+     "min": 0.003703132,
+     "max": 0.003703132,
+     "acRms": 0,
+     "freq": 0
+    },
+    "dvm.v": {
+     "mean": 4.423618,
+     "min": 4.423618,
+     "max": 4.423618,
+     "acRms": 0,
+     "freq": 0
+    },
+    "m2": {
+     "mean": 0.003685371,
+     "min": 0.003685371,
+     "max": 0.003685371,
+     "acRms": 0,
+     "freq": 0
+    }
+   }
+  },
+  "ex5.0": {
+   "title": "A — Fixed bias (Fig. 5.3), DC",
+   "ok": true,
+   "probes": {
+    "dmm": {
+     "mean": 0.00001113209,
+     "min": 0.00001113209,
+     "max": 0.00001113209,
+     "acRms": 0,
+     "freq": 0
+    },
+    "dmm2": {
+     "mean": 0.001792233,
+     "min": 0.001792233,
+     "max": 0.001792233,
+     "acRms": 0,
+     "freq": 0
+    },
+    "dvm.v": {
+     "mean": 6.077114,
+     "min": 6.077114,
+     "max": 6.077114,
+     "acRms": 0,
+     "freq": 0
+    }
+   }
+  },
+  "ex5.1": {
+   "title": "A — Fixed bias, AC gain",
+   "ok": true,
+   "probes": {
+    "ch1": {
+     "mean": -5.332814e-8,
+     "min": -0.009810271,
+     "max": 0.009772194,
+     "acRms": 0.006925327,
+     "freq": 1000
+    },
+    "ch2": {
+     "mean": 6.084143,
+     "min": 3.882773,
+     "max": 7.964069,
+     "acRms": 1.443093,
+     "freq": 1000
+    },
+    "dmm": {
+     "mean": 0.00001123974,
+     "min": 0.000007357853,
+     "max": 0.00001566979,
+     "acRms": 0.000002948833,
+     "freq": 0
+    },
+    "dmm2": {
+     "mean": 0.001790093,
+     "min": 0.001221251,
+     "max": 0.00245623,
+     "acRms": 0.000436605,
+     "freq": 999.9997
+    },
+    "dvm.v": {
+     "mean": 6.084143,
+     "min": 3.882773,
+     "max": 7.964069,
+     "acRms": 1.443093,
+     "freq": 1000
+    }
+   }
+  },
+  "ex5.2": {
+   "title": "B — Emitter self-bias (Fig. 5.4)",
+   "ok": true,
+   "probes": {
+    "ch1": {
+     "mean": -8.006401e-8,
+     "min": -0.009752455,
+     "max": 0.009707554,
+     "acRms": 0.006882013,
+     "freq": 1000
+    },
+    "ch2": {
+     "mean": 6.596745,
+     "min": 4.679987,
+     "max": 8.255319,
+     "acRms": 1.264635,
+     "freq": 1000.001
+    },
+    "dmm": {
+     "mean": 0.00001528302,
+     "min": 0.00001021635,
+     "max": 0.00002097091,
+     "acRms": 0.000003816876,
+     "freq": 0
+    },
+    "dmm2": {
+     "mean": 0.002450717,
+     "min": 0.00169846,
+     "max": 0.003320109,
+     "acRms": 0.0005735069,
+     "freq": 999.9993
+    },
+    "dvm.v": {
+     "mean": 6.595515,
+     "min": 4.678319,
+     "max": 8.254468,
+     "acRms": 1.264924,
+     "freq": 1000.001
+    }
+   }
+  },
+  "ex5.3": {
+   "title": "B — Emitter self-bias, VR1 maximum (Table 4)",
+   "ok": true,
+   "probes": {
+    "ch1": {
+     "mean": -2.804931e-10,
+     "min": -0.009995123,
+     "max": 0.009995121,
+     "acRms": 0.007067619,
+     "freq": 1000
+    },
+    "ch2": {
+     "mean": 6.443962,
+     "min": 6.422372,
+     "max": 6.465551,
+     "acRms": 0.01526862,
+     "freq": 1000
+    },
+    "dmm": {
+     "mean": 0.00001605671,
+     "min": 0.0000159857,
+     "max": 0.00001612426,
+     "acRms": 4.910321e-8,
+     "freq": 0
+    },
+    "dmm2": {
+     "mean": 0.002520276,
+     "min": 0.002510238,
+     "max": 0.002529822,
+     "acRms": 0.000006940434,
+     "freq": 0
+    },
+    "dvm.v": {
+     "mean": 3.914322,
+     "min": 3.882848,
+     "max": 3.945794,
+     "acRms": 0.02225822,
+     "freq": 1000
+    }
+   }
+  },
+  "ex5.4": {
+   "title": "C — Voltage-divider bias (Fig. 5.5)",
+   "ok": true,
+   "probes": {
+    "ch1": {
+     "mean": -2.478997e-8,
+     "min": -0.009819758,
+     "max": 0.009802911,
+     "acRms": 0.006937828,
+     "freq": 1000
+    },
+    "ch2": {
+     "mean": 6.722906,
+     "min": 4.834628,
+     "max": 8.344236,
+     "acRms": 1.240689,
+     "freq": 999.9985
+    },
+    "dmm": {
+     "mean": 0.000007068916,
+     "min": 0.000004702686,
+     "max": 0.000009719831,
+     "acRms": 0.000001788086,
+     "freq": 0
+    },
+    "dmm2": {
+     "mean": 0.00113293,
+     "min": 0.0007770336,
+     "max": 0.001523005,
+     "acRms": 0.0002660113,
+     "freq": 0
+    },
+    "dvm.v": {
+     "mean": 5.600982,
+     "min": 3.712715,
+     "max": 7.222391,
+     "acRms": 1.240704,
+     "freq": 999.9985
+    }
+   }
+  },
+  "ex5.5": {
+   "title": "C — Divider bias without C2 (Table 7)",
+   "ok": true,
+   "probes": {
+    "ch1": {
+     "mean": 3.062952e-8,
+     "min": -0.009927272,
+     "max": 0.009927331,
+     "acRms": 0.007019662,
+     "freq": 1000
+    },
+    "ch2": {
+     "mean": 6.725135,
+     "min": 6.680082,
+     "max": 6.770184,
+     "acRms": 0.03185538,
+     "freq": 999.9996
+    },
+    "dmm": {
+     "mean": 0.00000696328,
+     "min": 0.000006896662,
+     "max": 0.000007026681,
+     "acRms": 4.607691e-8,
+     "freq": 0
+    },
+    "dmm2": {
+     "mean": 0.001121416,
+     "min": 0.0011116,
+     "max": 0.001130752,
+     "acRms": 0.000006786846,
+     "freq": 0
+    },
+    "dvm.v": {
+     "mean": 5.603724,
+     "min": 5.548985,
+     "max": 5.658458,
+     "acRms": 0.03870411,
+     "freq": 999.9996
+    }
+   }
+  },
+  "ex6.0": {
+   "title": "1. Common base (Fig. 6.1)",
+   "ok": true,
+   "probes": {
+    "ch1": {
+     "mean": 7.633316e-9,
+     "min": -0.09784743,
+     "max": 0.0978475,
+     "acRms": 0.06918861,
+     "freq": 1000
+    },
+    "ch2": {
+     "mean": 6.27437,
+     "min": 6.183743,
+     "max": 6.364965,
+     "acRms": 0.064083,
+     "freq": 1000
+    },
+    "dmm": {
+     "mean": 0.001738194,
+     "min": 0.001711157,
+     "max": 0.00176664,
+     "acRms": 0.00001966462,
+     "freq": 0
+    },
+    "dmm2": {
+     "mean": 0.001728037,
+     "min": 0.001701189,
+     "max": 0.001756285,
+     "acRms": 0.00001952745,
+     "freq": 0
+    },
+    "dvm.v": {
+     "mean": 6.266245,
+     "min": 6.175489,
+     "max": 6.356969,
+     "acRms": 0.06417457,
+     "freq": 1000
+    }
+   }
+  },
+  "ex6.1": {
+   "title": "2. Transistor as a switch (Fig. 6.2)",
+   "ok": true,
+   "probes": {
+    "dmm": {
+     "mean": 0.0001953408,
+     "min": 0.0001953408,
+     "max": 0.0001953408,
+     "acRms": 0,
+     "freq": 0
+    },
+    "dmm2": {
+     "mean": 0.005413315,
+     "min": 0.005413315,
+     "max": 0.005413315,
+     "acRms": 0,
+     "freq": 0
+    },
+    "dvm.v": {
+     "mean": 0.06499329,
+     "min": 0.06499329,
+     "max": 0.06499329,
+     "acRms": 0,
+     "freq": 0
+    }
+   }
+  },
+  "ex6.2": {
+   "title": "3. Cascade (two stages)",
+   "ok": true,
+   "probes": {
+    "ch1": {
+     "mean": -9.098588e-8,
+     "min": -0.001963868,
+     "max": 0.001963133,
+     "acRms": 0.001388433,
+     "freq": 1000
+    },
+    "ch2": {
+     "mean": 5.167716,
+     "min": 4.429313,
+     "max": 5.926482,
+     "acRms": 0.5293808,
+     "freq": 1000
+    },
+    "dmm": {
+     "mean": 5.86593,
+     "min": 5.513348,
+     "max": 6.209028,
+     "acRms": 0.2459584,
+     "freq": 999.999
+    }
+   }
+  },
+  "ex6.3": {
+   "title": "3. Cascade with the bypass capacitor removed",
+   "ok": true,
+   "probes": {
+    "ch1": {
+     "mean": 1.278715e-10,
+     "min": -0.001999091,
+     "max": 0.001999091,
+     "acRms": 0.001413571,
+     "freq": 1000
+    },
+    "ch2": {
+     "mean": 5.167632,
+     "min": 5.155207,
+     "max": 5.180058,
+     "acRms": 0.008787721,
+     "freq": 1000
+    },
+    "dmm": {
+     "mean": 5.865958,
+     "min": 5.860185,
+     "max": 5.871732,
+     "acRms": 0.004083172,
+     "freq": 1000
+    }
+   }
+  },
+  "ex7.0": {
+   "title": "A. Measurement of IDSS — wire Fig. 1",
+   "ok": true,
+   "probes": {
+    "dmm": {
+     "mean": 4.980264,
+     "min": 4.980264,
+     "max": 4.980264,
+     "acRms": 0,
+     "freq": 0
+    },
+    "dmm2": {
+     "mean": 0.004299315,
+     "min": 0.004299315,
+     "max": 0.004299315,
+     "acRms": 0,
+     "freq": 0
+    }
+   }
+  },
+  "ex7.1": {
+   "title": "A. Table 1 (VGS = 0) — find IDSS",
+   "ok": true,
+   "probes": {
+    "dmm": {
+     "mean": 9.648377,
+     "min": 9.648377,
+     "max": 9.648377,
+     "acRms": 0,
+     "freq": 0
+    },
+    "dmm2": {
+     "mean": 0.00457987,
+     "min": 0.00457987,
+     "max": 0.00457987,
+     "acRms": 0,
+     "freq": 0
+    }
+   }
+  },
+  "ex7.2": {
+   "title": "B. Output characteristic — VGS from VR4",
+   "ok": true,
+   "probes": {
+    "dmm": {
+     "mean": 7.019111,
+     "min": 7.019111,
+     "max": 7.019111,
+     "acRms": 0,
+     "freq": 0
+    },
+    "dmm2": {
+     "mean": 0.002270107,
+     "min": 0.002270107,
+     "max": 0.002270107,
+     "acRms": 0,
+     "freq": 0
+    },
+    "dvm.v": {
+     "mean": -0.9924108,
+     "min": -0.9924108,
+     "max": -0.9924108,
+     "acRms": 0,
+     "freq": 0
+    }
+   }
+  },
+  "ex7.3": {
+   "title": "C. Measurement of VGS(off) — Fig. 2",
+   "ok": true,
+   "probes": {
+    "dmm": {
+     "mean": -3.642015,
+     "min": -3.642015,
+     "max": -3.642015,
+     "acRms": 0,
+     "freq": 0
+    },
+    "dmm2": {
+     "mean": 2.427652e-9,
+     "min": 2.427652e-9,
+     "max": 2.427652e-9,
+     "acRms": 0,
+     "freq": 0
+    }
+   }
+  },
+  "ex7.4": {
+   "title": "D. Transfer characteristic — Table 9",
+   "ok": true,
+   "probes": {
+    "dmm": {
+     "mean": -1.483754,
+     "min": -1.483754,
+     "max": -1.483754,
+     "acRms": 0,
+     "freq": 0
+    },
+    "dmm2": {
+     "mean": 0.001535646,
+     "min": 0.001535646,
+     "max": 0.001535646,
+     "acRms": 0,
+     "freq": 0
+    }
+   }
+  },
+  "rc.0": {
+   "title": "RC integrator: R11 → C10",
+   "ok": true,
+   "probes": {
+    "ch1": {
+     "mean": 1.039525e-8,
+     "min": -2.49893,
+     "max": 2.49893,
+     "acRms": 2.498654,
+     "freq": 1000
+    },
+    "ch2": {
+     "mean": 0.00002061134,
+     "min": -0.6093777,
+     "max": 0.6094823,
+     "acRms": 0.355327,
+     "freq": 999.9928
+    }
+   }
+  },
+  "rc.1": {
+   "title": "RC differentiator: C9 → VR3",
+   "ok": true,
+   "probes": {
+    "ch1": {
+     "mean": 1.998231e-8,
+     "min": -2.499711,
+     "max": 2.499711,
+     "acRms": 2.494945,
+     "freq": 1000
+    },
+    "ch2": {
+     "mean": -0.000003957071,
+     "min": -4.942006,
+     "max": 4.942004,
+     "acRms": 1.55999,
+     "freq": 1000
+    }
+   }
+  },
+  "rc.2": {
+   "title": "RL circuit: VR1 + R9 → L2",
+   "ok": true,
+   "probes": {
+    "ch1": {
+     "mean": -1.987876e-8,
+     "min": -2.591957,
+     "max": 2.591957,
+     "acRms": 2.43505,
+     "freq": 1000
+    },
+    "ch2": {
+     "mean": -4.176724e-7,
+     "min": -4.434619,
+     "max": 4.434619,
+     "acRms": 1.436888,
+     "freq": 1000
+    }
+   }
+  },
+  "rc.3": {
+   "title": "RC low-pass: R10 → C10 (sine)",
+   "ok": true,
+   "probes": {
+    "ch1": {
+     "mean": 1.834293e-8,
+     "min": -1.994905,
+     "max": 1.994905,
+     "acRms": 1.410615,
+     "freq": 1590
+    },
+    "ch2": {
+     "mean": 0.000003687111,
+     "min": -1.404235,
+     "max": 1.404246,
+     "acRms": 0.9929488,
+     "freq": 1589.998
+    }
+   }
+  }
+ }
+}

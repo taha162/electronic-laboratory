@@ -519,6 +519,8 @@ export function planTiming(b: BuiltCircuit, tdiv: number): { tStop: number; tCap
   let dt = Math.min(1 / (fmax * 400), W / 1500);
   const MAX_CAP_STEPS = 90000;
   if (capture / dt > MAX_CAP_STEPS) dt = capture / MAX_CAP_STEPS;
+  // whole steps per half period, so a square wave's edges fall on step ends
+  dt = 1 / (2 * fmax * Math.ceil(1 / (2 * fmax * dt)));
   const dtSettle = Math.max(dt, 1 / (fmax * 80));
   // One repetition period: the solver watches the circuit settle and starts recording once it
   // repeats itself; the settling time given here is only the most it may take (a step budget).
