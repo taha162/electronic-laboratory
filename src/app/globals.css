@@ -235,6 +235,50 @@ input:focus-visible {
   background: var(--color-ink);
   color: #fff;
 }
+.icon-btn {
+  justify-content: center;
+  padding: 0.3rem 0.4rem;
+}
+/* fingers: every control is at least 44 px high and wide */
+@media (pointer: coarse) {
+  .btn,
+  .value-chip,
+  .chip,
+  .seg,
+  select,
+  input[type="text"],
+  input[type="number"],
+  input[type="range"],
+  table input {
+    min-height: 44px;
+  }
+  .btn,
+  .value-chip,
+  .chip,
+  table input {
+    min-width: 44px;
+  }
+  /* the row of view chips keeps its slim look inside the taller target */
+  .seg,
+  .seg[data-on="true"] {
+    position: relative;
+    z-index: 0;
+    background: none;
+  }
+  .seg[data-on="true"]::before {
+    content: "";
+    position: absolute;
+    inset: 7px 0;
+    z-index: -1;
+    border-radius: 999px;
+    background: var(--color-ink);
+  }
+  .hit-44::after {
+    content: "";
+    position: absolute;
+    inset: -8px;
+  }
+}
 .silk {
   font-size: 0.95rem;
   font-weight: 700;
@@ -310,5 +354,6 @@ select option {
   *::after {
     transition-duration: 0.01ms !important;
     animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
   }
 }

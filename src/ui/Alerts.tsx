@@ -16,7 +16,7 @@ export function Alerts() {
   if (!error && !unsettled && !overload.length && !stress.length && !damaged.length) return null;
   const names = [...new Set(overload.map((id) => SOURCE_LIMITS[id]?.name ?? id))];
   return (
-    <div className="pointer-events-auto absolute start-1/2 top-[5.6rem] z-20 flex max-w-[94vw] -translate-x-1/2 flex-col items-center gap-1.5 text-[13px] rtl:translate-x-1/2 md:top-[4.4rem] md:text-sm">
+    <div className="pointer-events-auto absolute inset-x-0 top-[5.6rem] z-20 mx-auto flex w-fit max-w-[94vw] flex-col items-center gap-1.5 text-[13px] md:top-[4.4rem] md:text-sm">
       {error && (
         <div role="alert" className="glass flex max-w-[26rem] items-start gap-3 rounded-2xl !border-[var(--color-bad)]/50 px-4 py-3 text-xs">
           <div>

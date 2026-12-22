@@ -6,7 +6,8 @@ import type { DmmId } from "@/lab/types";
 import { drawToSvg } from "@/draw/svgctx";
 import { DIAL, DIAL_ANG, DMM_FACE, DMM_MODES, drawLcd, JACK_U, JACK_V, KEY_U, KEY_V, LCD_PX, LCD_WIN, SCOPE_DEV, SCOPE_GLASS, SCOPE_LCD, SELECT_PAIR } from "@/draw/instruments";
 import { SCREEN_H, SCREEN_W } from "@/scope/renderScope";
-import { drawScopeTo, screenTouch, useScopeUi } from "@/scope/scopeState";
+import { screenTouch } from "@/scope/scopeState";
+import { useScopeCanvas } from "@/scope/useScopeCanvas";
 import { useUi } from "@/ui/uiState";
 import { sfx } from "@/audio/audio";
 import { dmmFaceUrl, scopeGlassUrl } from "./prints";
@@ -72,47 +73,14 @@ export function Scope2D({ L }: { L: Layout }) {
   );
 }
 
-/** the scope's LCD: a canvas laid over the drawing, refreshed ~24 times a second */
+/** the scope's LCD: a canvas laid over the drawing */
 export function ScopeScreen({ L }: { L: Layout }) {
   const ref = useRef<HTMLCanvasElement>(null);
   const k = SCOPE_K;
   const gx = L.scope.x + ((SCOPE_DEV.w - SCOPE_GLASS.w) / 2) * k,
     gy = L.scope.y + ((SCOPE_DEV.h - SCOPE_GLASS.h) / 2) * k;
   const rect = { x: gx + SCOPE_LCD.x * k, y: gy + SCOPE_LCD.y * k, w: SCOPE_LCD.w * k, h: SCOPE_LCD.h * k };
-  useEffect(() => {
-    const c = ref.current;
-    if (!c) return;
-    const ctx = c.getContext("2d")!;
-    // redrawn at once when the signal or a setting changes; otherwise a few times a second
-    // so the trace noise and the battery icon stay alive without loading the phone
-    let raf = 0;
-    const t0 = performance.now();
-    const draw = () => {
-      raf = 0;
-      drawScopeTo(ctx, (performance.now() - t0) / 1000);
-    };
-    const soon = () => {
-      if (!raf) raf = requestAnimationFrame(draw);
-    };
-    draw();
-    const id = setInterval(() => {
-      if (!document.hidden) soon();
-    }, 1000 / 6);
-    const un1 = useSim.subscribe((s, p) => {
-      if (s.version !== p.version || s.busy !== p.busy) soon();
-    });
-    const un2 = useBench.subscribe((s, p) => {
-      if (s.scope !== p.scope) soon();
-    });
-    const un3 = useScopeUi.subscribe(soon);
-    return () => {
-      cancelAnimationFrame(raf);
-      clearInterval(id);
-      un1();
-      un2();
-      un3();
-    };
-  }, []);
+  useScopeCanvas(ref);
   const q = typeof window !== "undefined" && window.matchMedia?.("(pointer: coarse)").matches ? 1.25 : 2;
   return (
     <canvas
@@ -151,22 +119,14 @@ export function Dmm2D({ L, which, label }: { L: Layout; which: DmmId; label: str
   const fx = d.x + DMM_FACE_AT[0] * k,
     fy = d.y + DMM_FACE_AT[1] * k;
   const F = (u: number, v: number): [number, number] => [fx + u * k, fy + v * k];
-  // a real DMM samples ~3 times per second and the last digit flickers
+  // shows exactly the computed reading; redrawn only when it changes
   useEffect(() => {
     let lastKey = "";
     const draw = () => {
       const m = (useBench.getState()[modeKey(which)] ?? "dca") as DmmMode;
       const r = useSim.getState().readings[which];
       const failed = useSim.getState().error !== null;
-      let v = failed ? null : r.value;
-      if (v !== null && m !== "off") {
-        const f0 = formatDmm(m, v);
-        const dec = (f0.text.split(".")[1] ?? "").length;
-        const lsd = Math.pow(10, -dec) * (f0.unit === "mV" || f0.unit === "µA" ? 1e-3 : f0.unit === "kΩ" ? 1e3 : f0.unit === "MΩ" ? 1e6 : 1);
-        // a reading of zero (open leads, nothing connected) stays a steady 0
-        if (Math.abs(v) >= 2 * lsd) v = v + (Math.random() - 0.5) * 1.6 * lsd;
-      }
-      const f = failed && m !== "off" ? { text: r.text, unit: r.unit } : formatDmm(m, v);
+      const f = failed && m !== "off" ? { text: r.text, unit: r.unit } : formatDmm(m, r.value);
       const key = `${m}|${f.text}|${f.unit}|${hold}|${light}`;
       if (key === lastKey || !lcd.current) return;
       lastKey = key;
@@ -175,16 +135,13 @@ export function Dmm2D({ L, which, label }: { L: Layout; which: DmmId; label: str
     };
     draw();
     if (hold) return;
-    const id = setInterval(draw, 330);
     const un = useBench.subscribe((s, p) => {
       if (s[modeKey(which)] !== p[modeKey(which)]) draw();
     });
-    // a new solution shows at once instead of at the next sample
     const unSim = useSim.subscribe((s, p) => {
       if (s.version !== p.version) draw();
     });
     return () => {
-      clearInterval(id);
       un();
       unSim();
     };
@@ -223,7 +180,7 @@ export function Dmm2D({ L, which, label }: { L: Layout; which: DmmId; label: str
         </text>
       </g>
       {/* LCD */}
-      <svg x={F(LCD_WIN.u, 0)[0] + 0.6} y={F(0, LCD_WIN.v)[1] + 0.6} width={LCD_WIN.w * k - 1.2} height={LCD_WIN.h * k - 1.2} viewBox={`0 0 ${LCD_PX[0]} ${LCD_PX[1]}`} preserveAspectRatio="none" direction="ltr">
+      <svg x={F(LCD_WIN.u, 0)[0] + 0.6} y={F(0, LCD_WIN.v)[1] + 0.6} width={LCD_WIN.w * k - 1.2} height={LCD_WIN.h * k - 1.2} viewBox={`0 0 ${LCD_PX[0]} ${LCD_PX[1]}`} preserveAspectRatio="none" direction="ltr" data-lcd={which}>
         <g ref={lcd} />
       </svg>
       {/* function keys */}

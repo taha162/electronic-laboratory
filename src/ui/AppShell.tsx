@@ -8,7 +8,7 @@ import { applyStep } from "@/lab/experimentActions";
 import { EXPERIMENTS } from "@/lab/experiments";
 import { TopBar } from "./TopBar";
 import { Dock } from "./Dock";
-import { HoverTip, StatusHint, Readings, Toast } from "./Hud";
+import { HoverTip, Readings, Toast } from "./Hud";
 import { ExperimentPanel } from "./ExperimentPanel";
 import { ScopePanel } from "./ScopePanel";
 import { SavesPanel } from "./SavesPanel";
@@ -60,7 +60,6 @@ export default function AppShell() {
           <Dock />
           <HoverTip />
           <KnobSheet />
-          <StatusHint />
           <Toast />
           {panel === "experiment" && <ExperimentPanel />}
           {panel === "scope" && <ScopePanel />}

@@ -159,7 +159,8 @@ export function formatDmm(mode: DmmMode, value: number | null): { text: string; 
 }
 
 /* ---------------------------------------------------------------- */
-/* component ratings (W) for overheating / burn-out                  */
+/* component ratings (W) for overheating / burn-out. ASSUMED: usual   */
+/* catalogue values for each kind of part; the boards print none.     */
 /* ---------------------------------------------------------------- */
 function ratingOf(p: PartDef): number {
   if (p.watts) return p.watts;
@@ -314,7 +315,7 @@ const pendingBuilt: Map<number, BuiltCircuit> = new Map();
 const MAX_MS = 12_000;
 /** supplies in current limit at the last solution, to announce each overload once */
 let limited = new Set<string>();
-/** time each part has been far above its rating (ms) */
+/** time each part has been far above its rating (ms); burning out after 2.5 s above 2.5× is ASSUMED */
 const hotSince = new Map<string, number>();
 
 function request(force = false) {
@@ -385,7 +386,7 @@ export function useSimulationDriver() {
       if (newly.length) {
         const st = useBench.getState();
         const names = [...new Set(newly.map((id) => SOURCE_LIMITS[id].name))].join(", ");
-        st.notify(st.lang === "ar" ? `⚡ قصر/حمل زائد على مصدر ${names} — دخل المصدر حالة تحديد التيار` : `⚡ Overload on the ${names} supply — current limit engaged`);
+        st.notify(st.lang === "ar" ? `⚡ قصر/حمل زائد على مصدر \u2066${names}\u2069 — دخل المصدر حالة تحديد التيار` : `⚡ Overload on the ${names} supply — current limit engaged`);
       }
       const ch: [Measurement | null, Measurement | null] = [
         res.data.ch1 ? measure(res.t, res.data.ch1) : null,

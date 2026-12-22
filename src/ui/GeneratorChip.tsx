@@ -41,7 +41,7 @@ export function GeneratorChip() {
           <div className="mb-2 font-semibold">{t("generator")}</div>
           <div className="mb-2 flex gap-1">
             {WAVES.map((w, i) => (
-              <button key={w} className="btn !px-2 !py-1" data-on={Math.round(knobs["fg.func"] ?? 0) === i} onClick={() => st.setKnob("fg.func", i)}>
+              <button key={w} className="btn icon-btn" aria-label={t(`wave${i as 0 | 1 | 2}`)} data-on={Math.round(knobs["fg.func"] ?? 0) === i} onClick={() => st.setKnob("fg.func", i)}>
                 <Icon name={w} size={16} />
               </button>
             ))}

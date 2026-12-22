@@ -1,9 +1,10 @@
 "use client";
 import { Icon } from "./icons";
-import { useEffect, useRef, useState } from "react";
+import { useScopeCanvas } from "@/scope/useScopeCanvas";
+import { useRef,  useState } from "react";
 import { useBench, SEQ_TDIV, SEQ_VDIV, type ScopeSettings } from "@/store/bench";
 import { SCREEN_H, SCREEN_W } from "@/scope/renderScope";
-import { autoSet, drawScopeTo, saveScreenshot, saveWaveCsv, screenTouch, useScopeUi } from "@/scope/scopeState";
+import { autoSet, saveScreenshot, saveWaveCsv, screenTouch, useScopeUi } from "@/scope/scopeState";
 import { useT } from "./i18n";
 
 function stepSeq(seq: number[], v: number, d: number) {
@@ -24,16 +25,7 @@ export function ScopePanel() {
   const [pos, setPos] = useState<{ x: number; y: number } | null>(null);
   const drag = useRef<{ dx: number; dy: number } | null>(null);
 
-  useEffect(() => {
-    let raf = 0;
-    const loop = () => {
-      const c = canvasRef.current;
-      if (c) drawScopeTo(c.getContext("2d")!, performance.now() / 1000);
-      raf = requestAnimationFrame(loop);
-    };
-    loop();
-    return () => cancelAnimationFrame(raf);
-  }, []);
+  useScopeCanvas(canvasRef);
 
   const ch = (i: 0 | 1, patch: Partial<ScopeSettings["ch"][0]>) =>
     set((x) => {
@@ -44,26 +36,26 @@ export function ScopePanel() {
 
   return (
     <div
-      className="glass sheet-in pointer-events-auto absolute z-30 w-[min(46rem,calc(100vw-1.5rem))] rounded-2xl"
-      style={pos ? { left: pos.x, top: pos.y } : { left: "50%", top: "4.4rem", transform: "translateX(-50%)" }}
+      className={`glass sheet-in pointer-events-auto absolute z-30 flex max-h-[calc(100dvh-5.2rem)] w-[min(46rem,calc(100vw-1.5rem))] flex-col rounded-2xl ${pos ? "" : "inset-x-0 top-[4.4rem] mx-auto"}`}
+      style={pos ? { left: pos.x, top: pos.y } : undefined}
       dir="ltr"
     >
       <header
-        className="flex cursor-move items-center justify-between border-b border-[var(--color-edge)] px-4 py-2"
+        className="flex shrink-0 cursor-move touch-none items-center justify-between border-b border-[var(--color-edge)] px-4 py-2"
         onPointerDown={(e) => {
           const r = (e.currentTarget.parentElement as HTMLElement).getBoundingClientRect();
           drag.current = { dx: e.clientX - r.left, dy: e.clientY - r.top };
           (e.target as HTMLElement).setPointerCapture(e.pointerId);
         }}
-        onPointerMove={(e) => drag.current && setPos({ x: e.clientX - drag.current.dx, y: e.clientY - drag.current.dy })}
+        onPointerMove={(e) => drag.current && setPos({ x: Math.min(Math.max(e.clientX - drag.current.dx, 120 - e.currentTarget.offsetWidth), window.innerWidth - 120), y: Math.min(Math.max(e.clientY - drag.current.dy, 0), window.innerHeight - 60) })}
         onPointerUp={() => (drag.current = null)}
       >
         <h2 className="text-sm font-semibold">{t("scopeTitle")}</h2>
-        <button className="btn !px-2" onClick={() => useBench.getState().setPanel("none")}>
+        <button className="btn btn-ghost icon-btn" aria-label={t("close")} onClick={() => useBench.getState().setPanel("none")}>
           <Icon name="close" />
         </button>
       </header>
-      <div className="p-3">
+      <div className="scroll-thin min-h-0 overflow-y-auto p-3">
         <div className="rounded-xl bg-[#e9e9e6] p-2 shadow-inner ring-1 ring-black/5">
           <div className="rounded-lg bg-black p-1.5">
             <canvas
@@ -83,10 +75,10 @@ export function ScopePanel() {
           {([0, 1] as const).map((i) => (
             <div key={i} className="rounded-xl border border-[var(--color-edge)] p-2">
               <div className="mb-2 flex items-center justify-between">
-                <button className="btn !py-1 font-bold" style={s.ch[i].on ? { background: i ? "#0a8fc0" : "#c9b400", color: "#fff" } : { color: i ? "#0a8fc0" : "#9c8a00" }} data-on={s.ch[i].on} onClick={() => ch(i, { on: !s.ch[i].on })}>
+                <button className="btn !py-1 font-bold" style={s.ch[i].on ? { background: i ? "#0a8fc0" : "#c9b400", color: "#fff" } : { color: i ? "#0a8fc0" : "#9c8a00" }} data-on={s.ch[i].on} aria-pressed={s.ch[i].on} onClick={() => ch(i, { on: !s.ch[i].on })}>
                   CH{i + 1}
                 </button>
-                <select value={s.ch[i].coupling} onChange={(e) => ch(i, { coupling: e.target.value as "AC" })}>
+                <select aria-label={`CH${i + 1}: ${t("coupling")}`} value={s.ch[i].coupling} onChange={(e) => ch(i, { coupling: e.target.value as "AC" })}>
                   <option>DC</option>
                   <option>AC</option>
                   <option>GND</option>
@@ -94,11 +86,11 @@ export function ScopePanel() {
               </div>
               <div className="flex items-center justify-between gap-1">
                 <span className="text-[var(--color-mute)]">{t("vdiv")}</span>
-                <button className="btn !px-2 !py-1" onClick={() => ch(i, { vdiv: stepSeq(SEQ_VDIV, s.ch[i].vdiv, -1) })}>
+                <button className="btn icon-btn" aria-label={`CH${i + 1} ${t("vdiv")} −`} onClick={() => ch(i, { vdiv: stepSeq(SEQ_VDIV, s.ch[i].vdiv, -1) })}>
                   <Icon name="minus" size={16} />
                 </button>
                 <span className="w-16 text-center font-mono">{fmtV(s.ch[i].vdiv)}</span>
-                <button className="btn !px-2 !py-1" onClick={() => ch(i, { vdiv: stepSeq(SEQ_VDIV, s.ch[i].vdiv, 1) })}>
+                <button className="btn icon-btn" aria-label={`CH${i + 1} ${t("vdiv")} +`} onClick={() => ch(i, { vdiv: stepSeq(SEQ_VDIV, s.ch[i].vdiv, 1) })}>
                   <Icon name="plus" size={16} />
                 </button>
               </div>
@@ -111,32 +103,32 @@ export function ScopePanel() {
           <div className="rounded-xl border border-[var(--color-edge)] p-2">
             <div className="flex items-center justify-between gap-1">
               <span className="text-[var(--color-mute)]">{t("tdiv")}</span>
-              <button className="btn !px-2 !py-1" onClick={() => set((x) => ({ ...x, tdiv: stepSeq(SEQ_TDIV, x.tdiv, -1) }))}>
+              <button className="btn icon-btn" aria-label={`${t("tdiv")} −`} onClick={() => set((x) => ({ ...x, tdiv: stepSeq(SEQ_TDIV, x.tdiv, -1) }))}>
                 <Icon name="minus" size={16} />
               </button>
               <span className="w-16 text-center font-mono">{fmtT(s.tdiv)}</span>
-              <button className="btn !px-2 !py-1" onClick={() => set((x) => ({ ...x, tdiv: stepSeq(SEQ_TDIV, x.tdiv, 1) }))}>
+              <button className="btn icon-btn" aria-label={`${t("tdiv")} +`} onClick={() => set((x) => ({ ...x, tdiv: stepSeq(SEQ_TDIV, x.tdiv, 1) }))}>
                 <Icon name="plus" size={16} />
               </button>
             </div>
             <label className="mt-2 flex items-center gap-2">
-              <span className="text-[var(--color-mute)]">H-pos</span>
+              <span className="text-[var(--color-mute)]">{t("hpos")}</span>
               <input type="range" min={-6} max={6} step={0.1} value={s.hpos} onChange={(e) => set((x) => ({ ...x, hpos: +e.target.value }))} className="flex-1 accent-[var(--color-accent)]" />
             </label>
             <div className="mt-2 flex flex-wrap items-center gap-1">
               <span className="text-[var(--color-mute)]">{t("trigger")}</span>
-              <select value={s.trig.src} onChange={(e) => set((x) => ({ ...x, trig: { ...x.trig, src: +e.target.value as 0 | 1 } }))}>
+              <select aria-label={`${t("trigger")}: ${t("trigSource")}`} value={s.trig.src} onChange={(e) => set((x) => ({ ...x, trig: { ...x.trig, src: +e.target.value as 0 | 1 } }))}>
                 <option value={0}>CH1</option>
                 <option value={1}>CH2</option>
               </select>
-              <select value={s.trig.edge} onChange={(e) => set((x) => ({ ...x, trig: { ...x.trig, edge: e.target.value as "rise" } }))}>
-                <option value="rise">Rise</option>
-                <option value="fall">Fall</option>
+              <select aria-label={`${t("trigger")}: ${t("trigEdge")}`} value={s.trig.edge} onChange={(e) => set((x) => ({ ...x, trig: { ...x.trig, edge: e.target.value as "rise" } }))}>
+                <option value="rise">{t("rise")}</option>
+                <option value="fall">{t("fall")}</option>
               </select>
-              <select value={s.trig.mode} onChange={(e) => set((x) => ({ ...x, run: true, trig: { ...x.trig, mode: e.target.value as "auto" } }))}>
-                <option value="auto">Auto</option>
-                <option value="normal">Normal</option>
-                <option value="single">Single</option>
+              <select aria-label={`${t("trigger")}: ${t("trigMode")}`} value={s.trig.mode} onChange={(e) => set((x) => ({ ...x, run: true, trig: { ...x.trig, mode: e.target.value as "auto" } }))}>
+                <option value="auto">{t("tAuto")}</option>
+                <option value="normal">{t("tNormal")}</option>
+                <option value="single">{t("tSingle")}</option>
               </select>
             </div>
             <label className="mt-2 flex items-center gap-2">

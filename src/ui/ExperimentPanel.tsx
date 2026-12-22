@@ -14,6 +14,7 @@ import { useUi } from "./uiState";
 
 function Panel({ children, onClose, title, scrollKey }: { children: React.ReactNode; onClose: () => void; title: string; scrollKey?: string }) {
   const body = useRef<HTMLDivElement>(null);
+  const { t } = useT();
   // a new page of the panel (another experiment or circuit) opens at its top
   useEffect(() => {
     body.current?.scrollTo({ top: 0 });
@@ -22,7 +23,7 @@ function Panel({ children, onClose, title, scrollKey }: { children: React.ReactN
     <aside className="glass sheet-in pointer-events-auto absolute end-3 top-[4.4rem] bottom-[7.9rem] sm:bottom-[5.2rem] z-20 flex w-[min(30rem,calc(100vw-1.5rem))] flex-col rounded-[1.25rem]">
       <header className="flex items-center justify-between gap-2 border-b border-[var(--color-edge)] py-2.5 pe-2.5 ps-4">
         <h2 className="silk truncate">{title}</h2>
-        <button className="btn btn-ghost !min-h-0 !rounded-full !p-1.5" onClick={onClose} aria-label="close">
+        <button className="btn btn-ghost icon-btn !rounded-full" onClick={onClose} aria-label={t("close")}>
           <Icon name="close" />
         </button>
       </header>
@@ -161,6 +162,7 @@ function ResultsTable({ expId, table }: { expId: string; table: TableDef }) {
                 {table.cols.map((c, ci) => (
                   <td key={ci} className="border border-[var(--color-edge)] p-0">
                     <input
+                      aria-label={`${(lang === "ar" && table.rowsAr?.[ri]) || r} · ${(lang === "ar" && table.colsAr?.[ci]) || c}`}
                       className="w-full min-w-[3.4rem] !rounded-none !border-0 !bg-transparent text-center font-mono focus:!bg-[rgba(28,95,212,0.1)]"
                       value={data[ri]?.[ci] ?? ""}
                       onFocus={() => setFocus([ri, ci])}
@@ -316,6 +318,8 @@ export function ExperimentPanel() {
             {circuits.map((c) => (
               <button
                 key={c.id}
+                data-card={c.id}
+                data-steps={c.idx.join(" ")}
                 className="group flex flex-col overflow-hidden rounded-xl border border-[var(--color-edge)] bg-white text-start transition-colors hover:border-[var(--color-accent)]/50"
                 onClick={() => openCircuit(c)}
               >

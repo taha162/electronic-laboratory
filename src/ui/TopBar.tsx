@@ -81,7 +81,7 @@ export function TopBar() {
         )}
         {/* phones: the rarely used buttons live in a small menu */}
         {phone && (
-          <button className={cap} data-on={more} aria-label="more" onClick={() => setMore(!more)}>
+          <button className={cap} data-on={more} aria-label={t("more")} onClick={() => setMore(!more)}>
             <Icon name="more" /> <span>{t("s_more")}</span>
           </button>
         )}
