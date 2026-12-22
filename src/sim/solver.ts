@@ -16,6 +16,7 @@
  * capacitance, no diode series resistance, no reverse breakdown except in Zeners.
  */
 import type {
+  SimDetail,
   Circuit,
   Element,
   KclReport,
@@ -228,6 +229,7 @@ export class MnaSolver {
     this.rhs = new Float64Array(k);
     this.x = new Float64Array(k);
     this.xNew = new Float64Array(k);
+    this.flowBuf = new Float64Array(c.elements.length + c.elements.filter((e) => e.t === "Q").length);
   }
 
   /** node voltage from a solution vector */
@@ -788,9 +790,12 @@ export class MnaSolver {
   kcl(t: number, mode: "dc" | "tran", dt?: number): KclReport {
     const x = this.x;
     const sum = (this.kclSum ??= new Float64Array(this.nodes + 1));
-    let branch = 0;
+    const out = this.flowBuf;
+    let branch = 0,
+      slot = 0;
     for (let i = 1; i <= this.nodes; i++) sum[i] = NODE_GMIN * x[i - 1];
     const flow = (a: number, b: number, i: number) => {
+      out[slot++] = i;
       sum[a] += i;
       sum[b] -= i;
       if (Math.abs(i) > branch) branch = Math.abs(i);
@@ -849,6 +854,13 @@ export class MnaSolver {
     return { residual, branch, ratio: residual / Math.max(KCL_ABS, KCL_REL * branch) };
   }
   private kclSum: Float64Array | null = null;
+  /** every branch current of the last kcl() call, in the order of flowIds() */
+  readonly flowBuf: Float64Array;
+  /** names of the branch currents: the element's id (flowing a -> b, anode -> cathode, C -> E, D -> S,
+   *  into an op-amp's output), and "id:b" for a transistor's base current (B -> E) */
+  flowIds(): string[] {
+    return this.els.flatMap((e) => (e.t === "Q" ? [e.id, `${e.id}:b`] : [e.id]));
+  }
 
   /** terminal currents into the collector and base */
   private bjt(e: Extract<Element, { t: "Q" }>) {
@@ -927,6 +939,7 @@ export function runSimulation(req: SimRequest): SimResult {
       stats: { steps: 0, iterations: solver.iterations, ms: clock() - t0, nodes: solver.nodes, unknowns: solver.n, kcl: worst },
       nodeStats,
       power,
+      ...(req.detail ? { detail: dcDetail(solver) } : {}),
     };
   }
 
@@ -1012,8 +1025,10 @@ export function runSimulation(req: SimRequest): SimResult {
   const pSum = new Float64Array(watched.length);
   let span = 0;
   /** add the present solution, reached by a step of length h, to the statistics */
+  const rec = req.detail && req.wavePeriod ? new DetailRecorder(solver, N, t, req.wavePeriod) : null;
   const tally = (h: number) => {
     span += h;
+    rec?.step(t, h);
     for (let i = 1; i < N; i++) {
       const v = solver.nodeVoltage(i);
       nSum[i] += v * h;
@@ -1053,7 +1068,95 @@ export function runSimulation(req: SimRequest): SimResult {
     stats: { steps: stepsDone, iterations: solver.iterations, ms: clock() - t0, nodes: solver.nodes, unknowns: solver.n, kcl: worst },
     nodeStats,
     power,
+    ...(rec ? { detail: rec.result() } : {}),
   };
+}
+
+/** points of one period kept per node and per branch for the slowed-down view */
+export const WAVE_POINTS = 256;
+
+function dcDetail(solver: MnaSolver): SimDetail {
+  solver.kcl(0, "dc");
+  const ids = solver.flowIds();
+  const stats = new Float64Array(ids.length * 4);
+  ids.forEach((_, k) => {
+    const i = solver.flowBuf[k];
+    stats.set([i, i, i, Math.abs(i)], k * 4);
+  });
+  return { ids, stats, period: 0, points: 0, wave: new Float32Array(0), nodeWave: new Float32Array(0) };
+}
+
+/**
+ * Branch currents over the recorded window (time-weighted mean, extremes and RMS, like the node
+ * voltages) and one period of every node voltage and branch current, sampled at equal phases.
+ */
+class DetailRecorder {
+  private ids: string[];
+  private sum: Float64Array;
+  private sq: Float64Array;
+  private min: Float64Array;
+  private max: Float64Array;
+  private span = 0;
+  private wave: Float32Array;
+  private nodeWave: Float32Array;
+  private prevI: Float64Array;
+  private prevV: Float64Array;
+  private j = 1;
+  constructor(
+    private solver: MnaSolver,
+    private N: number,
+    private t0: number,
+    private period: number,
+  ) {
+    this.ids = solver.flowIds();
+    const n = this.ids.length;
+    this.sum = new Float64Array(n);
+    this.sq = new Float64Array(n);
+    this.min = new Float64Array(n).fill(Infinity);
+    this.max = new Float64Array(n).fill(-Infinity);
+    this.wave = new Float32Array(n * WAVE_POINTS);
+    this.nodeWave = new Float32Array(N * WAVE_POINTS);
+    this.prevI = new Float64Array(n);
+    this.prevV = new Float64Array(N);
+    this.keep(t0);
+    for (let k = 0; k < n; k++) this.wave[k * WAVE_POINTS] = this.prevI[k];
+    for (let i = 1; i < N; i++) this.nodeWave[i * WAVE_POINTS] = this.prevV[i];
+  }
+  private keep(t: number) {
+    this.solver.kcl(t, "tran");
+    this.prevI.set(this.solver.flowBuf);
+    for (let i = 1; i < this.N; i++) this.prevV[i] = this.solver.nodeVoltage(i);
+  }
+  /** take in the solution at t, reached by a step of length h */
+  step(t: number, h: number) {
+    const s = this.solver;
+    s.kcl(t, "tran");
+    const I = s.flowBuf;
+    this.span += h;
+    for (let k = 0; k < I.length; k++) {
+      const i = I[k];
+      this.sum[k] += i * h;
+      this.sq[k] += i * i * h;
+      if (i < this.min[k]) this.min[k] = i;
+      if (i > this.max[k]) this.max[k] = i;
+    }
+    for (; this.j < WAVE_POINTS; this.j++) {
+      const ts = this.t0 + (this.j * this.period) / WAVE_POINTS;
+      if (ts > t) break;
+      const f = 1 - (t - ts) / h;
+      for (let k = 0; k < I.length; k++) this.wave[k * WAVE_POINTS + this.j] = this.prevI[k] + f * (I[k] - this.prevI[k]);
+      for (let i = 1; i < this.N; i++) this.nodeWave[i * WAVE_POINTS + this.j] = this.prevV[i] + f * (s.nodeVoltage(i) - this.prevV[i]);
+    }
+    if (this.j < WAVE_POINTS) {
+      this.prevI.set(I);
+      for (let i = 1; i < this.N; i++) this.prevV[i] = s.nodeVoltage(i);
+    }
+  }
+  result(): SimDetail {
+    const stats = new Float64Array(this.ids.length * 4);
+    for (let k = 0; k < this.ids.length; k++) stats.set([this.sum[k] / this.span, this.min[k], this.max[k], Math.sqrt(this.sq[k] / this.span)], k * 4);
+    return { ids: this.ids, stats, period: this.period, points: WAVE_POINTS, wave: this.wave, nodeWave: this.nodeWave };
+  }
 }
 
 /**

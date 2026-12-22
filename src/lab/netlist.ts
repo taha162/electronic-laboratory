@@ -65,6 +65,12 @@ export interface BuiltCircuit {
   tau: number;
   /** jack / terminal id -> node index in the solved (pruned) circuit, -1 if floating */
   nodeIndex: (id: string) => number;
+  /**
+   * The potential of a socket that carries no current but is still defined: the far end of a
+   * resistor whose other end is in the circuit, or an unloaded supply. `node` is the solved node it
+   * follows and `plus` the source voltages in between. null = floating: nothing sets its potential.
+   */
+  tieOf: (id: string) => Tie | null;
   /** instruments with a lead that reaches no part of the live circuit: they measure nothing */
   open: Set<string>;
   /** signature used to skip identical re-simulations */
@@ -72,6 +78,11 @@ export interface BuiltCircuit {
 }
 
 const EARTH = "earth";
+
+export interface Tie {
+  node: number;
+  plus: { w: Waveform; sign: 1 | -1 }[];
+}
 
 function terminals(e: Element): number[] {
   switch (e.t) {
@@ -208,7 +219,24 @@ function prune(c0: Circuit, probes: ProbeSpec[], userNodes: Set<number>) {
       tau = Math.max(tau, e.l / 10);
     }
   }
-  return { circuit: { nodeCount: n, elements: els }, probes: pr, tau, reactive, map, open };
+  // Sockets outside the solved circuit whose potential is defined all the same: with no current
+  // in a resistor, a winding, a shunt or an unloaded supply, one end follows from the other.
+  const ties = new Map<number, Tie>();
+  for (const [from, to] of map) ties.set(from, { node: to, plus: [] });
+  const rest = c0.elements.filter((e) => !kept.has(e.id) && (e.t === "R" || e.t === "L" || e.t === "AM" || e.t === "V")) as Extract<Element, { t: "R" | "L" | "AM" | "V" }>[];
+  for (let grew = true; grew; ) {
+    grew = false;
+    for (const e of rest) {
+      const a = ties.get(e.a),
+        b = ties.get(e.b);
+      if (!a === !b) continue;
+      const w = e.t === "V" ? e.w : null;
+      if (a) ties.set(e.b, { node: a.node, plus: w ? [...a.plus, { w, sign: -1 }] : a.plus });
+      else ties.set(e.a, { node: b!.node, plus: w ? [...b!.plus, { w, sign: 1 }] : b!.plus });
+      grew = true;
+    }
+  }
+  return { circuit: { nodeCount: n, elements: els }, probes: pr, tau, reactive, map, open, ties };
 }
 
 function fgWaveform(knobs: Record<string, number>): Waveform {
@@ -483,7 +511,7 @@ export function buildCircuit(s: Snapshot): BuiltCircuit {
   }
   for (const [lead, jack] of Object.entries(s.leads)) if (jack) userNodes.add(nodeOf(lead));
   for (const p of s.customParts as CustomPart[]) for (const g of p.gpins) userNodes.add(nodeOf(g));
-  const { circuit, probes: pr, tau, reactive, map, open } = prune({ nodeCount: next, elements: els }, probes, userNodes);
+  const { circuit, probes: pr, tau, reactive, map, open, ties } = prune({ nodeCount: next, elements: els }, probes, userNodes);
   hasReactive = reactive;
   const key = JSON.stringify([
     s.moduleId,
@@ -501,11 +529,12 @@ export function buildCircuit(s: Snapshot): BuiltCircuit {
     if (n0 === 0) return 0;
     return map.get(n0) ?? -1;
   };
-  return { circuit, probes: pr, nodeOf, nodeIndex, activeFreqs, ledIds, hasReactive, tau, open, key };
+  const tieOf = (id: string) => ties.get(nodeOf(id)) ?? null;
+  return { circuit, probes: pr, nodeOf, nodeIndex, tieOf, activeFreqs, ledIds, hasReactive, tau, open, key };
 }
 
 /** choose settle / capture windows and steps for the transient run */
-export function planTiming(b: BuiltCircuit, tdiv: number): { tStop: number; tCapture: number; dtMax: number; dtSettle: number; period?: number; settleMin?: number } {
+export function planTiming(b: BuiltCircuit, tdiv: number): { tStop: number; tCapture: number; dtMax: number; dtSettle: number; period?: number; settleMin?: number; wavePeriod?: number } {
   if (!b.activeFreqs.length) {
     // DC circuit: operating point only
     return { tStop: 0, tCapture: 0, dtMax: 1, dtSettle: 1 };
@@ -531,6 +560,6 @@ export function planTiming(b: BuiltCircuit, tdiv: number): { tStop: number; tCap
   const estimate = Math.min(Math.max(6 * T, 6 * b.tau), 1.0, 60000 * dtSettle);
   let settle = !b.hasReactive ? 2 * T : single ? settleSteps * dtSettle : estimate;
   settle = Math.ceil(settle / T) * T; // keep phase aligned
-  return { tStop: settle + capture, tCapture: settle, dtMax: dt, dtSettle, ...(single && b.hasReactive ? { period: T, settleMin: estimate } : {}) };
+  return { tStop: settle + capture, tCapture: settle, dtMax: dt, dtSettle, wavePeriod: T, ...(single && b.hasReactive ? { period: T, settleMin: estimate } : {}) };
 }
 
