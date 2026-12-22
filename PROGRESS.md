@@ -64,9 +64,15 @@ Each new value agrees within 1 % of the peak with a run at a quarter of the time
 - `npm run test:browser`: the local production build in Chromium, 1440 × 900 and an emulated iPhone 13. All steps are done with *Show me* and *Check my wiring* on both.
 - Response to a knob or cord (90th percentile, CPU slowed 4×): 110 / 103 ms before, 30 / 35 ms after. An emulation, not a phone.
 
+## Live site
+
+https://eleclab.vercel.app was tested on 2026-12-22 in Chromium (desktop and emulated iPhone 13). It runs the version **before** these changes.
+- All 58 steps: *Show me* and the wiring check work, 145 signals agree within 1 % with `p1-before.json`, no console errors.
+- It has two of the defects fixed here: a multimeter with one lead reads 12.00 V, and the scope panel runs off the screen.
+
 ## Not verified
 
-- The deployed site https://eleclab.vercel.app: blocked by the network settings of the environment used.
+- The deployed site **with** these changes: they are not merged or deployed.
 - A real iPhone or Safari/WebKit, and a screen reader.
 - Agreement with the physical bench: no measurements of the real boards were available.
 
@@ -93,7 +99,7 @@ Each new value agrees within 1 % of the peak with a run at a quarter of the time
 
 | Requirement | Reason | Needed to implement |
 | --- | --- | --- |
-| Verify the live site (28) | host not allowed in the environment | allow `eleclab.vercel.app`, then `LAB_URL=https://eleclab.vercel.app/ npm run test:browser` after deployment |
+| Verify the new version on the live site (28) | not deployed without approval | after deployment: `LAB_URL=https://eleclab.vercel.app/ npm run test:browser` |
 | Published supply limits and part ratings (reference material) | not found | K&H service data, or measuring the bench |
 | Reverse breakdown of ordinary diodes and junctions (7) | outside the experiments' normal range | breakdown parameters per part |
 | Junction capacitance and temperature (7) | no experiment in the manual depends on them | charge model, thermal model (P3) |

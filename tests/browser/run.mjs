@@ -36,7 +36,8 @@ const check = (ok, what, info) => {
   console.log(`${ok ? "PASS" : "FAIL"} ${what}${info !== undefined && !ok ? " " + JSON.stringify(info) : ""}`);
 };
 
-const browser = await chromium.launch();
+// a deployed site may only be reachable through the proxy of the environment
+const browser = await chromium.launch(process.env.LAB_URL && process.env.HTTPS_PROXY ? { proxy: { server: process.env.HTTPS_PROXY } } : {});
 
 /** a page past the intro, with every console problem collected */
 async function open(kind, { enter = true, prepare } = {}) {
