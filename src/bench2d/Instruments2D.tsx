@@ -157,7 +157,8 @@ export function Dmm2D({ L, which, label }: { L: Layout; which: DmmId; label: str
     const draw = () => {
       const m = (useBench.getState()[modeKey(which)] ?? "dca") as DmmMode;
       const r = useSim.getState().readings[which];
-      let v = r.value;
+      const failed = useSim.getState().error !== null;
+      let v = failed ? null : r.value;
       if (v !== null && m !== "off") {
         const f0 = formatDmm(m, v);
         const dec = (f0.text.split(".")[1] ?? "").length;
@@ -165,7 +166,7 @@ export function Dmm2D({ L, which, label }: { L: Layout; which: DmmId; label: str
         // a reading of zero (open leads, nothing connected) stays a steady 0
         if (Math.abs(v) >= 2 * lsd) v = v + (Math.random() - 0.5) * 1.6 * lsd;
       }
-      const f = formatDmm(m, v);
+      const f = failed && m !== "off" ? { text: r.text, unit: r.unit } : formatDmm(m, v);
       const key = `${m}|${f.text}|${f.unit}|${hold}|${light}`;
       if (key === lastKey || !lcd.current) return;
       lastKey = key;
@@ -178,9 +179,14 @@ export function Dmm2D({ L, which, label }: { L: Layout; which: DmmId; label: str
     const un = useBench.subscribe((s, p) => {
       if (s[modeKey(which)] !== p[modeKey(which)]) draw();
     });
+    // a new solution shows at once instead of at the next sample
+    const unSim = useSim.subscribe((s, p) => {
+      if (s.version !== p.version) draw();
+    });
     return () => {
       clearInterval(id);
       un();
+      unSim();
     };
   }, [which, hold, light]);
   const setMode = (m: DmmMode) => {
@@ -217,7 +223,7 @@ export function Dmm2D({ L, which, label }: { L: Layout; which: DmmId; label: str
         </text>
       </g>
       {/* LCD */}
-      <svg x={F(LCD_WIN.u, 0)[0] + 0.6} y={F(0, LCD_WIN.v)[1] + 0.6} width={LCD_WIN.w * k - 1.2} height={LCD_WIN.h * k - 1.2} viewBox={`0 0 ${LCD_PX[0]} ${LCD_PX[1]}`} preserveAspectRatio="none">
+      <svg x={F(LCD_WIN.u, 0)[0] + 0.6} y={F(0, LCD_WIN.v)[1] + 0.6} width={LCD_WIN.w * k - 1.2} height={LCD_WIN.h * k - 1.2} viewBox={`0 0 ${LCD_PX[0]} ${LCD_PX[1]}`} preserveAspectRatio="none" direction="ltr">
         <g ref={lcd} />
       </svg>
       {/* function keys */}

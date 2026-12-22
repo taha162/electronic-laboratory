@@ -1,20 +1,27 @@
 /**
  * Modified Nodal Analysis (MNA) transient circuit solver.
  *
- *  - Linear elements: R, C (backward-Euler companion), L (backward-Euler companion)
- *  - Independent sources: V (with series resistance, own branch row), I
+ *  - Linear elements: R, C and L (trapezoidal companions; backward Euler after an edge)
+ *  - Independent sources: V (with series resistance and optional current limit, own branch row), I
  *  - Nonlinear: Shockley diode with Zener breakdown, Ebers-Moll / Gummel-Poon-lite BJT
  *    with Early effect, square-law JFET / MOSFET channel, op-amp (saturating VCVS with
  *    output resistance)
  *  - Newton-Raphson with SPICE-style pn-junction voltage limiting
  *  - DC operating point with gmin- and source-stepping fall-backs
  *  - Fixed step transient with automatic step subdivision on non-convergence
+ *  - Every accepted solution is checked against Kirchhoff's current law with the devices'
+ *    own equations (kcl()), independently of the matrix that produced it
+ *
+ * Deliberate simplifications (see docs/SIMULATOR.md): 27 °C everywhere, no junction or diffusion
+ * capacitance, no diode series resistance, no reverse breakdown except in Zeners.
  */
 import type {
   Circuit,
   Element,
+  KclReport,
   ProbeSpec,
   SimRequest,
+  SimFailure,
   SimResult,
   Waveform,
   DiodeModel,
@@ -24,7 +31,14 @@ import { opampMacro } from "./models";
 
 const VT = 0.025852; // thermal voltage @ 27C
 const GMIN = 1e-12;
-const NODE_GMIN = 1e-10; // leak every node to ground so floating nets stay solvable
+const NODE_GMIN = 1e-10; // 10 GΩ from every node to ground (insulation leakage): keeps floating nets solvable
+const CAP_GMIN = 1e-12; // a capacitor's leakage in the DC operating point
+const L_DC = 1e3; // an inductor's conductance in the DC operating point (S)
+/** slope of a current-limited source beyond its limit (Ω): 12 V of overload adds 0.12 mA */
+const R_LIMIT = 1e5;
+/** Kirchhoff tolerance: 1 nA or a millionth of the largest branch current */
+export const KCL_ABS = 1e-9;
+export const KCL_REL = 1e-6;
 
 export function sourceValue(w: Waveform, t: number): number {
   if (w.kind === "dc") return w.v;
@@ -35,7 +49,8 @@ export function sourceValue(w: Waveform, t: number): number {
       return w.offset + w.amp * Math.sin(x);
     case "square": {
       const duty = w.duty ?? 0.5;
-      let frac = (x / (2 * Math.PI)) % 1;
+      // a step that ends exactly on an edge always sees the new level (rounding must not decide)
+      let frac = (x / (2 * Math.PI) + 1e-7) % 1;
       if (frac < 0) frac += 1;
       return w.offset + (frac < duty ? w.amp : -w.amp);
     }
@@ -56,7 +71,7 @@ export function sourceValue(w: Waveform, t: number): number {
  * and a capacitor that can only discharge through a large resistor (the 1 MΩ of a biased
  * clamper) then needs far longer than the settle window to reach steady state.
  */
-function dcOrValue(w: Waveform, t: number, mode: "dc" | "tran"): number {
+function srcAt(w: Waveform, t: number, mode: "dc" | "tran"): number {
   return mode === "dc" && w.kind !== "dc" ? w.offset : sourceValue(w, t);
 }
 
@@ -174,6 +189,7 @@ export class MnaSolver {
   readonly n: number; // unknowns
   readonly nodes: number; // non-ground nodes
   readonly els: Element[];
+  private oaNodes = new Set<number>();
   private branchOf = new Map<string, number>();
   private A: Float64Array;
   private rhs: Float64Array;
@@ -202,6 +218,7 @@ export class MnaSolver {
     let k = this.nodes;
     for (const e of c.elements) {
       if (e.t === "V" || e.t === "AM" || e.t === "OA") this.branchOf.set(e.id, k++);
+      if (e.t === "OA" && e.int) this.oaNodes.add(e.int);
     }
     this.n = k;
     this.A = new Float64Array(k * k);
@@ -281,7 +298,7 @@ export class MnaSolver {
           break;
         case "C": {
           if (mode === "dc") {
-            this.stampG(e.a, e.b, 1e-12);
+            this.stampG(e.a, e.b, CAP_GMIN);
           } else {
             const vp = this.capV.get(e.id) ?? 0;
             if (this.trap) {
@@ -299,7 +316,7 @@ export class MnaSolver {
         }
         case "L": {
           if (mode === "dc") {
-            this.stampG(e.a, e.b, 1e3);
+            this.stampG(e.a, e.b, L_DC);
           } else {
             const ip = this.indI.get(e.id) ?? 0;
             if (this.trap) {
@@ -317,13 +334,19 @@ export class MnaSolver {
         }
         case "V": {
           const k = this.branchOf.get(e.id)!;
-          const val = dcOrValue(e.w, t, mode) * srcScale;
+          const val = srcAt(e.w, t, mode) * srcScale;
           this.stampAt(k, e.a, 1);
           this.stampAt(k, e.b, -1);
           if (e.a) this.A[(e.a - 1) * n + k] += 1;
           if (e.b) this.A[(e.b - 1) * n + k] -= 1;
           this.A[k * n + k] -= e.rs;
           this.rhs[k] = val;
+          // beyond the limit the terminal voltage falls steeply with current: constant current
+          const ib = x[k];
+          if (e.ilim && Math.abs(ib) > e.ilim) {
+            this.A[k * n + k] -= R_LIMIT;
+            this.rhs[k] -= R_LIMIT * e.ilim * Math.sign(ib);
+          }
           break;
         }
         case "AM": {
@@ -336,7 +359,7 @@ export class MnaSolver {
           break;
         }
         case "I": {
-          const val = dcOrValue(e.w, t, mode) * srcScale;
+          const val = srcAt(e.w, t, mode) * srcScale;
           this.stampI(e.b, e.a, val);
           break;
         }
@@ -551,7 +574,8 @@ export class MnaSolver {
         const xn = this.xNew[i];
         if (!Number.isFinite(xn)) return false;
         const d = Math.abs(xn - this.x[i]);
-        const tol = i < this.nodes ? 1e-6 + 1e-4 * Math.abs(xn) : 1e-9 + 1e-4 * Math.abs(xn);
+        // tight enough that the exponential junctions satisfy KCL to a millionth
+        const tol = i < this.nodes ? 1e-7 + 1e-5 * Math.abs(xn) : 1e-10 + 1e-5 * Math.abs(xn);
         if (d > tol) conv = false;
       }
       // damp very large node jumps (helps op-amp / bjt start-up)
@@ -598,7 +622,7 @@ export class MnaSolver {
       }
       if (e.t === "L") {
         const v = this.nv(this.x, e.a) - this.nv(this.x, e.b);
-        this.indI.set(e.id, v * 1e3);
+        this.indI.set(e.id, v * L_DC);
         this.indV.set(e.id, 0);
       }
     }
@@ -692,15 +716,10 @@ export class MnaSolver {
       case "L":
         return this.indI.get(el.id) ?? 0;
       case "C":
-        return 0;
+        return this.capI.get(el.id) ?? 0;
       case "Q": {
         // collector current (into collector)
-        const s = el.m.polarity;
-        const vbe = s * (this.nv(x, el.b) - this.nv(x, el.e));
-        const vbc = s * (this.nv(x, el.b) - this.nv(x, el.c));
-        const If = el.m.is * (sexp(vbe / (el.m.nf * VT)) - 1);
-        const Ir = el.m.is * (sexp(vbc / (el.m.nr * VT)) - 1);
-        return s * ((If - Ir) * Math.max(1 - vbc / el.m.vaf, 0.05) - Ir / el.m.br);
+        return this.bjt(el).ic;
       }
       case "F": {
         // drain current (into the drain)
@@ -725,17 +744,8 @@ export class MnaSolver {
         return Math.abs(v * diodeEval(v, e.m).i);
       }
       case "Q": {
-        const s = e.m.polarity;
-        const vb = this.nv(x, e.b),
-          vc = this.nv(x, e.c),
-          ve = this.nv(x, e.e);
-        const vbe = s * (vb - ve),
-          vbc = s * (vb - vc);
-        const If = e.m.is * (sexp(vbe / (e.m.nf * VT)) - 1);
-        const Ir = e.m.is * (sexp(vbc / (e.m.nr * VT)) - 1);
-        const ic = (If - Ir) * Math.max(1 - vbc / e.m.vaf, 0.05) - Ir / e.m.br;
-        const ib = If / e.m.bf + Ir / e.m.br;
-        return Math.abs((vbe - vbc) * ic + vbe * ib);
+        const { ic, ib, vbe, vbc } = this.bjt(e);
+        return Math.abs((vbe - vbc) * ic * e.m.polarity + vbe * ib * e.m.polarity);
       }
       case "F": {
         const p = e.m.polarity;
@@ -745,6 +755,87 @@ export class MnaSolver {
       default:
         return 0;
     }
+  }
+
+  /**
+   * Net current leaving every node, summed from the element equations at the present solution.
+   * Independent of the MNA matrix, so it catches a solution that "converged" to a wrong point.
+   */
+  kcl(t: number, mode: "dc" | "tran"): KclReport {
+    const x = this.x;
+    const sum = (this.kclSum ??= new Float64Array(this.nodes + 1));
+    let branch = 0;
+    for (let i = 1; i <= this.nodes; i++) sum[i] = NODE_GMIN * x[i - 1];
+    const flow = (a: number, b: number, i: number) => {
+      sum[a] += i;
+      sum[b] -= i;
+      if (Math.abs(i) > branch) branch = Math.abs(i);
+    };
+    for (const e of this.els) {
+      switch (e.t) {
+        case "R":
+          flow(e.a, e.b, (this.nv(x, e.a) - this.nv(x, e.b)) / Math.max(e.r, 1e-6));
+          break;
+        case "C":
+          flow(e.a, e.b, mode === "dc" ? CAP_GMIN * (this.nv(x, e.a) - this.nv(x, e.b)) : this.capI.get(e.id) ?? 0);
+          break;
+        case "L":
+          flow(e.a, e.b, this.indI.get(e.id) ?? 0);
+          break;
+        case "V": {
+          // current from the source's own equation, except for an ideal source (rs = 0)
+          let i = x[this.branchOf.get(e.id)!];
+          if (e.rs > 0) {
+            const drop = this.nv(x, e.a) - this.nv(x, e.b) - srcAt(e.w, t, mode);
+            const knee = e.ilim ? e.ilim * e.rs : Infinity;
+            i = Math.abs(drop) <= knee ? drop / e.rs : Math.sign(drop) * (e.ilim! + (Math.abs(drop) - knee) / (e.rs + R_LIMIT));
+          }
+          flow(e.a, e.b, i);
+          break;
+        }
+        case "AM":
+          flow(e.a, e.b, (this.nv(x, e.a) - this.nv(x, e.b)) / (e.r ?? 1e-3));
+          break;
+        case "I":
+          flow(e.a, e.b, srcAt(e.w, t, mode));
+          break;
+        case "D":
+          flow(e.a, e.k, diodeEval(this.nv(x, e.a) - this.nv(x, e.k), e.m).i);
+          break;
+        case "Q": {
+          const { ic, ib } = this.bjt(e);
+          flow(e.c, e.e, ic);
+          flow(e.b, e.e, ib);
+          break;
+        }
+        case "F":
+          flow(e.d, e.s, this.probe({ id: "", kind: "i", el: e.id }, t));
+          break;
+        case "OA": {
+          // the output is fed from the supplies, which are ideal pins of this macromodel
+          flow(e.out, 0, x[this.branchOf.get(e.id)!]);
+          break;
+        }
+      }
+    }
+    // the op-amp's compensation node carries only its own macromodel currents
+    const skip = this.oaNodes;
+    let residual = 0;
+    for (let i = 1; i <= this.nodes; i++) if (!skip.has(i)) residual = Math.max(residual, Math.abs(sum[i]));
+    return { residual, branch, ratio: residual / Math.max(KCL_ABS, KCL_REL * branch) };
+  }
+  private kclSum: Float64Array | null = null;
+
+  /** terminal currents into the collector and base */
+  private bjt(e: Extract<Element, { t: "Q" }>) {
+    const x = this.x,
+      m = e.m,
+      s = m.polarity;
+    const vbe = s * (this.nv(x, e.b) - this.nv(x, e.e)),
+      vbc = s * (this.nv(x, e.b) - this.nv(x, e.c));
+    const If = m.is * (sexp(vbe / (m.nf * VT)) - 1),
+      Ir = m.is * (sexp(vbc / (m.nr * VT)) - 1);
+    return { ic: s * ((If - Ir) * Math.max(1 - vbc / m.vaf, 0.05) - Ir / m.br), ib: s * (If / m.bf + Ir / m.br), vbe, vbc };
   }
 
   nodeVoltage(i: number) {
@@ -761,32 +852,40 @@ export class MnaSolver {
   }
 }
 
+/** a circuit has settled when what is left of its transient is below this share of each node's swing */
+const SETTLE_REL = 1e-3;
+const SETTLE_ABS = 2e-5; // V
+
+const clock = () => (typeof performance !== "undefined" ? performance.now() : Date.now());
+
 /** Run the full analysis requested. Pure function: usable in a worker or in Node tests. */
 export function runSimulation(req: SimRequest): SimResult {
-  const t0 = typeof performance !== "undefined" ? performance.now() : Date.now();
+  const t0 = clock();
   const solver = new MnaSolver(req.circuit);
-  const empty: SimResult = {
+  const N = req.circuit.nodeCount;
+  let op: Record<string, number> = {};
+  const fail = (code: SimFailure, message: string): SimResult => ({
     seq: req.seq,
     ok: false,
+    code,
+    message,
     t: new Float64Array(0),
     data: {},
-    op: {},
-    stats: { steps: 0, iterations: 0, ms: 0, nodes: solver.nodes, unknowns: solver.n },
+    op,
+    stats: { steps: 0, iterations: solver.iterations, ms: clock() - t0, nodes: solver.nodes, unknowns: solver.n },
     nodeStats: new Float64Array(0),
     power: {},
-  };
+  });
   const watched = req.circuit.elements.filter((e) => (e.id.startsWith("m.") || e.id.startsWith("u.")) && (e.t === "R" || e.t === "D" || e.t === "Q" || e.t === "F"));
-  const N = req.circuit.nodeCount;
-  if (!solver.operatingPoint(0)) {
-    return { ...empty, message: "DC operating point did not converge" };
-  }
-  const op: Record<string, number> = {};
+  if (!solver.operatingPoint(0)) return fail("op", "DC operating point did not converge");
+  let worst = solver.kcl(0, "dc");
+  if (worst.ratio > 1) return fail("kcl", `KCL residual ${worst.residual.toExponential(2)} A in the operating point`);
+  op = {};
   for (const p of req.probes) op[p.id] = solver.probe(p, 0);
 
   if (req.tStop <= 0) {
     const data: Record<string, Float64Array> = {};
     for (const p of req.probes) data[p.id] = Float64Array.of(op[p.id], op[p.id]);
-    const ms = (typeof performance !== "undefined" ? performance.now() : Date.now()) - t0;
     const nodeStats = new Float64Array(N * 4);
     for (let i = 1; i < N; i++) {
       const v = solver.nodeVoltage(i);
@@ -797,81 +896,133 @@ export function runSimulation(req: SimRequest): SimResult {
     return {
       seq: req.seq,
       ok: true,
+      settled: true,
       t: Float64Array.of(0, 1),
       data,
       op,
-      stats: { steps: 0, iterations: solver.iterations, ms, nodes: solver.nodes, unknowns: solver.n },
+      stats: { steps: 0, iterations: solver.iterations, ms: clock() - t0, nodes: solver.nodes, unknowns: solver.n, kcl: worst },
       nodeStats,
       power,
     };
   }
 
+  let t = 0;
+  let stepsDone = 0;
+  let beSteps = 2; // start-up with backward Euler
+  let failure: SimResult | null = null;
+  /** one step of length h; false (with `failure` set) when it cannot be solved */
+  const advance = (h: number): boolean => {
+    if (solver.hasEdge(t, h)) beSteps = 2;
+    const useTrap = beSteps <= 0;
+    beSteps--;
+    if (!solver.step(t, h, useTrap)) {
+      failure = fail("transient", `Transient failed at t=${t.toExponential(3)} s`);
+      return false;
+    }
+    t += h;
+    if ((++stepsDone & 255) === 0 && req.maxMs && clock() - t0 > req.maxMs) {
+      failure = fail("timeout", `Stopped after ${req.maxMs} ms at t=${t.toExponential(3)} s`);
+      return false;
+    }
+    return true;
+  };
+
+  // ---- settling: until the circuit repeats itself from one period to the next ----
   const dt = req.dtMax;
   const dtS = Math.max(req.dtSettle ?? dt, dt);
-  const settleSteps = req.tCapture > 0 ? Math.max(1, Math.round(req.tCapture / dtS)) : 0;
-  const dtS2 = settleSteps ? req.tCapture / settleSteps : dt;
+  let settled = true;
+  if (req.tCapture > 0 && req.period) {
+    const T = req.period;
+    const perT = Math.max(16, Math.round(T / dtS));
+    const maxPeriods = Math.max(1, Math.round(req.tCapture / T));
+    const minPeriods = Math.min(Math.max(8, Math.ceil((req.settleMin ?? 0) / T)), maxPeriods);
+    // compared a little after a third of the period, clear of a square wave's edges
+    const mark = Math.floor(perT * 0.37);
+    const swing = new Float64Array(N);
+    const snaps: Float64Array[] = []; // node voltages at the same phase of each period
+    settled = false;
+    for (let p = 0; p < maxPeriods && !settled; p++) {
+      swing.fill(0);
+      for (let k = 0; k < perT; k++) {
+        if (!advance(T / perT)) return failure!;
+        for (let i = 1; i < N; i++) swing[i] = Math.max(swing[i], Math.abs(solver.nodeVoltage(i)));
+        if (k === mark) snaps.push(solver.x.slice(0, N - 1));
+      }
+      t = (p + 1) * T; // no accumulated rounding
+      if (p + 1 >= minPeriods) settled = hasSettled(snaps, swing);
+    }
+  } else if (req.tCapture > 0) {
+    const n = Math.max(1, Math.round(req.tCapture / dtS));
+    for (let s = 0; s < n; s++) if (!advance(req.tCapture / n)) return failure!;
+  }
+  const tCap = t;
+
+  // ---- the recorded window ----
   const capSteps = Math.max(1, Math.ceil((req.tStop - req.tCapture) / dt));
-  const steps = settleSteps + capSteps;
   const stride = Math.max(1, Math.ceil(capSteps / req.maxPoints));
-  const nPts = Math.floor(capSteps / stride) + 1;
+  const nPts = Math.floor((capSteps - 1) / stride) + 1;
   const tArr = new Float64Array(nPts);
   const data: Record<string, Float64Array> = {};
   for (const p of req.probes) data[p.id] = new Float64Array(nPts);
   let idx = 0;
-  let t = 0;
   const nSum = new Float64Array(N),
     nSq = new Float64Array(N),
     nMin = new Float64Array(N).fill(Infinity),
     nMax = new Float64Array(N).fill(-Infinity);
   const pSum = new Float64Array(watched.length);
-  let nCap = 0;
-  let beSteps = 2; // start-up with backward Euler
-  for (let s = 0; s < steps; s++) {
-    const h = s < settleSteps ? dtS2 : dt;
-    if (s === settleSteps) beSteps = Math.max(beSteps, 1);
-    if (solver.hasEdge(t, h)) beSteps = 2;
-    const useTrap = beSteps <= 0;
-    beSteps--;
-    if (!solver.step(t, h, useTrap)) {
-      return { ...empty, op, message: `Transient failed at t=${t.toExponential(3)} s` };
+  beSteps = Math.max(beSteps, 1);
+  for (let s = 0; s < capSteps; s++) {
+    if (!advance(dt)) return failure!;
+    for (let i = 1; i < N; i++) {
+      const v = solver.nodeVoltage(i);
+      nSum[i] += v;
+      nSq[i] += v * v;
+      if (v < nMin[i]) nMin[i] = v;
+      if (v > nMax[i]) nMax[i] = v;
     }
-    t += h;
-    if (s >= settleSteps) {
-      nCap++;
-      for (let i = 1; i < N; i++) {
-        const v = solver.nodeVoltage(i);
-        nSum[i] += v;
-        nSq[i] += v * v;
-        if (v < nMin[i]) nMin[i] = v;
-        if (v > nMax[i]) nMax[i] = v;
-      }
-      for (let k = 0; k < watched.length; k++) pSum[k] += solver.elementPower(watched[k]);
-      const ci = s - settleSteps;
-      if (ci % stride === 0 && idx < nPts) {
-        tArr[idx] = t - req.tCapture;
-        for (const p of req.probes) data[p.id][idx] = solver.probe(p, t);
-        idx++;
-      }
+    for (let k = 0; k < watched.length; k++) pSum[k] += solver.elementPower(watched[k]);
+    if (s % stride === 0) {
+      tArr[idx] = t - tCap;
+      for (const p of req.probes) data[p.id][idx] = solver.probe(p, t);
+      idx++;
+      const k = solver.kcl(t, "tran");
+      if (k.ratio > worst.ratio) worst = k;
     }
   }
-  const ms = (typeof performance !== "undefined" ? performance.now() : Date.now()) - t0;
-  const tt = tArr.subarray(0, idx);
-  for (const k in data) data[k] = data[k].subarray(0, idx);
+  if (worst.ratio > 1) return fail("kcl", `KCL residual ${worst.residual.toExponential(2)} A in the transient`);
   const nodeStats = new Float64Array(N * 4);
-  for (let i = 1; i < N; i++) {
-    const c = Math.max(nCap, 1);
-    nodeStats.set([nSum[i] / c, nMin[i], nMax[i], Math.sqrt(nSq[i] / c)], i * 4);
-  }
+  for (let i = 1; i < N; i++) nodeStats.set([nSum[i] / capSteps, nMin[i], nMax[i], Math.sqrt(nSq[i] / capSteps)], i * 4);
   const power: Record<string, number> = {};
-  watched.forEach((e, k) => (power[e.id] = pSum[k] / Math.max(nCap, 1)));
+  watched.forEach((e, k) => (power[e.id] = pSum[k] / capSteps));
   return {
     seq: req.seq,
     ok: true,
-    t: tt,
+    settled,
+    t: tArr,
     data,
     op,
-    stats: { steps, iterations: solver.iterations, ms, nodes: solver.nodes, unknowns: solver.n },
+    stats: { steps: stepsDone, iterations: solver.iterations, ms: clock() - t0, nodes: solver.nodes, unknowns: solver.n, kcl: worst },
     nodeStats,
     power,
   };
+}
+
+/**
+ * Has every node stopped drifting? Compares the latest period with the one halfway back in time,
+ * and that one with the one a quarter back. A transient that is dying out changes much less over
+ * the second stretch than over the first; one that is merely slow changes as much or more, and is
+ * recognised however little a single period moves it.
+ */
+function hasSettled(snaps: Float64Array[], swing: Float64Array): boolean {
+  const n = snaps.length - 1;
+  const now = snaps[n],
+    half = snaps[n >> 1],
+    quarter = snaps[n >> 2];
+  for (let i = 0; i < now.length; i++) {
+    const tol = SETTLE_ABS + SETTLE_REL * swing[i + 1];
+    const late = Math.abs(now[i] - half[i]);
+    if (late < tol / 50) continue; // as good as still
+    if (late > tol || late > Math.abs(half[i] - quarter[i]) / 2) return false;
+  }
+  return true;
 }

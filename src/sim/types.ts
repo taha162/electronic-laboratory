@@ -26,8 +26,6 @@ export interface DiodeModel {
   bv?: number;
   /** current at breakdown knee (A) */
   ibv?: number;
-  /** series resistance (ohm) */
-  rs?: number;
 }
 
 export interface BjtModel {
@@ -70,8 +68,9 @@ export type Element =
   | { t: "R"; id: string; a: number; b: number; r: number }
   | { t: "C"; id: string; a: number; b: number; c: number }
   | { t: "L"; id: string; a: number; b: number; l: number }
-  /** voltage source, a = +, b = -, rs series resistance */
-  | { t: "V"; id: string; a: number; b: number; w: Waveform; rs: number }
+  /** voltage source, a = +, b = -, rs series resistance; ilim = current limit (A): above it the
+   *  source holds that current and its voltage gives way (constant-current region) */
+  | { t: "V"; id: string; a: number; b: number; w: Waveform; rs: number; ilim?: number }
   /** current source pushing current from a, through the source, out of b */
   | { t: "I"; id: string; a: number; b: number; w: Waveform }
   | { t: "D"; id: string; a: number; k: number; m: DiodeModel }
@@ -103,7 +102,7 @@ export interface Circuit {
 
 export type ProbeSpec =
   | { id: string; kind: "v"; a: number; b: number }
-  /** branch current of a V / AM / OA element, or device current (D: anode->cathode, R, C, L: a->b, Q: into collector, F: into drain) */
+  /** branch current of a V / AM / OA element (V: current it delivers out of +), or device current (D: anode->cathode, R, C, L: a->b, Q: into collector, F: into drain) */
   | { id: string; kind: "i"; el: string };
 
 export interface SimRequest {
@@ -118,23 +117,48 @@ export interface SimRequest {
   dtMax: number;
   /** (optional) coarser step used before tCapture to reach steady state quickly */
   dtSettle?: number;
+  /** (optional) the circuit's repetition period (s). When given, tCapture is only the longest
+   *  allowed settling time: settling goes on period by period until the circuit repeats itself */
+  period?: number;
+  /** (optional) shortest settling time before looking for the steady state (s) */
+  settleMin?: number;
+  /** (optional) give up after this much computing time (ms) */
+  maxMs?: number;
   /** max points recorded per probe */
   maxPoints: number;
 }
 
+/** why a simulation has no result: no DC operating point, a transient step that would not
+ *  converge, Kirchhoff's current law violated by the solution, too long, or a crash */
+export type SimFailure = "op" | "transient" | "kcl" | "timeout" | "crash";
+
 export interface SimResult {
   seq: number;
   ok: boolean;
+  /** technical detail of a failure (English, for logs) */
   message?: string;
+  code?: SimFailure;
+  /** false when the circuit had not reached its periodic steady state within the settling budget */
+  settled?: boolean;
   /** recorded sample times (s), relative to tCapture */
   t: Float64Array;
   data: Record<string, Float64Array>;
   /** DC operating point values for each probe */
   op: Record<string, number>;
   /** solver statistics */
-  stats: { steps: number; iterations: number; ms: number; nodes: number; unknowns: number };
+  stats: { steps: number; iterations: number; ms: number; nodes: number; unknowns: number; kcl?: KclReport };
   /** per node (index = node number): [mean, min, max, rms] over the recorded window */
   nodeStats: Float64Array;
   /** average power dissipated by resistors / semiconductors over the recorded window (W) */
   power: Record<string, number>;
+}
+
+/** Kirchhoff's current law checked on the solution with the devices' own equations */
+export interface KclReport {
+  /** largest net current at any node (A) */
+  residual: number;
+  /** largest branch current of the circuit at that moment (A) */
+  branch: number;
+  /** largest residual / allowed ratio; the law holds within tolerance when this is <= 1 */
+  ratio: number;
 }

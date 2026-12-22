@@ -132,6 +132,8 @@ export interface RenderOpts {
   /** true when the instrument is switched on */
   on: boolean;
   busy?: boolean;
+  /** the circuit has no valid solution: show no trace at all */
+  failed?: boolean;
   time: number;
   showMeasureTable?: boolean;
   highlightKey?: number | null;
@@ -219,7 +221,7 @@ export function renderScope(ctx: CanvasRenderingContext2D, o: RenderOpts) {
   for (let i = 1; i >= 0; i--) {
     const c = s.ch[i];
     const v = frame.v[i];
-    if (!c.on) continue;
+    if (!c.on || o.failed) continue;
     const vy = (val: number) => py + ph / 2 - (val / c.vdiv + c.pos) * dy;
     ctx.strokeStyle = CH_COLORS[i];
     ctx.lineWidth = 2;
@@ -334,6 +336,7 @@ export function renderScope(ctx: CanvasRenderingContext2D, o: RenderOpts) {
   if (!frame.triggered && frame.t && s.trig.mode !== "auto") {
     label(ctx, "Trig'd ?", px + pw - 80, py + 16, 13, "#ff6060", "left", false, true);
   }
+  if (o.failed) label(ctx, "NO SOLUTION", px + pw / 2, py + ph / 2, 26, "#ff6060", "center", true);
   if (o.busy) label(ctx, "◷", px + pw - 26, py + ph - 14, 13, "rgba(255,255,255,0.45)", "center");
 
   // ---------------- right soft keys ----------------

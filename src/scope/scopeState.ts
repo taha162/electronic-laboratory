@@ -37,7 +37,8 @@ export function getFrame(): ScopeFrame {
     lastRes = res;
     lastS = s;
     frame = acquire(s, res);
-    if (s.trig.mode === "single" && frame.triggered) useBench.getState().setScope((x) => ({ ...x, run: false }));
+    // a frame may be asked for while React renders, so the store is changed just after
+    if (s.trig.mode === "single" && frame.triggered) queueMicrotask(() => useBench.getState().setScope((x) => (x.run ? { ...x, run: false } : x)));
   }
   return frame;
 }
@@ -46,7 +47,7 @@ export function drawScopeTo(ctx: CanvasRenderingContext2D, time: number) {
   const s = useBench.getState().scope;
   const sim = useSim.getState();
   const ui = useScopeUi.getState();
-  renderScope(ctx, { frame: getFrame(), s, on: true, busy: sim.busy, time, showMeasureTable: ui.measure, highlightKey: ui.key });
+  renderScope(ctx, { frame: getFrame(), s, on: true, busy: sim.busy, failed: sim.error !== null, time, showMeasureTable: ui.measure, highlightKey: ui.key });
 }
 
 function nearest(seq: number[], target: number, roundUp = true) {
@@ -58,8 +59,7 @@ function nearest(seq: number[], target: number, roundUp = true) {
 export function autoSet() {
   const st = useBench.getState();
   const sim = useSim.getState();
-  const res = sim.result;
-  if (!res) return;
+  if (!sim.result) return;
   const ms = sim.ch;
   st.setScope((s) => {
     const ch = s.ch.map((c, i) => {

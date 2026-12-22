@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { useBench } from "@/store/bench";
-import { useSim, jackVoltage } from "@/lab/simController";
+import { useSim, jackVoltage, readDvm } from "@/lab/simController";
 import { jackLabel } from "@/lab/experimentActions";
 import { fmtEng } from "@/sim/measure";
 import { useUi } from "./uiState";
@@ -59,7 +59,7 @@ export function StatusHint() {
       {hint && <div className="max-w-[92vw] rounded-full bg-[var(--color-ink)] px-4 py-1.5 text-center text-xs text-white shadow-lg">{hint}</div>}
       <div className={`items-center gap-2 text-[10px] text-[var(--color-mute)] ${phone ? "hidden" : "flex"}`} dir="ltr">
         <span className="inline-block h-1.5 w-1.5 rounded-full" style={{ background: err ? "var(--color-bad)" : busy ? "#d9a21b" : "var(--color-lamp)" }} />
-        {err ? err : busy ? t("simBusy") : stats ? `MNA ${stats.unknowns}×${stats.unknowns} · ${stats.steps} steps · ${stats.ms.toFixed(0)} ms` : ""}
+        {err ? t(`simFail_${err}`) : busy ? t("simBusy") : stats ? `MNA ${stats.unknowns}×${stats.unknowns} · ${stats.steps} steps · ${stats.ms.toFixed(0)} ms` : ""}
       </div>
     </div>
   );
@@ -74,6 +74,10 @@ export function Readings() {
   const dmm2Mode = useBench((s) => s.dmm2Mode ?? "dca");
   const scope = useBench((s) => s.scope);
   const { t } = useT();
+  const knobs = useBench((s) => s.knobs);
+  const power = useBench((s) => s.power);
+  const d = readDvm(r, knobs, power);
+  const dvm = d.text === "" ? "OFF" : `${d.text ?? "OL"} ${d.unit}`;
   return (
     <>
     {/* phones: one compact line of readings under the top bar */}
@@ -88,7 +92,7 @@ export function Readings() {
           <span className="text-[#8b949b]">②</span>
           {dmm2Mode === "off" ? "OFF" : `${r.dmm2.text} ${r.dmm2.unit}`}
         </span>
-        <span className="text-[#ff5a3c]">{r.dvm.v.toFixed(2)} V</span>
+        <span className="text-[#ff5a3c]">{dvm}</span>
         {[0, 1].map((i) =>
           scope.ch[i].on && ch[i] ? (
             <span key={i} style={{ color: i ? "#22c3f0" : "#f7e521" }}>
@@ -110,7 +114,7 @@ export function Readings() {
       </div>
       <div className="lcd flex items-center gap-2 rounded-lg px-2.5 py-1.5">
         <span className="text-[10px] text-[#8b949b]">{t("dvm")}</span>
-        <span className="font-mono text-sm font-semibold text-[#ff5a3c]">{r.dvm.v.toFixed(2)} V</span>
+        <span className="font-mono text-sm font-semibold text-[#ff5a3c]">{dvm}</span>
       </div>
       {[0, 1].map((i) =>
         scope.ch[i].on ? (
