@@ -2,6 +2,7 @@
 import { create } from "zustand";
 import { persist, createJSONStorage, type StateStorage } from "zustand/middleware";
 import type { CustomPart, DmmId, LeadId, PartKind, Wire, WireColor } from "@/lab/types";
+import type { LabMode } from "@/lab/realism";
 import { TRAINER_KNOBS } from "@/lab/trainer";
 import { MODULE_BY_ID, MODULE_KNOB_DEFAULTS, getModule } from "@/lab/modules";
 import { EXPERIMENT_BY_ID } from "@/lab/experiments";
@@ -50,7 +51,14 @@ export interface Snapshot {
   customParts: CustomPart[];
   /** burnt-out components (global element ids), behave as open circuits until replaced */
   damaged?: string[];
+  /** multimeters whose 400 mA fuse has blown: their mA socket is open until it is replaced */
+  fuses?: DmmId[];
+  /** Teaching or Real Lab (absent in saves from before phase 3: Teaching) */
+  labMode?: LabMode;
 }
+
+/** per result table, the mode each filled cell was taken in: "t", "r", or empty when unknown */
+export type CellModes = Record<string, string[][]>;
 
 export interface SavedExperiment {
   id: string;
@@ -61,6 +69,7 @@ export interface SavedExperiment {
   step?: number;
   snapshot: Snapshot;
   results: Record<string, string[][]>;
+  resultModes?: CellModes;
 }
 
 export type PanelId = "none" | "scope" | "dmm" | "experiment" | "saves" | "parts" | "help";
@@ -80,6 +89,8 @@ export interface Placing {
 
 /** volts per division; 50 mV/div is the FNIRSI-1013D's most sensitive setting */
 export const SEQ_VDIV = [0.05, 0.1, 0.2, 0.5, 1, 2, 5, 10];
+/** the same steps as seen through a probe: 10X covers ten times the voltage */
+export const vdivSteps = (probe: 1 | 10) => SEQ_VDIV.map((v) => v * probe);
 export const SEQ_TDIV = [
   1e-6, 2e-6, 5e-6, 10e-6, 20e-6, 50e-6, 100e-6, 200e-6, 500e-6, 1e-3, 2e-3, 5e-3, 10e-3, 20e-3, 50e-3, 100e-3,
 ];
@@ -141,6 +152,8 @@ interface BenchState extends Snapshot {
   experimentId: string | null;
   step: number;
   results: Record<string, Record<string, string[][]>>;
+  /** the mode each result was recorded in, cell by cell */
+  resultModes: Record<string, CellModes>;
   saves: SavedExperiment[];
   panel: PanelId;
   placing: Placing | null;
@@ -156,6 +169,11 @@ interface BenchState extends Snapshot {
   redo(): void;
   damage(id: string): void;
   repairAll(): void;
+  /** put a new part in place of a burnt one */
+  repair(id: string): void;
+  blowFuse(which: DmmId): void;
+  replaceFuse(which: DmmId): void;
+  setLabMode(m: LabMode): void;
   setSound(on: boolean): void;
   setLang(l: Lang): void;
   setPanel(p: PanelId): void;
@@ -241,6 +259,9 @@ function sanitizeSnapshot<T extends Partial<Snapshot>>(snap: T): T | null {
 
 const isObj = (x: unknown): x is Record<string, unknown> => typeof x === "object" && x !== null && !Array.isArray(x);
 
+const readFuses = (x: unknown): DmmId[] => (Array.isArray(x) ? x.filter((f): f is DmmId => f === "dmm" || f === "dmm2") : []);
+const readModes = (x: unknown): CellModes => (isObj(x) ? (Object.fromEntries(Object.entries(x).filter(([, t]) => Array.isArray(t) && t.every(Array.isArray))) as CellModes) : {});
+
 /** a saved experiment read from outside (an imported file, browser storage): null unless it is usable */
 export function readSave(x: unknown, keepId = false): SavedExperiment | null {
   if (!isObj(x) || !isObj(x.snapshot)) return null;
@@ -251,7 +272,7 @@ export function readSave(x: unknown, keepId = false): SavedExperiment | null {
   if (!isObj(s.leads) || !isObj(s.knobs) || !Object.values(s.knobs).every((v) => Number.isFinite(v))) return null;
   if (s.customParts !== undefined && !(Array.isArray(s.customParts) && s.customParts.every(pins))) return null;
   if (s.scope !== undefined && !(isObj(s.scope) && Array.isArray(s.scope.ch) && s.scope.ch.length === 2 && isObj(s.scope.trig) && s.scope.tdiv > 0)) return null;
-  const snap = sanitizeSnapshot({ ...s, customParts: s.customParts ?? [], scope: s.scope ?? DEFAULT_SCOPE, power: s.power !== false, dmmMode: s.dmmMode ?? "dcv", damaged: Array.isArray(s.damaged) ? s.damaged : [] });
+  const snap = sanitizeSnapshot({ ...s, customParts: s.customParts ?? [], scope: s.scope ?? DEFAULT_SCOPE, power: s.power !== false, dmmMode: s.dmmMode ?? "dcv", damaged: Array.isArray(s.damaged) ? s.damaged : [], fuses: readFuses(s.fuses), labMode: s.labMode === "real" ? "real" : "teach" });
   if (!snap) return null;
   const experimentId = typeof x.experimentId === "string" && EXPERIMENT_BY_ID[x.experimentId] ? x.experimentId : null;
   return {
@@ -262,6 +283,7 @@ export function readSave(x: unknown, keepId = false): SavedExperiment | null {
     step: Number.isInteger(x.step) && (x.step as number) >= 0 ? (x.step as number) : 0,
     snapshot: snap,
     results: isObj(x.results) ? (x.results as Record<string, string[][]>) : {},
+    resultModes: readModes(x.resultModes),
   };
 }
 
@@ -311,6 +333,8 @@ export const useBench = create<BenchState>()(
       dmm2Mode: "dca",
       customParts: [],
       damaged: [],
+      fuses: [],
+      labMode: "teach",
 
       lang: "ar",
       wireColor: "red",
@@ -321,6 +345,7 @@ export const useBench = create<BenchState>()(
       experimentId: null,
       step: 0,
       results: {},
+      resultModes: {},
       saves: [],
       panel: "none",
       placing: null,
@@ -360,6 +385,10 @@ export const useBench = create<BenchState>()(
       setSound: (sound) => set({ sound }),
       damage: (id) => set((s) => ((s.damaged ?? []).includes(id) ? {} : { damaged: [...(s.damaged ?? []), id] })),
       repairAll: () => set({ damaged: [] }),
+      repair: (id) => set((s) => ({ damaged: (s.damaged ?? []).filter((x) => x !== id) })),
+      blowFuse: (which) => set((s) => ((s.fuses ?? []).includes(which) ? {} : { fuses: [...(s.fuses ?? []), which] })),
+      replaceFuse: (which) => set((s) => ({ fuses: (s.fuses ?? []).filter((x) => x !== which) })),
+      setLabMode: (labMode) => set({ labMode }),
       setLang: (lang) => set({ lang }),
       setPanel: (panel) => set({ panel: get().panel === panel ? "none" : panel }),
       setWireColor: (wireColor) => set({ wireColor }),
@@ -476,9 +505,13 @@ export const useBench = create<BenchState>()(
           const e = { ...(s.results[exp] ?? {}) };
           const t = (e[table] ?? []).map((row) => row.slice());
           while (t.length <= r) t.push([]);
+          // what was written keeps the mode it was written in, whatever mode comes later
+          const old = s.resultModes[exp]?.[table] ?? [];
+          const m = Array.from({ length: Math.max(old.length, r + 1) }, (_, i) => [...(old[i] ?? [])]);
+          if ((t[r][c] ?? "") !== v) m[r][c] = v.trim() ? (s.labMode === "real" ? "r" : "t") : "";
           t[r][c] = v;
           e[table] = t;
-          return { results: { ...s.results, [exp]: e } };
+          return { results: { ...s.results, [exp]: e }, resultModes: { ...s.resultModes, [exp]: { ...(s.resultModes[exp] ?? {}), [table]: m } } };
         }),
       startPlacing: (p) => {
         const s = get();
@@ -530,6 +563,7 @@ export const useBench = create<BenchState>()(
               step: s.step,
               snapshot: snapshotOf(s),
               results: s.experimentId ? s.results[s.experimentId] ?? {} : {},
+              resultModes: s.experimentId ? s.resultModes[s.experimentId] ?? {} : {},
             },
             ...s.saves,
           ],
@@ -546,11 +580,14 @@ export const useBench = create<BenchState>()(
           leads: { ...DEFAULT_LEADS, ...snap.leads },
           dmm2Mode: snap.dmm2Mode ?? "dca",
           damaged: snap.damaged ?? [],
+          fuses: snap.fuses ?? [],
+          labMode: snap.labMode ?? "teach",
           experimentId: sv.experimentId,
           step: sv.step ?? 0,
           placing: null,
           selectedWire: null,
           results: sv.experimentId ? { ...s.results, [sv.experimentId]: sv.results } : s.results,
+          resultModes: sv.experimentId ? { ...s.resultModes, [sv.experimentId]: sv.resultModes ?? {} } : s.resultModes,
           pending: null,
           heldLead: null,
         }));
@@ -577,6 +614,7 @@ export const useBench = create<BenchState>()(
           dmm2Mode: "dca",
           customParts: [],
           damaged: [],
+          fuses: [],
           devices: DEFAULT_DEVICES,
           pending: null,
           heldLead: null,
@@ -630,11 +668,14 @@ export const useBench = create<BenchState>()(
         dmm2Mode: s.dmm2Mode,
         customParts: s.customParts,
         damaged: s.damaged,
+        fuses: s.fuses,
+        labMode: s.labMode,
         lang: s.lang,
         devices: s.devices,
         experimentId: s.experimentId,
         step: s.step,
         results: s.results,
+        resultModes: s.resultModes,
         saves: s.saves,
         quality: s.quality,
         showHints: s.showHints,
@@ -649,6 +690,9 @@ export const useBench = create<BenchState>()(
           saves: (Array.isArray(p.saves) ? p.saves : []).map((x) => readSave(x, true)).filter((x): x is SavedExperiment => !!x),
           knobs: { ...defaultKnobs(), ...(p.knobs ?? {}) },
           leads: { ...DEFAULT_LEADS, ...(p.leads ?? {}) },
+          fuses: readFuses(p.fuses),
+          labMode: p.labMode === "real" ? "real" : "teach",
+          resultModes: isObj(p.resultModes) ? p.resultModes : {},
         };
       },
     },
@@ -667,5 +711,7 @@ export function snapshotOf(s: Snapshot): Snapshot {
     dmm2Mode: s.dmm2Mode ?? "dca",
     customParts: s.customParts,
     damaged: s.damaged ?? [],
+    fuses: s.fuses ?? [],
+    labMode: s.labMode ?? "teach",
   };
 }

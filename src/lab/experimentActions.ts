@@ -39,7 +39,7 @@ export function applyStep(module: string, step: StepDef) {
     };
   }
   // the reference set-up is made with working parts
-  useBench.getState().applySnapshot({ ...patch, power: true, damaged: [] });
+  useBench.getState().applySnapshot({ ...patch, power: true, damaged: [], fuses: [] });
 }
 
 /** the loose parts of a step as bench parts */
@@ -196,6 +196,8 @@ export function checkStep(module: string, step: StepDef): CheckResult {
     const n = p?.label ?? own;
     missing.push(ar ? `${n} محترقة: اضغط «استبدال»` : `${n} is burnt out: press Replace`);
   }
+  // a meter with a blown fuse reads no current however well it is wired
+  for (const f of s.fuses ?? []) if (["dca", "aca"].includes((f === "dmm" ? s.dmmMode : s.dmm2Mode) ?? "dca")) missing.push(ar ? `فيوز الملتيميتر ${f === "dmm" ? 1 : 2} محترق: استبدله` : `the fuse of multimeter ${f === "dmm" ? 1 : 2} has blown: replace it`);
   if (step.dmmMode && s.dmmMode !== step.dmmMode) missing.push(`${ar ? "وظيفة الملتيميتر 1" : "multimeter 1 function"}: ${step.dmmMode.toUpperCase()}`);
   if (step.dmm2Mode && (s.dmm2Mode ?? "dca") !== step.dmm2Mode) missing.push(`${ar ? "وظيفة الملتيميتر 2" : "multimeter 2 function"}: ${step.dmm2Mode.toUpperCase()}`);
   return { ok: missing.length === 0, missing, pairs };

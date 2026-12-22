@@ -232,7 +232,7 @@ test("overheating is reported from the simulated power", () => {
   const s = computeReadings(r, b).stress;
   assert.equal(s.length, 1);
   assert.ok(Math.abs(s[0].power - 1.44) < 0.01, `V²/R = ${s[0].power}`);
-  assert.equal(s[0].level, "hot");
+  assert.equal(s[0].rating, 0.25);
 });
 
 test("moving, turning and cancelling a breadboard part never loses it", () => {

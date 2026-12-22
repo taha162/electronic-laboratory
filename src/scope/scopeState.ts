@@ -1,9 +1,9 @@
 "use client";
 import { create } from "zustand";
-import { useBench, SEQ_TDIV, SEQ_VDIV, type ScopeSettings } from "@/store/bench";
+import { useBench, SEQ_TDIV, vdivSteps, type ScopeSettings } from "@/store/bench";
 import { useSim } from "@/lab/simController";
 import { canvasBlob, saveFile } from "@/ui/download";
-import { acquire, DIV_X, KEYS, renderScope, SCREEN_H, SCREEN_W, type ScopeFrame } from "./renderScope";
+import { acquire, DIV_X, NO_FRAME, KEYS, renderScope, SCREEN_H, SCREEN_W, type AcquireOpts, type ScopeFrame } from "./renderScope";
 import type { SimResult } from "@/sim/types";
 
 /** UI-only scope state */
@@ -19,24 +19,27 @@ export const useScopeUi = create<{ measure: boolean; key: number | null; toggleM
 
 let lastRes: SimResult | null = null;
 let lastS: ScopeSettings | null = null;
-let frame: ScopeFrame = { t: null, v: [null, null], triggered: false, meas: [null, null] };
+let lastOpts: AcquireOpts = {};
+let frame: ScopeFrame = NO_FRAME;
 
 /** current displayed acquisition (memoised; frozen while STOPped) */
 export function getFrame(): ScopeFrame {
   const s = useBench.getState().scope;
-  const res = useSim.getState().result;
+  const { result: res, built } = useSim.getState();
   if (!s.run && frame.t) {
     if (s !== lastS) {
       // allow re-scaling of a stopped record
       lastS = s;
-      frame = acquire(s, lastRes);
+      frame = acquire(s, lastRes, lastOpts);
     }
     return frame;
   }
   if (res !== lastRes || s !== lastS) {
     lastRes = res;
     lastS = s;
-    frame = acquire(s, res);
+    // a stopped record keeps the mode it was taken in
+    lastOpts = { real: built?.mode === "real", open: built?.open };
+    frame = acquire(s, res, lastOpts);
     // a frame may be asked for while React renders, so the store is changed just after
     if (s.trig.mode === "single" && frame.triggered) queueMicrotask(() => useBench.getState().setScope((x) => (x.run ? { ...x, run: false } : x)));
   }
@@ -47,7 +50,7 @@ export function drawScopeTo(ctx: CanvasRenderingContext2D, time: number) {
   const s = useBench.getState().scope;
   const sim = useSim.getState();
   const ui = useScopeUi.getState();
-  renderScope(ctx, { frame: getFrame(), s, on: true, busy: sim.busy, failed: sim.error !== null, time, showMeasureTable: ui.measure, highlightKey: ui.key });
+  renderScope(ctx, { frame: getFrame(), s, on: true, busy: sim.busy, failed: sim.error !== null, time, showMeasureTable: ui.measure, highlightKey: ui.key, real: lastOpts.real });
 }
 
 function nearest(seq: number[], target: number, roundUp = true) {
@@ -59,14 +62,16 @@ function nearest(seq: number[], target: number, roundUp = true) {
 export function autoSet() {
   const st = useBench.getState();
   const sim = useSim.getState();
-  if (!sim.result) return;
+  if (!sim.result || !sim.built) return;
+  const open = sim.built.open;
   const ms = sim.ch;
   st.setScope((s) => {
     const ch = s.ch.map((c, i) => {
       const m = ms[i];
-      if (!m) return c;
+      // a channel without a signal keeps its settings
+      if (!m || open.has(`ch${i + 1}`)) return c;
       const span = c.coupling === "AC" ? m.vpp : Math.max(Math.abs(m.max), Math.abs(m.min)) * 2;
-      const vdiv = nearest(SEQ_VDIV, Math.max(span, 0.02) / 6);
+      const vdiv = nearest(vdivSteps(c.probe), Math.max(span, 0.02) / 6);
       return { ...c, on: true, vdiv, pos: 0 };
     }) as ScopeSettings["ch"];
     const fs = [ms[0]?.freq ?? 0, ms[1]?.freq ?? 0].filter((f) => f > 0);
@@ -87,12 +92,18 @@ export function saveScreenshot() {
   canvasBlob(c).then((b) => saveFile(b, `FNIRSI_${new Date().toISOString().replace(/[:.]/g, "-")}.png`));
 }
 
+function nothing() {
+  const st = useBench.getState();
+  st.notify(st.lang === "ar" ? "لا توجد موجة على الشاشة لحفظها" : "There is no waveform on the screen to save");
+}
+
 export function saveWaveCsv() {
   const f = getFrame();
-  if (!f.t) return;
+  if (!f.t || useSim.getState().error) return nothing();
+  const on = useBench.getState().scope.ch;
   const rows = ["t_s,ch1_V,ch2_V"];
-  for (let i = 0; i < f.t.length; i++) rows.push(`${f.t[i].toExponential(6)},${f.v[0]?.[i]?.toFixed(5) ?? ""},${f.v[1]?.[i]?.toFixed(5) ?? ""}`);
-  saveFile(new Blob([rows.join("\n")], { type: "text/csv" }), `FNIRSI_wave_${Date.now()}.csv`);
+  for (let i = 0; i < f.t.length; i++) rows.push(`${f.t[i].toExponential(6)},${on[0].on ? (f.v[0]?.[i]?.toFixed(5) ?? "") : ""},${on[1].on ? (f.v[1]?.[i]?.toFixed(5) ?? "") : ""}`);
+  saveFile(new Blob([rows.join("\n")], { type: "text/csv" }), `FNIRSI_wave_${lastOpts.real ? "reallab" : "teaching"}_${Date.now()}.csv`);
 }
 
 /** handle a touch on the scope screen (native 800 x 480 pixel coordinates) — returns true if consumed */

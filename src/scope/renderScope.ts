@@ -8,6 +8,7 @@
 import type { ScopeSettings } from "@/store/bench";
 import type { SimResult } from "@/sim/types";
 import { measure, fmtEng, type Measurement } from "@/sim/measure";
+import { SCOPE_LIMITS, scatter } from "@/lab/realism";
 
 /** native panel resolution — all layout and touch coordinates use these pixels;
  *  the canvas may be larger (it is drawn scaled for crisp text) */
@@ -22,38 +23,80 @@ export const SOFT_KEYS = ["CTRL", "RUN/\nSTOP", "AUTO\nSET", "T CU\nRSOR", "V CU
 
 export const CH_COLORS = ["#f7e521", "#22c3f0"];
 
+export type Clip = "" | "hi" | "lo" | "both";
 export interface ScopeFrame {
   /** per channel: displayed sample times (s, relative to trigger) and volts */
   t: Float64Array | null;
   v: [Float64Array | null, Float64Array | null];
   triggered: boolean;
+  /** null = there is nothing to measure (no probe, no trigger, no solution): never the same as 0 V */
   meas: [Measurement | null, Measurement | null];
+  /** the channel's probe is on the circuit */
+  connected: [boolean, boolean];
+  /** the signal leaves the screen; in Real Lab mode what is beyond it is lost to the measurements too */
+  clip: [Clip, Clip];
+  /** normal or single mode, and no trigger has come: nothing was acquired */
+  waiting: boolean;
 }
 
-/** Apply coupling and trigger; returns the window to display. */
-export function acquire(s: ScopeSettings, res: SimResult | null): ScopeFrame {
-  const empty: ScopeFrame = { t: null, v: [null, null], triggered: false, meas: [null, null] };
-  if (!res || !res.ok || res.t.length < 2) return empty;
+export interface AcquireOpts {
+  /** Real Lab mode: bandwidth, voltage error, noise, 8 bits over the screen */
+  real?: boolean;
+  /** probes that reach no part of the live circuit ("ch1", "ch2") */
+  open?: ReadonlySet<string>;
+}
+
+export const NO_FRAME: ScopeFrame = { t: null, v: [null, null], triggered: false, meas: [null, null], connected: [false, false], clip: ["", ""], waiting: false };
+
+/** first-order low-pass, exact for the solver's uneven steps */
+function lowPass(T: Float64Array, d: Float64Array, band: number): Float64Array {
+  const tau = 1 / (2 * Math.PI * band);
+  const o = new Float64Array(d.length);
+  let y = d[0];
+  for (let k = 0; k < d.length; k++) {
+    if (k) y += (d[k] - y) * (1 - Math.exp(-(T[k] - T[k - 1]) / tau));
+    o[k] = y;
+  }
+  return o;
+}
+
+/** noise that is the same whenever the same record is looked at again */
+function gauss(seed: number) {
+  let s = (seed * 48271) % 2147483647 || 1;
+  const u = () => (s = (s * 16807) % 2147483647) / 2147483647;
+  return () => Math.sqrt(-2 * Math.log(u())) * Math.cos(2 * Math.PI * u());
+}
+
+/** Apply the input stage, coupling and trigger; returns the window to display. */
+export function acquire(s: ScopeSettings, res: SimResult | null, o: AcquireOpts = {}): ScopeFrame {
+  if (!res || !res.ok || res.t.length < 2) return NO_FRAME;
   const T = res.t;
   const n = T.length;
-  const raw: (Float64Array | null)[] = [res.data.ch1 ?? null, res.data.ch2 ?? null];
+  const connected = [0, 1].map((i) => !!res.data[`ch${i + 1}`] && !o.open?.has(`ch${i + 1}`)) as [boolean, boolean];
+  const raw = [0, 1].map((i) => (connected[i] ? res.data[`ch${i + 1}`] : null));
   const coupled = raw.map((d, i) => {
     if (!d) return null;
-    const c = s.ch[i].coupling;
-    if (c === "GND") return new Float64Array(d.length);
-    if (c === "AC") {
+    const c = s.ch[i];
+    if (o.real) {
+      d = lowPass(T, d, SCOPE_LIMITS.probe[c.probe].band);
+      const g = 1 + SCOPE_LIMITS.accuracy * scatter(`FNIRSI/ch${i + 1}`);
+      for (let k = 0; k < n; k++) d[k] *= g;
+    }
+    if (c.coupling === "GND") return new Float64Array(n);
+    if (c.coupling === "AC") {
       const m = measure(T, d);
-      const o = new Float64Array(d.length);
-      for (let k = 0; k < d.length; k++) o[k] = d[k] - m.mean;
-      return o;
+      const y = new Float64Array(n);
+      for (let k = 0; k < n; k++) y[k] = d[k] - m.mean;
+      return y;
     }
     return d;
   }) as [Float64Array | null, Float64Array | null];
 
   const W = s.tdiv * DIV_X;
   const span = T[n - 1] - T[0];
-  // trigger search (needs W/2 of pre-trigger data)
-  const src = coupled[s.trig.src] ?? coupled[0];
+  // trigger search (needs W/2 of pre-trigger data); it looks at the signal before the noise is
+  // added, which is what a real trigger's hysteresis is for
+  const src = coupled[s.trig.src];
   let trigT = T[0] + Math.min(W / 2, span / 2);
   let triggered = false;
   if (src) {
@@ -75,6 +118,33 @@ export function acquire(s: ScopeSettings, res: SimResult | null): ScopeFrame {
       }
     }
   }
+  // normal and single mode acquire nothing without a trigger; only auto runs freely
+  if (!triggered && s.trig.mode !== "auto") return { ...NO_FRAME, connected, waiting: true };
+
+  const clip: [Clip, Clip] = ["", ""];
+  // measurements are taken over the whole acquired record (like the scope's memory)
+  const meas: [Measurement | null, Measurement | null] = [null, null];
+  const shown = coupled.map((d, i) => {
+    if (!d) return null;
+    const c = s.ch[i];
+    const hi = (DIV_Y / 2 - c.pos) * c.vdiv,
+      lo = (-DIV_Y / 2 - c.pos) * c.vdiv;
+    let m = measure(T, d);
+    const tol = c.vdiv * 1e-6;
+    clip[i] = m.max > hi + tol ? (m.min < lo - tol ? "both" : "hi") : m.min < lo - tol ? "lo" : "";
+    if (o.real) {
+      const lsb = (hi - lo) / SCOPE_LIMITS.counts;
+      const rnd = gauss(res.seq * 2 + i + 1);
+      const y = new Float64Array(n);
+      for (let k = 0; k < n; k++) y[k] = lo + lsb * Math.min(Math.max(Math.round((d[k] + SCOPE_LIMITS.noise * c.vdiv * rnd() - lo) / lsb), 0), SCOPE_LIMITS.counts);
+      const big = m.vpp >= SCOPE_LIMITS.minFreq * c.vdiv;
+      // the counter works on the triggered signal; one too small on the screen has no frequency
+      m = { ...measure(T, y), freq: big ? m.freq : 0, period: big ? m.period : 0 };
+      d = y;
+    }
+    meas[i] = m;
+    return d;
+  });
   const t0 = trigT - W / 2 + s.hpos * s.tdiv;
   const t1 = t0 + W;
   // slice
@@ -85,10 +155,8 @@ export function acquire(s: ScopeSettings, res: SimResult | null): ScopeFrame {
   const len = Math.max(0, i1 - i0 + 1);
   const tt = new Float64Array(len);
   for (let k = 0; k < len; k++) tt[k] = T[i0 + k] - trigT;
-  const vv = coupled.map((d) => (d ? d.slice(i0, i0 + len) : null)) as [Float64Array | null, Float64Array | null];
-  // measurements are taken over the whole acquired record (like the scope's memory)
-  const meas = coupled.map((d) => (d ? measure(T, d) : null)) as [Measurement | null, Measurement | null];
-  return { t: tt, v: vv, triggered, meas };
+  const vv = shown.map((d) => (d ? d.slice(i0, i0 + len) : null)) as [Float64Array | null, Float64Array | null];
+  return { t: tt, v: vv, triggered, meas, connected, clip, waiting: false };
 }
 
 function box(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, fill: string, r = 4) {
@@ -120,12 +188,6 @@ function fmtTdiv(t: number) {
   return `${+(t * 1e6).toFixed(3)}uS/div`;
 }
 
-let noiseSeed = 1;
-function rnd() {
-  noiseSeed = (noiseSeed * 16807) % 2147483647;
-  return noiseSeed / 2147483647 - 0.5;
-}
-
 export interface RenderOpts {
   frame: ScopeFrame;
   s: ScopeSettings;
@@ -137,6 +199,8 @@ export interface RenderOpts {
   time: number;
   showMeasureTable?: boolean;
   highlightKey?: number | null;
+  /** Real Lab mode, named on the screen and in the saved picture */
+  real?: boolean;
 }
 
 export function renderScope(ctx: CanvasRenderingContext2D, o: RenderOpts) {
@@ -217,11 +281,11 @@ export function renderScope(ctx: CanvasRenderingContext2D, o: RenderOpts) {
   ctx.beginPath();
   ctx.rect(px, py, pw, ph);
   ctx.clip();
-  noiseSeed = 1 + (Math.floor(o.time * 30) % 1000);
   for (let i = 1; i >= 0; i--) {
     const c = s.ch[i];
     const v = frame.v[i];
-    if (!c.on || o.failed) continue;
+    // no trigger: nothing was acquired, so no line is drawn
+    if (!c.on || o.failed || frame.waiting) continue;
     const vy = (val: number) => py + ph / 2 - (val / c.vdiv + c.pos) * dy;
     ctx.strokeStyle = CH_COLORS[i];
     ctx.lineWidth = 2;
@@ -230,14 +294,11 @@ export function renderScope(ctx: CanvasRenderingContext2D, o: RenderOpts) {
     ctx.shadowBlur = 3 * k;
     ctx.beginPath();
     const tArr = frame.t;
-    const noiseAmp = 0.03 * dy;
     if (!v || !tArr || tArr.length < 2) {
-      // no signal: flat trace at 0 V with noise
-      for (let x = px; x <= px + pw; x += 2) {
-        const y = vy(0) + rnd() * noiseAmp;
-        if (x === px) ctx.moveTo(x, y);
-        else ctx.lineTo(x, y);
-      }
+      // no signal: a flat line at the channel's zero, dashed because it measures nothing
+      ctx.setLineDash([14, 10]);
+      ctx.moveTo(px, vy(0));
+      ctx.lineTo(px + pw, vy(0));
     } else {
       const n = tArr.length;
       const perPx = n / pw;
@@ -254,8 +315,8 @@ export function renderScope(ctx: CanvasRenderingContext2D, o: RenderOpts) {
             q++;
           }
           if (mn === Infinity) continue;
-          const y1 = vy(mx) + rnd() * noiseAmp,
-            y2 = vy(mn) + rnd() * noiseAmp;
+          const y1 = vy(mx),
+            y2 = vy(mn);
           if (x === 0) ctx.moveTo(px + x, y1);
           else ctx.lineTo(px + x, y1);
           ctx.lineTo(px + x, y2);
@@ -263,13 +324,14 @@ export function renderScope(ctx: CanvasRenderingContext2D, o: RenderOpts) {
       } else {
         for (let q = 0; q < n; q++) {
           const x = tx(tArr[q]);
-          const y = vy(v[q]) + rnd() * noiseAmp;
+          const y = vy(v[q]);
           if (q === 0) ctx.moveTo(x, y);
           else ctx.lineTo(x, y);
         }
       }
     }
     ctx.stroke();
+    ctx.setLineDash([]);
     ctx.shadowBlur = 0;
   }
   ctx.restore();
@@ -325,17 +387,26 @@ export function renderScope(ctx: CanvasRenderingContext2D, o: RenderOpts) {
         ctx.lineTo(px + pw, y);
         ctx.stroke();
       }
-      const c = s.ch[0];
-      info = [`ΔV = ${fmtV(Math.abs(s.cur.v1 - s.cur.v2) * c.vdiv)}`, `V1 = ${fmtV((s.cur.v1 - c.pos) * c.vdiv)}`];
+      // each channel reads the cursors on its own scale
+      ([0, 1] as const).forEach((i) => {
+        const c = s.ch[i];
+        if (c.on) info.push(`${i + 1}:ΔV ${fmtV(Math.abs(s.cur.v1 - s.cur.v2) * c.vdiv)}  V1 ${fmtV((s.cur.v1 - c.pos) * c.vdiv)}  V2 ${fmtV((s.cur.v2 - c.pos) * c.vdiv)}`);
+      });
     }
-    box(ctx, px + 3, py + 3, 122, 40, "rgba(92,96,108,0.88)", 2);
-    label(ctx, info[0], px + 9, py + 14, 13, "#f4f4f4", "left", false, true);
-    label(ctx, info[1], px + 9, py + 32, 13, "#f4f4f4", "left", false, true);
+    if (info.length) box(ctx, px + 16, py + 3, s.cursors === "t" ? 122 : 318, 4 + 18 * info.length, "rgba(92,96,108,0.92)", 2);
+    info.forEach((txt, i) => label(ctx, txt, px + 22, py + 14 + 18 * i, 13, "#f4f4f4", "left", false, true));
   }
 
-  if (!frame.triggered && frame.t && s.trig.mode !== "auto") {
-    label(ctx, "Trig'd ?", px + pw - 80, py + 16, 13, "#ff6060", "left", false, true);
-  }
+  if (!o.failed && frame.waiting) label(ctx, "WAITING FOR TRIGGER", px + pw / 2, py + ph / 2 - dy, 22, "#ffb84a", "center", true);
+  if (!o.failed)
+    ([0, 1] as const).forEach((i) => {
+      const c = s.ch[i];
+      if (!c.on) return;
+      // said in words at the bottom right, one line per channel
+      const what = !frame.connected[i] ? "NO PROBE" : frame.clip[i] ? `${frame.clip[i] === "hi" ? "▲" : frame.clip[i] === "lo" ? "▼" : "▲▼"} OFF SCREEN` : "";
+      if (what) label(ctx, `CH${i + 1} ${what}`, px + pw - 34, py + ph - 32 + 17 * i, 12.5, CH_COLORS[i], "right", true, true);
+    });
+  if (o.real) label(ctx, "REAL LAB", px + pw - 20, py + 14, 11, "#ffb84a", "right", true, true);
   if (o.failed) label(ctx, "NO SOLUTION", px + pw / 2, py + ph / 2, 26, "#ff6060", "center", true);
   if (o.busy) label(ctx, "◷", px + pw - 26, py + ph - 14, 13, "rgba(255,255,255,0.45)", "center");
 
