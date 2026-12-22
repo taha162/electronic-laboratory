@@ -5,6 +5,7 @@ import { runSimulation } from "../../src/sim/solver";
 import { measure } from "../../src/sim/measure";
 import { DEFAULT_LEADS, DEFAULT_SCOPE, defaultKnobs, type Snapshot } from "../../src/store/bench";
 import type { CustomPart, LeadId } from "../../src/lab/types";
+import { Analysis } from "../../src/lab/analysis";
 import type { SimResult } from "../../src/sim/types";
 
 export function emptyBench(moduleId = "kl23001"): Snapshot {
@@ -37,7 +38,7 @@ export function allSteps(): { ex: string; i: number; title: string }[] {
   return EXPERIMENTS.flatMap((e) => e.steps.map((s, i) => ({ ex: e.id, i, title: s.title.en })));
 }
 
-export function simulate(snap: Snapshot, tdiv = DEFAULT_SCOPE.tdiv, stretchSettle = 1): { r: SimResult; b: BuiltCircuit } {
+export function simulate(snap: Snapshot, tdiv = DEFAULT_SCOPE.tdiv, stretchSettle = 1, detail = false): { r: SimResult; b: BuiltCircuit } {
   const b = buildCircuit(snap);
   const tm = planTiming(b, tdiv);
   if (stretchSettle !== 1) {
@@ -45,7 +46,13 @@ export function simulate(snap: Snapshot, tdiv = DEFAULT_SCOPE.tdiv, stretchSettl
     tm.tCapture += extra;
     tm.tStop += extra;
   }
-  return { b, r: runSimulation({ seq: 1, circuit: b.circuit, probes: b.probes, ...tm, maxPoints: 8000 }) };
+  return { b, r: runSimulation({ seq: 1, circuit: b.circuit, probes: b.probes, ...tm, maxPoints: 8000, ...(detail ? { detail } : {}) }) };
+}
+
+/** the shared reading of a simulated bench (X-ray, current flow, schematic, inspector) */
+export function analyse(snap: Snapshot, tdiv = DEFAULT_SCOPE.tdiv) {
+  const { r, b } = simulate(snap, tdiv, 1, true);
+  return { r, b, an: new Analysis(b, r) };
 }
 
 export const stats = (r: SimResult, id: string) => (r.data[id] ? measure(r.t, r.data[id]) : null);

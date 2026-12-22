@@ -1024,9 +1024,15 @@ export function runSimulation(req: SimRequest): SimResult {
     nMax = new Float64Array(N).fill(-Infinity);
   const pSum = new Float64Array(watched.length);
   let span = 0;
+  // averages are taken over whole periods of the slowest source, as the meters take them: a window
+  // that ends part-way through a period would weigh one half of the wave more than the other
+  const T1 = req.wavePeriod ?? 0;
+  const whole = T1 ? Math.floor((capSteps * dt) / T1 + 1e-6) * T1 : 0;
+  const tEnd = whole ? tCap + whole + dt / 2 : Infinity;
   /** add the present solution, reached by a step of length h, to the statistics */
   const rec = req.detail && req.wavePeriod ? new DetailRecorder(solver, N, t, req.wavePeriod) : null;
   const tally = (h: number) => {
+    if (t > tEnd) return;
     span += h;
     rec?.step(t, h);
     for (let i = 1; i < N; i++) {

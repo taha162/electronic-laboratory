@@ -53,6 +53,8 @@ class UnionFind {
 }
 
 export interface BuiltCircuit {
+  /** the bench it was built from */
+  snap: Snapshot;
   circuit: Circuit;
   probes: ProbeSpec[];
   /** global jack id -> node index */
@@ -530,7 +532,7 @@ export function buildCircuit(s: Snapshot): BuiltCircuit {
     return map.get(n0) ?? -1;
   };
   const tieOf = (id: string) => ties.get(nodeOf(id)) ?? null;
-  return { circuit, probes: pr, nodeOf, nodeIndex, tieOf, activeFreqs, ledIds, hasReactive, tau, open, key };
+  return { snap: s, circuit, probes: pr, nodeOf, nodeIndex, tieOf, activeFreqs, ledIds, hasReactive, tau, open, key };
 }
 
 /** choose settle / capture windows and steps for the transient run */
