@@ -31,7 +31,7 @@ export type NetState =
   | "ground"
   /** joined to the circuit: its potential was computed */
   | "live"
-  /** nothing sets its potential */
+  /** nothing sets its potential against ground */
   | "floating";
 
 export interface Net {
@@ -42,6 +42,14 @@ export interface Net {
   jacks: string[];
   /** relative to the trainer's ground; null = floating */
   v: Stats | null;
+  /**
+   * Computed potential inside its own circuit. The same as `v` when that circuit is joined to
+   * ground; in a circuit that is not (a meter testing a lone diode, a transformer winding on its
+   * own) only the difference between two nets of one `group` has a meaning.
+   */
+  rel: Stats | null;
+  /** nets joined to each other through components; 0 = joined to ground, -1 = nothing */
+  group: number;
   /** component pins on this net */
   pins: { part: string; pin: number }[];
 }
@@ -146,6 +154,7 @@ export class Analysis {
   readonly points: number;
   private branch = new Map<string, number>();
   private netByJack = new Map<string, number>();
+  private groups: Int32Array;
   private waves = new Map<string, Float64Array | null>();
 
   constructor(
@@ -158,6 +167,7 @@ export class Analysis {
     d?.ids.forEach((id, k) => this.branch.set(id, k));
     this.period = d?.period ?? 0;
     this.points = d?.points ?? 0;
+    this.groups = this.joined();
     this.addParts();
     this.addNets();
     this.addCords();
@@ -180,6 +190,22 @@ export class Analysis {
       onBoard: !!opt.onBoard,
       def: opt.def,
     });
+  }
+
+  /** which nodes of the solved circuit are joined through components, to each other and to ground */
+  private joined(): Int32Array {
+    const { nodeCount, elements } = this.built.circuit;
+    const g = Int32Array.from({ length: nodeCount }, (_, i) => i);
+    const find = (x: number): number => (g[x] === x ? x : (g[x] = find(g[x])));
+    // the lower number wins, so everything joined to ground ends up in group 0
+    const join = (a: number, b: number) => ((a = find(a)), (b = find(b)), (g[Math.max(a, b)] = Math.min(a, b)));
+    for (const e of elements) {
+      if (e.t === "Q") join(e.c, e.b), join(e.b, e.e);
+      else if (e.t === "F") join(e.d, e.s); // its gate is insulated
+      else if (e.t === "D") join(e.a, e.k);
+      else if (e.t !== "OA") join(e.a, e.b);
+    }
+    return g.map((_, i) => find(i));
   }
 
   private addParts() {
@@ -232,7 +258,7 @@ export class Analysis {
       const n = built.nodeOf(jack);
       this.netByJack.set(jack, n);
       let net = this.nets.get(n);
-      if (!net) this.nets.set(n, (net = { id: n, name: "", state: "floating", jacks: [], v: null, pins: [] }));
+      if (!net) this.nets.set(n, (net = { id: n, name: "", state: "floating", jacks: [], v: null, rel: null, group: -1, pins: [] }));
       net.jacks.push(jack);
     };
     add("earth");
@@ -245,7 +271,10 @@ export class Analysis {
     let k = 0;
     const used = new Set<string>();
     for (const net of this.nets.values()) {
-      net.v = this.netStats(net);
+      net.rel = this.netStats(net);
+      const tie = this.built.tieOf(net.jacks[0]);
+      net.group = net.id === 0 ? 0 : tie ? (this.groups[tie.node] ?? 0) : -1;
+      net.v = net.group === 0 ? net.rel : null;
       net.state = net.id === 0 ? "ground" : net.v ? "live" : "floating";
       if (net.id === 0) {
         net.name = "GND";
@@ -291,7 +320,7 @@ export class Analysis {
     const lone = p.pins.filter(alone).length;
     if (p.pins.length - lone < 2) return "open";
     // everything beyond it is a dead end, or nothing in its circuit is a source
-    return p.pins.some((q) => this.nets.get(q.net)!.state !== "floating") ? "open" : "unpowered";
+    return p.pins.some((q) => this.nets.get(q.net)!.rel) ? "open" : "unpowered";
   }
 
   /** current of every cord, clip, lead and printed line */
@@ -442,7 +471,7 @@ export class Analysis {
     return this.cached(`v${net.id}`, () => {
       const d = this.result?.detail;
       const K = this.points;
-      if (!d || !K || !net.v) return null;
+      if (!d || !K || !net.rel) return null;
       const out = new Float64Array(K);
       if (net.id === 0) return out;
       const tie = this.built.tieOf(net.jacks[0]);
@@ -493,13 +522,13 @@ export class Analysis {
     return w ? { ...waveStats(w), mean } : { mean, min: mean, max: mean, rms: Math.abs(mean) };
   }
 
-  /** voltage of one net above another (null when either floats) */
+  /** voltage of one net above another (null when nothing sets it) */
   between(a: Net, b: Net): Stats | null {
-    if (!a.v || !b.v) return null;
     if (a.id === b.id) return { mean: 0, min: 0, max: 0, rms: 0 };
-    if (b.id === 0) return a.v;
-    if (a.id === 0) return { mean: -b.v.mean, min: -b.v.max, max: -b.v.min, rms: b.v.rms };
-    const mean = a.v.mean - b.v.mean;
+    if (!a.rel || !b.rel || a.group !== b.group) return null;
+    if (b.id === 0) return a.rel;
+    if (a.id === 0) return { mean: -b.rel.mean, min: -b.rel.max, max: -b.rel.min, rms: b.rel.rms };
+    const mean = a.rel.mean - b.rel.mean;
     const wa = this.netWave(a),
       wb = this.netWave(b);
     if (!wa || !wb) return { mean, min: mean, max: mean, rms: Math.abs(mean) };
