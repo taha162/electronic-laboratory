@@ -18,7 +18,7 @@ npm run dev        # http://localhost:3000
 npm run build && npm start
 
 npx tsc --noEmit         # type check
-npm test                 # all regression suites (about 45 s)
+npm test                 # all regression suites (about a minute)
 npm run test:sim         # quick solver checks against textbook results
 npm run test:boards      # printed traces against the module data
 npm run test:browser     # the production build in Chromium, desktop and phone (needs Playwright)
@@ -48,7 +48,10 @@ The KL-23001, KL-23002 and KL-23003 boards are laid out from photographs of the 
 * **Save** – the bench, instrument settings and result tables persist in the browser; named saves can be exported/imported as JSON.
 * **Real consequences** – an overloaded supply goes into constant current and its voltage collapses; a part dissipating above its rating smokes and, if left, burns out (open circuit, scorch mark) until you press *Replace*. When the simulator has no valid solution it says so and every instrument goes blank.
 * **Hear it** – wire a signal to the trainer's SPEAKER sockets and you hear the simulated voltage (clipping, rectification… all audible). Plugs, clips, knobs, switches and the scope have synthesised foley.
-* **Beyond reality** – *X-ray* shows the live voltage on every connected socket; *Guide me* puts a pulsing ring and arrow on the exact sockets of the next connection with a ghost cord; Ctrl+Z / Ctrl+Y undo/redo the wiring.
+* **Live schematic** – the circuit that is *really wired*, drawn beside the bench: a fixed layout per board with your cords on it. It follows every cord, part and board change. Tap a point, component or cord in it to read it; it is marked on the bench too. With *Inspect* on, a tap on the bench reads instead of wiring. *Path to…* shows how two places are joined electrically, or that they are not.
+* **Voltage X-ray** – every point coloured by its voltage against ground, with its number and a legend. Ground is green, a floating point is grey and dashed and has no value.
+* **Current** – conventional current in every cord, printed line and component, with direction, size and number; open parts are named as open. For AC circuits choose RMS, DC mean or a slowed-down instant. *Table* lists the same values.
+* **Guide and undo** – *Guide me* puts a pulsing ring and arrow on the exact sockets of the next connection with a ghost cord; Ctrl+Z / Ctrl+Y undo/redo the wiring.
 
 ## Architecture
 
@@ -64,13 +67,16 @@ src/lab/
   modules/          experiment boards as data (sockets, printed traces, parts)
   netlist.ts        bench → circuit (union-find of traces / cords / leads), partitioning into
                     independent sub-circuits so only what you wired is solved
+  analysis.ts       reads a solution: nets, currents of parts and cords, floating circuits, paths
+  schematicLayout.ts, liveSchematic.ts   fixed layout per board; the student's wiring drawn on it
+  live.ts           what the views share: selection, quantity, clock of the slowed-down view
   simController.ts  schedules simulations, derives meter readings
   experiments.ts    experiment steps, reference wiring, result tables
 src/scope/          FNIRSI screen renderer, trigger/acquisition, AUTO SET
 src/draw/           printed faces as canvas-API drawings (panel, boards, meter scales, instrument
                     fronts, 7-segment digits) and svgctx.ts, which records them as SVG
 src/bench2d/        the 2D bench: layout in mm, pan / pinch / double-tap viewport, trainer
-                    sockets / knobs / meters, module board, scope, two multimeters, cords, guide
+                    sockets / knobs / meters, module board, scope, two multimeters, cords, guide, overlay of voltages and currents
 src/audio/          Web Audio foley, ambience and the simulated loudspeaker
 src/ui/             floating UI (Arabic RTL / English)
 ```
