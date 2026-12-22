@@ -24,7 +24,7 @@ interface UiState {
   guide: boolean;
   /** circuit card opened inside the current experiment (null = the cards page) */
   circuit: string | null;
-  /** the free breadboard's parts drawer is open */
+  /** the free breadboard's parts drawer is open; it stands where the analysis dock does, so opening a view closes it */
   partsOpen: boolean;
   setHover(h: UiState["hover"]): void;
   setCtrl(id: string | null): void;
@@ -55,9 +55,9 @@ export const useUi = create<UiState>((set) => ({
   setCtrl: (ctrl) => set({ ctrl }),
   view: (name) => set({ viewCmd: { name, t: Date.now() } }),
   setReady: (ready) => set({ ready }),
-  setInsight: (insight) => set((s) => ({ insight, inspect: s.inspect && (insight || s.flow || s.schematic) })),
-  setFlow: (flow) => set((s) => ({ flow, inspect: s.inspect && (flow || s.insight || s.schematic) })),
-  setSchematic: (schematic) => set((s) => ({ schematic, inspect: s.inspect && (schematic || s.insight || s.flow) })),
+  setInsight: (insight) => set((s) => ({ insight, inspect: s.inspect && (insight || s.flow || s.schematic), partsOpen: s.partsOpen && !insight })),
+  setFlow: (flow) => set((s) => ({ flow, inspect: s.inspect && (flow || s.insight || s.schematic), partsOpen: s.partsOpen && !flow })),
+  setSchematic: (schematic) => set((s) => ({ schematic, inspect: s.inspect && (schematic || s.insight || s.flow), partsOpen: s.partsOpen && !schematic })),
   setInspect: (inspect) => set({ inspect }),
   setGuide: (guide) => set({ guide }),
   setCircuit: (circuit) => set({ circuit }),

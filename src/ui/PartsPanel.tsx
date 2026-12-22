@@ -70,6 +70,8 @@ export function PartsPanel() {
   const moduleId = useBench((s) => s.moduleId);
   const nParts = useBench((s) => s.customParts.length);
   const open = useUi((s) => s.partsOpen);
+  // the dock has its own button for the parts
+  const docked = useUi((s) => s.schematic || s.insight || s.flow);
   const setOpen = useUi.getState().setPartsOpen;
   const { phone } = usePhone();
   const [kind, setKind] = useState<PartKind>("R");
@@ -77,6 +79,7 @@ export function PartsPanel() {
   if (moduleId !== "breadboard") return null;
   if (placing) return <PlacingBar placing={placing} />;
 
+  if (!open && docked) return null;
   if (!open)
     return (
       <button

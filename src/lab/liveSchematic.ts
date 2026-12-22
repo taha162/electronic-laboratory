@@ -158,6 +158,24 @@ class Grid {
       }
     return true;
   }
+  /** `free` for many areas of the grid as it is now, each answered from a table of sums */
+  areas(): (b: Box) => boolean {
+    const w = this.W + 1;
+    const sum = new Int32Array(w * (this.H + 1));
+    for (let y = 0, i = 0; y < this.H; y++)
+      for (let x = 0, row = 0; x < this.W; x++, i++) {
+        if (this.hard[i] || this.soft[i] || this.node[i] || this.h[i] || this.v[i] || (x && this.h[i - 1]) || (y && this.v[i - this.W])) row++;
+        sum[(y + 1) * w + x + 1] = sum[y * w + x + 1] + row;
+      }
+    return (b) => {
+      const ax = Math.ceil(b[0]) - this.x0,
+        ay = Math.ceil(b[1]) - this.y0,
+        bx = Math.floor(b[2]) - this.x0 + 1,
+        by = Math.floor(b[3]) - this.y0 + 1;
+      if (ax < 0 || ay < 0 || bx > this.W || by > this.H) return false;
+      return sum[by * w + bx] - sum[ay * w + bx] - sum[by * w + ax] + sum[ay * w + ax] === 0;
+    };
+  }
   line(pts: Pt[], net: number) {
     const n = net + 1;
     for (let k = 1; k < pts.length; k++) {
@@ -764,7 +782,8 @@ export function drawSchematic(s: Snapshot, all = false): Drawing {
   }
 
   function findSpot(room: Box): Pt | null {
-    for (let y = g.y0 + g.H - 1; y >= g.y0; y--) for (let x = g.x0; x < g.x0 + g.W; x++) if (g.free([x + room[0], y + room[1], x + room[2], y + room[3]])) return [x, y];
+    const free = g.areas();
+    for (let y = g.y0 + g.H - 1; y >= g.y0; y--) for (let x = g.x0; x < g.x0 + g.W; x++) if (free([x + room[0], y + room[1], x + room[2], y + room[3]])) return [x, y];
     return null;
   }
 
@@ -783,26 +802,27 @@ export function drawSchematic(s: Snapshot, all = false): Drawing {
     let best = Infinity,
       at: Pt | null = null,
       how: Stand | null = null;
+    const free = g.areas();
     if (ends.length)
-      for (const st of S.list)
-        for (let y = g.y0; y < g.y0 + g.H; y++)
-          for (let x = g.x0; x < g.x0 + g.W; x++) {
+      for (const st of S.list) {
+        // where all its terminals are on the paper; each one's way is read at a fixed distance
+        const q = ends.map((e) => st.pins[e.jack]);
+        const xs = q.map((p) => p[0]),
+          ys = q.map((p) => p[1]);
+        const off = q.map((p) => p[1] * g.W + p[0]);
+        for (let y = g.y0 - Math.min(0, ...ys); y < g.y0 + g.H - Math.max(0, ...ys); y++)
+          for (let x = g.x0 - Math.min(0, ...xs); x < g.x0 + g.W - Math.max(0, ...xs); x++) {
+            const i = (y - g.y0) * g.W + x - g.x0;
             let c = st.bias ?? 0;
-            for (const e of ends) {
-              const q = st.pins[e.jack];
-              if (!g.inside(x + q[0], y + q[1])) {
-                c = Infinity;
-                break;
-              }
-              c += e.f[g.ix([x + q[0], y + q[1]])];
-            }
-            if (c >= best) continue;
+            for (let k = 0; k < off.length && c < best; k++) c += ends[k].f[i + off[k]];
+            if (!(c < best)) continue;
             // one unit of air around it
-            if (!g.free([x + st.room[0] - 1, y + st.room[1] - 1, x + st.room[2] + 1, y + st.room[3] + 1])) continue;
+            if (!free([x + st.room[0] - 1, y + st.room[1] - 1, x + st.room[2] + 1, y + st.room[3] + 1])) continue;
             best = c;
             at = [x, y];
             how = st;
           }
+      }
     if (!at) {
       how = S.list[0];
       at = findSpot([how.room[0] - 1, how.room[1] - 1, how.room[2] + 1, how.room[3] + 1]);

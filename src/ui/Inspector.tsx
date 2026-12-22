@@ -124,7 +124,7 @@ function Rows({ rows, an }: { rows: Row[]; an: Analysis }) {
           ) : (
             <>
               {r.wave && <Trace w={r.wave} color={r.unit === "V" ? "#1f63e0" : CURRENT_COLOR} phase={q === "inst" ? phase : null} />}
-              <dl className="mt-1 grid grid-cols-[repeat(auto-fit,minmax(5.6rem,1fr))] gap-x-3 gap-y-1 text-[10.5px] text-[var(--color-mute)]">
+              <dl className="mt-1 grid grid-cols-[repeat(auto-fit,minmax(8.2rem,1fr))] gap-x-3 gap-y-1 text-[10.5px] text-[var(--color-mute)]">
                 {(
                   [
                     [t("q_rms"), reading(r.s.rms, r.unit), head("rms")],
@@ -302,8 +302,8 @@ export function Inspector({ an, path }: { an: Analysis | null; path: Path | null
   const title = (x: Target) => <bdi>{nameOf(x, an, lang, t)}</bdi>;
   return (
     <div data-inspector role="region" aria-label={t("inspect")} className="scroll-thin max-h-full overflow-y-auto border-t border-[var(--color-edge)] bg-white px-3 pb-3 pt-1.5">
-      <header className="mb-1 flex items-center gap-1.5">
-        <h3 className="min-w-0 flex-1 truncate text-[14px] font-bold">
+      <header className="mb-1 flex flex-wrap items-center gap-x-1.5">
+        <h3 className="min-w-0 flex-[1_1_7rem] truncate text-[14px] font-bold">
           {sel.kind === "net" && net?.state !== "ground" && <span className="font-normal text-[var(--color-mute)]">{t("point")} </span>}
           {title(sel)}
           {sel2 && <> ⟶ {title(sel2)}</>}

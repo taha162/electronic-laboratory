@@ -1,26 +1,42 @@
 "use client";
 /** The live schematic as a sheet that is moved and zoomed on its own, beside the bench. */
-import { useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useBench, snapshotOf } from "@/store/bench";
 import type { Analysis, Path } from "@/lab/analysis";
 import { drawSchematic, meterLetter, type Drawing } from "@/lab/liveSchematic";
 import { buildCircuit } from "@/lab/netlist";
-import { reducedMotion, scaleMax, useLive, wiringKey } from "@/lab/live";
+import { reducedMotion, scaleMax, useAfterPaint, useLive, wiringKey } from "@/lab/live";
 import { useUi } from "./uiState";
 import { Icon } from "./icons";
 import { useT } from "./i18n";
 import { hit, Live, Marks, Sheet, U } from "./LiveSchematic";
 
+const drawingKey = () => {
+  const s = useBench.getState();
+  return `${wiringKey(s)}|${s.wires.map((w) => w.color).join()}|${Math.round(s.knobs["fg.func"] ?? 0)}`;
+};
+/** the last few drawings: undo, redo and "whole board" come back to them */
+const kept = new Map<string, ReturnType<typeof draw>>();
+function draw(all: boolean) {
+  const s = snapshotOf(useBench.getState());
+  const g = drawSchematic(s, all);
+  const letters: Record<string, string> = { "src.fg": ["", "TRI", "SQ"][Math.round(s.knobs["fg.func"] ?? 0)] ?? "" };
+  for (const p of g.parts) if (p.sym === "M" && p.id) letters[p.id] = meterLetter(p.id, s);
+  return { g, nodeOf: buildCircuit(s).nodeOf, letters };
+}
 /** the drawing of the present wiring; drawn again only when something is connected differently */
 export function useDrawing(all: boolean): { g: Drawing; nodeOf: (j: string) => number; letters: Record<string, string> } {
-  const key = useDeferredValue(useBench(wiringKey) + useBench((s) => s.wires.map((w) => w.color).join()) + useBench((s) => Math.round(s.knobs["fg.func"] ?? 0)));
+  const key = useAfterPaint(drawingKey);
   return useMemo(() => {
+    // the bench may have moved on since the key was taken; the next key then follows at once
     void key;
-    const s = snapshotOf(useBench.getState());
-    const g = drawSchematic(s, all);
-    const letters: Record<string, string> = { "src.fg": ["", "TRI", "SQ"][Math.round(s.knobs["fg.func"] ?? 0)] ?? "" };
-    for (const p of g.parts) if (p.sym === "M" && p.id) letters[p.id] = meterLetter(p.id, s);
-    return { g, nodeOf: buildCircuit(s).nodeOf, letters };
+    const k = `${all}|${drawingKey()}`;
+    const old = kept.get(k);
+    if (old) return old;
+    const d = draw(all);
+    kept.set(k, d);
+    if (kept.size > 8) kept.delete(kept.keys().next().value!);
+    return d;
   }, [key, all]);
 }
 
@@ -39,15 +55,21 @@ export function SchematicView({ an, path, all }: { an: Analysis | null; path: Pa
   view.current = v;
   /** the student has moved the sheet: a new cord no longer refits it */
   const own = useRef(false);
+  /** its size, kept by the observer: measuring at every new drawing would force a layout */
+  const size = useRef({ width: 0, height: 0 });
   const fit = () => {
-    const r = box.current?.getBoundingClientRect();
-    if (!r || !r.width) return;
+    const r = size.current;
+    if (!r.width) return;
     const w = (g.box.x1 - g.box.x0) * U,
       h = (g.box.y1 - g.box.y0) * U;
     // clear of the buttons in the lower corners
     const H = r.height - 50;
-    const s = Math.min((r.width - 8) / w, H / h, 2.2);
-    setV({ s, x: (r.width - w * s) / 2 - g.box.x0 * U * s, y: 4 + (H - h * s) / 2 - g.box.y0 * U * s });
+    // in a narrow view they stand in a column at its end
+    const side = r.width < 272 ? 50 : 0;
+    const W = r.width - side;
+    const s = Math.min((W - 8) / w, H / h, 2.2);
+    const left = side && getComputedStyle(box.current!).direction === "rtl" ? side : 0;
+    setV({ s, x: left + (W - w * s) / 2 - g.box.x0 * U * s, y: 4 + (H - h * s) / 2 - g.box.y0 * U * s });
   };
   const fitRef = useRef(fit);
   fitRef.current = fit;
@@ -60,7 +82,10 @@ export function SchematicView({ an, path, all }: { an: Analysis | null; path: Pa
   }, [g]);
   useEffect(() => {
     const el = box.current!;
-    const ro = new ResizeObserver(() => !own.current && fitRef.current());
+    const ro = new ResizeObserver(() => {
+      size.current = { width: el.clientWidth, height: el.clientHeight };
+      if (!own.current) fitRef.current();
+    });
     ro.observe(el);
     const wheel = (e: WheelEvent) => {
       e.preventDefault();
@@ -160,7 +185,7 @@ export function SchematicView({ an, path, all }: { an: Analysis | null; path: Pa
           </g>
         </svg>
       </div>
-      <div className="absolute bottom-1.5 end-1.5 flex gap-1">
+      <div className="absolute bottom-1.5 end-1.5 flex flex-col-reverse gap-1 @[17rem]:flex-row">
         {(
           [
             ["minus", "zoomOut", () => zoom(1 / 1.35)],
@@ -168,7 +193,7 @@ export function SchematicView({ an, path, all }: { an: Analysis | null; path: Pa
             ["plus", "zoomIn", () => zoom(1.35)],
           ] as const
         ).map(([icon, label, run]) => (
-          <button key={icon} className="btn icon-btn !min-w-[2.1rem] border border-[var(--color-edge)] !bg-white/90" aria-label={t(label)} title={t(label)} onClick={run}>
+          <button key={icon} className="btn icon-btn border [@media(pointer:coarse)]:min-w-[44px] border-[var(--color-edge)] !bg-white/90" aria-label={t(label)} title={t(label)} onClick={run}>
             <Icon name={icon} size={16} />
           </button>
         ))}

@@ -259,6 +259,12 @@ export function AnalysisDock() {
       {words && <span>{t(k)}</span>}
     </button>
   ));
+  const drawer = breadboard && (
+    <button className={phone ? `btn key-cap shrink-0 ${words ? "" : "!min-w-[2.75rem]"}` : "btn btn-ghost shrink-0 !px-2.5"} aria-label={t("parts")} title={t("parts")} onClick={() => U.setPartsOpen(true)}>
+      <Icon name="part" size={17} />
+      {words && <span>{t("parts")}</span>}
+    </button>
+  );
   const close = () => {
     U.setInsight(false);
     U.setFlow(false);
@@ -310,6 +316,7 @@ export function AnalysisDock() {
         <>
           <div className="no-bar flex shrink-0 items-center gap-1 overflow-x-auto p-1.5">
             {tools}
+            {drawer}
             {end}
           </div>
           <div className="flex shrink-0 flex-wrap items-center gap-1.5 px-2 pb-1.5">{values}</div>
@@ -317,6 +324,7 @@ export function AnalysisDock() {
       ) : (
         <div className={`flex shrink-0 items-center gap-1 p-1.5 ${phone ? "no-bar overflow-x-auto" : "flex-wrap"}`}>
           {tools}
+          {drawer}
           {values}
           {end}
         </div>
@@ -327,7 +335,7 @@ export function AnalysisDock() {
       {open ? (
         <div className={`flex min-h-0 flex-1 ${phone && landscape ? "flex-row" : "flex-col"}`}>
           <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-            <div className="relative flex min-h-0 flex-1 flex-col">
+            <div className="@container relative flex min-h-0 flex-1 flex-col">
               {view === "drawing" ? <SchematicView an={an} path={path} all={all} /> : <Tables an={an} />}
               <div className="absolute bottom-1.5 start-1.5 flex gap-1">{tabs}</div>
               {view === "drawing" && !used && !nothing && (
@@ -335,7 +343,8 @@ export function AnalysisDock() {
               )}
             </div>
           </div>
-          {inspector && <div className={`flex min-h-0 shrink-0 flex-col ${phone && landscape ? "w-[46%] border-s border-[var(--color-edge)]" : "max-h-[50%]"}`}>{inspector}</div>}
+          {/* its height does not follow its contents: the drawing above would move under the finger */}
+          {inspector && <div className={`flex min-h-0 shrink-0 flex-col bg-white ${phone && landscape ? "w-[46%] border-s border-[var(--color-edge)]" : "h-[44%]"}`}>{inspector}</div>}
         </div>
       ) : (
         inspector && <div className="flex min-h-0 flex-col">{inspector}</div>

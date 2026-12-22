@@ -4,7 +4,7 @@
  * solution (analysis.ts), what is selected, which quantity is shown, and one clock for the
  * slowed-down view. One solution, one clock, so the views always agree.
  */
-import { useMemo } from "react";
+import { startTransition, useEffect, useMemo, useState } from "react";
 import { create } from "zustand";
 import { useBench, type Snapshot } from "@/store/bench";
 import { useUi } from "@/ui/uiState";
@@ -105,12 +105,37 @@ export function currentAnalysis(): Analysis | null {
   const an = analysisNow();
   return an && wiringKey(an.built.snap) === wiringKey(useBench.getState()) ? an : null;
 }
-export function useAnalysis(): Analysis | null {
-  useSim((s) => s.version);
-  const key = useBench(wiringKey);
-  void key;
-  return currentAnalysis();
+/**
+ * A value the views redraw from, taken up just after the next painted frame: the knob or the cord in
+ * hand answers first, the drawings follow. Several changes within a frame count as one.
+ */
+export function useAfterPaint<T>(get: () => T): T {
+  const [v, set] = useState(get);
+  useEffect(() => {
+    let raf = 0,
+      t: ReturnType<typeof setTimeout> | undefined;
+    const later = () => {
+      if (raf) return;
+      raf = requestAnimationFrame(() => {
+        t = setTimeout(() => {
+          raf = 0;
+          startTransition(() => set(get));
+        }, 0);
+      });
+    };
+    const a = useSim.subscribe((s, p) => (s.version !== p.version || s.error !== p.error || s.result !== p.result) && later());
+    const b = useBench.subscribe(later);
+    later();
+    return () => {
+      a();
+      b();
+      cancelAnimationFrame(raf);
+      clearTimeout(t);
+    };
+  }, [get]);
+  return v;
 }
+export const useAnalysis = (): Analysis | null => useAfterPaint(currentAnalysis);
 
 /** the electrical path between the two selections */
 export function usePath(an: Analysis | null): Path | null {
