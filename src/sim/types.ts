@@ -126,6 +126,10 @@ export interface SimRequest {
   maxMs?: number;
   /** max points recorded per probe */
   maxPoints: number;
+  /** (optional) also return every branch current and one period of all waveforms (result.detail) */
+  detail?: boolean;
+  /** (optional) the period kept in result.detail (s): that of the slowest source */
+  wavePeriod?: number;
 }
 
 /** why a simulation has no result: no DC operating point, a transient step that would not
@@ -151,6 +155,24 @@ export interface SimResult {
   nodeStats: Float64Array;
   /** average power dissipated by resistors / semiconductors over the recorded window (W) */
   power: Record<string, number>;
+  /** branch currents and waveforms, when the request asked for them */
+  detail?: SimDetail;
+}
+
+/** what the X-ray, current-flow and schematic views need beyond the instruments' probes */
+export interface SimDetail {
+  /** branch names, see MnaSolver.flowIds() */
+  ids: string[];
+  /** per branch: [mean, min, max, rms] current over the recorded window (A) */
+  stats: Float64Array;
+  /** length of the recorded period (s); 0 = DC circuit, no waveforms */
+  period: number;
+  /** samples per waveform */
+  points: number;
+  /** branch waveforms: points values per branch */
+  wave: Float32Array;
+  /** node voltage waveforms: points values per node (node 0 first) */
+  nodeWave: Float32Array;
 }
 
 /** Kirchhoff's current law checked on the solution with the devices' own equations */

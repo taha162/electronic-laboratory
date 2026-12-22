@@ -6,14 +6,16 @@ import { fgSettings } from "@/lab/netlist";
 import { adjVoltage, fgDialFor } from "@/lab/trainer";
 import { fmtEng } from "@/sim/measure";
 import { useT } from "./i18n";
+import { useUi } from "./uiState";
 
 const WAVES = ["sine", "triangle", "square"] as const;
 
 /** Shows the function-generator / supply settings derived from the knob positions,
  *  and lets the student dial an exact value (the knobs move accordingly). */
 export function GeneratorChip() {
-  const { t } = useT();
+  const { t, lang } = useT();
   const knobs = useBench((s) => s.knobs);
+  const docked = useUi((s) => s.schematic);
   const power = useBench((s) => s.power);
   const [open, setOpen] = useState(false);
   const fg = fgSettings(knobs);
@@ -26,8 +28,9 @@ export function GeneratorChip() {
     const vpp = Math.min(Math.max(parseFloat(a) || 0, 0), 20);
     useBench.setState((s) => ({ knobs: { ...s.knobs, "fg.range": r, "fg.freq": dial, "fg.amp": Math.sqrt(vpp / 20) } }));
   };
+  // always at the left; in English that is where the schematic is docked
   return (
-    <div className="pointer-events-auto absolute start-3 bottom-[4.8rem] z-10 hidden md:block" dir="ltr">
+    <div className="pointer-events-auto absolute start-3 bottom-[calc(var(--dock-h,4rem)+0.8rem)] z-10 hidden md:block" dir="ltr" style={docked && lang === "en" ? { insetInlineStart: "calc(min(44rem, 46vw) + 1.5rem)", bottom: "calc(var(--dock-h, 4rem) + 2.4rem)" } : undefined}>
       <button className="lcd flex items-center gap-2 rounded-lg px-2.5 py-1.5 font-mono text-[11px]" onClick={() => setOpen(!open)}>
         <span className="font-sans text-[10px] text-[#8b949b]">FG</span>
         <Icon name={WAVES[Math.round(knobs["fg.func"] ?? 0)]} size={16} />

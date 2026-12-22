@@ -124,6 +124,8 @@ export function viewRect(name: string, m: ModuleDef, L: Layout): Rect {
       const f = moduleFrame(m, L);
       return { x: f.x - 4, y: f.y - 4, w: f.w + 8, h: f.h + 8 };
     }
+    case "trainer":
+      return L.trainer;
     case "generator":
       return tr(8, 120, 104, 318);
     case "power":

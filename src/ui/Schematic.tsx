@@ -3,7 +3,7 @@ import type { El, Fig, Pt } from "@/lab/schematicTypes";
 
 /** grid unit in SVG user units */
 const U = 10;
-const INK = "#16191d";
+const INK = "currentColor";
 const SW = 1.6;
 
 const P = (p: Pt) => [p[0] * U, p[1] * U] as const;
@@ -24,7 +24,7 @@ function half(t: string) {
   return t === "M" || t === "AC" || t === "SQ" ? 1.1 : t === "BAT" || t === "C" || t === "CP" ? 0.35 : t === "D" || t === "Z" || t === "LED" ? 0.7 : 1.2;
 }
 
-function Body({ t, m }: { t: string; m?: string }) {
+export function Body({ t, m }: { t: string; m?: string }) {
   // local frame: axis along +x, centred at 0, in px
   switch (t) {
     case "R": {
@@ -366,7 +366,7 @@ function bounds(f: Fig) {
 export function Schematic({ fig, className, title }: { fig: Fig; className?: string; title?: string }) {
   const b = bounds(fig);
   return (
-    <svg viewBox={`${b.x} ${b.y} ${b.w} ${b.h}`} className={className} role="img" aria-label={title} direction="ltr" fontFamily="Arial, Helvetica, sans-serif">
+    <svg viewBox={`${b.x} ${b.y} ${b.w} ${b.h}`} className={className} role="img" aria-label={title} direction="ltr" color="#16191d" fontFamily="Arial, Helvetica, sans-serif">
       {fig.els.map((el, i) => (
         <Item key={i} el={el} />
       ))}

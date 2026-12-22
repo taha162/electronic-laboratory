@@ -142,6 +142,33 @@ const P: Record<string, ReactNode> = {
   trash: <path d="M5 7h14M10 7V4.8h4V7M7 7l.8 12.2A1.6 1.6 0 0 0 9.4 20.7h5.2a1.6 1.6 0 0 0 1.6-1.5L17 7M10.3 10.5v6.5M13.7 10.5v6.5" />,
   // a part: a resistor's zigzag
   part: <path d="M2.5 12h3.5l1.6-3.5 2.4 7 2.4-7 2.4 7 1.6-3.5h5" />,
+  // a schematic: a resistor in a loop with a ground
+  schematic: (
+    <>
+      <path d="M4 17V6h4l1.2-2.2L11.4 8l2.2-4.2L15 6h5v6" />
+      <circle cx="20" cy="14.2" r="2.1" />
+      <path d="M20 16.3V18M4 17h0M1.8 17h4.4M2.9 19.2h2.2M17.8 18h4.4M18.9 20.2h2.2" />
+    </>
+  ),
+  // current: an arrow along a wire
+  flow: <path d="M2.5 12h5M16.5 12h5M7.5 7.5L16 12l-8.5 4.5z" />,
+  // inspect: a pointer on a point
+  inspect: (
+    <>
+      <circle cx="10.5" cy="10.5" r="6" />
+      <circle cx="10.5" cy="10.5" r="1.3" fill="currentColor" stroke="none" />
+      <path d="M15 15l5.5 5.5" />
+    </>
+  ),
+  pause: <path d="M8.5 6v12M15.5 6v12" />,
+  fit: <path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" />,
+  route: (
+    <>
+      <circle cx="5" cy="18.5" r="2" />
+      <circle cx="19" cy="5.5" r="2" />
+      <path d="M7 18.5h8.5a3.5 3.5 0 0 0 0-7h-7a3 3 0 0 1 0-6H17" />
+    </>
+  ),
   minus: <path d="M5.5 12h13" />,
   up: <path d="M6 15l6-6 6 6" />,
   down: <path d="M6 9l6 6 6-6" />,

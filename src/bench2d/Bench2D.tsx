@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useBench } from "@/store/bench";
 import { getModule } from "@/lab/modules";
 import { useUi } from "@/ui/uiState";
+import { isPhoneScreen } from "@/ui/usePhone";
 import { useLoad } from "@/ui/loadProgress";
 import { makeLayout, viewRect } from "./geometry";
 import { preparePrints } from "./prints";
@@ -11,6 +12,7 @@ import { Defs, Trainer2D } from "./Trainer2D";
 import { Module2D } from "./Module2D";
 import { Dmm2D, Scope2D, ScopeScreen } from "./Instruments2D";
 import { Cords2D } from "./Cords2D";
+import { Live2D } from "./Live2D";
 
 function usePortrait() {
   const [p, setP] = useState(() => typeof window !== "undefined" && window.innerHeight > window.innerWidth * 1.05);
@@ -20,6 +22,29 @@ function usePortrait() {
     return () => window.removeEventListener("resize", f);
   }, []);
   return p;
+}
+
+/**
+ * The schematic takes part of the screen: the bench then shows the board where
+ * little is left, else the whole trainer; closing it brings back the view there was.
+ */
+function DockedView({ L }: { L: ReturnType<typeof makeLayout> }) {
+  const api = useView();
+  useEffect(() => {
+    let before: ReturnType<typeof api.get> | null = null;
+    return useUi.subscribe((s, p) => {
+      if (s.schematic === p.schematic) return;
+      if (s.schematic) before = api.get();
+      // once the panel has taken its place
+      requestAnimationFrame(() =>
+        requestAnimationFrame(() => {
+          if (useUi.getState().schematic) api.frame(viewRect(isPhoneScreen() || window.innerWidth < 1280 ? "module" : "trainer", getModule(useBench.getState().moduleId), L));
+          else if (before) api.goto(before);
+        }),
+      );
+    });
+  }, [api, L]);
+  return null;
 }
 
 /** Dock view chips frame a part of the bench */
@@ -92,8 +117,10 @@ export default function Bench2D() {
         <Dmm2D L={L} which="dmm2" label="2" />
         <Cords2D L={L} mod={mod} />
       </svg>
+      <Live2D L={L} mod={mod} />
       <ScopeScreen L={L} />
       <ViewCommands L={L} />
+      <DockedView L={L} />
       <KeyboardShortcuts />
     </Viewport>
   );

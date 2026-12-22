@@ -11,6 +11,20 @@ Every reading on the bench comes from solving the circuit that is wired on it. T
 * **A solution counts only if Kirchhoff's current law holds.** The current of every element is computed from its own equation, separately from the matrix, and summed at each node. The residual must stay below 1 nA or one millionth of the largest branch current, whichever is larger.
 * A run without a valid solution returns no data: the instruments go blank and a card gives the reason and a *Try again* button.
 
+## The views built on the solution
+
+The schematic, the X-ray, the current view, the tables and the inspector do not calculate a circuit of their own. They read the last solution through `src/lab/analysis.ts`.
+
+* **Branch currents** come from the same element equations as the KCL check. A cord carries what the parts beyond it draw.
+* **Averages** (RMS, mean, minimum, maximum) cover whole periods. The instantaneous view shows one stored period of 256 points, stretched to 4 s; the factor is on the screen.
+* **RMS** is that of the whole signal, DC included. The AC ranges of the multimeters read only the AC part; the inspector shows both.
+* **Reference:** all voltages are against the trainer's ground. A point that no component joins to ground is *floating*: it has no value, and is never shown as 0 V. A voltage between two points of the same floating circuit is still defined, and is shown.
+* **Signs:** a current is positive in the direction written beside it. Conventional current is shown. RMS has no direction.
+* **No current:** below 0.1 µA nothing is drawn as flowing. The inspector still gives the number.
+* **Assumed: cords in parallel.** The simulator joins cords without resistance, so it cannot know how two parallel cords share a current. The views assume 0.05 Ω per cord and 0.01 Ω per printed line, and say so on the screen. All other currents do not depend on this.
+* **Values belong to the wiring they were computed for.** After a change they are hidden until the new solution is there.
+* **The schematic** (`src/lab/schematicLayout.ts`, `liveSchematic.ts`) has a fixed layout per board, taken from the board's own print. The student's cords are drawn on it from the netlist.
+
 ## Tolerances checked by the tests
 
 | What | Reference | Limit |
@@ -64,4 +78,5 @@ No published figure was found for these. They are plausible values, not specific
 * Each unconnected node has a 10 GΩ path to ground. A real 10 MΩ meter hides this.
 * A meter with a lead in the air reads zero (Ω and diode test: OL). Real high-impedance meters may drift.
 * The oscilloscope's AC coupling is ideal: it removes exactly the mean.
+* The contacts of relay K1 (NO, COM, NC) are not modelled: they appear in the schematic as unconnected sockets. Q1 of the KL-23001 and Q4, R18 and S1 of the KL-23003 are printed only and are left out of it.
 * The noise on the scope's trace is decoration. Measurements use the computed signal.

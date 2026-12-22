@@ -1,7 +1,7 @@
 "use client";
 import { Icon } from "./icons";
 import { StatusHint } from "./Hud";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useBench } from "@/store/bench";
 import { MODULES } from "@/lab/modules";
 import type { WireColor } from "@/lab/types";
@@ -23,6 +23,8 @@ export function Dock() {
   const canRedo = useBench((s) => s.future.length > 0);
   const st = useBench.getState();
   const [view, setView] = useState<string>("seat");
+  // on a phone on its side the schematic takes the start half of the screen, with the view chips
+  const docked = useUi((s) => s.schematic);
   const [palette, setPalette] = useState(false);
   const { phone, landscape } = usePhone();
   const go = (v: string) => {
@@ -44,13 +46,22 @@ export function Dock() {
       }}
     />
   );
+  // on a narrow desktop window the bar wraps to two rows: what stands above it follows its height
+  const bar = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = bar.current;
+    if (!el) return;
+    const ro = new ResizeObserver(() => document.documentElement.style.setProperty("--dock-h", `${el.offsetHeight + 12}px`));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [phone]);
   return (
     <>
     {/* phones: view chips and the bench controls (stacked in portrait, side by side in landscape) */}
     {phone && (
-    <div className="pointer-events-none absolute inset-x-0 bottom-0 p-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
+    <div style={landscape && docked ? { insetInlineStart: "calc(52vw + 0.5rem)" } : undefined} className="pointer-events-none absolute inset-x-0 bottom-0 p-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
       <div className={`glass pointer-events-auto rounded-[1.25rem] p-1.5 ${landscape ? "flex items-center gap-2" : ""}`}>
-        <div className={`no-bar flex gap-0.5 overflow-x-auto ${landscape ? "min-w-0 flex-1" : "border-b border-[var(--color-edge)]"}`}>
+        <div className={`no-bar gap-0.5 overflow-x-auto ${landscape && docked ? "hidden" : "flex"} ${landscape ? "min-w-0 flex-1" : "border-b border-[var(--color-edge)]"}`}>
           {VIEWS.map((v) => (
             <button key={v} className="seg shrink-0" data-on={view === v} onClick={() => go(v)}>
               {t(`v_${v}` as "v_seat")}
@@ -62,7 +73,7 @@ export function Dock() {
             {COLORS.map((c) => swatch(c, "h-7 w-7"))}
           </div>
         )}
-        <div className={`flex items-center gap-0.5 ${landscape ? "shrink-0" : ""}`}>
+        <div className={`flex items-center gap-0.5 ${landscape ? (docked ? "min-w-0 flex-1" : "shrink-0") : ""}`}>
           <button className="btn key-cap" data-on={power} onClick={() => st.setPower(!power)} aria-label={t("power")}>
             <Icon name="power" size={18} style={{ color: power ? "var(--color-bad)" : undefined }} />
             {t("power")}
@@ -79,7 +90,7 @@ export function Dock() {
             <Icon name="clear" size={18} />
             {t("s_clear")} {nWires}
           </button>
-          <select value={moduleId} onChange={(e) => st.setModule(e.target.value)} className={`ms-1 !h-11 !text-[12px] ${landscape ? "w-40" : "min-w-0 flex-1"}`} title={t("module")}>
+          <select value={moduleId} onChange={(e) => st.setModule(e.target.value)} className={`ms-1 !h-11 !text-[12px] ${landscape && !docked ? "w-40" : "min-w-0 flex-1"}`} title={t("module")}>
             {MODULES.map((m) => (
               <option key={m.id} value={m.id}>
                 {m.name[lang]}
@@ -94,7 +105,7 @@ export function Dock() {
     {!phone && (
     <div className="pointer-events-none absolute inset-x-0 bottom-0 flex flex-col items-center p-3">
       <StatusHint />
-      <div className="glass pointer-events-auto flex max-w-full flex-wrap items-center justify-center gap-2 overflow-x-auto rounded-[1.2rem] px-3 py-2 scroll-thin">
+      <div ref={bar} className="glass pointer-events-auto flex max-w-full flex-wrap items-center justify-center gap-2 overflow-x-auto rounded-[1.2rem] px-3 py-2 scroll-thin">
         <div className="flex items-center gap-1.5 px-1" title={t("wire")}>
           {COLORS.map((c) => swatch(c))}
         </div>

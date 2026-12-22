@@ -43,9 +43,10 @@ export function TopBar() {
   const panel = useBench((s) => s.panel);
   const sound = useBench((s) => s.sound);
   const insight = useUi((s) => s.insight);
+  const schematic = useUi((s) => s.schematic);
   const st = useBench.getState();
   const [more, setMore] = useState(false);
-  const { phone } = usePhone();
+  const { phone, landscape } = usePhone();
   const cap = phone ? "btn key-cap" : "btn btn-ghost";
   const extras = (
     <>
@@ -62,7 +63,8 @@ export function TopBar() {
   );
   return (
     <div className={`pointer-events-none absolute inset-x-0 top-0 flex items-start justify-between ${phone ? "gap-1.5 p-2" : "flex-wrap gap-2 p-3"}`}>
-      <Nameplate compact={phone} />
+      {/* on a phone on its side the schematic takes this place */}
+      {phone && landscape && schematic ? <span /> : <Nameplate compact={phone} />}
       <div className={`glass pointer-events-auto relative flex shrink-0 items-center rounded-[1.1rem] ${phone ? "gap-0.5 p-1" : "gap-1 p-1.5"}`}>
         <button className={cap} data-on={panel === "experiment"} onClick={() => st.setPanel("experiment")}>
           <Icon name="flask" /> <span>{t("experiments")}</span>
@@ -70,7 +72,10 @@ export function TopBar() {
         <button className={cap} data-on={panel === "saves"} onClick={() => st.setPanel("saves")}>
           <Icon name="saves" /> <span>{phone ? t("s_saves") : t("saves")}</span>
         </button>
-        <button className={cap} data-on={insight} title={t("insightTip")} onClick={() => useUi.getState().setInsight(!insight)}>
+        <button className={cap} data-on={schematic} aria-pressed={schematic} title={t("schematicTip")} onClick={() => useUi.getState().setSchematic(!schematic)}>
+          <Icon name="schematic" /> <span className={phone ? "" : "hidden lg:inline"}>{phone ? t("s_schematic") : t("schematic")}</span>
+        </button>
+        <button className={cap} data-on={insight} aria-pressed={insight} title={t("insightTip")} onClick={() => useUi.getState().setInsight(!insight)}>
           <Icon name="xray" /> <span className={phone ? "" : "hidden lg:inline"}>{phone ? t("s_xray") : t("insight")}</span>
         </button>
         {!phone && (

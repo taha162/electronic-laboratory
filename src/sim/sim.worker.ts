@@ -28,6 +28,7 @@ function run() {
   }
   const transfer: Transferable[] = [res.t.buffer as ArrayBuffer, res.nodeStats.buffer as ArrayBuffer];
   for (const k in res.data) transfer.push(res.data[k].buffer as ArrayBuffer);
+  if (res.detail) transfer.push(res.detail.stats.buffer as ArrayBuffer, res.detail.wave.buffer as ArrayBuffer, res.detail.nodeWave.buffer as ArrayBuffer);
   (self as unknown as Worker).postMessage(res, transfer);
 }
 

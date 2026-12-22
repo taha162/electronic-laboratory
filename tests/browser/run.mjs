@@ -301,6 +301,172 @@ async function trouble() {
   }
 }
 
+/** the schematic, the X-ray and the currents beside the bench: they follow the wiring and agree with the instruments */
+async function views(kind, lang) {
+  const { ctx, page, problems } = await open(kind);
+  const say = `${kind}/${lang}`;
+  await ready(page);
+  await lab(page, (l) => window.__lab.bench.getState().setLang(l), lang);
+  const T = (en, ar) => (lang === "en" ? en : ar);
+  const press = (en, ar) => page.locator("[data-analysis-dock]").getByRole("button", { name: T(en, ar), exact: true }).first().click();
+  const step = async (id, i) => {
+    const v = await lab(page, () => window.__lab.sim.getState().version);
+    await lab(page, ([id, i]) => {
+      const e = window.__lab.EXPERIMENTS.find((x) => x.id === id);
+      window.__lab.bench.getState().clearWires();
+      window.__lab.applyStep(e.steps[i].module ?? e.module, e.steps[i]);
+    }, [id, i]);
+    await page.waitForFunction((v) => window.__lab.sim.getState().version > v, v, { timeout: 5000 }).catch(() => {});
+    await settled(page);
+  };
+  const tapAt = (p) => (kind === "phone" ? page.touchscreen.tap(...p) : page.mouse.click(...p));
+  const label = (text) => lab(page, (t) => {
+    const e = [...document.querySelectorAll("[data-schematic] text")].find((x) => x.textContent.startsWith(t));
+    const r = e?.getBoundingClientRect();
+    return r && [r.left, r.right, r.top + r.height / 2];
+  }, text);
+  const number = (s) => { const m = /(-|−)?([\d.]+)\s*(µ|m|k)?/.exec(s); return m && (m[1] ? -1 : 1) * +m[2] * ({ µ: 1e-6, m: 1e-3, k: 1e3 }[m[3]] ?? 1); };
+
+  await step("ex2", 2);
+  check((await page.locator("[data-live2d], [data-analysis-dock]").count()) === 0, `${say}: with the views off the bench looks as ever`);
+  await page.getByRole("button", { name: T("Schematic", "المخطط"), exact: true }).first().click();
+  await page.locator("[data-schematic] svg").waitFor();
+  await page.waitForTimeout(500);
+
+  // a component chosen in the schematic is chosen everywhere
+  const r3 = await label("R3");
+  await tapAt([r3[1] + 14, r3[2]]);
+  await page.waitForTimeout(150);
+  check((await lab(page, () => window.__lab.live.getState().sel?.id)) === "m.R3" && (await page.locator("[data-inspector]").textContent()).includes("R3") && (await page.locator("[data-live2d] circle").count()) > 0, `${say}: R3 tapped in the schematic is read, and marked on the bench`);
+  await page.waitForTimeout(300);
+  // and the way from it to another part
+  await press("Path to…", "المسار إلى…");
+  const fg = await label("FG");
+  await tapAt([fg[1] + 12, fg[2]]);
+  await page.waitForTimeout(150);
+  const way = await page.locator("[data-inspector] [role=status]").textContent();
+  check(way.includes("CR9"), `${say}: the path from R3 to the generator runs through CR9`, way);
+  await lab(page, () => window.__lab.live.getState().select(null));
+
+  // the same from the bench, with the Inspect tool: it reads and does not wire
+  await press("Inspect", "فحص");
+  const j = await page.locator('[data-jack="m:b.tp1"]').boundingBox();
+  await tapAt([j.x + j.width / 2, j.y + j.height / 2]);
+  await page.waitForTimeout(150);
+  const after = await lab(page, () => ({ sel: window.__lab.live.getState().sel, pending: window.__lab.bench.getState().pending, n: window.__lab.bench.getState().wires.length }));
+  check(after.sel?.jack === "m:b.tp1" && !after.pending && after.n === 3, `${say}: Inspect reads a socket of the bench without wiring it`, after);
+  await press("Inspect", "فحص");
+  await lab(page, () => window.__lab.bench.getState().selectWire(window.__lab.bench.getState().wires[0].id));
+  check((await lab(page, () => window.__lab.live.getState().sel?.kind)) === "wire", `${say}: a cord selected on the bench is selected in the schematic`);
+  await lab(page, () => window.__lab.live.getState().select(null));
+
+  // voltages and currents: RMS first, without direction; then the mean, with it
+  await press("Voltage", "الجهد");
+  await press("Current", "التيار");
+  await page.waitForTimeout(200);
+  check((await page.locator("[data-flow]").count()) === 0 && (await page.getByRole("radio", { name: "RMS" }).getAttribute("aria-checked")) === "true", `${say}: a varying circuit starts with RMS, which shows no direction`);
+  await page.getByRole("radio", { name: T("DC mean", "المتوسط DC") }).click();
+  await page.waitForTimeout(400);
+  const o1 = await lab(page, () => document.querySelector("[data-flow]")?.style.strokeDashoffset);
+  await page.waitForTimeout(400);
+  check(!!o1 && o1 !== (await lab(page, () => document.querySelector("[data-flow]")?.style.strokeDashoffset)), `${say}: the mean has a direction, and its arrows run`);
+  await page.getByRole("radio", { name: T("Instant", "لحظي") }).click();
+  const p1 = await lab(page, () => window.__lab.live.getState().phase);
+  await page.waitForTimeout(400);
+  check(p1 !== (await lab(page, () => window.__lab.live.getState().phase)) && (await page.getByText("×4,000").count()) > 0, `${say}: the slowed-down instant runs, 4000 times slower than the 1 kHz circuit`);
+  await page.getByRole("button", { name: T("Run or pause the slow motion", "تشغيل الحركة البطيئة أو إيقافها") }).click();
+  if (SHOTS) await page.screenshot({ path: `${SHOTS}/views-${kind}-${lang}.png` });
+
+  // the numbers are the instruments' own
+  await page.getByRole("radio", { name: T("DC mean", "المتوسط DC") }).click();
+  await step("ex5", 1);
+  await page.waitForTimeout(300);
+  const said = await lab(page, () => {
+    const texts = [...document.querySelectorAll("[data-schematic] text")].map((t) => t.textContent);
+    const r = window.__lab.sim.getState().readings;
+    return { texts, dmm1: `${r.dmm.text} ${r.dmm.unit}`, dmm2: `${r.dmm2.text} ${r.dmm2.unit}`, dvm: r.dvmV ?? null };
+  });
+  const amps = said.texts.filter((t) => /\dA?\s*[µm]?A$/.test(t.trim())).map(number).filter(Boolean).map(Math.abs);
+  const same = (x) => amps.some((a) => Math.abs(a - Math.abs(x)) < Math.abs(x) * 0.02);
+  check(same(number(said.dmm1)) && same(number(said.dmm2)), `${say}: the currents drawn are those the two multimeters show (${said.dmm1}, ${said.dmm2})`, said);
+
+  // nothing old stays: a cord out, another board
+  const cords = () => lab(page, () => ({ drawn: window.__lab.bench.getState().wires.length, txt: document.querySelector("[data-schematic]").textContent }));
+  await lab(page, () => window.__lab.live.getState().select({ kind: "wire", id: window.__lab.bench.getState().wires[0].id }));
+  await lab(page, () => window.__lab.bench.getState().removeWire(window.__lab.bench.getState().wires[0].id));
+  await settled(page);
+  check((await lab(page, () => window.__lab.live.getState().sel)) === null, `${say}: a removed cord is no longer selected`);
+  await lab(page, () => window.__lab.bench.getState().setModule("kl23001"));
+  await settled(page);
+  await page.waitForTimeout(200);
+  const t = await cords();
+  check(!t.txt.includes("VR4") || !t.txt.includes("Q1"), `${say}: another board leaves nothing of the last circuit`, t);
+
+  // every step: it opens, it fits, its buttons are named and large enough for a finger
+  const bad = [];
+  const steps = await lab(page, () => window.__lab.EXPERIMENTS.flatMap((e) => e.steps.map((_, i) => [e.id, i])));
+  for (const [id, i] of steps.filter((_, k) => k % 3 === (lang === "en" ? 0 : 1))) {
+    await step(id, i);
+    await page.waitForTimeout(80);
+    const s = await lab(page, (phone) => {
+      const d = document.querySelector("[data-analysis-dock]"),
+        r = d.getBoundingClientRect();
+      const texts = [...d.querySelectorAll("[data-schematic] text")].map((t) => t.textContent);
+      return {
+        out: r.left < -1 || r.top < -1 || r.right > innerWidth + 1 || r.bottom > innerHeight + 1 || document.documentElement.scrollWidth > innerWidth,
+        nan: texts.some((t) => /NaN|undefined|Infinity/.test(t)),
+        volts: texts.some((t) => /\d m?V$/.test(t.trim())) || texts.some((t) => /float|عائم/.test(t)),
+        names: [...d.querySelectorAll("button")].filter((b) => !(b.getAttribute("aria-label") || b.textContent.trim())).length,
+        small: phone ? [...d.querySelectorAll("button:not([role=radio])")].filter((b) => b.getBoundingClientRect().height < 43.5 || b.getBoundingClientRect().width < 43.5).map((b) => b.getAttribute("aria-label") || b.textContent) : [],
+        hidden: /Calculating|جارٍ/.test(d.textContent),
+      };
+    }, kind === "phone");
+    if (s.out || s.nan || !s.volts || s.names || s.small.length || s.hidden) bad.push({ id, i, ...s });
+  }
+  check(!bad.length, `${say}: a third of the steps drawn with their values, inside the screen, buttons named and large enough`, bad.slice(0, 4));
+
+  // the same values as tables
+  await press("Table", "الجدول");
+  check((await page.locator("[data-analysis-table] tbody tr").count()) > 3, `${say}: the table lists the same points and components`);
+  await press("Close", "إغلاق");
+  await page.waitForTimeout(100);
+  check((await page.locator("[data-live2d], [data-analysis-dock]").count()) === 0, `${say}: closing brings back the ordinary bench`);
+  check(!problems.length, `${say}: no console errors with the views`, problems.slice(0, 5));
+  await ctx.close();
+}
+
+/** someone who asked for less motion, on a phone on its side */
+async function calm() {
+  const { ctx, page, problems } = await open("phone", { prepare: async (p) => (await p.emulateMedia({ reducedMotion: "reduce" }), p.setViewportSize({ width: 750, height: 342 })) });
+  await ready(page);
+  await lab(page, () => {
+    const e = window.__lab.EXPERIMENTS.find((x) => x.id === "ex2");
+    window.__lab.applyStep(e.module, e.steps[2]);
+    const u = window.__lab.ui.getState();
+    u.setSchematic(true), u.setInsight(true), u.setFlow(true);
+    window.__lab.live.getState().setQuantity("inst");
+  });
+  await settled(page);
+  await page.waitForTimeout(500);
+  const a = await lab(page, () => ({ phase: window.__lab.live.getState().phase, flow: document.querySelectorAll("[data-flow]").length, h: document.querySelector("[data-schematic]").getBoundingClientRect().height }));
+  await page.waitForTimeout(300);
+  check(a.flow === 0 && a.phase === (await lab(page, () => window.__lab.live.getState().phase)), "less motion: nothing runs by itself, the instant is chosen by hand", a);
+  check(a.h > 150, "phone on its side: the schematic keeps a useful height", a);
+  // with a card open the drawing is narrow: nothing of it may lie under its buttons
+  await lab(page, () => window.__lab.live.getState().select({ kind: "part", id: "m.R3" }));
+  await page.waitForTimeout(400);
+  const under = await lab(page, () => {
+    const box = document.querySelector("[data-schematic]").closest("section");
+    const r = (e) => e.getBoundingClientRect();
+    const hit = (a, b) => a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1;
+    const buttons = [...box.querySelectorAll("button")];
+    return { n: buttons.length, texts: [...box.querySelectorAll("svg text")].filter((t) => t.closest("button") === null && buttons.some((b) => hit(r(t), r(b)))).map((t) => t.textContent), buttons: buttons.filter((a, i) => buttons.some((b, k) => k > i && hit(r(a), r(b)))).length };
+  });
+  check(under.n >= 5 && !under.texts.length && !under.buttons, "phone on its side: the drawing and its buttons do not cover each other", under);
+  check(!problems.length, "phone on its side: no console errors", problems.slice(0, 5));
+  await ctx.close();
+}
+
 /** a first visit, and how quickly the bench answers on a slow phone */
 async function visit() {
   const { ctx, page, problems } = await open("phone", { enter: false });
@@ -318,7 +484,7 @@ async function visit() {
     applyStep(e.module, e.steps[0]);
   });
   await settled(page);
-  const ms = await page.evaluate(async () => {
+  const speed = () => page.evaluate(async () => {
     const { bench } = window.__lab;
     const out = { knob: [], wire: [] };
     const painted = () => new Promise((r) => requestAnimationFrame(() => { const c = new MessageChannel(); c.port1.onmessage = () => r(performance.now()); c.port2.postMessage(0); }));
@@ -336,8 +502,19 @@ async function visit() {
     const med = (a) => a.sort((x, y) => x - y)[Math.floor(a.length * 0.9)];
     return { knob: med(out.knob), wire: med(out.wire) };
   });
-  console.log(`     90th percentile to the next painted frame, CPU slowed 4×: knob ${ms.knob.toFixed(0)} ms, cord ${ms.wire.toFixed(0)} ms`);
-  check(ms.knob < 100 && ms.wire < 100, "a knob or a cord shows within 100 ms on a slowed CPU", ms);
+  for (const all of [false, true]) {
+    if (all)
+      await lab(page, () => {
+        const u = window.__lab.ui.getState();
+        u.setSchematic(true), u.setInsight(true), u.setFlow(true);
+        window.__lab.live.getState().setQuantity("mean");
+      });
+    await page.waitForTimeout(800);
+    const ms = await speed();
+    const what = all ? " with the schematic, voltages and currents on" : "";
+    console.log(`     90th percentile to the next painted frame, CPU slowed 4×${what}: knob ${ms.knob.toFixed(0)} ms, cord ${ms.wire.toFixed(0)} ms`);
+    check(ms.knob < 100 && ms.wire < 100, `a knob or a cord shows within 100 ms on a slowed CPU${what}`, ms);
+  }
   check(!problems.length, "first visit: no console errors", problems.slice(0, 5));
   await ctx.close();
 }
@@ -345,6 +522,7 @@ async function visit() {
 try {
   await Promise.all([walk("desktop", ["ex1", "ex2", "ex3", "ex7"]), walk("desktop", ["ex4", "ex5", "ex6", "rc"]), walk("phone", ["ex1", "ex2", "ex3", "ex4", "ex5", "ex6", "ex7", "rc"])]);
   await Promise.all([hands("desktop"), hands("phone"), trouble()]);
+  await Promise.all([views("desktop", "en"), views("phone", "ar"), calm()]);
   await visit(); // alone, it measures time
 } catch (e) {
   failed++;
