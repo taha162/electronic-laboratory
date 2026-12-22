@@ -18,6 +18,8 @@ import { KnobSheet } from "./KnobSheet";
 import { IntroScreen } from "./IntroScreen";
 import { GeneratorChip } from "./GeneratorChip";
 import { Alerts } from "./Alerts";
+import { AnalysisDock } from "./AnalysisDock";
+import { useLive } from "@/lab/live";
 import { useT } from "./i18n";
 import { installAudioUnlock } from "@/audio/audio";
 
@@ -46,7 +48,7 @@ export default function AppShell() {
     setHydrated(true);
     // automation / debugging handle
     const w = window as unknown as { __lab?: Record<string, unknown> };
-    w.__lab = { ...(w.__lab ?? {}), bench: useBench, ui: useUi, sim: useSim, applyStep, EXPERIMENTS };
+    w.__lab = { ...(w.__lab ?? {}), bench: useBench, ui: useUi, sim: useSim, live: useLive, applyStep, EXPERIMENTS };
   }, []);
   return (
     <main className="fixed inset-0 select-none">
@@ -56,6 +58,7 @@ export default function AppShell() {
           <TopBar />
           <Readings />
           <GeneratorChip />
+          <AnalysisDock />
           <Alerts />
           <Dock />
           <HoverTip />

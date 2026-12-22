@@ -535,6 +535,23 @@ export class Analysis {
     return { ...waveStats(wa.map((x, j) => x - wb[j])), mean };
   }
 
+  /** mean power a part takes in (negative: it delivers), from the same voltages and currents as shown */
+  power(p: PartInfo): number | null {
+    const nets = p.pins.map((q) => this.nets.get(q.net)!);
+    if (nets.some((n) => !n.rel || n.group !== nets[0].group)) return null;
+    // against the last pin, so that a circuit without ground needs no reference
+    const ref = nets.length - 1;
+    if (!this.period) return p.pins.reduce((s, q, k) => s + (nets[k].rel!.mean - nets[ref].rel!.mean) * this.current(q.into).mean, 0);
+    let sum = 0;
+    const wr = this.netWave(nets[ref])!;
+    p.pins.forEach((q, k) => {
+      const v = this.netWave(nets[k]),
+        i = this.comboWave(q.into);
+      if (k !== ref && v && i) for (let j = 0; j < this.points; j++) sum += (v[j] - wr[j]) * i[j];
+    });
+    return sum / this.points;
+  }
+
   /** the instant of the slowed-down view: phase 0..1 of the period */
   at(w: Float64Array | null, phase: number): number | null {
     if (!w) return null;

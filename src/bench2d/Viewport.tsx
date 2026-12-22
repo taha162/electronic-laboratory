@@ -3,6 +3,9 @@ import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState
 import { create } from "zustand";
 import { useBench } from "@/store/bench";
 import { sfx } from "@/audio/audio";
+import { useUi } from "@/ui/uiState";
+import { useLive } from "@/lab/live";
+import { benchPick } from "./Live2D";
 import type { P, Rect } from "./geometry";
 
 /** live pointer position on the bench (world mm) for the cord / lead being carried */
@@ -19,19 +22,35 @@ export interface ViewApi {
   toWorld(clientX: number, clientY: number): P;
   /** current scale (screen px per mm) */
   scale(): number;
+  /** the view as it is, and back to it */
+  get(): V;
+  goto(v: V): void;
 }
 const ViewCtx = createContext<ViewApi | null>(null);
 export const useView = () => useContext(ViewCtx)!;
 
 /** room taken by the top bar / dock so framed views stay clear of them */
 function insets() {
+  const i = bars();
+  if (typeof window === "undefined" || !useUi.getState().schematic) return i;
+  // the schematic is docked over one side (or the lower part) of the bench
+  const d = document.querySelector("[data-analysis-dock]")?.getBoundingClientRect();
+  if (!d || !d.width) return i;
+  const w = window.innerWidth,
+    h = window.innerHeight;
+  if (d.width > w * 0.8) return { ...i, bottom: Math.max(i.bottom, h - d.top + 6) };
+  return (d.left + d.right) / 2 < w / 2 ? { ...i, left: Math.max(i.left, d.right + 8) } : { ...i, right: Math.max(i.right, w - d.left + 8) };
+}
+function bars() {
   if (typeof window === "undefined") return { top: 70, bottom: 84, left: 12, right: 12 };
   const w = window.innerWidth,
     h = window.innerHeight;
   const phone = Math.min(w, h) < 520;
   if (phone) return w > h ? { top: 48, bottom: 60, left: 8, right: 8 } : { top: 92, bottom: 118, left: 6, right: 6 };
-  // the readings column sits on the right of wide screens
-  return { top: 70, bottom: 84, left: 16, right: w >= 768 ? 190 : 16 };
+  // the readings column sits at the end side of wide screens: the left one in Arabic
+  const end = w >= 768 ? 190 : 16;
+  const bottom = Math.max(84, (parseFloat(document.documentElement.style.getPropertyValue("--dock-h")) || 0) + 18);
+  return document.documentElement.dir === "rtl" ? { top: 70, bottom, left: end, right: 16 } : { top: 70, bottom, left: 16, right: end };
 }
 
 interface V {
@@ -154,7 +173,8 @@ class ViewCtl {
   limits() {
     const { w, h } = this.size();
     const fit = Math.min(w / this.world.W, h / this.world.H);
-    return { min: fit * 0.5, max: Math.max(12, fit * 18) };
+    const a = this.area();
+    return { min: Math.min(fit * 0.5, a.w / this.world.W, a.h / this.world.H), max: Math.max(12, fit * 18) };
   }
   /**
    * Where the bench may sit at scale s. A bench smaller than the clear area stays wholly in
@@ -274,7 +294,8 @@ class ViewCtl {
         const t = e.target as Element | null;
         const s = useBench.getState();
         const lead = t?.closest?.("[data-lead]")?.getAttribute("data-lead");
-        if (!s.placing && !s.heldLead) {
+        // while inspecting, nothing is unplugged or wired by accident
+        if (!s.placing && !s.heldLead && (!useUi.getState().inspect || s.pending)) {
           if (lead) this.grab = { kind: "lead", id: lead, from: s.leads[lead as keyof typeof s.leads] ?? null };
           else {
             let jack = t?.closest?.("[data-jack]")?.getAttribute("data-jack") ?? null;
@@ -459,6 +480,24 @@ class ViewCtl {
       } else s.attachLead(l, G.from);
     }
   }
+  /** the Inspect tool: a tap reads what it lands on instead of wiring it */
+  tapInspect(e: { target: EventTarget | null; clientX: number; clientY: number }) {
+    const t = e.target as Element | null;
+    const s = useBench.getState();
+    if (!useUi.getState().inspect || s.pending || s.heldLead || s.placing || t?.closest?.("[data-del],[data-knob],[data-wheel]")) return false;
+    // the instruments' own buttons keep working
+    const own = t?.closest?.("[data-hit]");
+    if (own && !own.matches("[data-jack],[data-wire],[data-lead],[data-part]")) return false;
+    const p = this.toWorld(e.clientX, e.clientY);
+    const cord = t?.closest?.("[data-wire]")?.getAttribute("data-wire");
+    const at = benchPick.at?.(p, clamp(22 / this.v.s, 4, 14)) ?? null;
+    // on a cord away from its plugs: the cord itself
+    if (cord && !(at?.kind === "net" && this.nearest(p, this.snapR(true)))) useLive.getState().select({ kind: "wire", id: cord });
+    else if (at) useLive.getState().select(at);
+    else useLive.getState().select(null);
+    sfx("tick");
+    return true;
+  }
   /** a tap near a socket (or on a plug / cord end already in it) lands in that socket */
   tapSnap(e: { target: EventTarget | null; clientX: number; clientY: number }) {
     const t = e.target as Element | null;
@@ -591,6 +630,8 @@ export function Viewport({ world, home, children, overlay }: { world: { W: numbe
     },
     toWorld: (cx, cy) => ctl.toWorld(cx, cy),
     scale: () => ctl.v.s,
+    get: () => ({ ...ctl.v }),
+    goto: (v) => ctl.animateTo(ctl.inside(v)),
   }));
 
   // start on the home view (again when the layout turns between portrait and landscape)
@@ -651,7 +692,7 @@ export function Viewport({ world, home, children, overlay }: { world: { W: numbe
         onPointerCancel={(e) => ctl.up(e, true)}
         onPointerLeave={() => usePointer.getState().set(null)}
         onClickCapture={(e) => {
-          if (ctl.swallow || ctl.tapSnap(e)) {
+          if (ctl.swallow || ctl.tapInspect(e) || ctl.tapSnap(e)) {
             e.stopPropagation();
             e.preventDefault();
           }

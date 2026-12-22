@@ -278,6 +278,7 @@ function CustomPart2D({ p, mod }: { p: CustomPart; mod: ModuleDef }) {
   return (
     <g
       data-hit
+      data-part={p.id}
       className="cursor-pointer"
       onClick={(e) => {
         e.stopPropagation();

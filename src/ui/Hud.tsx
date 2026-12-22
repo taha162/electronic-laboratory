@@ -1,8 +1,10 @@
 "use client";
 import { useEffect, useState } from "react";
 import { useBench } from "@/store/bench";
-import { useSim, jackVoltage, readDvm } from "@/lab/simController";
+import { useSim, readDvm } from "@/lab/simController";
 import { jackLabel } from "@/lab/experimentActions";
+import { currentAnalysis, useLive } from "@/lab/live";
+import { reading } from "@/lab/units";
 import { fmtEng } from "@/sim/measure";
 import { useUi } from "./uiState";
 import { useT } from "./i18n";
@@ -11,6 +13,11 @@ import { usePhone } from "./usePhone";
 export function HoverTip() {
   const hover = useUi((s) => s.hover);
   const moduleId = useBench((s) => s.moduleId);
+  const insight = useUi((s) => s.insight);
+  const q = useLive((s) => s.quantity);
+  const phase = useLive((s) => (hover && insight && s.quantity === "inst" ? s.phase : 0));
+  const { t } = useT();
+  useSim((s) => (hover && insight ? s.version : 0));
   const [pos, setPos] = useState({ x: 0, y: 0 });
   useEffect(() => {
     const h = (e: PointerEvent) => setPos({ x: e.clientX, y: e.clientY });
@@ -22,10 +29,13 @@ export function HoverTip() {
   let volt: string | null = null;
   if (hover.id.startsWith("tr:") || hover.id.startsWith("m:")) {
     label = jackLabel(hover.id, moduleId);
-    const v = jackVoltage(hover.id);
-    if (v) {
-      const pp = v.max - v.min;
-      volt = `${fmtEng(v.mean, "V")} DC${pp > 0.05 ? ` · ${fmtEng(pp, "V")}pp` : ""}`;
+    if (insight) {
+      const an = currentAnalysis();
+      const net = an?.netOf(hover.id);
+      if (an && net) {
+        const v = an.pickV(net, q, phase);
+        volt = net.state === "ground" ? "0 V ⏚" : v === null ? t("floating") : `${reading(v, "V")}${an.period ? ` ${t(`q_${q}`)}` : ""}`;
+      }
     }
   }
   if (hover.id.startsWith("lead:")) label = jackLabel(hover.id.slice(5), moduleId);
@@ -37,7 +47,7 @@ export function HoverTip() {
   return (
     <div className="glass pointer-events-none fixed z-50 rounded-md px-2 py-1 font-mono text-[11px]" style={{ left: pos.x + 14, top: pos.y + 14 }} dir="ltr">
       {label}
-      {volt && useUi.getState().insight && <div className="text-[var(--color-accent)]">{volt}</div>}
+      {volt && <div className="text-[var(--color-accent)]">{volt}</div>}
     </div>
   );
 }
@@ -74,7 +84,7 @@ export function Readings() {
   const dmmMode = useBench((s) => s.dmmMode);
   const dmm2Mode = useBench((s) => s.dmm2Mode ?? "dca");
   const scope = useBench((s) => s.scope);
-  const { t } = useT();
+  const { t, lang } = useT();
   const knobs = useBench((s) => s.knobs);
   const power = useBench((s) => s.power);
   const d = readDvm(r, knobs, power);
@@ -83,7 +93,7 @@ export function Readings() {
     <>
     {/* phones: one compact line of readings under the top bar */}
     {phone && (
-    <div className={`pointer-events-none absolute inset-x-0 flex justify-center ${landscape ? "top-[0.7rem]" : phone ? "top-[4.1rem]" : "top-[3.4rem]"}`} dir="ltr">
+    <div className={`pointer-events-none absolute flex ${landscape ? `top-[3.9rem] ${lang === "ar" ? "left-2" : "right-2"}` : "inset-x-0 top-[4.1rem] justify-center"}`} dir="ltr">
       <div className="lcd flex max-w-[96vw] items-center gap-2.5 overflow-hidden whitespace-nowrap rounded-full px-3.5 py-1 font-mono text-[11px]">
         <span>
           <span className="text-[#8b949b]">①</span>
@@ -104,7 +114,7 @@ export function Readings() {
       </div>
     </div>
     )}
-    <div className={`pointer-events-none absolute end-3 top-[4.4rem] flex-col items-end gap-1.5 ${phone ? "hidden" : "hidden md:flex"}`} dir="ltr">
+    <div className={`pointer-events-none absolute top-[4.4rem] flex-col gap-1.5 ${lang === "ar" ? "left-3 items-start" : "right-3 items-end"} ${phone ? "hidden" : "hidden md:flex"}`} dir="ltr">
       <div className="lcd flex items-center gap-2 rounded-lg px-2.5 py-1.5">
         <span className="text-[10px] text-[#8b949b]">{t("dmm")} 1</span>
         <span className="font-mono text-sm font-semibold">{dmmMode === "off" ? "OFF" : `${r.dmm.text} ${r.dmm.unit}`}</span>

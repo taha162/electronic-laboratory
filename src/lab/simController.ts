@@ -294,19 +294,6 @@ export function computeReadings(res: SimResult, b: BuiltCircuit): Readings {
   };
 }
 
-/** mean / min / max / rms voltage of the node a jack belongs to (null = floating / unknown) */
-export function jackVoltage(jack: string): { mean: number; min: number; max: number; rms: number } | null {
-  const { built, result } = useSim.getState();
-  if (!built || !result || !result.nodeStats.length) return null;
-  const i = built.nodeIndex(jack);
-  if (i < 0) return null;
-  if (i === 0) return { mean: 0, min: 0, max: 0, rms: 0 };
-  const k = i * 4;
-  if (k + 3 >= result.nodeStats.length) return null;
-  const s = result.nodeStats;
-  return { mean: s[k], min: s[k + 1], max: s[k + 2], rms: s[k + 3] };
-}
-
 let worker: Worker | null = null;
 let seq = 0;
 let lastKey = "";
@@ -322,7 +309,8 @@ function request(force = false) {
   const st = useBench.getState();
   const built = buildCircuit(snapshotOf(st));
   const timing = planTiming(built, st.scope.tdiv);
-  const key = built.key + "|" + JSON.stringify(timing);
+  // the names of the cords too: the views find each cord's current by its name
+  const key = built.key + "|" + st.wires.map((w) => w.id).join() + "|" + JSON.stringify(timing);
   if (key === lastKey && !force) return;
   lastKey = key;
   const req: SimRequest = {
@@ -332,6 +320,7 @@ function request(force = false) {
     ...timing,
     maxPoints: 8000,
     maxMs: MAX_MS,
+    detail: true,
   };
   pendingBuilt.set(req.seq, built);
   useSim.setState({ busy: true });

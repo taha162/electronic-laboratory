@@ -1,11 +1,10 @@
 "use client";
 import { memo, useEffect, useState } from "react";
 import { useBench } from "@/store/bench";
-import { jackVoltage, useSim } from "@/lab/simController";
 import { EXPERIMENT_BY_ID, effectiveStep } from "@/lab/experiments";
 import { checkStep } from "@/lab/experimentActions";
 import type { LeadId, ModuleDef, Wire, WireColor } from "@/lab/types";
-import { PLASTIC_COLORS, fmtVolt } from "@/draw/colors";
+import { PLASTIC_COLORS } from "@/draw/colors";
 import { useUi } from "@/ui/uiState";
 import { sfx } from "@/audio/audio";
 import { jackWorld, leadOrigin, type Layout, type P } from "./geometry";
@@ -14,7 +13,7 @@ import { usePointer, useSnap } from "./Viewport";
 const LEADS: LeadId[] = ["osc.ch1", "osc.ch2", "dmm.com", "dmm.v", "dmm2.com", "dmm2.v", "osc.ch1g", "osc.ch2g"];
 
 /** a hanging cord between two points: both ends rise from their sockets, the middle sags */
-function cordPath(a: P, b: P, lift = 10) {
+export function cordPath(a: P, b: P, lift = 10) {
   const d = Math.hypot(b[0] - a[0], b[1] - a[1]);
   const sag = Math.min(70, 8 + d * 0.3);
   return { d: `M${a[0]} ${a[1]}C${a[0]} ${a[1] - lift + sag} ${b[0]} ${b[1] - lift + sag} ${b[0]} ${b[1]}`, mid: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2 + 0.75 * (sag - lift)] as P };
@@ -44,7 +43,7 @@ const WireView = memo(function WireView({ w, a, b, selected }: { w: Wire; a: P; 
     const ang = (Math.atan2(b[1] - a[1], b[0] - a[0]) * 180) / Math.PI;
     const L = Math.hypot(b[0] - a[0], b[1] - a[1]);
     return (
-      <g data-hit data-wire className="cursor-pointer" onClick={select} transform={`rotate(${ang} ${a[0]} ${a[1]})`}>
+      <g data-hit data-wire={w.id} className="cursor-pointer" onClick={select} transform={`rotate(${ang} ${a[0]} ${a[1]})`}>
         <rect x={a[0] - 3.4 + 0.5} y={a[1] - 2.6 + 1} width={L + 6.8} height={5.2} rx={2.2} fill="rgba(0,0,0,0.35)" />
         <rect x={a[0] - 3.4} y={a[1] - 2.6} width={L + 6.8} height={5.2} rx={2.2} fill={col} stroke={selected ? "#ffb000" : "rgba(0,0,0,0.55)"} strokeWidth={selected ? 1 : 0.4} />
         <rect x={a[0] - 2.6} y={a[1] - 2} width={L + 5.2} height={1.6} rx={0.8} fill="#fff" opacity={0.25} />
@@ -65,7 +64,7 @@ const WireView = memo(function WireView({ w, a, b, selected }: { w: Wire; a: P; 
       <path d={d} stroke={selected ? "#ffb000" : "rgba(0,0,0,0.6)"} strokeWidth={selected ? 4.6 : 3.4} fill="none" strokeLinecap="round" pointerEvents="none" />
       <path d={d} stroke={col} strokeWidth={2.6} fill="none" strokeLinecap="round" pointerEvents="none" />
       <path d={d} stroke="#fff" strokeOpacity={0.28} strokeWidth={0.7} fill="none" transform="translate(-0.5 -0.6)" pointerEvents="none" />
-      <path d={d} data-hit data-wire className="cursor-pointer" stroke="transparent" strokeWidth={8} fill="none" onClick={select} />
+      <path d={d} data-hit data-wire={w.id} className="cursor-pointer" stroke="transparent" strokeWidth={8} fill="none" onClick={select} />
       <Plug p={a} col={col} small={pa < 3} />
       <Plug p={b} col={col} small={pb < 3} />
       {selected && <WireTools p={mid} w={w} />}
@@ -170,53 +169,60 @@ function Tip({ p, dir, l, held, onTap }: { p: P; dir: P; l: LeadId; held: boolea
   );
 }
 
+/** where a lead's tip is: in its socket, in hand, or parked; an unclipped ground lead dangles from its probe */
+function leadTip(l: LeadId, leads: Record<LeadId, string | null>, mod: ModuleDef, L: Layout, held: LeadId | null, ptr: P | null): P {
+  if (held === l && ptr) return ptr;
+  const j = leads[l];
+  const w = j ? jackWorld(j, mod, L) : null;
+  if (w) return w;
+  if (l === "osc.ch1g" || l === "osc.ch2g") {
+    const pr = l === "osc.ch1g" ? "osc.ch1" : "osc.ch2";
+    if (leads[pr] || held === pr) {
+      const h = leadTip(pr, leads, mod, L, held, ptr);
+      return [h[0] + 9, h[1] + 4];
+    }
+  }
+  return L.park[l];
+}
+/** the cable of a lead, from its instrument to its tip */
+function leadPath(l: LeadId, tip: (l: LeadId) => P, L: Layout): { d: string; back: P; w: number } {
+  const kind = LEAD_STYLE[l].kind;
+  const T = tip(l);
+  let O: P, od: P;
+  if (kind === "clip") {
+    O = tip(l === "osc.ch1g" ? "osc.ch1" : "osc.ch2");
+    O = [O[0], O[1] - 10];
+    od = [0, -1];
+  } else {
+    O = leadOrigin(l, L);
+    od = l.startsWith("osc") ? [0, -1] : [0, 1];
+  }
+  const len = Math.min(60, 12 + Math.hypot(T[0] - O[0], T[1] - O[1]) * 0.35);
+  const sag = Math.min(40, Math.hypot(T[0] - O[0], T[1] - O[1]) * 0.18);
+  const c1: P = [O[0] + od[0] * len, O[1] + od[1] * len + sag];
+  // the probe / pen stands up out of the socket, its cable leaving from the top
+  const back: P = [0, -1];
+  const bodyLen = kind === "pen" ? 22 : kind === "probe" ? 21 : 13;
+  const E: P = [T[0] + back[0] * bodyLen, T[1] + back[1] * bodyLen];
+  const c2: P = [E[0], E[1] - len * 0.5 + sag];
+  return { d: `M${O[0]} ${O[1]}C${c1[0]} ${c1[1]} ${c2[0]} ${c2[1]} ${E[0]} ${E[1]}`, back, w: kind === "clip" ? 1.2 : 2.2 };
+}
+/** the cables of the leads that are plugged in, for the current view and the highlights */
+export function pluggedLeads(leads: Record<LeadId, string | null>, mod: ModuleDef, L: Layout, held: LeadId | null) {
+  return LEADS.filter((l) => leads[l] && l !== held).map((l) => ({ l, d: leadPath(l, (x) => leadTip(x, leads, mod, L, null, null), L).d }));
+}
+
 function Leads({ L, mod }: { L: Layout; mod: ModuleDef }) {
   const leads = useBench((s) => s.leads);
   const held = useBench((s) => s.heldLead);
   const hand = useHandEnd(!!held, mod, L);
   const ptr = hand.p;
-  // tip positions first (ground clips hang from their probe's head)
-  const tip = (l: LeadId): P => {
-    if (held === l && ptr) return ptr;
-    const j = leads[l];
-    const w = j ? jackWorld(j, mod, L) : null;
-    if (w) return w;
-    // an unclipped ground lead dangles from its probe wherever the probe is
-    if (l === "osc.ch1g" || l === "osc.ch2g") {
-      const pr = l === "osc.ch1g" ? "osc.ch1" : "osc.ch2";
-      if (leads[pr] || held === pr) {
-        const h = tip(pr);
-        return [h[0] + 9, h[1] + 4];
-      }
-    }
-    return L.park[l];
-  };
+  const tip = (l: LeadId) => leadTip(l, leads, mod, L, held, ptr);
   const out: React.ReactNode[] = [];
   for (const l of LEADS) {
     const st = LEAD_STYLE[l];
     const T = tip(l);
-    let O: P, od: P;
-    if (st.kind === "clip") {
-      O = tip(l === "osc.ch1g" ? "osc.ch1" : "osc.ch2");
-      O = [O[0], O[1] - 10];
-      od = [0, -1];
-    } else if (l.startsWith("osc")) {
-      O = leadOrigin(l, L);
-      od = [0, -1];
-    } else {
-      O = leadOrigin(l, L);
-      od = [0, 1];
-    }
-    const len = Math.min(60, 12 + Math.hypot(T[0] - O[0], T[1] - O[1]) * 0.35);
-    const sag = Math.min(40, Math.hypot(T[0] - O[0], T[1] - O[1]) * 0.18);
-    const c1: P = [O[0] + od[0] * len, O[1] + od[1] * len + sag];
-    // the probe / pen stands up out of the socket, its cable leaving from the top
-    const back: P = [0, -1];
-    const bodyLen = st.kind === "pen" ? 22 : st.kind === "probe" ? 21 : 13;
-    const E: P = [T[0] + back[0] * bodyLen, T[1] + back[1] * bodyLen];
-    const c2: P = [E[0], E[1] - len * 0.5 + sag];
-    const d = `M${O[0]} ${O[1]}C${c1[0]} ${c1[1]} ${c2[0]} ${c2[1]} ${E[0]} ${E[1]}`;
-    const w = st.kind === "clip" ? 1.2 : 2.2;
+    const { d, back, w } = leadPath(l, tip, L);
     out.push(
       <g key={l}>
         <path d={d} stroke="rgba(0,0,0,0.22)" strokeWidth={w + 1} fill="none" transform="translate(1 2)" pointerEvents="none" />
@@ -245,7 +251,7 @@ function Leads({ L, mod }: { L: Layout; mod: ModuleDef }) {
 }
 
 /* ---------------------------------------------------------------- */
-/* guide, X-ray, carried cord                                          */
+/* guide, carried cord                                                 */
 /* ---------------------------------------------------------------- */
 function useMissingPairs(): [string, string][] {
   const [pairs, setPairs] = useState<[string, string][]>([]);
@@ -307,45 +313,6 @@ function Guide({ L, mod }: { L: Layout; mod: ModuleDef }) {
   );
 }
 
-function Insight({ L, mod }: { L: Layout; mod: ModuleDef }) {
-  const on = useUi((s) => s.insight);
-  const wires = useBench((s) => s.wires);
-  const leads = useBench((s) => s.leads);
-  useSim((s) => s.version);
-  if (!on) return null;
-  const set = new Set<string>();
-  for (const w of wires) {
-    set.add(w.a);
-    set.add(w.b);
-  }
-  for (const j of Object.values(leads)) if (j) set.add(j);
-  return (
-    <g pointerEvents="none">
-      {[...set].slice(0, 60).map((j) => {
-        const p = jackWorld(j, mod, L);
-        if (!p) return null;
-        const v = jackVoltage(j);
-        let txt = "float",
-          col = "#9aa4b2";
-        if (v) {
-          const pp = v.max - v.min;
-          txt = pp > 0.05 ? `${fmtVolt(v.mean)} ~${fmtVolt(pp)}` : fmtVolt(v.mean);
-          col = v.mean > 0.05 ? "#ff9a80" : v.mean < -0.05 ? "#8fbcff" : "#eef2f7";
-        }
-        const w = txt.length * 2.05 + 3;
-        return (
-          <g key={j}>
-            <rect x={p[0] - w / 2} y={p[1] - 13} width={w} height={5.6} rx={1.6} fill="rgba(6,8,11,0.9)" stroke={col} strokeWidth={0.4} />
-            <text x={p[0]} y={p[1] - 10.2} fontSize={3.4} fontFamily="ui-monospace, Menlo, monospace" fontWeight="bold" fill={col} textAnchor="middle" dominantBaseline="central">
-              {txt}
-            </text>
-          </g>
-        );
-      })}
-    </g>
-  );
-}
-
 /** where the end in hand is: in the socket it snaps to, else under the finger / cursor */
 function useHandEnd(on: boolean, mod: ModuleDef, L: Layout): { p: P | null; snapped: boolean } {
   const ptr = usePointer((s) => (on ? s.p : null));
@@ -385,13 +352,10 @@ function Carried({ L, mod }: { L: Layout; mod: ModuleDef }) {
   );
 }
 
-/** all cords, clips and instrument leads, the guide and the X-ray tags */
-export function Cords2D({ L, mod }: { L: Layout; mod: ModuleDef }) {
-  const wires = useBench((s) => s.wires);
-  const sel = useBench((s) => s.selectedWire);
+/** where each cord's two plugs are; stackable plugs: each further one on a socket sits on the one below it */
+export function cordEnds(wires: Wire[], mod: ModuleDef, L: Layout): { w: Wire; a: P; b: P }[] {
   // clips lie flat on the board: under the cords
   const sorted = [...wires].sort((a, b) => (a.kind === "clip" ? 0 : 1) - (b.kind === "clip" ? 0 : 1));
-  // stackable banana plugs: each further plug on a socket sits on the one below it
   const depth = new Map<string, number>();
   const at = (id: string): P | null => {
     const p = jackWorld(id, mod, L);
@@ -401,18 +365,25 @@ export function Cords2D({ L, mod }: { L: Layout; mod: ModuleDef }) {
     const step = id.startsWith("m:") ? 1.9 : 2.6;
     return [p[0] + k * step * 0.45, p[1] - k * step];
   };
+  return sorted.flatMap((w) => {
+    const a = w.kind === "clip" ? jackWorld(w.a, mod, L) : at(w.a),
+      b = w.kind === "clip" ? jackWorld(w.b, mod, L) : at(w.b);
+    return a && b ? [{ w, a, b }] : [];
+  });
+}
+
+/** all cords, clips and instrument leads, and the guide */
+export function Cords2D({ L, mod }: { L: Layout; mod: ModuleDef }) {
+  const wires = useBench((s) => s.wires);
+  const sel = useBench((s) => s.selectedWire);
   return (
     <g>
-      {sorted.map((w) => {
-        const a = w.kind === "clip" ? jackWorld(w.a, mod, L) : at(w.a),
-          b = w.kind === "clip" ? jackWorld(w.b, mod, L) : at(w.b);
-        if (!a || !b) return null;
-        return <WireView key={w.id} w={w} a={a} b={b} selected={sel === w.id} />;
-      })}
+      {cordEnds(wires, mod, L).map(({ w, a, b }) => (
+        <WireView key={w.id} w={w} a={a} b={b} selected={sel === w.id} />
+      ))}
       <Leads L={L} mod={mod} />
       <Carried L={L} mod={mod} />
       <Guide L={L} mod={mod} />
-      <Insight L={L} mod={mod} />
     </g>
   );
 }

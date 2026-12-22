@@ -1,0 +1,352 @@
+"use client";
+/**
+ * The analysis tools beside the bench: what to show (voltage, current, schematic), which quantity of
+ * a varying circuit, the legends, the schematic itself (or the same values as tables) and the
+ * inspector. Docked at the start side; on an upright phone above the bottom bar.
+ */
+import { useEffect, useState } from "react";
+import { useBench } from "@/store/bench";
+import type { Analysis } from "@/lab/analysis";
+import { SLOW_PERIOD, scaleMax, sameTarget, useAnalysis, useLive, usePath } from "@/lab/live";
+import { CURRENT_COLOR, FLOAT_COLOR, GROUND_COLOR, netColor, voltColor } from "@/lab/scale";
+import { useSim } from "@/lab/simController";
+import { reading } from "@/lab/units";
+import { useUi } from "./uiState";
+import { usePhone } from "./usePhone";
+import { useT } from "./i18n";
+import { Icon } from "./icons";
+import { Inspector, ltr } from "./Inspector";
+import { SchematicView } from "./SchematicView";
+
+/** "about 1500×": the slow-down factor in round figures */
+export function slowDown(period: number): string {
+  const f = SLOW_PERIOD / period;
+  return `×${Math.round(+f.toPrecision(2)).toLocaleString("en-US")}`;
+}
+
+function Quantity({ an }: { an: Analysis | null }) {
+  const { t } = useT();
+  const q = useLive((s) => s.quantity),
+    playing = useLive((s) => s.playing),
+    phase = useLive((s) => (s.quantity === "inst" ? s.phase : 0));
+  const L = useLive.getState();
+  if (!an) return null;
+  if (!an.period) return <span className="px-1 text-[11.5px] text-[var(--color-mute)]">{t("dcOnly")}</span>;
+  return (
+    <>
+      <div role="radiogroup" aria-label={t("quantity")} className="flex shrink-0 rounded-[0.7rem] bg-[var(--color-wash)] p-0.5">
+        {(["rms", "mean", "inst"] as const).map((k) => (
+          <button key={k} role="radio" aria-checked={q === k} className="btn !min-h-[1.9rem] !px-2.5 !text-[12px]" data-on={q === k} onClick={() => L.setQuantity(k)}>
+            {t(`q_${k}`)}
+          </button>
+        ))}
+      </div>
+      {q === "inst" && (
+        <div className="flex min-w-[11rem] flex-1 items-center gap-1.5" dir="ltr">
+          <button className="btn icon-btn" aria-label={t("playPause")} title={t("playPause")} aria-pressed={playing} onClick={() => L.setPlaying(!playing)}>
+            <Icon name={playing ? "pause" : "play"} size={16} />
+          </button>
+          <input
+            type="range"
+            min={0}
+            max={0.999}
+            step={0.001}
+            value={phase}
+            aria-label={t("phase")}
+            aria-valuetext={`${reading(phase * an.period, "V").replace("V", "s")}`}
+            className="min-w-0 flex-1 accent-[var(--color-accent)]"
+            onChange={(e) => {
+              L.setPlaying(false);
+              L.setPhase(+e.target.value);
+            }}
+          />
+          <span className="shrink-0 font-mono text-[11px]" title={t("slower")}>
+            {slowDown(an.period)}
+          </span>
+        </div>
+      )}
+    </>
+  );
+}
+
+/** the colour scale and signs, one line; the notes below it when `notes` */
+function Legends({ an, notes }: { an: Analysis | null; notes: boolean }) {
+  const { t } = useT();
+  const xray = useUi((s) => s.insight),
+    flow = useUi((s) => s.flow);
+  const q = useLive((s) => s.quantity);
+  if (!xray && !flow) return null;
+  const max = scaleMax(an);
+  const rms = !!an?.period && q === "rms";
+  const stops = Array.from({ length: 13 }, (_, i) => (rms ? voltColor((i / 12) * max, max, false) : voltColor((i / 6 - 1) * max, max, true)));
+  const sign = (color: string, text: React.ReactNode, dashed = false) => (
+    <span className="flex items-center gap-1 whitespace-nowrap">
+      <span className={`inline-block h-0 w-4 border-t-[3px] ${dashed ? "border-dashed" : ""}`} style={{ borderColor: color }} /> {text}
+    </span>
+  );
+  return (
+    <div className="shrink-0 space-y-1 px-3 pb-1.5 text-[11px] leading-snug text-[var(--color-mute)]" data-legend>
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5">
+        {xray && (
+          <>
+            <span className="flex items-center gap-1.5 font-mono text-[10.5px] text-[var(--color-ink)]" dir="ltr">
+              {rms ? "0" : `−${max}`}
+              <span className="inline-block h-2.5 w-20 rounded-full" style={{ background: `linear-gradient(90deg, ${stops.join(",")})` }} />
+              {rms ? "" : "+"}
+              {max} V
+            </span>
+            {sign(GROUND_COLOR, <bdi>⏚ 0 V</bdi>)}
+            {sign(FLOAT_COLOR, t("floating"), true)}
+          </>
+        )}
+        {flow && sign(CURRENT_COLOR, t("flowI"))}
+      </div>
+      {notes && xray && (
+        <p>
+          {t("vRef")}. {rms && t("rmsNoSign")}
+        </p>
+      )}
+      {notes && flow && <p>{rms ? t("flowRms") : t("flowNote")}</p>}
+    </div>
+  );
+}
+
+/** the same readings as the drawing, for a keyboard, a screen reader, or simply to read down a list */
+function Tables({ an }: { an: Analysis | null }) {
+  const { t } = useT();
+  const q = useLive((s) => s.quantity),
+    sel = useLive((s) => s.sel);
+  const phase = useLive((s) => (s.quantity === "inst" ? s.phase : 0));
+  if (!an) return <p className="p-3 text-[12.5px] text-[var(--color-mute)]">{t(useSim.getState().error ? "noValues" : "stale")}</p>;
+  const wired = new Set<number>();
+  const s = an.built.snap;
+  for (const w of s.wires) wired.add(an.netOf(w.a)!.id);
+  for (const j of Object.values(s.leads)) if (j) wired.add(an.netOf(j)!.id);
+  for (const p of an.parts.values()) if (p.state === "active" || p.state === "idle" || p.id.startsWith("u.")) p.pins.forEach((x) => wired.add(x.net));
+  const nets = [...an.nets.values()].filter((n) => wired.has(n.id)).sort((a, b) => a.id - b.id);
+  const parts = [...an.parts.values()].filter((p) => p.id !== "osc.leak" && (p.state === "active" || p.state === "burnt" || p.pins.some((x) => x.net !== 0 && wired.has(x.net))));
+  const max = scaleMax(an);
+  const unit = an.period ? t(`q_${q}`) : "DC";
+  const signed = !(an.period && q === "rms");
+  const row = "cursor-pointer border-t border-[var(--color-edge)] hover:bg-[var(--color-wash)]";
+  const cell = "w-full min-h-[2.1rem] text-start [@media(pointer:coarse)]:min-h-[44px]";
+  return (
+    <div className="scroll-thin min-h-0 flex-1 overflow-y-auto bg-white px-3 pb-3 text-[12.5px]" data-analysis-table>
+      <table className="w-full">
+        <caption className="pb-1 pt-2 text-start text-[12px] font-bold">{t("nodes")}</caption>
+        <thead className="text-[11px] text-[var(--color-mute)]">
+          <tr>
+            <th className="text-start font-medium">{t("point")}</th>
+            <th className="text-end font-medium">
+              {t("voltage")} ({unit})
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          {nets.map((n) => {
+            const v = an.pickV(n, q, phase);
+            const jack = n.jacks[0];
+            const on = sel?.kind === "net" && an.netOf(sel.jack)?.id === n.id;
+            return (
+              <tr key={n.id} className={row} data-on={on} style={on ? { background: "#fff3d1" } : undefined} onClick={() => useLive.getState().select({ kind: "net", jack })}>
+                <td>
+                  <button className={cell} aria-pressed={on}>
+                    <span aria-hidden className="me-2 inline-block h-2.5 w-2.5 rounded-full align-[-1px]" style={v === null ? { border: `2px dashed ${FLOAT_COLOR}` } : { background: netColor(n, v, max, q, an.period > 0) }} />
+                    <bdi>{n.name}</bdi>
+                  </button>
+                </td>
+                <td className="whitespace-nowrap text-end font-mono" dir="ltr">
+                  {n.state === "ground" ? "⏚ 0 V" : v === null ? t("floating") : reading(v, "V")}
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+      <table className="mt-2 w-full">
+        <caption className="pb-1 pt-2 text-start text-[12px] font-bold">{t("branches")}</caption>
+        <thead className="text-[11px] text-[var(--color-mute)]">
+          <tr>
+            <th className="text-start font-medium">{t("part")}</th>
+            <th className="text-start font-medium">{t("direction")}</th>
+            <th className="text-end font-medium">
+              {t("current")} ({unit})
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          {parts.map((p) => {
+            const tr3 = p.pins.length === 3 && p.kind !== "POT" && p.kind !== "VR";
+            const source = p.kind === "FG" || p.kind === "DC" || p.kind === "AC";
+            const i = (source && signed ? -1 : 1) * an.pickI(p.pins[0].into, q, phase);
+            const on = sameTarget(sel, { kind: "part", id: p.id });
+            const [a, b] = [an.nets.get(p.pins[0].net)!.name, an.nets.get(p.pins[p.pins.length - 1].net)!.name];
+            const fwd = i >= 0 !== source;
+            return (
+              <tr key={p.id} className={row} style={on ? { background: "#fff3d1" } : undefined} onClick={() => useLive.getState().select({ kind: "part", id: p.id })}>
+                <td>
+                  <button className={cell} aria-pressed={on}>
+                    <bdi className="font-semibold">{p.label}</bdi> <bdi className="text-[11px] text-[var(--color-mute)]">{p.value}</bdi>
+                  </button>
+                </td>
+                <td className="text-[11px]">{p.state === "active" && signed && Math.abs(i) >= 1e-7 ? ltr(fwd ? `${a} → ${b}` : `${b} → ${a}`) : ""}</td>
+                <td className="whitespace-nowrap text-end font-mono">
+                  {p.state === "active" || p.state === "idle" ? <bdi dir="ltr">{`${tr3 ? (p.kind === "NPN" || p.kind === "PNP" ? "Ic " : "Id ") : ""}${reading(tr3 ? i : Math.abs(i), "A")}`}</bdi> : <span className="font-sans text-[11px]">{t(`st_${p.state}`)}</span>}
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+export function AnalysisDock() {
+  const { t, dir } = useT();
+  const { phone, landscape } = usePhone();
+  const xray = useUi((s) => s.insight),
+    flow = useUi((s) => s.flow),
+    open = useUi((s) => s.schematic),
+    inspect = useUi((s) => s.inspect),
+    view = useUi((s) => s.schematicView);
+  const sel = useLive((s) => s.sel);
+  const nothing = useBench((s) => !s.wires.length && !Object.values(s.leads).some(Boolean) && !s.customParts.length);
+  const power = useBench((s) => s.power);
+  const breadboard = useBench((s) => s.moduleId === "breadboard");
+  const error = useSim((s) => s.error);
+  const an = useAnalysis();
+  const path = usePath(an);
+  const [all, setAll] = useState(false);
+  /** the notes of the legend; a wide sheet has room to show them always */
+  const [notes, setNotes] = useState(false);
+  const wide = open && !phone;
+  /** the hint goes away once something has been read */
+  const [used, setUsed] = useState(false);
+  useEffect(() => {
+    if (sel) setUsed(true);
+    if (!open || nothing) return;
+    const h = setTimeout(() => setUsed(true), 7000);
+    return () => clearTimeout(h);
+  }, [sel, open, nothing]);
+  const on = xray || flow || open;
+  // on a small screen one sheet at a time
+  useEffect(
+    () =>
+      useUi.subscribe((s, p) => {
+        const st = useBench.getState();
+        if (s.schematic && !p.schematic && st.panel !== "none" && window.innerWidth < 1180) st.setPanel(st.panel);
+      }),
+    [],
+  );
+  if (!on) return null;
+  const U = useUi.getState();
+  const upright = phone && !landscape;
+  const words = !(phone && landscape);
+  const tools = (
+    [
+      ["schematic", "schematic", open, () => U.setSchematic(!open), "schematicTip"],
+      ["xrayV", "xray", xray, () => U.setInsight(!xray), "insightTip"],
+      ["flowI", "flow", flow, () => U.setFlow(!flow), "flowTip"],
+      ["inspect", "inspect", inspect, () => U.setInspect(!inspect), "inspectTip"],
+    ] as const
+  )
+    // on a phone on its side the first two stand in the bar beside this sheet anyway
+    .filter(([k]) => words || (k !== "schematic" && k !== "xrayV"))
+    .map(([k, icon, active, run, tip]) => (
+    <button key={k} className={phone ? `btn key-cap shrink-0 ${words ? "" : "!min-w-[2.75rem]"}` : `btn ${active ? "" : "btn-ghost"} shrink-0 !px-2.5`} data-on={active} aria-pressed={active} aria-label={t(k)} title={t(tip)} onClick={run}>
+      <Icon name={icon} size={17} />
+      {words && <span>{t(k)}</span>}
+    </button>
+  ));
+  const close = () => {
+    U.setInsight(false);
+    U.setFlow(false);
+    U.setSchematic(false);
+    useLive.getState().select(null);
+  };
+  const end = (
+    <span className="ms-auto flex shrink-0">
+      {(xray || flow) && !wide && (
+        <button className="btn btn-ghost icon-btn !rounded-full" aria-label={t("legend")} title={t("legend")} aria-expanded={notes} data-on={notes} onClick={() => setNotes(!notes)}>
+          <Icon name="help" size={17} />
+        </button>
+      )}
+      <button className="btn btn-ghost icon-btn !rounded-full" aria-label={t("close")} onClick={close}>
+        <Icon name="close" size={17} />
+      </button>
+    </span>
+  );
+  const values = (
+    <>
+      <Quantity an={an} />
+      {!an && <span className="px-1 text-[11.5px] text-[var(--color-mute)]">{t(error ? "noValues" : "stale")}</span>}
+    </>
+  );
+  const place = upright
+    ? `inset-x-2 bottom-[calc(7.3rem+env(safe-area-inset-bottom))] ${open ? (sel ? "h-[54dvh]" : "h-[46dvh]") : "max-h-[46dvh]"}`
+    : phone
+      ? open
+        ? "start-2 top-2 bottom-2 w-[52vw]"
+        : "start-2 top-[3.2rem] max-w-[60vw] max-h-[calc(100dvh-7.6rem)]"
+      : `start-3 top-[4.4rem] ${open ? "bottom-[calc(var(--dock-h,4rem)+0.8rem)] w-[min(44rem,46vw)] min-w-[21rem]" : `max-h-[calc(100dvh-10rem)] ${sel ? "w-[26rem]" : "max-w-[min(48rem,calc(100vw-13.5rem))]"}`}`;
+  const tab = "btn shrink-0 border border-[var(--color-edge)] !px-2.5 !text-[12px]";
+  const tabs = (
+    <>
+      <button className={tab} style={view === "table" ? undefined : { background: "rgb(255 255 255 / 0.92)" }} aria-pressed={view === "table"} data-on={view === "table"} onClick={() => useUi.setState({ schematicView: view === "table" ? "drawing" : "table" })}>
+        {t("table")}
+      </button>
+      {!breadboard && view === "drawing" && (
+        <button className={tab} style={all ? undefined : { background: "rgb(255 255 255 / 0.92)" }} aria-pressed={all} data-on={all} title={t("allBlocksTip")} onClick={() => setAll(!all)}>
+          {t("allBlocks")}
+        </button>
+      )}
+    </>
+  );
+  const inspector = sel && <Inspector an={an} path={path} />;
+  return (
+    <section data-analysis-dock aria-label={t("analysis")} dir={dir} className={`glass pointer-events-auto absolute z-10 flex flex-col overflow-hidden rounded-[1.1rem] ${place}`}>
+      {upright || (open && !phone) ? (
+        <>
+          <div className="no-bar flex shrink-0 items-center gap-1 overflow-x-auto p-1.5">
+            {tools}
+            {end}
+          </div>
+          <div className="flex shrink-0 flex-wrap items-center gap-1.5 px-2 pb-1.5">{values}</div>
+        </>
+      ) : (
+        <div className={`flex shrink-0 items-center gap-1 p-1.5 ${phone ? "no-bar overflow-x-auto" : "flex-wrap"}`}>
+          {tools}
+          {values}
+          {end}
+        </div>
+      )}
+      {inspect && <p className="shrink-0 bg-[var(--color-ink)] px-3 py-1.5 text-[11.5px] text-white">{t("inspectOn")}</p>}
+      <Legends an={an} notes={notes || wide} />
+      {open && (nothing || !power) && <p className="shrink-0 border-t border-[var(--color-edge)] px-3 py-1.5 text-[11.5px] text-[var(--color-mute)]">{nothing ? t(breadboard ? "emptyBoard" : "nothingWired") : t("powerOff")}</p>}
+      {open ? (
+        <div className={`flex min-h-0 flex-1 ${phone && landscape ? "flex-row" : "flex-col"}`}>
+          <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+            {view === "drawing" ? (
+              <div className="relative flex min-h-0 flex-1 flex-col">
+                <SchematicView an={an} path={path} all={all} />
+                <div className="absolute bottom-1.5 start-1.5 flex gap-1">{tabs}</div>
+                {!used && !nothing && (
+                  <p className="pointer-events-none absolute inset-x-0 bottom-[3.4rem] mx-auto w-fit max-w-[90%] rounded-full bg-[var(--color-ink)]/85 px-3 py-1 text-center text-[11px] text-white">{t("tapToInspect")}</p>
+                )}
+              </div>
+            ) : (
+              <>
+                <Tables an={an} />
+                <div className="flex shrink-0 gap-1 border-t border-[var(--color-edge)] p-1">{tabs}</div>
+              </>
+            )}
+          </div>
+          {inspector && <div className={`flex min-h-0 shrink-0 flex-col ${phone && landscape ? "w-[46%] border-s border-[var(--color-edge)]" : "max-h-[50%]"}`}>{inspector}</div>}
+        </div>
+      ) : (
+        inspector && <div className="flex min-h-0 flex-col">{inspector}</div>
+      )}
+    </section>
+  );
+}

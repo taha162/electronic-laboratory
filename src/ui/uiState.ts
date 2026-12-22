@@ -12,6 +12,14 @@ interface UiState {
   ready: boolean;
   /** "X-ray": show node voltages on every connected socket */
   insight: boolean;
+  /** show the current in every cord, printed line and component */
+  flow: boolean;
+  /** the live schematic is open beside the bench */
+  schematic: boolean;
+  /** its contents: the drawing, or the same values as tables */
+  schematicView: "drawing" | "table";
+  /** a tap on the bench reads the socket or component instead of wiring */
+  inspect: boolean;
   /** highlight the sockets of the next missing connection of the current step */
   guide: boolean;
   /** circuit card opened inside the current experiment (null = the cards page) */
@@ -23,6 +31,9 @@ interface UiState {
   view(name: string): void;
   setReady(r: boolean): void;
   setInsight(v: boolean): void;
+  setFlow(v: boolean): void;
+  setSchematic(v: boolean): void;
+  setInspect(v: boolean): void;
   setGuide(v: boolean): void;
   setCircuit(id: string | null): void;
   setPartsOpen(v: boolean): void;
@@ -33,6 +44,10 @@ export const useUi = create<UiState>((set) => ({
   viewCmd: null,
   ready: false,
   insight: false,
+  flow: false,
+  schematic: false,
+  schematicView: "drawing",
+  inspect: false,
   guide: true,
   circuit: null,
   partsOpen: true,
@@ -40,7 +55,10 @@ export const useUi = create<UiState>((set) => ({
   setCtrl: (ctrl) => set({ ctrl }),
   view: (name) => set({ viewCmd: { name, t: Date.now() } }),
   setReady: (ready) => set({ ready }),
-  setInsight: (insight) => set({ insight }),
+  setInsight: (insight) => set((s) => ({ insight, inspect: s.inspect && (insight || s.flow || s.schematic) })),
+  setFlow: (flow) => set((s) => ({ flow, inspect: s.inspect && (flow || s.insight || s.schematic) })),
+  setSchematic: (schematic) => set((s) => ({ schematic, inspect: s.inspect && (schematic || s.insight || s.flow) })),
+  setInspect: (inspect) => set({ inspect }),
   setGuide: (guide) => set({ guide }),
   setCircuit: (circuit) => set({ circuit }),
   setPartsOpen: (partsOpen) => set({ partsOpen }),

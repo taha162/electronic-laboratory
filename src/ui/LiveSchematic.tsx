@@ -36,7 +36,7 @@ export function partLeads(p: DPart): Pt[][] {
   return p.w ? [A, wiperPath(p.w, p.a, p.b, c), B] : [A, B];
 }
 
-function Arrow({ at, dir, size = 5, fill }: { at: Pt; dir: Pt; size?: number; fill: string }) {
+export function Arrow({ at, dir, size = 5, fill }: { at: Pt; dir: Pt; size?: number; fill: string }) {
   const a = (Math.atan2(dir[1], dir[0]) * 180) / Math.PI;
   return <path d={`M${size} 0L${-size * 0.75} ${size * 0.7}L${-size * 0.75} ${-size * 0.7}Z`} transform={`translate(${at[0] * U} ${at[1] * U}) rotate(${a})`} fill={fill} />;
 }
@@ -346,17 +346,18 @@ export function Marks({ g, sel, sel2, path, netOf }: { g: Drawing; sel: Target |
 /* ---------------------------------------------------------------- */
 /* live values                                                        */
 /* ---------------------------------------------------------------- */
-/** a stretch of wire with the current through it */
-export function Flow({ pts, i, signed, still, scale = U, w = 1 }: { pts: Pt[]; i: number; signed: boolean; still?: boolean; scale?: number; w?: number }) {
+/**
+ * A stretch of conductor with the current through it: dashes that run with the current, or (when only
+ * the size is known, as for RMS) a plain band. `i` is positive along the path.
+ */
+export function FlowPath({ d, i, signed, still, w = 1 }: { d: string; i: number; signed: boolean; still?: boolean; w?: number }) {
   const look = flowLook(i);
   if (!look.on) return null;
-  const run = signed && i < 0 ? [...pts].reverse() : pts;
-  const path = `M${run.map((p) => `${p[0] * scale} ${p[1] * scale}`).join("L")}`;
   const op = 0.35 + 0.65 * look.k;
-  if (!signed) return <path d={path} stroke={CURRENT_COLOR} strokeWidth={(1.4 + 2.6 * look.k) * w} opacity={op} fill="none" strokeLinecap="round" />;
+  if (!signed) return <path d={d} stroke={CURRENT_COLOR} strokeWidth={(1.4 + 2.6 * look.k) * w} opacity={op} fill="none" strokeLinecap="round" />;
   return (
     <path
-      d={path}
+      d={d}
       stroke={CURRENT_COLOR}
       strokeWidth={(1.6 + 1.6 * look.k) * w}
       opacity={op}
@@ -364,8 +365,18 @@ export function Flow({ pts, i, signed, still, scale = U, w = 1 }: { pts: Pt[]; i
       strokeLinecap="round"
       strokeDasharray={`${3.2 * w} ${6.8 * w}`}
       className={still ? undefined : "flow-dash"}
-      style={still ? undefined : ({ "--flow-len": `${-10 * w}`, animationDuration: `${look.seconds}s` } as React.CSSProperties)}
+      style={still ? undefined : ({ "--flow-len": `${(i > 0 ? -10 : 10) * w}`, animationDuration: `${look.seconds}s` } as React.CSSProperties)}
     />
+  );
+}
+/** `over`: on top of a voltage colour, which must stay readable on both sides of it */
+function Flow({ pts, over, ...rest }: { pts: Pt[]; i: number; signed: boolean; still?: boolean; over?: boolean }) {
+  if (!flowLook(rest.i).on) return null;
+  return (
+    <>
+      {over && <path d={d(pts)} stroke="#fff" strokeWidth={rest.signed ? 2.6 : 3.2} fill="none" strokeLinecap="round" />}
+      <FlowPath d={d(pts)} {...rest} w={over ? 0.6 : 1} />
+    </>
   );
 }
 /** the arrow that says which way, at the middle of the longest stretch (it does not depend on movement) */
@@ -418,7 +429,7 @@ export function Live({ g, an, show, words }: { g: Drawing; an: Analysis | null; 
         <g>
           {g.lines.map((l, i) => {
             const e = of(l.jack);
-            return e && !l.faint ? <path key={i} d={d(l.pts)} stroke={e.color} strokeWidth={3} fill="none" strokeLinecap="round" strokeLinejoin="round" strokeDasharray={e.net.state === "floating" ? "3 3" : undefined} /> : null;
+            return e && !l.faint ? <path key={i} d={d(l.pts)} stroke={e.color} strokeWidth={show.flow ? 5.5 : 3} fill="none" strokeLinecap="round" strokeLinejoin="round" strokeDasharray={e.net.state === "floating" ? "3 3" : undefined} /> : null;
           })}
           {g.parts.map((p, i) => {
             const info = p.id ? an.parts.get(p.id) : null;
@@ -426,7 +437,7 @@ export function Live({ g, an, show, words }: { g: Drawing; an: Analysis | null; 
             const jacks = p.sym === "RHEO" ? [] : info.pins.map((q) => q.jack);
             return partLeads(p).map((l, k) => {
               const e = jacks[k] ? of(jacks[k]) : null;
-              return e ? <path key={`${i}.${k}`} d={d(l)} stroke={e.color} strokeWidth={2.4} fill="none" strokeLinecap="round" /> : null;
+              return e ? <path key={`${i}.${k}`} d={d(l)} stroke={e.color} strokeWidth={show.flow ? 5 : 2.4} fill="none" strokeLinecap="round" /> : null;
             });
           })}
           {g.sockets.map((s, i) => {
@@ -443,7 +454,7 @@ export function Live({ g, an, show, words }: { g: Drawing; an: Analysis | null; 
             const x = cur(c.i);
             return (
               <g key={i}>
-                <Flow pts={l.pts} i={x} signed={signed} still={show.still} />
+                <Flow pts={l.pts} i={x} signed={signed} still={show.still} over={show.xray} />
                 {signed && l.kind !== "print" && <Heading pts={l.pts} i={x} />}
               </g>
             );
@@ -451,7 +462,7 @@ export function Live({ g, an, show, words }: { g: Drawing; an: Analysis | null; 
           {g.parts.map((p, i) => {
             const info = p.id ? an.parts.get(p.id) : null;
             if (!info || p.faint || p.sym === "XFMR" || p.sym === "FG" || p.sym === "FGR" || p.sym === "RHEO") return null;
-            return partLeads(p).map((l, k) => <Flow key={`${i}.${k}`} pts={l} i={cur(info.pins[k].into)} signed={signed} still={show.still} />);
+            return partLeads(p).map((l, k) => <Flow key={`${i}.${k}`} pts={l} i={cur(info.pins[k].into)} signed={signed} still={show.still} over={show.xray} />);
           })}
         </g>
       )}
@@ -493,8 +504,8 @@ function partLine(p: DPart, info: PartInfo, an: Analysis, show: Shown, words: Wo
   if (info.state === "open") return { text: words.open, color: "#59626f" };
   if (p.sym === "XFMR") return null; // each half has its own current: on its leads and in the inspector
   const source = info.kind === "FG";
-  const x = (source ? -1 : 1) * an.pickI(info.pins[0].into, show.q, show.phase);
   const signed = !(an.period && show.q === "rms");
+  const x = (source && signed ? -1 : 1) * an.pickI(info.pins[0].into, show.q, show.phase);
   if (Math.abs(x) < 1e-7) return { text: "0 A", color: "#59626f" };
   let arrow = "";
   if (signed && p.a && p.b && p.sym !== "FG" && p.sym !== "FGR") {
