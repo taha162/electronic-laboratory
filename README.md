@@ -1,6 +1,6 @@
 # مختبر الدوائر الإلكترونية الافتراضي · Virtual Electronic Circuits Laboratory
 
-An interactive, photo-referenced 2D replica of the **University of Mosul – College of Engineering electronic circuits laboratory** bench: the KL-21001 Linear Circuit Lab trainer with its KL-23001/23002/23003 experiment modules, the FNIRSI-1013D tablet oscilloscope and two Pro'sKit MT-1232 multimeters, seen from the front as one flat, zoomable drawing. The bench holds only what an experiment uses: the trainer with its module, the oscilloscope, the multimeters and the cords and probes.
+An interactive, photo-referenced 2D replica of the **University of Mosul – College of Engineering electronic circuits laboratory** bench: the KL-21001 Linear Circuit Lab trainer with its KL-23001/23002/23003/23004 experiment modules, the FNIRSI-1013D tablet oscilloscope and two Pro'sKit MT-1232 multimeters, seen from the front as one flat, zoomable drawing. The bench holds only what an experiment uses: the trainer with its module, the oscilloscope, the multimeters and the cords and probes.
 
 The three instruments are modelled from the lab's own photographs:
 
@@ -16,9 +16,16 @@ All instrument readings come from a **real numerical circuit simulation** of wha
 npm install
 npm run dev        # http://localhost:3000
 npm run build && npm start
-npm run test:sim   # solver checks against textbook results
-npx tsx scripts/exp-test.ts   # simulates every experiment step's reference wiring
+
+npx tsc --noEmit         # type check
+npm test                 # all regression suites (about 45 s)
+npm run test:sim         # quick solver checks against textbook results
+npm run test:boards      # printed traces against the module data
+npm run test:browser     # the production build in Chromium, desktop and phone (needs Playwright)
+npm run baseline         # record new accepted step results, after explaining a change in PROGRESS.md
 ```
+
+[docs/SIMULATOR.md](docs/SIMULATOR.md) lists the models, tolerances, assumed values and simplifications; [PROGRESS.md](PROGRESS.md) the state of the work.
 
 ## The 2D bench
 
@@ -36,10 +43,10 @@ The KL-23001, KL-23002 and KL-23003 boards are laid out from photographs of the 
 * **Wire circuits** – drag from a socket to another (the cord follows your finger, snaps into the nearest socket and the bench scrolls when you reach the edge), or tap a socket, then another socket. Sockets are magnetic: a tap near one, or on a plug already in it, lands in it, so several cords stack on one socket (e.g. three on a GND) like stackable banana plugs. Neighbouring sockets on a module get a short-circuit clip, everything else a banana-plug patch cord in the selected colour. Tap a cord to select it; its red ✕ (or Delete) removes it.
 * **Use the instruments** – tap a scope probe, ground clip or multimeter pen to pick it up, then tap a socket to clip it on (a scope's ground clip hangs from its probe). Turn knobs by dragging up/down or with the wheel, or tap one for a large control with the exact value. Each multimeter has its own function dial. Power switch on the right side of the KL-21001.
 * **FNIRSI oscilloscope** – the screen is a touch screen: RUN/STOP, AUTO SET, T/V cursors, MEASURE, SAVE PIC (PNG), SAVE WAVE (CSV); CTRL (or clicking the screen) opens the full control panel (V/div, coupling AC/DC/GND, position, time/div, trigger source/edge/level/mode auto-normal-single). Measurements: Vpp, Vmax, Vmin, Vavg, Vrms, frequency, period.
-* **Experiments** – Exp. 1–6 of the 2026-2027 manual (diode test & characteristics, clippers & clampers, rectifiers, BJT characteristics, CE amplifiers, CB / switch / cascade) plus RC / RL integrator and differentiator circuits on block d of the KL-23002. Each step has instructions in Arabic and English, a “show me” auto-wiring, an electrical **wiring checker**, results tables you can fill with live readings, and plots.
+* **Experiments** – Exp. 1–7 of the 2026-2027 manual (diode test & characteristics, clippers & clampers, rectifiers, BJT characteristics, CE amplifiers, CB / switch / cascade, FET characteristics; 54 steps) plus 4 steps of RC / RL integrator and differentiator circuits on block d of the KL-23002. Each step has instructions in Arabic and English, a “show me” auto-wiring, an electrical **wiring checker**, results tables you can fill with live readings, and plots.
 * **Custom circuits** – insert the universal breadboard module and place resistors, capacitors, inductors, diodes, Zeners, LEDs and transistors from the parts tray.
 * **Save** – the bench, instrument settings and result tables persist in the browser; named saves can be exported/imported as JSON.
-* **Real consequences** – supplies fold back into current limit on a short (the DC meter collapses to 0 V); a part dissipating above its rating smokes and, if left, burns out (open circuit, scorch mark) until you press *Replace*.
+* **Real consequences** – an overloaded supply goes into constant current and its voltage collapses; a part dissipating above its rating smokes and, if left, burns out (open circuit, scorch mark) until you press *Replace*. When the simulator has no valid solution it says so and every instrument goes blank.
 * **Hear it** – wire a signal to the trainer's SPEAKER sockets and you hear the simulated voltage (clipping, rectification… all audible). Plugs, clips, knobs, switches and the scope have synthesised foley.
 * **Beyond reality** – *X-ray* shows the live voltage on every connected socket; *Guide me* puts a pulsing ring and arrow on the exact sockets of the next connection with a ghost cord; Ctrl+Z / Ctrl+Y undo/redo the wiring.
 
@@ -50,7 +57,7 @@ src/sim/            MNA circuit solver (pure TypeScript, runs in a Web Worker)
   solver.ts         Newton-Raphson + SPICE-style junction limiting, trapezoidal/BE companion
                     models, DC operating point with gmin/source stepping, two-stage op-amp
                     macromodel (GBW 1 MHz, slew 0.5 V/µs), per-node and per-part power statistics
-  models.ts         1N4001/1N4148/1N34A/Zener/LED, 2N3904/C1815/2N2904/2N3906, uA741
+  models.ts         1N4001/1N4148/1N34A/Zener/LED, 2N3904/C1815/2N2904/2N3906, 2SK30A/N-MOSFET, uA741
   measure.ts        DSO-style measurements
 src/lab/
   trainer.ts        KL-21001 panel layout (mm): jacks, knobs, meters, sources
