@@ -38,7 +38,8 @@ export function applyStep(module: string, step: StepDef) {
       run: true,
     };
   }
-  useBench.getState().applySnapshot({ ...patch, power: true });
+  // the reference set-up is made with working parts
+  useBench.getState().applySnapshot({ ...patch, power: true, damaged: [] });
 }
 
 /** the loose parts of a step as bench parts */
@@ -187,6 +188,13 @@ export function checkStep(module: string, step: StepDef): CheckResult {
       missing.push(`${jackLabel(lead, module)} → ${jackLabel(jack, module)}`);
       pairs.push([lead, jack]);
     }
+  }
+  // correct wiring around a burnt part still cannot give the step's results
+  for (const id of s.damaged ?? []) {
+    const own = id.slice(2);
+    const p = getModule(module).parts.find((q) => q.id === own) ?? s.customParts.find((q) => q.id === own);
+    const n = p?.label ?? own;
+    missing.push(ar ? `${n} محترقة: اضغط «استبدال»` : `${n} is burnt out: press Replace`);
   }
   if (step.dmmMode && s.dmmMode !== step.dmmMode) missing.push(`${ar ? "وظيفة الملتيميتر 1" : "multimeter 1 function"}: ${step.dmmMode.toUpperCase()}`);
   if (step.dmm2Mode && (s.dmm2Mode ?? "dca") !== step.dmm2Mode) missing.push(`${ar ? "وظيفة الملتيميتر 2" : "multimeter 2 function"}: ${step.dmm2Mode.toUpperCase()}`);

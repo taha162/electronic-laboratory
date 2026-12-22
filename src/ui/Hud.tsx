@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { useBench } from "@/store/bench";
-import { useSim, jackVoltage } from "@/lab/simController";
+import { useSim, jackVoltage, readDvm } from "@/lab/simController";
 import { jackLabel } from "@/lab/experimentActions";
 import { fmtEng } from "@/sim/measure";
 import { useUi } from "./uiState";
@@ -54,12 +54,13 @@ export function StatusHint() {
   // placing a part has its own bar with the leg to place next
   const hint = placing ? null : held ? t("hintHeld") : pending ? t("hintPending") : sel ? t("hintSelected") : null;
   const { phone, landscape } = usePhone();
+  // on a desktop the dock stacks this line above itself, however many rows it needs
   return (
-    <div className={`pointer-events-none absolute inset-x-0 flex flex-col items-center gap-1.5 ${phone ? (landscape ? "bottom-[4.2rem]" : "bottom-[7.4rem]") : "bottom-[4.6rem]"}`}>
+    <div className={`pointer-events-none flex flex-col items-center gap-1.5 ${phone ? `absolute inset-x-0 ${landscape ? "bottom-[4.2rem]" : "bottom-[7.4rem]"}` : "mb-1.5"}`}>
       {hint && <div className="max-w-[92vw] rounded-full bg-[var(--color-ink)] px-4 py-1.5 text-center text-xs text-white shadow-lg">{hint}</div>}
       <div className={`items-center gap-2 text-[10px] text-[var(--color-mute)] ${phone ? "hidden" : "flex"}`} dir="ltr">
         <span className="inline-block h-1.5 w-1.5 rounded-full" style={{ background: err ? "var(--color-bad)" : busy ? "#d9a21b" : "var(--color-lamp)" }} />
-        {err ? err : busy ? t("simBusy") : stats ? `MNA ${stats.unknowns}×${stats.unknowns} · ${stats.steps} steps · ${stats.ms.toFixed(0)} ms` : ""}
+        {err ? t(`simFail_${err}`) : busy ? t("simBusy") : stats ? `MNA ${stats.unknowns}×${stats.unknowns} · ${stats.steps} ${t("simSteps")} · ${stats.ms.toFixed(0)} ms` : ""}
       </div>
     </div>
   );
@@ -74,6 +75,10 @@ export function Readings() {
   const dmm2Mode = useBench((s) => s.dmm2Mode ?? "dca");
   const scope = useBench((s) => s.scope);
   const { t } = useT();
+  const knobs = useBench((s) => s.knobs);
+  const power = useBench((s) => s.power);
+  const d = readDvm(r, knobs, power);
+  const dvm = d.text === "" ? "OFF" : `${d.text ?? "OL"} ${d.unit}`;
   return (
     <>
     {/* phones: one compact line of readings under the top bar */}
@@ -88,7 +93,7 @@ export function Readings() {
           <span className="text-[#8b949b]">②</span>
           {dmm2Mode === "off" ? "OFF" : `${r.dmm2.text} ${r.dmm2.unit}`}
         </span>
-        <span className="text-[#ff5a3c]">{r.dvm.v.toFixed(2)} V</span>
+        <span className="text-[#ff5a3c]">{dvm}</span>
         {[0, 1].map((i) =>
           scope.ch[i].on && ch[i] ? (
             <span key={i} style={{ color: i ? "#22c3f0" : "#f7e521" }}>
@@ -110,7 +115,7 @@ export function Readings() {
       </div>
       <div className="lcd flex items-center gap-2 rounded-lg px-2.5 py-1.5">
         <span className="text-[10px] text-[#8b949b]">{t("dvm")}</span>
-        <span className="font-mono text-sm font-semibold text-[#ff5a3c]">{r.dvm.v.toFixed(2)} V</span>
+        <span className="font-mono text-sm font-semibold text-[#ff5a3c]">{dvm}</span>
       </div>
       {[0, 1].map((i) =>
         scope.ch[i].on ? (
@@ -138,9 +143,13 @@ export function Toast() {
     const id = setTimeout(() => setVisible(false), 2600);
     return () => clearTimeout(id);
   }, [toast]);
+  const { phone, landscape } = usePhone();
+  const knob = useUi((s) => s.ctrl !== null);
   if (!toast || !visible) return null;
+  // clear of the dock, and of the knob sheet while it is open
+  const at = !knob ? "inset-x-0 mx-auto bottom-[10rem] sm:bottom-[7.6rem]" : phone && landscape ? "right-[23.5rem] bottom-[4.8rem]" : phone ? "inset-x-0 mx-auto bottom-[17.2rem]" : "inset-x-0 mx-auto bottom-[14.4rem]";
   return (
-    <div className="glass pointer-events-none absolute start-1/2 bottom-[10rem] z-30 sm:bottom-[7.6rem] max-w-[90vw] -translate-x-1/2 rounded-full px-4 py-2 text-center text-sm rtl:translate-x-1/2">
+    <div role="status" className={`glass pointer-events-none absolute z-30 w-fit max-w-[min(90vw,34rem)] rounded-3xl px-4 py-2 text-center text-sm ${at} ${phone && landscape && knob ? "!max-w-[calc(100vw-24.5rem)]" : ""}`}>
       {toast.text}
     </div>
   );

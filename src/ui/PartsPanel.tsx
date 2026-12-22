@@ -116,7 +116,7 @@ export function PartsPanel() {
           <h2 className="silk">{t("parts")}</h2>
           <p className="mt-0.5 text-[11px] text-[var(--color-mute)]">{t("partsHint")}</p>
         </div>
-        <button className="btn btn-ghost !min-h-0 !rounded-full !p-1.5" onClick={() => setOpen(false)} aria-label="close">
+        <button className="btn btn-ghost icon-btn !rounded-full" onClick={() => setOpen(false)} aria-label={t("close")}>
           <Icon name="close" />
         </button>
       </header>
@@ -142,7 +142,7 @@ export function PartsPanel() {
             ))}
           </div>
         )}
-        <button className="btn btn-primary w-full justify-center !min-h-[2.5rem]" onClick={start}>
+        <button className="btn btn-primary w-full justify-center" onClick={start}>
           <Icon name="plus" size={16} /> {t("placeOnBoard")}
         </button>
       </div>
@@ -204,7 +204,7 @@ function PlacingBar({ placing }: { placing: Placing }) {
               st.cancel();
               if (useBench.getState().placing) useBench.getState().cancel();
             }}
-            aria-label="close"
+            aria-label={t("close")}
           >
             <Icon name="close" />
           </button>

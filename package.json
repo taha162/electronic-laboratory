@@ -8,7 +8,11 @@
     "build": "next build",
     "start": "next start",
     "typecheck": "tsc --noEmit",
-    "test:sim": "tsx scripts/sim-test.ts"
+    "test:sim": "tsx scripts/sim-test.ts",
+    "test": "tsx --test tests/*.test.ts",
+    "test:boards": "tsx scripts/check-boards.ts",
+    "baseline": "tsx tests/baseline/write.ts",
+    "test:browser": "node tests/browser/run.mjs"
   },
   "dependencies": {
     "next": "15.5.29",

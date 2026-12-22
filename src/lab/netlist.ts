@@ -11,7 +11,11 @@ import { getModule } from "./modules";
 import type { DmmMode, Snapshot } from "@/store/bench";
 
 export const AC_FREQ = 50; // mains frequency (Iraq)
-/** current limits of the KL-21001 supplies (A) — above this the supply folds back */
+/**
+ * Current limits of the KL-21001 supplies (A): above it a supply holds this current and its
+ * voltage gives way. ASSUMED values: K&H publishes no limit we could find, so these are the usual
+ * ratings of a bench trainer's regulators, not a specification.
+ */
 export const SOURCE_LIMITS: Record<string, { lim: number; name: string }> = {
   "src.ps.p5": { lim: 1, name: "+5V" },
   "src.ps.m5": { lim: 1, name: "-5V" },
@@ -22,10 +26,6 @@ export const SOURCE_LIMITS: Record<string, { lim: number; name: string }> = {
   "src.ac1": { lim: 1, name: "9V AC" },
   "src.ac2": { lim: 1, name: "9V AC" },
 };
-export interface BuildOptions {
-  /** supplies currently in current-limit (fold-back) */
-  limited?: Set<string>;
-}
 export const AC_VRMS = 9;
 
 class UnionFind {
@@ -65,6 +65,8 @@ export interface BuiltCircuit {
   tau: number;
   /** jack / terminal id -> node index in the solved (pruned) circuit, -1 if floating */
   nodeIndex: (id: string) => number;
+  /** instruments with a lead that reaches no part of the live circuit: they measure nothing */
+  open: Set<string>;
   /** signature used to skip identical re-simulations */
   key: string;
 }
@@ -175,13 +177,16 @@ function prune(c0: Circuit, probes: ProbeSpec[], userNodes: Set<number>) {
   }
   const kept = new Set(els.map((e) => e.id));
   const pr: ProbeSpec[] = [];
+  const open = new Set<string>();
   for (const p of probes) {
-    if (p.kind === "v") {
-      const a = keepNode(p.a) ? remap(p.a) : 0;
-      const b = keepNode(p.b) ? remap(p.b) : 0;
-      pr.push({ ...p, a, b });
-    } else if (kept.has(p.el)) pr.push(p);
-    else pr.push({ id: p.id, kind: "v", a: 0, b: 0 });
+    if (p.kind === "v" && keepNode(p.a) && keepNode(p.b)) pr.push({ ...p, a: remap(p.a), b: remap(p.b) });
+    else if (p.kind === "i" && kept.has(p.el)) pr.push(p);
+    else {
+      // a voltage needs two points: with one lead in the air no current flows through the meter,
+      // so it reads 0 — never the potential of its other lead
+      open.add(p.id);
+      pr.push({ id: p.id, kind: "v", a: 0, b: 0 });
+    }
   }
   // time-constant estimate: each C with the largest resistance touching its nodes
   const rAt = new Map<number, number>();
@@ -203,7 +208,7 @@ function prune(c0: Circuit, probes: ProbeSpec[], userNodes: Set<number>) {
       tau = Math.max(tau, e.l / 10);
     }
   }
-  return { circuit: { nodeCount: n, elements: els }, probes: pr, tau, reactive, map };
+  return { circuit: { nodeCount: n, elements: els }, probes: pr, tau, reactive, map, open };
 }
 
 function fgWaveform(knobs: Record<string, number>): Waveform {
@@ -222,8 +227,7 @@ export function fgSettings(knobs: Record<string, number>) {
   return w.kind === "dc" ? { kind: "dc", vpp: 0, freq: 0 } : { kind: w.kind, vpp: w.amp * 2, freq: w.freq };
 }
 
-export function buildCircuit(s: Snapshot, opts: BuildOptions = {}): BuiltCircuit {
-  const limited = opts.limited ?? new Set<string>();
+export function buildCircuit(s: Snapshot): BuiltCircuit {
   const damaged = new Set(s.damaged ?? []);
   const mod = getModule(s.moduleId);
   const uf = new UnionFind();
@@ -294,13 +298,8 @@ export function buildCircuit(s: Snapshot, opts: BuildOptions = {}): BuiltCircuit
     const fg = fgWaveform(k);
     els.push({ t: "V", id: "src.fg", a: T("fg.out"), b: 0, w: fg, rs: 50 });
     if (degree.get("tr:fg.out") && fg.kind !== "dc") activeFreqs.push(fg.freq);
-    // a supply in current limit behaves like a source behind a resistance V/Ilim
-    const rsOf = (id: string, v: number, base: number) => {
-      const L = SOURCE_LIMITS[id];
-      return L && limited.has(id) ? Math.max(base, Math.abs(v) / L.lim) : base;
-    };
     const dc = (id: string, v: number) => {
-      els.push({ t: "V", id: `src.${id}`, a: T(id), b: 0, w: { kind: "dc", v }, rs: rsOf(`src.${id}`, v, 0.05) });
+      els.push({ t: "V", id: `src.${id}`, a: T(id), b: 0, w: { kind: "dc", v }, rs: 0.05, ilim: SOURCE_LIMITS[`src.${id}`]?.lim });
       probes.push({ id: `src:src.${id}`, kind: "i", el: `src.${id}` });
     };
     dc("ps.p5", 5);
@@ -311,8 +310,8 @@ export function buildCircuit(s: Snapshot, opts: BuildOptions = {}): BuiltCircuit
     dc("adj.vp", va);
     dc("adj.vm", -va);
     const acAmp = AC_VRMS * Math.SQRT2;
-    els.push({ t: "V", id: "src.ac1", a: T("ac.a"), b: T("ac.ct"), w: { kind: "sine", amp: acAmp, freq: AC_FREQ, offset: 0 }, rs: rsOf("src.ac1", acAmp, 0.8) });
-    els.push({ t: "V", id: "src.ac2", a: T("ac.ct"), b: T("ac.b"), w: { kind: "sine", amp: acAmp, freq: AC_FREQ, offset: 0 }, rs: rsOf("src.ac2", acAmp, 0.8) });
+    els.push({ t: "V", id: "src.ac1", a: T("ac.a"), b: T("ac.ct"), w: { kind: "sine", amp: acAmp, freq: AC_FREQ, offset: 0 }, rs: 0.8, ilim: SOURCE_LIMITS["src.ac1"].lim });
+    els.push({ t: "V", id: "src.ac2", a: T("ac.ct"), b: T("ac.b"), w: { kind: "sine", amp: acAmp, freq: AC_FREQ, offset: 0 }, rs: 0.8, ilim: SOURCE_LIMITS["src.ac2"].lim });
     probes.push({ id: "src:src.ac1", kind: "i", el: "src.ac1" }, { id: "src:src.ac2", kind: "i", el: "src.ac2" });
     if (degree.get("tr:ac.a") || degree.get("tr:ac.b")) activeFreqs.push(AC_FREQ);
   }
@@ -484,7 +483,7 @@ export function buildCircuit(s: Snapshot, opts: BuildOptions = {}): BuiltCircuit
   }
   for (const [lead, jack] of Object.entries(s.leads)) if (jack) userNodes.add(nodeOf(lead));
   for (const p of s.customParts as CustomPart[]) for (const g of p.gpins) userNodes.add(nodeOf(g));
-  const { circuit, probes: pr, tau, reactive, map } = prune({ nodeCount: next, elements: els }, probes, userNodes);
+  const { circuit, probes: pr, tau, reactive, map, open } = prune({ nodeCount: next, elements: els }, probes, userNodes);
   hasReactive = reactive;
   const key = JSON.stringify([
     s.moduleId,
@@ -496,18 +495,17 @@ export function buildCircuit(s: Snapshot, opts: BuildOptions = {}): BuiltCircuit
     s.dmm2Mode,
     s.customParts.map((p) => [p.kind, p.value, p.model, p.gpins]),
     [...damaged],
-    [...limited],
   ]);
   const nodeIndex = (id: string) => {
     const n0 = nodeOf(id);
     if (n0 === 0) return 0;
     return map.get(n0) ?? -1;
   };
-  return { circuit, probes: pr, nodeOf, nodeIndex, activeFreqs, ledIds, hasReactive, tau, key };
+  return { circuit, probes: pr, nodeOf, nodeIndex, activeFreqs, ledIds, hasReactive, tau, open, key };
 }
 
 /** choose settle / capture windows and steps for the transient run */
-export function planTiming(b: BuiltCircuit, tdiv: number) {
+export function planTiming(b: BuiltCircuit, tdiv: number): { tStop: number; tCapture: number; dtMax: number; dtSettle: number; period?: number; settleMin?: number } {
   if (!b.activeFreqs.length) {
     // DC circuit: operating point only
     return { tStop: 0, tCapture: 0, dtMax: 1, dtSettle: 1 };
@@ -521,11 +519,18 @@ export function planTiming(b: BuiltCircuit, tdiv: number) {
   let dt = Math.min(1 / (fmax * 400), W / 1500);
   const MAX_CAP_STEPS = 90000;
   if (capture / dt > MAX_CAP_STEPS) dt = capture / MAX_CAP_STEPS;
-  // reach steady state: several time constants (bounded by a step budget)
-  let settle = b.hasReactive ? Math.min(Math.max(6 * T, 6 * b.tau), 1.0) : 2 * T;
+  // whole steps per half period, so a square wave's edges fall on step ends
+  dt = 1 / (2 * fmax * Math.ceil(1 / (2 * fmax * dt)));
   const dtSettle = Math.max(dt, 1 / (fmax * 80));
-  settle = Math.min(settle, 60000 * dtSettle);
+  // One repetition period: the solver watches the circuit settle and starts recording once it
+  // repeats itself; the settling time given here is only the most it may take (a step budget).
+  // Mains and generator together have no common period, so there the time is estimated from the RCs.
+  const single = fmax === fmin;
+  const n = b.circuit.nodeCount;
+  const settleSteps = Math.min(Math.max(60000, (60000 * 144) / (n * n)), 240000); // small circuits are cheap
+  const estimate = Math.min(Math.max(6 * T, 6 * b.tau), 1.0, 60000 * dtSettle);
+  let settle = !b.hasReactive ? 2 * T : single ? settleSteps * dtSettle : estimate;
   settle = Math.ceil(settle / T) * T; // keep phase aligned
-  return { tStop: settle + capture, tCapture: settle, dtMax: dt, dtSettle };
+  return { tStop: settle + capture, tCapture: settle, dtMax: dt, dtSettle, ...(single && b.hasReactive ? { period: T, settleMin: estimate } : {}) };
 }
 

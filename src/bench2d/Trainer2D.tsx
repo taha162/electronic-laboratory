@@ -1,7 +1,7 @@
 "use client";
 import { memo, useEffect, useRef } from "react";
 import { useBench } from "@/store/bench";
-import { useSim } from "@/lab/simController";
+import { readDvm, useSim } from "@/lab/simController";
 import { DVM_RECT, SCREWS, TRAINER_H, TRAINER_JACKS, TRAINER_KNOBS, TRAINER_METERS, TRAINER_W, type KnobDef } from "@/lab/trainer";
 import type { JackDef } from "@/lab/types";
 import { knobAngle, draw7seg } from "@/draw/panel";
@@ -239,14 +239,10 @@ function Dvm2D({ x, y }: { x: number; y: number }) {
     let last = "";
     const draw = () => {
       const st = useBench.getState();
-      const r = useSim.getState().readings;
-      const v = sel ? r.dvm.a : r.dvm.v;
-      let s = "";
-      if (st.power) {
-        const a = Math.abs(v);
-        if (fine) s = a >= 9.995 ? "1  " : (v < -0.005 ? "-" : "") + a.toFixed(2);
-        else s = a >= 99.95 ? "1  " : (v < -0.05 ? "-" : "") + a.toFixed(1).padStart(4, "0");
-      }
+      const d = readDvm(useSim.getState().readings, st.knobs, st.power);
+      let s = d.text ?? "1  ";
+      // the 99.9 range always lights three digits
+      if (!fine && /^-?\d\.\d$/.test(s)) s = s.replace(/\d\./, (x) => "0" + x);
       const key = s + st.power;
       if (key === last || !g.current) return;
       last = key;

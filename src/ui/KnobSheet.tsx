@@ -39,7 +39,7 @@ export function KnobSheet() {
   }
 
   const detents = def?.detents ?? 0;
-  const pos = phone ? (landscape ? "bottom-[4.4rem] end-2 w-[22rem]" : "inset-x-2 bottom-[7.6rem]") : "bottom-24 start-1/2 w-[26rem] -translate-x-1/2 rtl:translate-x-1/2";
+  const pos = phone ? (landscape ? "bottom-[4.4rem] end-2 w-[22rem]" : "inset-x-2 bottom-[7.6rem]") : "inset-x-0 mx-auto bottom-24 w-[26rem]";
 
   return (
     <div className={`glass sheet-in pointer-events-auto absolute z-30 rounded-2xl p-3 ${pos}`} dir="ltr">
@@ -49,7 +49,7 @@ export function KnobSheet() {
           <span className="text-sm font-semibold">{title}</span>
         </div>
         <span className="font-mono text-sm text-[var(--color-accent)]">{detents ? (def?.marks?.[Math.round(v)] ?? Math.round(v)) : reading}</span>
-        <button className="btn !px-2 !py-1" onClick={close} aria-label={t("close")}>
+        <button className="btn btn-ghost icon-btn" onClick={close} aria-label={t("close")}>
           <Icon name="close" size={16} />
         </button>
       </div>
@@ -63,7 +63,7 @@ export function KnobSheet() {
         </div>
       ) : (
         <div className="flex items-center gap-2">
-          <button className="btn !px-2.5 !py-2" onClick={() => set(Math.max(0, v - 0.01))} aria-label="-">
+          <button className="btn icon-btn" onClick={() => set(Math.max(0, v - 0.01))} aria-label={t("less")}>
             <Icon name="minus" size={16} />
           </button>
           <input
@@ -71,11 +71,12 @@ export function KnobSheet() {
             min={0}
             max={1}
             step={0.001}
+            aria-label={title}
             value={v}
             onChange={(e) => set(+e.target.value)}
             className="h-8 flex-1 accent-[var(--color-accent)]"
           />
-          <button className="btn !px-2.5 !py-2" onClick={() => set(Math.min(1, v + 0.01))} aria-label="+">
+          <button className="btn icon-btn" onClick={() => set(Math.min(1, v + 0.01))} aria-label={t("plus")}>
             <Icon name="plus" size={16} />
           </button>
         </div>

@@ -1,7 +1,7 @@
 "use client";
 import { create } from "zustand";
 import { useEffect } from "react";
-import type { SimRequest, SimResult } from "@/sim/types";
+import type { SimFailure, SimRequest, SimResult } from "@/sim/types";
 import { measure, type Measurement } from "@/sim/measure";
 import { buildCircuit, planTiming, SOURCE_LIMITS, type BuiltCircuit } from "./netlist";
 import { useBench, snapshotOf, type DmmMode } from "@/store/bench";
@@ -42,9 +42,24 @@ interface SimState {
   ch: [Measurement | null, Measurement | null];
   readings: Readings;
   busy: boolean;
-  error: string | null;
+  /** the present wiring has no valid solution: nothing on the instruments may be read */
+  error: SimFailure | null;
+  /** the circuit was still drifting when the settling budget ran out */
+  unsettled: boolean;
   version: number;
 }
+
+/** shown while there is no valid solution */
+const NO_DMM: DmmReading = { text: "----", unit: "", value: null, mode: "off" };
+export const NO_READINGS: Readings = {
+  dmm: NO_DMM,
+  dmm2: NO_DMM,
+  dvm: { v: NaN, a: NaN },
+  meters: { m1: 0, m2: 0, m3: 0, m4: 0 },
+  led: {},
+  overload: [],
+  stress: [],
+};
 
 const EMPTY_READINGS: Readings = {
   dmm: { text: "0.000", unit: "V", value: 0, mode: "dcv" },
@@ -63,12 +78,34 @@ export const useSim = create<SimState>(() => ({
   readings: EMPTY_READINGS,
   busy: false,
   error: null,
+  unsettled: false,
   version: 0,
 }));
 
 /* ---------------------------------------------------------------- */
 /* Multimeter display: 4000-count auto-ranging like the real DMM     */
 /* ---------------------------------------------------------------- */
+/** toFixed without a minus sign in front of a zero */
+export function fixed(v: number, dec: number): string {
+  const s = v.toFixed(dec);
+  return /^-0(\.0*)?$/.test(s) ? s.slice(1) : s;
+}
+
+/**
+ * What the KL-DVM-6005A shows with its FUNC (V / mA) and RANGE switches as they stand.
+ * text is null beyond the range (the meter shows a lone 1), "" when the trainer is off.
+ */
+export function readDvm(r: Readings, knobs: Record<string, number>, power: boolean): { text: string | null; unit: string; value: number } {
+  const amps = (knobs["dvm.sel"] ?? 0) > 0.5,
+    fine = (knobs["dvm.rng"] ?? 0) > 0.5;
+  const value = amps ? r.dvm.a : r.dvm.v;
+  const unit = amps ? "mA" : "V";
+  if (!power) return { text: "", unit, value };
+  if (!Number.isFinite(value)) return { text: "--", unit, value };
+  if (Math.abs(value) >= (fine ? 9.995 : 99.95)) return { text: null, unit, value };
+  return { text: fixed(value, fine ? 2 : 1), unit, value };
+}
+
 export function formatDmm(mode: DmmMode, value: number | null): { text: string; unit: string } {
   if (mode === "off") return { text: "", unit: "" };
   if (value === null || !Number.isFinite(value)) {
@@ -93,7 +130,7 @@ export function formatDmm(mode: DmmMode, value: number | null): { text: string; 
       ]);
       if (!r) return { text: "OL", unit: "V" };
       const v = r.unit === "mV" ? value * 1000 : value;
-      return { text: v.toFixed(r.dec), unit: r.unit };
+      return { text: fixed(v, r.dec), unit: r.unit };
     }
     case "dca":
     case "aca": {
@@ -105,7 +142,7 @@ export function formatDmm(mode: DmmMode, value: number | null): { text: string; 
         [400, 1, "mA"],
       ]);
       if (!r) return { text: "OL", unit: "mA" };
-      return r.unit === "µA" ? { text: (value * 1000).toFixed(r.dec), unit: "µA" } : { text: value.toFixed(r.dec), unit: "mA" };
+      return r.unit === "µA" ? { text: fixed(value * 1000, r.dec), unit: "µA" } : { text: fixed(value, r.dec), unit: "mA" };
     }
     case "ohm": {
       if (value > 40e6) return { text: "OL", unit: "MΩ" };
@@ -117,12 +154,13 @@ export function formatDmm(mode: DmmMode, value: number | null): { text: string; 
       return { text: (value / 1e6).toFixed(2), unit: "MΩ" };
     }
     case "diode":
-      return value > 2.0 ? { text: "OL", unit: "V" } : { text: value.toFixed(3), unit: "V" };
+      return value > 2.0 ? { text: "OL", unit: "V" } : { text: fixed(value, 3), unit: "V" };
   }
 }
 
 /* ---------------------------------------------------------------- */
-/* component ratings (W) for overheating / burn-out                  */
+/* component ratings (W) for overheating / burn-out. ASSUMED: usual   */
+/* catalogue values for each kind of part; the boards print none.     */
 /* ---------------------------------------------------------------- */
 function ratingOf(p: PartDef): number {
   if (p.watts) return p.watts;
@@ -164,7 +202,7 @@ function partIndex() {
   return idx;
 }
 
-function computeReadings(res: SimResult, b: BuiltCircuit): Readings {
+export function computeReadings(res: SimResult, b: BuiltCircuit): Readings {
   const st = useBench.getState();
   const m = (id: string) => (res.data[id] ? measure(res.t, res.data[id]) : null);
   const dmmReading = (p: "dmm" | "dmm2", mode: DmmMode) => {
@@ -174,8 +212,11 @@ function computeReadings(res: SimResult, b: BuiltCircuit): Readings {
       case "off":
         value = null;
         break;
-      case "dcv":
       case "diode":
+        // open leads: the test source's full voltage, beyond the 2 V range
+        value = b.open.has(p) ? null : d?.mean ?? 0;
+        break;
+      case "dcv":
         value = d?.mean ?? 0;
         break;
       case "acv":
@@ -217,7 +258,7 @@ function computeReadings(res: SimResult, b: BuiltCircuit): Readings {
     if (!pr) continue;
     let peak = 0;
     for (let i = 0; i < pr.length; i++) peak = Math.max(peak, Math.abs(pr[i]));
-    if (peak > SOURCE_LIMITS[id].lim * 0.95) overload.push(id);
+    if (peak >= SOURCE_LIMITS[id].lim) overload.push(id);
   }
 
   // overheating components
@@ -270,25 +311,16 @@ let worker: Worker | null = null;
 let seq = 0;
 let lastKey = "";
 const pendingBuilt: Map<number, BuiltCircuit> = new Map();
-/** supplies switched into fold-back after an overload was detected */
+/** a computation longer than this is given up (ms) */
+const MAX_MS = 12_000;
+/** supplies in current limit at the last solution, to announce each overload once */
 let limited = new Set<string>();
-let limitedFor = "";
-/** time each part has been far above its rating (ms) */
+/** time each part has been far above its rating (ms); burning out after 2.5 s above 2.5× is ASSUMED */
 const hotSince = new Map<string, number>();
-
-function benchKey() {
-  const st = useBench.getState();
-  return JSON.stringify([st.moduleId, st.wires.map((w) => [w.a, w.b]), st.leads, st.knobs, st.power, st.dmmMode, st.dmm2Mode, st.customParts.length, st.damaged]);
-}
 
 function request(force = false) {
   const st = useBench.getState();
-  const bk = benchKey();
-  if (bk !== limitedFor) {
-    limited = new Set();
-    limitedFor = bk;
-  }
-  const built = buildCircuit(snapshotOf(st), { limited });
+  const built = buildCircuit(snapshotOf(st));
   const timing = planTiming(built, st.scope.tdiv);
   const key = built.key + "|" + JSON.stringify(timing);
   if (key === lastKey && !force) return;
@@ -299,6 +331,7 @@ function request(force = false) {
     probes: built.probes,
     ...timing,
     maxPoints: 8000,
+    maxMs: MAX_MS,
   };
   pendingBuilt.set(req.seq, built);
   useSim.setState({ busy: true });
@@ -324,28 +357,36 @@ function handleStress(readings: Readings) {
   }
 }
 
+let retry: () => void = () => {};
+/** compute the present bench again (after a failure) */
+export const retrySimulation = () => retry();
+
 /** Mount once: keeps the simulation in sync with the bench. */
 export function useSimulationDriver() {
   useEffect(() => {
-    worker = new Worker(new URL("../sim/sim.worker.ts", import.meta.url), { type: "module" });
-    worker.onmessage = (e: MessageEvent<SimResult>) => {
+    let alive = true;
+    /** no valid solution: every instrument goes blank instead of keeping its last reading */
+    const failed = (code: SimFailure, detail: string | undefined, busy: boolean) => {
+      console.warn("simulation failed:", code, detail);
+      limited = new Set();
+      hotSince.clear();
+      updateSpeaker(null, null, 0);
+      useSim.setState({ result: null, built: null, ch: [null, null], readings: NO_READINGS, busy, error: code, unsettled: false, version: useSim.getState().version + 1 });
+    };
+    const onMessage = (e: MessageEvent<SimResult>) => {
       const res = e.data;
       const built = pendingBuilt.get(res.seq);
       for (const k of pendingBuilt.keys()) if (k <= res.seq) pendingBuilt.delete(k);
       if (!built) return;
-      if (!res.ok) {
-        useSim.setState({ busy: res.seq !== seq, error: res.message ?? "simulation failed", version: useSim.getState().version + 1 });
-        return;
-      }
+      if (!res.ok) return failed(res.code ?? "crash", res.message, res.seq !== seq);
       const readings = computeReadings(res, built);
-      // supplies above their limit fold back: re-solve with the limited source impedance
+      // announce a supply that has just gone into current limit
       const newly = readings.overload.filter((id) => !limited.has(id));
+      limited = new Set(readings.overload);
       if (newly.length) {
-        for (const id of newly) limited.add(id);
         const st = useBench.getState();
         const names = [...new Set(newly.map((id) => SOURCE_LIMITS[id].name))].join(", ");
-        st.notify(st.lang === "ar" ? `⚡ قصر/حمل زائد على مصدر ${names} — دخل المصدر حالة تحديد التيار` : `⚡ Overload on the ${names} supply — current limit engaged`);
-        request(true);
+        st.notify(st.lang === "ar" ? `⚡ قصر/حمل زائد على مصدر \u2066${names}\u2069 — دخل المصدر حالة تحديد التيار` : `⚡ Overload on the ${names} supply — current limit engaged`);
       }
       const ch: [Measurement | null, Measurement | null] = [
         res.data.ch1 ? measure(res.t, res.data.ch1) : null,
@@ -358,6 +399,7 @@ export function useSimulationDriver() {
         readings,
         busy: res.seq !== seq,
         error: null,
+        unsettled: res.settled === false,
         version: useSim.getState().version + 1,
       });
       handleStress(readings);
@@ -367,6 +409,30 @@ export function useSimulationDriver() {
         const ms = measure(res.t, spk);
         updateSpeaker(ms.vpp > 0.01 ? res.t : null, ms.vpp > 0.01 ? spk : null, ms.period);
       }
+    };
+    // a worker that will not load or dies is replaced, and says so instead of leaving old readings up
+    let restarts = 0;
+    const start = () => {
+      worker = new Worker(new URL("../sim/sim.worker.ts", import.meta.url), { type: "module" });
+      worker.onmessage = (e: MessageEvent<SimResult>) => {
+        restarts = 0;
+        onMessage(e);
+      };
+      worker.onerror = (e) => {
+        if (!alive) return;
+        e.preventDefault?.();
+        worker?.terminate();
+        worker = null;
+        pendingBuilt.clear();
+        lastKey = "";
+        failed("crash", e.message || "worker error", false);
+        if (restarts++ < 2) start();
+      };
+    };
+    start();
+    retry = () => {
+      if (!worker) start();
+      request(true);
     };
     let timer: ReturnType<typeof setTimeout> | null = null;
     const schedule = () => {
@@ -385,6 +451,8 @@ export function useSimulationDriver() {
       if (r.stress.some((s) => s.level === "hot")) handleStress(r);
     }, 700);
     return () => {
+      alive = false;
+      retry = () => {};
       unsub();
       clearInterval(heat);
       worker?.terminate();

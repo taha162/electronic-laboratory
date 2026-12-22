@@ -2,7 +2,7 @@
 import { Icon } from "./icons";
 import { saveFile } from "./download";
 import { useRef, useState } from "react";
-import { useBench, type SavedExperiment } from "@/store/bench";
+import { useBench } from "@/store/bench";
 import { EXPERIMENT_BY_ID } from "@/lab/experiments";
 import { getModule } from "@/lab/modules";
 import { Panel } from "./ExperimentPanel";
@@ -56,9 +56,8 @@ export function SavesPanel() {
             const f = e.target.files?.[0];
             if (!f) return;
             try {
-              const j = JSON.parse(await f.text()) as { saves?: SavedExperiment[] };
-              if (Array.isArray(j.saves)) useBench.setState((s) => ({ saves: [...j.saves!, ...s.saves] }));
-              else st.notify(t("badSaveFile"));
+              const j = JSON.parse(await f.text()) as { saves?: unknown } | null;
+              if (!st.importSaves(j?.saves)) st.notify(t("badSaveFile"));
             } catch {
               st.notify(t("badSaveFile"));
             }
@@ -73,11 +72,11 @@ export function SavesPanel() {
             <div className="min-w-0">
               <div className="truncate text-sm">{s.name}</div>
               <div className="text-[11px] text-[var(--color-mute)]">
-                {getModule(s.snapshot.moduleId).code} · {s.snapshot.wires.length} wires · {new Date(s.date).toLocaleDateString()}
+                {getModule(s.snapshot.moduleId).code} · {s.snapshot.wires.length} {t("wiresN")} · {new Date(s.date).toLocaleDateString(lang === "ar" ? "ar-IQ" : "en-GB")}
               </div>
             </div>
             <div className="flex shrink-0 gap-1">
-              <button className="btn !py-1" onClick={() => (st.loadSave(s.id), st.notify(t("load")))}>
+              <button className="btn !py-1" onClick={() => st.notify(st.loadSave(s.id) ? t("load") : t("badSaveFile"))}>
                 {t("load")}
               </button>
               <button className="btn !py-1" onClick={() => st.deleteSave(s.id)}>

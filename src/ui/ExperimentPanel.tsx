@@ -2,7 +2,8 @@
 import { Icon } from "./icons";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useBench } from "@/store/bench";
-import { useSim } from "@/lab/simController";
+import { readDvm, useSim } from "@/lab/simController";
+import { getFrame } from "@/scope/scopeState";
 import { EXPERIMENTS, EXPERIMENT_BY_ID, effectiveStep, type TableDef } from "@/lab/experiments";
 import { applyStep, checkStep, type CheckResult } from "@/lab/experimentActions";
 import { getModule } from "@/lab/modules";
@@ -13,6 +14,7 @@ import { useUi } from "./uiState";
 
 function Panel({ children, onClose, title, scrollKey }: { children: React.ReactNode; onClose: () => void; title: string; scrollKey?: string }) {
   const body = useRef<HTMLDivElement>(null);
+  const { t } = useT();
   // a new page of the panel (another experiment or circuit) opens at its top
   useEffect(() => {
     body.current?.scrollTo({ top: 0 });
@@ -21,7 +23,7 @@ function Panel({ children, onClose, title, scrollKey }: { children: React.ReactN
     <aside className="glass sheet-in pointer-events-auto absolute end-3 top-[4.4rem] bottom-[7.9rem] sm:bottom-[5.2rem] z-20 flex w-[min(30rem,calc(100vw-1.5rem))] flex-col rounded-[1.25rem]">
       <header className="flex items-center justify-between gap-2 border-b border-[var(--color-edge)] py-2.5 pe-2.5 ps-4">
         <h2 className="silk truncate">{title}</h2>
-        <button className="btn btn-ghost !min-h-0 !rounded-full !p-1.5" onClick={onClose} aria-label="close">
+        <button className="btn btn-ghost icon-btn !rounded-full" onClick={onClose} aria-label={t("close")}>
           <Icon name="close" />
         </button>
       </header>
@@ -36,15 +38,26 @@ export { Panel };
 /** live readings that can be dropped into a table cell */
 function useReadingChips() {
   const r = useSim((s) => s.readings);
-  const ch = useSim((s) => s.ch);
+  useSim((s) => s.version);
+  useBench((s) => s.scope);
+  const ch = getFrame().meas; // what the scope itself measures, with its coupling
+  const on = useBench.getState().scope.ch;
   const dmmMode = useBench((s) => s.dmmMode);
+  const dmm2Mode = useBench((s) => s.dmm2Mode ?? "dca");
+  const knobs = useBench((s) => s.knobs);
+  const power = useBench((s) => s.power);
+  const failed = useSim((s) => s.error !== null);
   const f = (x: number, d = 3) => (Number.isFinite(x) ? (+x.toFixed(d)).toString() : "");
   const chips: { k: string; v: string }[] = [];
-  if (dmmMode !== "off" && r.dmm.value !== null) chips.push({ k: `DMM ${r.dmm.unit}`, v: r.dmm.text });
-  chips.push({ k: "DC meter V", v: f(r.dvm.v, 2) });
-  chips.push({ k: "mA meter", v: f(r.meters.m2, 2) });
+  if (failed) return chips; // nothing on the instruments is a reading
+  if (dmmMode !== "off" && r.dmm.value !== null) chips.push({ k: `DMM 1 ${r.dmm.unit}`, v: r.dmm.text });
+  if (dmm2Mode !== "off" && r.dmm2.value !== null) chips.push({ k: `DMM 2 ${r.dmm2.unit}`, v: r.dmm2.text });
+  const d = readDvm(r, knobs, power);
+  if (d.text) chips.push({ k: `DC meter ${d.unit}`, v: d.text });
+  // a needle against its stop is not a reading
+  if (r.meters.m2 >= 0 && r.meters.m2 <= 100) chips.push({ k: "mA meter", v: f(r.meters.m2, 1) });
   ch.forEach((m, i) => {
-    if (!m) return;
+    if (!m || !on[i].on) return;
     chips.push({ k: `CH${i + 1} Vpp`, v: f(m.vpp) });
     chips.push({ k: `CH${i + 1} max`, v: f(m.max) });
     chips.push({ k: `CH${i + 1} min`, v: f(m.min) });
@@ -149,6 +162,7 @@ function ResultsTable({ expId, table }: { expId: string; table: TableDef }) {
                 {table.cols.map((c, ci) => (
                   <td key={ci} className="border border-[var(--color-edge)] p-0">
                     <input
+                      aria-label={`${(lang === "ar" && table.rowsAr?.[ri]) || r} · ${(lang === "ar" && table.colsAr?.[ci]) || c}`}
                       className="w-full min-w-[3.4rem] !rounded-none !border-0 !bg-transparent text-center font-mono focus:!bg-[rgba(28,95,212,0.1)]"
                       value={data[ri]?.[ci] ?? ""}
                       onFocus={() => setFocus([ri, ci])}
@@ -304,6 +318,8 @@ export function ExperimentPanel() {
             {circuits.map((c) => (
               <button
                 key={c.id}
+                data-card={c.id}
+                data-steps={c.idx.join(" ")}
                 className="group flex flex-col overflow-hidden rounded-xl border border-[var(--color-edge)] bg-white text-start transition-colors hover:border-[var(--color-accent)]/50"
                 onClick={() => openCircuit(c)}
               >

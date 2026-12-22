@@ -1,5 +1,6 @@
 "use client";
 import { Icon } from "./icons";
+import { StatusHint } from "./Hud";
 import { useState } from "react";
 import { useBench } from "@/store/bench";
 import { MODULES } from "@/lab/modules";
@@ -36,7 +37,7 @@ export function Dock() {
         st.setWireColor(c);
         setPalette(false);
       }}
-      className={`${size} shrink-0 rounded-full transition-transform hover:scale-110`}
+      className={`${size} hit-44 relative shrink-0 rounded-full transition-transform hover:scale-110`}
       style={{
         background: PLASTIC_COLORS[c],
         boxShadow: color === c ? "0 0 0 2px #fff, 0 0 0 4px var(--color-accent)" : "inset 0 0 0 1px rgba(0,0,0,0.25)",
@@ -49,7 +50,7 @@ export function Dock() {
     {phone && (
     <div className="pointer-events-none absolute inset-x-0 bottom-0 p-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
       <div className={`glass pointer-events-auto rounded-[1.25rem] p-1.5 ${landscape ? "flex items-center gap-2" : ""}`}>
-        <div className={`no-bar flex gap-0.5 overflow-x-auto ${landscape ? "min-w-0 flex-1" : "mb-1 border-b border-[var(--color-edge)] pb-1.5"}`}>
+        <div className={`no-bar flex gap-0.5 overflow-x-auto ${landscape ? "min-w-0 flex-1" : "border-b border-[var(--color-edge)]"}`}>
           {VIEWS.map((v) => (
             <button key={v} className="seg shrink-0" data-on={view === v} onClick={() => go(v)}>
               {t(`v_${v}` as "v_seat")}
@@ -57,7 +58,7 @@ export function Dock() {
           ))}
         </div>
         {palette && (
-          <div className={`flex justify-center gap-3 ${landscape ? "glass absolute bottom-[calc(100%+6px)] end-2 rounded-2xl p-2.5" : "py-2"}`}>
+          <div className={`flex justify-center gap-3 ${landscape ? "glass absolute bottom-[calc(100%+6px)] end-2 rounded-2xl p-2.5" : "py-2.5"}`}>
             {COLORS.map((c) => swatch(c, "h-7 w-7"))}
           </div>
         )}
@@ -89,8 +90,10 @@ export function Dock() {
       </div>
     </div>
     )}
+    {phone && <StatusHint />}
     {!phone && (
-    <div className="pointer-events-none absolute inset-x-0 bottom-0 flex justify-center p-3">
+    <div className="pointer-events-none absolute inset-x-0 bottom-0 flex flex-col items-center p-3">
+      <StatusHint />
       <div className="glass pointer-events-auto flex max-w-full flex-wrap items-center justify-center gap-2 overflow-x-auto rounded-[1.2rem] px-3 py-2 scroll-thin">
         <div className="flex items-center gap-1.5 px-1" title={t("wire")}>
           {COLORS.map((c) => swatch(c))}
