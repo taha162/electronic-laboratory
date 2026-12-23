@@ -102,6 +102,20 @@ The *Analyze* page and the report set each recorded value beside a formula (`src
 * A numeric **prediction** counts as matching within 25 % of theory: it is an estimate made before the calculation.
 * **Charts** plot recorded values only. Theory is a separate dashed line or a hollow marker. Points are joined only if they come from neighbouring rows of the table. Logarithmic axes leave out zero and negative values and say how many.
 
+## Fault Hunt
+
+Faults are changes of the bench that the solver knows already; none is a script.
+
+| Fault | In the circuit |
+| --- | --- |
+| part open | the part is left out, as a burnt one is |
+| part short | 0.05 Ω in its place (assumed) |
+| diode reversed | anode and cathode exchanged |
+| cord broken inside | the cord joins nothing |
+| cord in a wrong socket, wrong knob, wrong meter function, leads or coupling | the bench itself, as a student could set it |
+
+A reading taken in a challenge is compared with the same bench without the fault. Two readings count as different when they are more than 8 % apart, and at least 0.03 V or mA or 2 Ω (4 mV peak to peak on the scope); these limits are the app's own. A reading like the healthy one is *normal*, any other a *symptom*. A diagnosis is judged by simulating the bench of each reading with the claimed fault: if one reading disagrees, the claim is contradicted by it. A repair is right when the points of the challenge are within 5 % of the healthy bench and the fault itself is gone.
+
 ## Saved work
 
 Format 2 (`mosul-elab/2`). A save holds wiring, parts, probes, knobs, instrument settings, power, damage, fuses and mode; the experiment, its stage, circuit and step; all results with their mode and origin; predictions, wirings at the time of a reading, waveforms (at most 281 points per channel) and written answers. The student's name and group stay in the browser and in the printed report; they are not part of a save.

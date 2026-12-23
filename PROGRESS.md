@@ -1,15 +1,67 @@
 # Progress
 
-Current phase: **P4 – experiment workflow, theory, charts, reports, workspace, saving.** Implemented and tested locally; waiting for approval. P1, P2 and P3 are merged. Phases P5 and P6 are not started.
+Current phase: **P5 – Fault Hunt, contextual guide, onboarding.** Implemented and tested locally; waiting for approval. P1 to P4 are merged. Phase P6 is not started.
 
 | Phase | State |
 | --- | --- |
 | P1 simulator audit | done, merged, checked on the live site |
 | P2 schematic, X-ray, current | done, merged, checked on the live site |
 | P3 thermal, instruments, sources, modes | done, merged, checked on the live site |
-| P4 experiment workflow, charts, reports, workspace | done on the feature branch, not merged |
-| P5 fault hunt, guide, onboarding | not started |
+| P4 experiment workflow, charts, reports, workspace | done, merged, checked on the live site |
+| P5 fault hunt, guide, onboarding | done on the feature branch, not merged |
 | P6 offline, visual pass, final accessibility | not started |
+
+## P5: completed
+
+**Fault Hunt (section 12)**
+- 11 challenges in two labelled groups: 8 circuit faults and 3 measurement faults. They cover every example of the section: reversed diode, broken cord, wrong socket, open part, wrong bias, supply at its limit, clipping, part beyond its rating; unsuitable meter function, wrong lead placement, wrong scope coupling.
+- The fault is part of the simulated bench. All meters, the scope, every socket and every cord can be used freely. Views that would show the fault (schematic of the wiring, X-ray, current, heat by name) stay shut until the end.
+- The student records readings as evidence and marks each as normal or a symptom. A diagnosis names a place and a fault. It is simulated with that fault, compared with the student's own readings, and answered from them: agrees, contradicted by reading n, or true but not the cause.
+- Repair is done on the bench and checked by simulation at the points of the challenge.
+- Marks out of 100: choice of measurements 25, symptoms 10, evidence that rules out other causes 20, diagnosis 20, repair 15, physics 10. Each hint after the first costs 5. The right answer alone, without readings, is worth little. Asking for the solution gives no marks for the diagnosis.
+- Hints go from a thought to a place to measure. After the end: cause, what was ruled out, a question, and *Show it on the bench*.
+- The student's own bench is kept aside, survives a reload, and comes back on leaving. Nothing of a challenge can enter a save or a result table.
+
+**Contextual guide (section 17)**
+- *Guide me* reads the real bench: experiment, step, wiring, solution, instruments, table. Order: no valid solution, wrong board, wrong cord, overloaded supply, burnt part or fuse, missing part, missing cord, leads, meter function, generator, power, starting knobs, what the meter or scope shows, next empty cell, next circuit, analysis.
+- Points are compared electrically: another socket on the same line is right too. A wrong cord and a missing one are told apart.
+- Each remark has up to three levels, given only when asked for: a thought; the place, with rings and the points in the schematic; the way of the cord and an offer to do this one thing.
+- It explains OL, zero current, clipping, a trace that is too small or squeezed, and a coupling that hides the mean. Causes that the circuit does not prove are worded as likely.
+- The same remark is not repeated while nothing changes; optional ones can be left.
+- *Show me* asks before it touches the student's own cords or parts: keep them and add what is missing, or replace. It then says what changed and offers one Undo. Cords laid by the app have a dashed line along them, also after saving.
+
+**Onboarding (section 18)**
+- 11 short steps on a practice circuit. Ten are done by hand, and the card notices the action itself: move and zoom, lay a cord, remove one, measure, turn a knob, open the scope, read a trace, experiments and tables, analysis views, saving.
+- Offered once after the first intro, beside the bench. Every step can be skipped, the tour ended at any time. It starts again from Help. The student's bench is kept aside and comes back, also after a reload.
+
+### Behaviour that changed in P5
+
+The solver, the boards and the accepted readings of the 58 steps are unchanged.
+
+| Before | Now | Why |
+| --- | --- | --- |
+| Rings on the next sockets were always on | the guide is off until asked for, and points only from the second level on | section 17, hints on request |
+| *Show me* replaced everything on the bench at once | it asks if there is work of the student's own | section 17, never overwrite silently |
+| All cords looked alike | cords laid by the app are dashed | section 17 |
+| Exp. 3, bridge rectifier (Fig. 3.9): CH1 at 5 V/div | 10 V/div | correction: the tops left the screen at 5 V/div |
+| Sounds were requested before the first touch | only after it | browsers refuse them and logged warnings |
+
+### Test results of P5
+
+| Check | Result |
+| --- | --- |
+| Type check, production build | pass |
+| `npm test` | 553 / 553, none skipped (P4: 392) |
+| `npm run test:sim`, `npm run test:boards`, `scripts/exp-test.ts` | pass |
+| `npm run test:browser` | 434 / 434 (P4: 324) |
+
+- `tests/hunt-teach.test.ts`, `hunt-real.test.ts`: every challenge in both modes. The healthy bench works and the found one does not; the readings of a model solution show the symptom and rule out the other suspects; the true cause gives the readings; the repair works; starting again gives the same bench.
+- `tests/guide.test.ts`: each kind of remark on real benches, its order, its levels, and silence when nothing changed.
+- `tests/store.test.ts`: a borrowed bench and its return, also over a reload; *Show me* with the student's own cords.
+- Browser: one hunt, the guide and the tour from start to end, on a desktop and a phone, in both languages. 44 px buttons, cards on the screen, marked sockets not covered. All 11 challenges show their solution and its place.
+- One run of the time measurement gave 109 ms for a knob with all views on (limit 100 ms), directly after other suites had loaded the machine. Five further runs gave 38 to 56 ms; the P4 build measured beside it gave 33 and 41 ms. It is taken as noise of the machine.
+- CPU slowed 4×, 90th percentile: knob / cord 25–32 / 37–50 ms with the views off, 38–56 / 65–70 ms with all on; a typed value 36–45 ms, another stage 50–63 ms. An emulation, not a phone.
+- First load of the page: 253 kB (P4: 247 kB). Hunt, guide and tour load after the bench.
 
 ## P4: completed
 
@@ -174,11 +226,12 @@ The accepted readings of the 58 steps did not change in P2.
 
 ## Live site
 
-https://eleclab.vercel.app runs P3. `npm run test:browser` of P3 against it passed completely on 2026-12-23 (Chromium, desktop and emulated iPhone 13). It does **not** contain P4.
+https://eleclab.vercel.app runs P4. `npm run test:browser` of P4 against it passed completely on 2026-12-23 (Chromium, desktop and emulated iPhone 13). It does **not** contain P5.
 
 ## Not verified
 
-- The deployed site with P4: it is not merged or deployed.
+- The deployed site with P5: it is not merged or deployed.
+- How well hints, tour and marks work for real students: nobody has tried them yet.
 - Printing from a real iPhone. The PDF was made and looked at in Chromium.
 - A real iPhone or Safari/WebKit, and a screen reader.
 - Agreement with the physical bench: no measurements of the real boards were available. Real Lab mode is an example of a real bench, not a copy of this one.
@@ -189,6 +242,8 @@ https://eleclab.vercel.app runs P3. `npm run test:browser` of P3 against it pass
 - How two parallel cords share a current is assumed (0.05 Ω per cord); the screen says so.
 - The relay's contacts are not simulated. Parts that are only printed on the boards are left out of the schematic.
 - With very many cords a line that finds no free way is drawn straight and dashed across the others.
+- A challenge has one fixed fault. Its values do not change from one attempt to the next, so a student can remember the answer.
+- The guide judges the wiring by the step that is chosen. On a free circuit it only comments on supplies, burnt parts and instruments.
 - Numbers on the bench are small until it is zoomed in. The schematic, the table and the card show them larger.
 - Thermal time constants, the failure point, tolerances and the scope's noise are assumed.
 - Theory uses typical values where the fitted part is unknown (β, 2SK30A). Its ranges are therefore wide and are listed as assumed.
@@ -212,6 +267,10 @@ https://eleclab.vercel.app runs P3. `npm run test:browser` of P3 against it pass
 - Loading and burden stay on in Teaching mode: switching them off would hide why a wrong connection reads wrong.
 - Deviations in Real Lab are fixed by the part's name, so a measurement can be repeated.
 - Formulas for the comparison are separate from the simulator, so that one can show an error in the other.
+- A challenge uses the first reading of an instrument as it stood; the comparison is simulated for that very bench, not looked up.
+- Weights of the marks and the cost of a hint are the app's own; the document names the criteria but no numbers.
+- The fault is hidden from the interface, not from someone who reads the browser's storage. It is a learning tool, not an exam.
+- The tour uses its own bench instead of the student's, so that nothing has to be undone afterwards.
 - A prediction within 25 % counts as matching; the table's own values are judged by tolerance.
 - Theory is hidden per circuit, not per experiment: a finished circuit can be analysed while others are open.
 - The student's name is not part of an exported save, so files can be passed on.
@@ -226,7 +285,10 @@ https://eleclab.vercel.app runs P3. `npm run test:browser` of P3 against it pass
 
 | Requirement | Reason | Needed to implement |
 | --- | --- | --- |
-| Verify P4 on the live site (28) | not deployed without approval | after deployment: `LAB_URL=https://eleclab.vercel.app/ npm run test:browser` |
+| Verify P5 on the live site (28) | not deployed without approval | after deployment: `LAB_URL=https://eleclab.vercel.app/ npm run test:browser` |
+| Random or changing faults (12) | every challenge must be proven solvable; fixed ones are | proof of a solution for each variant, for example by the test suite |
+| Showing the ring on a printed part after a hunt (12) | parts printed on a board have no outline of their own; they are picked out in the schematic | outlines of the parts in the board data |
+| Tour offered again after a new version (18) | it is not to be forced on anyone; Help has it | – |
 | A PDF file without the print dialog (16) | Arabic shaping and vector plots in a PDF need a large library; the browser's own *Save as PDF* does both | a PDF library with an embedded Arabic font, or a server |
 | Editing or annotating the report itself (16) | the report shows the recorded work; it is changed in the stages | – |
 | Discussion text for ordinary results (16) | only the student may write it; the app lists possible reasons for differences | – |
