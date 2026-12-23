@@ -2,6 +2,7 @@
 /** Courses: joining, one's own place in them, and for instructors their code and their people. */
 import { useEffect, useState } from "react";
 import { Icon } from "../icons";
+import { MyAssignments, MyResult } from "./Assignments";
 import { addTeacher, closeCourse, createCourse, deleteCourse, join, leaveCourse, loadCourse, loadCourses, openCourse, ownGroup, removeMember, rename, setCode, setGroup, useCloud, type Course, type Member } from "./store";
 import { Check, Go, isMail, Loading, sending, Sure, Text, useW } from "./parts";
 
@@ -282,6 +283,8 @@ function OneCourse({ c }: { c: Course }) {
         </>
       ) : (
         <>
+          <MyAssignments course={c.id} />
+          <h3 className="sec">{w("myPlace")}</h3>
           <form
             onSubmit={(e) => {
               e.preventDefault();
@@ -306,9 +309,11 @@ export function Courses() {
   const { w } = useW();
   const courses = useCloud((s) => s.courses),
     open = useCloud((s) => s.course),
-    role = useCloud((s) => s.me!.role);
+    role = useCloud((s) => s.me!.role),
+    result = useCloud((s) => !!s.result);
   useEffect(() => void loadCourses(), []);
   if (!courses) return <Loading />;
+  if (result) return <MyResult />;
   const c = courses.find((x) => x.id === open);
   if (c) return <OneCourse key={c.id} c={c} />;
   return (

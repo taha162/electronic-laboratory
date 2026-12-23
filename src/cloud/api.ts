@@ -19,7 +19,7 @@ export interface Login {
   id: string;
   email: string;
 }
-let now: { token: string; until: number } | null = null;
+let now: { token: string; until: number; id: string } | null = null;
 let onOut: () => void = () => {};
 /** what happens when the server no longer knows this sign-in */
 export const whenOut = (f: () => void) => void (onOut = f);
@@ -52,12 +52,15 @@ const taken = (r: { status: number; body: any }): Login => {
   if (r.status !== 200) throw new CloudError("away");
   const s = r.body as Login;
   // a minute early, for clocks and slow answers
-  now = { token: s.token, until: Date.now() + (s.expires - 60) * 1000 };
+  now = { token: s.token, until: Date.now() + (s.expires - 60) * 1000, id: s.id };
   return s;
 };
 let renewing: Promise<Login> | null = null;
 /** a fresh access token from the cookie; several askers share one request */
 export const renew = (): Promise<Login> => (renewing ??= own("PUT").then(taken).finally(() => (renewing = null)));
+
+/** the account that is signed in in this browser */
+export const whoIs = async (): Promise<string> => (now && Date.now() < now.until ? now.id : (await renew()).id);
 
 async function token(): Promise<string> {
   if (now && Date.now() < now.until) return now.token;

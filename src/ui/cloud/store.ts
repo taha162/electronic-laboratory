@@ -6,6 +6,8 @@ import { create } from "zustand";
 import * as api from "@/cloud/api";
 import { CloudError, whyOf } from "@/cloud/api";
 import { readSaveFile, SAVE_VERSION, useBench, type SavedExperiment } from "@/store/bench";
+import type { Mine, Result } from "./tasks";
+import { flush } from "../task/outbox";
 import { W, type Word } from "./words";
 
 export type Role = "student" | "instructor" | "admin";
@@ -74,13 +76,16 @@ interface CloudState {
   course: string | null;
   code: { code: string; open: boolean } | null;
   people: Member[] | null;
+  /** a student's assignments of the open course, and the hand-in that is looked at */
+  mine: Mine | null;
+  result: Result | null;
   staff: Found[] | null;
   log: Change[] | null;
   /** what is being done; its button waits */
   busy: string | null;
   said: Said | null;
 }
-const NOBODY = { me: null, saves: null, ids: {}, courses: null, course: null, code: null, people: null, staff: null, log: null, busy: null };
+const NOBODY = { me: null, saves: null, ids: {}, courses: null, course: null, code: null, people: null, mine: null, result: null, staff: null, log: null, busy: null };
 export const useCloud = create<CloudState>()(() => ({ who: "asking", door: "in", mail: "", stay: false, tab: "work", link: "", said: null, ...NOBODY }));
 const get = useCloud.getState;
 const set = useCloud.setState;
@@ -90,9 +95,9 @@ let turn = 0;
 const tell = typeof BroadcastChannel === "undefined" ? null : new BroadcastChannel("elab-account");
 
 const word = (why: string): Word => (`e_${why}` in W ? (`e_${why}` as Word) : "e_broken");
-const say = (k: Word, v?: Said["v"], ok = true) => set({ said: { ok, k, v } });
+export const say = (k: Word, v?: Said["v"], ok = true) => set({ said: { ok, k, v } });
 /** something the person asked for: one at a time, and its end is always said */
-async function act(busy: string, f: (still: () => boolean) => Promise<void>): Promise<boolean> {
+export async function act(busy: string, f: (still: () => boolean) => Promise<void>): Promise<boolean> {
   if (get().busy) return false;
   const mine = turn;
   set({ busy, said: null });
@@ -107,7 +112,7 @@ async function act(busy: string, f: (still: () => boolean) => Promise<void>): Pr
   }
 }
 /** a list for the page that is open */
-async function load(f: () => Promise<Partial<CloudState>>) {
+export async function load(f: () => Promise<Partial<CloudState>>) {
   const mine = turn;
   try {
     const x = await f();
@@ -116,7 +121,7 @@ async function load(f: () => Promise<Partial<CloudState>>) {
     if (mine === turn) say(word(whyOf(e)), undefined, false);
   }
 }
-const need = (r: { ok: boolean; why?: string }) => {
+export const need = (r: { ok: boolean; why?: string }) => {
   if (!r.ok) throw new CloudError(r.why ?? "broken");
 };
 
@@ -133,7 +138,8 @@ async function enter(s: api.Login) {
   if (mine !== turn) return;
   turn++;
   const me: Me = { id: s.id, email: s.email, name: p[0]?.name ?? "", number: p[0]?.student_no ?? "", role: r[0]?.role ?? "student", leaves };
-  set({ ...NOBODY, who: "in", me, said: null, tab: !me.name ? "me" : get().link ? "courses" : "work" });
+  set({ ...NOBODY, who: "in", me, said: null, tab: !me.name ? "me" : get().link || get().course ? "courses" : "work", course: get().course });
+  void flush();
 }
 const WEEK = 7 * 864e5;
 const leavingDay = async () => {
@@ -258,7 +264,7 @@ async function courses(): Promise<Course[]> {
   });
 }
 export const loadCourses = () => load(async () => ({ courses: await courses() }));
-export const openCourse = (course: string | null) => set({ course, code: null, people: null, said: null });
+export const openCourse = (course: string | null) => set({ course, code: null, people: null, mine: null, result: null, said: null });
 const details = async (id: string): Promise<Partial<CloudState>> => {
   const [people, code] = await Promise.all([api.rpc<Member[]>("course_people", { p_course: id }), api.read<{ code: string; open: boolean }[]>(`course_codes?select=code,open&course_id=eq.${id}`)]);
   return get().course === id ? { people, code: code[0] ?? null } : {};

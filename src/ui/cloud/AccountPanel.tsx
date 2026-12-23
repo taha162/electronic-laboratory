@@ -249,6 +249,7 @@ export function AccountPanel() {
     door = useCloud((s) => s.door),
     course = useCloud((s) => s.course),
     said = useCloud((s) => s.said),
+    result = useCloud((s) => s.result?.id),
     me = useCloud((s) => s.me);
   const bar = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -271,12 +272,12 @@ export function AccountPanel() {
     <Panel
       title={w("title")}
       onClose={() => useBench.getState().setPanel("none")}
-      scrollKey={`${who}.${door}.${tab}.${course}`}
+      scrollKey={`${who}.${door}.${tab}.${course}.${result}`}
       bar={
         who === "in" && (
           <div ref={bar} role="tablist" aria-label={w("tabs")} className="flex gap-1 border-b border-[var(--color-edge)] px-3 py-1.5" onKeyDown={move}>
             {tabs.map((x) => (
-              <button key={x} id={`acc-${x}`} role="tab" aria-selected={tab === x} aria-controls="acc-page" tabIndex={tab === x ? 0 : -1} data-on={tab === x} className="btn btn-ghost min-h-11 flex-1 justify-center !px-1.5" onClick={() => useCloud.setState({ tab: x, course: null, said: null })}>
+              <button key={x} id={`acc-${x}`} role="tab" aria-selected={tab === x} aria-controls="acc-page" tabIndex={tab === x ? 0 : -1} data-on={tab === x} className="btn btn-ghost min-h-11 flex-1 justify-center !px-1.5" onClick={() => useCloud.setState({ tab: x, course: null, result: null, said: null })}>
                 {w(`t_${x}`)}
               </button>
             ))}
