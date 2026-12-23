@@ -1,7 +1,7 @@
 /** Saved work, shared sessions, export, deletion and retention, by calling the API directly. */
 import assert from "node:assert/strict";
 import { before, test } from "node:test";
-import { call, person, sql, uuid, type Person } from "./lib";
+import { call, person, sql, uuid, type Person, start } from "./lib";
 
 let ali: Person, sara: Person, zaid: Person;
 const no = (a: { status: number; body: any }, what: string) => assert.ok([401, 403, 404].includes(a.status), `${what}: ${a.status} ${JSON.stringify(a.body)}`);
@@ -50,9 +50,9 @@ test("what is no save is refused, and the limits hold", async () => {
 
 test("a shared session: invitation, roles, removal, end", async () => {
   const id = uuid();
-  yes(await ali.rpc("create_session", { p_id: id, p_title: "Amplifier" }), "create");
-  yes(await ali.rpc("create_session", { p_id: id, p_title: "Amplifier" }), "sent again");
-  no(await sara.rpc("create_session", { p_id: id, p_title: "Mine" }), "take over");
+  yes(await ali.rpc("create_bench", start(id, "Amplifier")), "create");
+  yes(await ali.rpc("create_bench", start(id, "Amplifier")), "sent again");
+  no(await sara.rpc("create_bench", start(id, "Mine")), "take over");
   assert.equal(yes(await sara.get("lab_sessions"), "stranger").length, 0);
   no(await sara.rpc("invite_to_session", { p_session: id, p_role: "editor" }), "a stranger invites");
   no(await sara.rpc("session_people", { p_session: id }), "a stranger looks");
@@ -90,7 +90,7 @@ test("a shared session: invitation, roles, removal, end", async () => {
 
 test("six people at most, also when they come at the same moment", async () => {
   const id = uuid();
-  yes(await ali.rpc("create_session", { p_id: id, p_title: "Full" }), "create");
+  yes(await ali.rpc("create_bench", start(id, "Full")), "create");
   const { token } = yes(await ali.rpc("invite_to_session", { p_session: id }), "invite");
   const crowd = await Promise.all(Array.from({ length: 7 }, (_, k) => person(`Guest${"abcdefg"[k]}`)));
   const r = await Promise.all(crowd.map((p) => p.rpc("join_session", { p_token: token })));

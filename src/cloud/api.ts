@@ -62,7 +62,8 @@ export const renew = (): Promise<Login> => (renewing ??= own("PUT").then(taken).
 /** the account that is signed in in this browser */
 export const whoIs = async (): Promise<string> => (now && Date.now() < now.until ? now.id : (await renew()).id);
 
-async function token(): Promise<string> {
+/** for the live connection of a shared bench; everything else signs its own requests */
+export async function token(): Promise<string> {
   if (now && Date.now() < now.until) return now.token;
   try {
     return (await renew()).token;

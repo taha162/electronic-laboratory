@@ -134,7 +134,8 @@ export const DEFAULT_LEADS: Record<LeadId, string | null> = {
 };
 
 let uid = 0;
-export const newId = (p: string) => `${p}${Date.now().toString(36)}${(uid++).toString(36)}`;
+/** the last part keeps two people at one shared bench apart */
+export const newId = (p: string) => `${p}${Date.now().toString(36)}${(uid++).toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 
 export const PIN_COUNT: Record<PartKind, number> = {
   R: 2, C: 2, CP: 2, L: 2, D: 2, Z: 2, LED: 2, NPN: 3, PNP: 3, NJF: 3, NMOS: 3, POT: 3, RV: 2, OA: 5, EXT: 2, SW: 2,
