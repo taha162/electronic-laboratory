@@ -50,7 +50,7 @@ export const isWord = (table: string, c: number) => !!WORDS[table]?.includes(c);
 /** a column header with its unit, when the sheet's own header has none */
 export const withUnit = (table: string, c: number, head: string) => {
   const u = unitOf(table, c);
-  if (!u || /\((V|mA|µA|μA|Hz)\)/.test(head)) return head;
+  if (!u || head.includes(" = ") || /\((V|mA|µA|μA|Hz)\)/.test(head)) return head;
   return u.endsWith("p-p") && head.includes("p-p") ? `${head} (${u.slice(0, -4)})` : `${head} (${u})`;
 };
 

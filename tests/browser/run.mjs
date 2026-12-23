@@ -6,7 +6,7 @@
  */
 import { createRequire } from "node:module";
 import { execSync, spawn } from "node:child_process";
-import { mkdirSync } from "node:fs";
+import { readFileSync, mkdirSync } from "node:fs";
 
 const require = createRequire(import.meta.url);
 let pw;
@@ -70,13 +70,12 @@ async function walk(kind, ids) {
     const bad = [];
     for (let i = 0; i < n; i++) {
       await lab(page, ([id, i]) => {
-        const { bench, ui } = window.__lab;
+        const { bench } = window.__lab;
         bench.getState().setExperiment(id);
-        bench.getState().setStep(i);
-        ui.getState().setCircuit(null);
+        bench.getState().setWork(id, () => ({ stage: "goal", circuit: null }));
       }, [id, i]);
       // open the card that holds the step, as a student does
-      if (await page.locator("[data-card]").count()) await page.locator(`[data-card][data-steps~="${i}"]`).first().click();
+      await page.locator(`[data-card][data-steps~="${i}"]`).first().click();
       await lab(page, (i) => window.__lab.bench.getState().setStep(i), i);
       const v = await lab(page, () => window.__lab.sim.getState().version);
       await page.locator("button").filter({ hasText: /^\s*(أرني|Show me)/ }).first().click();
@@ -187,14 +186,18 @@ async function hands(kind) {
   });
   await page.waitForTimeout(300);
   await page.locator("[data-card]").first().click();
+  await page.locator('[data-stage="measure"]').click();
   const cells = page.locator("table input");
   for (const [k, v] of [[0, "0.5"], [1, "0.6"], [2, "0.7"]]) await cells.nth(k).fill(v);
   await cells.nth(0).focus();
   const chip = page.locator("button.chip").filter({ hasText: "DMM 1" });
   await chip.first().click();
   check((await cells.nth(0).inputValue()) === "12.00", `${kind}: a live reading drops into the table cell`, await cells.nth(0).inputValue());
-  await page.locator("button").filter({ hasText: /Plot/ }).first().click();
-  check((await page.locator("aside svg circle").count()) > 0, `${kind}: the chart plots the typed values`);
+  // values typed into the forward table are plotted
+  await page.locator("[data-circuit]").selectOption("fwd");
+  for (const [k, v] of [["0,1", "0.001"], ["1,1", "0.002"], ["2,1", "0.004"]]) await page.locator(`[data-cell="${k}"]`).first().fill(v);
+  await page.locator('[data-stage="analyze"]').click();
+  check((await page.locator("aside [data-chart] circle[data-point]").count()) > 0, `${kind}: the chart plots the typed values`);
   await lab(page, () => {
     const b = window.__lab.bench.getState();
     b.setPanel("none");
@@ -291,7 +294,7 @@ async function trouble() {
     await ctx.close();
   }
   // damaged browser storage
-  for (const [name, value] of [["unreadable", "{oops"], ["wrong shapes", JSON.stringify({ version: 5, state: { moduleId: "gone", saves: [{ id: 1 }, null], knobs: null, leads: null } })]]) {
+  for (const [name, value] of [["unreadable", "{oops"], ["wrong shapes", JSON.stringify({ version: 5, state: { moduleId: "gone", saves: [{ id: 1 }, null], knobs: null, leads: null } })], ["wrong work", JSON.stringify({ version: 6, state: { work: { ex1: { stage: "x", predictions: 5, waves: [1], setups: { a: null } }, ex2: 7 }, student: [], results: { ex1: 4 }, resultSources: "no" } })]]) {
     const { ctx, page, problems } = await open("desktop", { prepare: (p) => p.addInitScript((v) => { if (!sessionStorage.getItem("once")) { sessionStorage.setItem("once", "1"); localStorage.setItem("mosul-elab-bench-v2", v); } }, value) });
     const ok = await ready(page).then(() => true, () => false);
     await lab(page, () => window.__lab?.bench.getState().setPanel("saves")).catch(() => {});
@@ -515,6 +518,7 @@ async function instruments(kind, lang) {
     b.setPanel("experiment");
   });
   await page.locator("[data-card]").first().click();
+  await page.locator('[data-stage="measure"]').click();
   check((await page.locator('[data-taken="real"]').count()) === 1, `${say}: of two results only the one taken in Real Lab mode is marked`, await page.locator('[data-taken="real"]').count());
 
   // the oscilloscope with nothing to measure, and with a level that is never reached
@@ -572,6 +576,185 @@ async function instruments(kind, lang) {
     if (SHOTS) await page.screenshot({ path: `${SHOTS}/inst-${t}-${kind}-${lang}.png` });
   }
   check(!problems.length, `${say}: no console errors with the instruments`, problems.slice(0, 5));
+  await ctx.close();
+}
+
+/** one experiment from its goal to its report, as a student does it, with a reload and the saves on the way */
+async function workspace(kind, lang) {
+  const ar = lang === "ar", say = `${kind} ${lang}`;
+  const T = (en, a) => (ar ? a : en);
+  const { ctx, page, problems } = await open(kind);
+  await ready(page);
+  await lab(page, (l) => window.__lab.bench.getState().setLang(l), lang);
+  const work = () => lab(page, () => window.__lab.bench.getState().work.ex2);
+  const stage = (s) => page.locator(`[data-stage="${s}"]`).click();
+  const press = (en, a) => page.locator("aside").getByRole("button", { name: T(en, a) }).first().click();
+  /** the panel stays on the screen, with named and large controls and real numbers */
+  const sound = async (what) => {
+    await page.locator("aside").first().waitFor();
+    await page.waitForTimeout(250);
+    const s = await lab(page, () => {
+      const a = document.querySelector("aside"), r = a.getBoundingClientRect(), body = a.querySelector(".overflow-y-auto");
+      const c = [...a.querySelectorAll("button, input:not([type=file]), select, textarea, summary")].filter((e) => e.getClientRects().length);
+      const name = (e) => (e.getAttribute("aria-label") || e.labels?.[0]?.textContent || e.textContent || "").trim();
+      const tabs = [...a.querySelectorAll(".stage")].map((e) => { const q = document.createRange(); q.selectNodeContents(e); return q.getBoundingClientRect(); }).sort((x, y) => x.left - y.left);
+      return {
+        out: r.left < -1 || r.right > innerWidth + 1 || r.bottom > innerHeight + 1 || body.scrollWidth > body.clientWidth + 1,
+        nan: /NaN|undefined|Infinity|\[object/.test(a.textContent),
+        raw: /[A-Za-z]_\{?[A-Za-z]/.test(body.innerText) ? body.innerText.match(/.{0,20}[A-Za-z]_\{?[A-Za-z].{0,10}/)[0] : "",
+        unnamed: c.filter((e) => !name(e)).map((e) => e.outerHTML.slice(0, 90)),
+        small: c.filter((e) => { const q = (e.closest("label") ?? e).getBoundingClientRect(); return q.height < 43.5 || q.width < 43.5; }).map(name),
+        tabs: tabs.some((q, i) => i && q.left < tabs[i - 1].right + 2),
+      };
+    });
+    check(!s.out && !s.nan && !s.raw && !s.unnamed.length && !s.tabs && (kind !== "phone" || !s.small.length), `${say}: ${what} fits, with named controls`, s);
+    if (SHOTS) await page.screenshot({ path: `${SHOTS}/work-${what}-${kind}-${lang}.png` });
+  };
+
+  // goal
+  await lab(page, () => window.__lab.bench.getState().panel !== "experiment" && window.__lab.bench.getState().setPanel("experiment"));
+  await page.locator("aside button").filter({ hasText: "KL-23001" }).nth(1).click();
+  await sound("goal");
+  check((await page.locator("[data-card]").count()) === 19 && (await page.locator('[data-progress="none"]').count()) === 19, `${say}: 19 circuits, none begun`);
+  await stage("report");
+  check((await page.locator("[data-finish]").isDisabled()) && (await page.locator("[data-open-items] button").count()) > 19, `${say}: an experiment that was only opened cannot be finished`);
+
+  // predict
+  await stage("predict");
+  await sound("predict");
+  check((await page.locator("aside [data-verdict], aside [data-guess]").count()) === 0, `${say}: the prediction page gives no answers`);
+  await page.locator("aside input[type=radio]").nth(1).check();
+  await press("Keep my predictions", "ثبّت توقعاتي");
+  const p = await work();
+  check(p.closed["s-a"] === "kept" && Object.values(p.predictions)[0].v === "1" && !Object.values(p.predictions)[0].late && p.stage === "build", `${say}: the prediction is kept and building begins`, p);
+
+  // build: a wrong circuit is possible and is told as such
+  await sound("build");
+  await lab(page, () => (window.__lab.bench.getState().clearWires(), window.__lab.bench.getState().setStep(1)));
+  await page.locator("aside button").filter({ hasText: /افحص|Check/ }).first().click();
+  check((await page.locator("aside [role=status] li").count()) > 0, `${say}: missing connections are named`);
+  const v0 = await lab(page, () => window.__lab.sim.getState().version);
+  await page.locator("aside button").filter({ hasText: /^\s*(أرني|Show me)/ }).first().click();
+  await page.waitForFunction((v) => window.__lab.sim.getState().version > v, v0, { timeout: 5000 }).catch(() => {});
+  await settled(page);
+  check((await work()).shown.includes(1), `${say}: wiring by Show me is noted`);
+
+  // measure
+  await stage("measure");
+  await sound("measure");
+  const bench = await page.evaluate(() => { const a = document.querySelector("aside").getBoundingClientRect(); return a.top / innerHeight; });
+  check(kind !== "phone" || bench > 0.35, `${say}: the bench stays in view while measuring`, bench);
+  const cell = (c) => page.locator(`[data-cell="0,${c}"]`);
+  const drop = async (c, name) => {
+    await cell(c).click();
+    await page.locator("[data-tools] .chip").filter({ hasText: name }).first().click();
+    return cell(c).inputValue();
+  };
+  const got = [await drop(0, "CH1 Vpp"), await drop(1, T("CH2 max", "CH2 أعلى")), await drop(2, T("CH2 min", "CH2 أدنى"))];
+  const live = await lab(page, () => { const r = window.__lab.sim.getState().result; const d = r.data["osc.ch2"] ?? []; return { max: Math.max(...d), min: Math.min(...d) }; });
+  check(+got[0] > 9 && +got[1] > 3.9 && +got[1] < 4.9 && Math.abs(+got[2]) < 0.2, `${say}: the scope's readings drop into the cells`, { got, live });
+  const w1 = await work();
+  check(Object.keys(w1.setups).join() === "1" && w1.setups[1].snap.wires.length > 0, `${say}: the wiring is kept with the readings`, Object.keys(w1.setups));
+  await cell(3).fill(T("bottom removed", "أزيل الأسفل"));
+  await page.locator("[data-record]").click();
+  check((await page.locator('aside [data-chart="wave1"]').count()) === 1, `${say}: the waveform is recorded and drawn`);
+
+  // analyze
+  await stage("analyze");
+  await sound("analyze");
+  const verdicts = await page.locator("aside [data-verdict]").evaluateAll((e) => e.map((x) => x.dataset.verdict));
+  check(verdicts.length >= 2 && verdicts.every((x) => x === "within"), `${say}: the measurements agree with theory`, verdicts);
+  check((await page.locator('aside [data-guess="right"]').count()) === 1, `${say}: the prediction stands beside theory`);
+  await page.locator("aside [data-compare] summary").first().click();
+  check(/±/.test(await page.locator("aside [data-compare] dl").first().innerText()), `${say}: a comparison opens to its equation, values and tolerance`);
+  const chart = page.locator('aside [data-chart="wave1"] svg[role=img]');
+  await chart.focus();
+  await page.keyboard.press("ArrowRight");
+  await page.keyboard.press("ArrowRight");
+  check(/=/.test(await page.locator('aside [data-chart="wave1"] [data-readout]').innerText()), `${say}: a chart's points are read with the keys`);
+  const dl = page.waitForEvent("download");
+  await page.locator('aside [data-chart="wave1"]').getByRole("button", { name: "CSV" }).click();
+  check((await dl).suggestedFilename() === "chart-wave1.csv", `${say}: chart data are exported`);
+  // a value that is wrong is said to differ, and the cell keeps it
+  await stage("measure");
+  await cell(1).fill("9");
+  await stage("analyze");
+  check((await page.locator('aside [data-verdict="differs"]').count()) >= 1 && (await lab(page, () => window.__lab.bench.getState().results.ex2.t2[0][1])) === "9", `${say}: a wrong value is shown as different and is not replaced`);
+  await stage("measure");
+  await drop(1, T("CH2 max", "CH2 أعلى"));
+
+  // another circuit: its theory waits
+  await page.locator("[data-circuit]").selectOption("s-b");
+  await stage("analyze");
+  check((await page.locator("[data-hidden-theory]").count()) === 1 && (await page.locator("aside [data-verdict]").count()) === 0, `${say}: the next circuit's theory is hidden until predicted or skipped`);
+
+  // explain and report
+  await stage("explain");
+  await sound("explain");
+  await page.locator("[data-write]").first().fill("<b>x</b> & VD = 0.7V");
+  await page.locator('[data-write="conclusion"]').fill(T("The clipper removes the bottom.", "القاطع يزيل الأسفل."));
+  await stage("report");
+  await sound("report");
+  await page.locator('[data-student="name"]').fill(T("Test student", "طالب تجريبي"));
+  await page.locator("[data-finish]").click();
+  check((await page.locator('[data-finished="open"]').count()) === 1, `${say}: finishing says that items are open`);
+  await page.locator("[data-open-report]").click();
+  await page.locator("#lab-report").waitFor();
+  const rep = await lab(page, () => {
+    const r = document.querySelector("#lab-report"), t = r.innerText;
+    const q = [...r.querySelectorAll(".r-page *")].filter((e) => !e.closest(".r-scroll") && !e.closest("svg") && e.getBoundingClientRect().right > innerWidth + 1);
+    return { dir: r.dir, text: t.length, nan: /NaN|undefined|Infinity|\[object/.test(t), raw: (t.match(/.{0,20}[A-Za-z]_\{?[A-Za-z].{0,10}/) ?? [""])[0], literal: t.includes("<b>x</b>"), circuits: r.querySelectorAll("[data-report-circuit]").length, charts: r.querySelectorAll("[data-chart]").length, wired: r.querySelectorAll(".r-setup svg").length, open: +r.querySelector("[data-report-open]").dataset.reportOpen, wide: q.length || r.scrollWidth > r.clientWidth, who: r.querySelector("[data-who]").innerText };
+  });
+  check(rep.dir === (ar ? "rtl" : "ltr") && !rep.nan && !rep.raw && rep.literal && rep.circuits === 19 && rep.charts >= 2 && rep.wired === 1 && rep.open > 18 && !rep.wide && /Test|تجريبي/.test(rep.who), `${say}: the report holds the work, marks what is open and fits the screen`, rep);
+  if (SHOTS) await page.screenshot({ path: `${SHOTS}/work-page-${kind}-${lang}.png` });
+  {
+    const pdf = await page.pdf({ preferCSSPageSize: true, printBackground: true, ...(SHOTS ? { path: `${SHOTS}/report-${kind}-${lang}.pdf` } : {}) });
+    const pages = pdf.toString("latin1").match(/\/Type\s*\/Page[^s]/g)?.length ?? 0;
+    check(pages >= 3 && pages < 40, `${say}: it prints on A4 pages`, pages);
+  }
+  await page.keyboard.press("Escape");
+  check((await page.locator("#lab-report").count()) === 0, `${say}: Escape closes the report`);
+
+  // everything survives a reload
+  const kept = () => lab(page, () => { const s = window.__lab.bench.getState(); return JSON.stringify([s.results, s.resultSources, s.resultModes, s.work, s.student]); });
+  const before = await kept();
+  await page.waitForTimeout(700);
+  await page.reload();
+  await ready(page);
+  check((await kept()) === before, `${say}: results, predictions, writing and stage survive a reload`);
+
+  // saves: save, start again, restore
+  await lab(page, () => (window.__lab.bench.getState().setPanel("none"), window.__lab.bench.getState().setPanel("saves")));
+  await sound("saves");
+  check((await page.locator('[data-current="unsaved"]').count()) === 1, `${say}: unsaved work is named as such`);
+  await page.locator('aside input[type="text"]').fill("Work 1");
+  await page.locator("aside form button").click();
+  check((await page.locator('[data-note="ok"]').count()) === 1 && (await page.locator('[data-current="saved"]').count()) === 1, `${say}: a save is confirmed`);
+  const saved = await lab(page, () => { const s = window.__lab.bench.getState(); return JSON.stringify([s.results.ex2, s.work.ex2.answers, s.wires.length]); });
+  await lab(page, () => (window.__lab.bench.getState().setPanel("none"), window.__lab.bench.getState().setPanel("experiment")));
+  await stage("report");
+  await press("Start this experiment again", "ابدأ هذه التجربة من جديد");
+  await press("Clear", "امسح");
+  check(!(await lab(page, () => window.__lab.bench.getState().results.ex2)), `${say}: starting again clears the experiment after asking`);
+  await lab(page, () => { const b = window.__lab.bench.getState(); b.clearWires(); b.setPanel("none"); b.setPanel("saves"); });
+  await page.locator("[data-save]").filter({ hasText: "Work 1" }).getByRole("button", { name: T("Load", "تحميل") }).first().click();
+  check((await lab(page, () => { const s = window.__lab.bench.getState(); return JSON.stringify([s.results.ex2, s.work.ex2.answers, s.wires.length]); })) === saved, `${say}: the save brings back wiring, results and answers`);
+  // files: refused without touching anything, or added
+  const file = async (text) => {
+    await page.locator("aside input[type=file]").setInputFiles({ name: "x.json", mimeType: "application/json", buffer: Buffer.from(text) });
+    await page.waitForTimeout(250);
+    return { note: await page.locator("[data-note]").getAttribute("data-note"), n: await page.locator("[data-save]").count() };
+  };
+  const n0 = await page.locator("[data-save]").count();
+  const bad = [await file("{oops"), await file('{"format":"mosul-elab/99","saves":[{}]}'), await file('{"format":"mosul-elab/2","saves":[{"snapshot":{"moduleId":"gone"}}]}')];
+  check(bad.every((b) => b.note === "bad" && b.n === n0), `${say}: damaged, newer and empty files are refused, with the bench untouched`, bad);
+  const old = await file(readFileSync(new URL("../fixtures/p3-export.json", import.meta.url), "utf8"));
+  check(old.note === "ok" && old.n > n0, `${say}: a file exported by the previous version is accepted`, old);
+  await page.locator("[data-save]").first().getByRole("button", { name: new RegExp(T("Delete", "حذف")) }).click();
+  check((await page.locator("[data-save]").count()) === old.n && (await page.getByRole("alertdialog").count()) === 1, `${say}: deleting asks first`);
+  await page.getByRole("alertdialog").getByRole("button").first().click();
+  check((await page.locator("[data-save]").count()) === old.n - 1, `${say}: and then deletes`);
+  check(!problems.length, `${say}: no console errors in the workspace`, problems.slice(0, 5));
   await ctx.close();
 }
 
@@ -660,12 +843,14 @@ async function visit() {
 }
 
 try {
-  if (process.env.ONLY === "instruments") await Promise.all([instruments("desktop", "en"), instruments("phone", "ar")]);
+  if (process.env.ONLY === "workspace") await Promise.all([workspace("desktop", "en"), workspace("phone", "ar"), workspace("phone", "en")]);
+  else if (process.env.ONLY === "instruments") await Promise.all([instruments("desktop", "en"), instruments("phone", "ar")]);
   else {
     await Promise.all([walk("desktop", ["ex1", "ex2", "ex3", "ex7"]), walk("desktop", ["ex4", "ex5", "ex6", "rc"]), walk("phone", ["ex1", "ex2", "ex3", "ex4", "ex5", "ex6", "ex7", "rc"])]);
     await Promise.all([hands("desktop"), hands("phone"), trouble()]);
     await Promise.all([views("desktop", "en"), views("phone", "ar"), calm()]);
     await Promise.all([instruments("desktop", "en"), instruments("phone", "ar")]);
+    await Promise.all([workspace("desktop", "en"), workspace("phone", "ar"), workspace("phone", "en")]);
     await visit(); // alone, it measures time
   }
 } catch (e) {

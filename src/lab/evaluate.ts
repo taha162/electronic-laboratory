@@ -9,7 +9,9 @@ import { SCOPE_LIMITS, scopeNoise } from "./realism";
 import type { Work } from "./work";
 
 export const rowName = (t: TableDef, r: number, ar: boolean) => (ar && t.rowsAr?.[r]) || t.rows[r];
-export const colName = (t: TableDef, c: number, ar: boolean) => (ar && t.colsAr?.[c]) || t.cols[c];
+/** tables whose columns are the steps of a swept voltage */
+const SWEPT: Record<string, string> = { t42: "VCE", t71: "VDS", t73: "VGS" };
+export const colName = (t: TableDef, c: number, ar: boolean) => (SWEPT[t.id] ? `${SWEPT[t.id]} = ${t.cols[c].replace("-", "−")} V` : (ar && t.colsAr?.[c]) || t.cols[c]);
 export const tableOf = (exp: ExperimentDef, id: string) => exp.tables.find((t) => t.id === id)!;
 
 /* ---------- measured beside theory ---------- */

@@ -322,7 +322,7 @@ textarea {
 .stage {
   position: relative;
   display: flex;
-  min-width: 0;
+  min-width: 44px;
   min-height: 44px;
   flex: 1 1 auto;
   align-items: center;
