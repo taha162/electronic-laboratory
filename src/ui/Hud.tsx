@@ -120,7 +120,7 @@ export function Readings() {
     );
   const pill = "lcd pointer-events-auto flex items-center gap-2 rounded-lg px-2.5 py-1.5";
   return (
-    <div className={`pointer-events-none absolute top-[4.4rem] hidden flex-col gap-1.5 md:flex ${lang === "ar" ? "left-3 items-start" : "right-3 items-end"}`} dir="ltr">
+    <div className={`pointer-events-none absolute top-[var(--top-h,4.4rem)] hidden flex-col gap-1.5 md:flex ${lang === "ar" ? "left-3 items-start" : "right-3 items-end"}`} dir="ltr">
       {real && (
         <button className={`${pill} text-[11px] font-bold text-[#ffb84a]`} onClick={() => openInstruments("mode")}>
           {t("mode_real")}

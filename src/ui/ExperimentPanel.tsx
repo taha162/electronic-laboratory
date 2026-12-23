@@ -20,7 +20,7 @@ function Panel({ children, onClose, title, scrollKey }: { children: React.ReactN
     body.current?.scrollTo({ top: 0 });
   }, [scrollKey]);
   return (
-    <aside className="glass sheet-in pointer-events-auto absolute end-3 top-[4.4rem] bottom-[7.9rem] sm:bottom-[5.2rem] z-20 [@media(max-height:519px)]:top-2 [@media(max-height:519px)]:bottom-2 [@media(max-height:519px)]:z-30 flex w-[min(30rem,calc(100vw-1.5rem))] flex-col rounded-[1.25rem]">
+    <aside className="glass sheet-in pointer-events-auto absolute end-3 top-[var(--top-h,4.4rem)] bottom-[7.9rem] sm:bottom-[calc(var(--dock-h,4.4rem)+0.8rem)] z-20 [@media(max-height:519px)]:top-2 [@media(max-height:519px)]:bottom-2 [@media(max-height:519px)]:z-30 flex w-[min(30rem,calc(100vw-1.5rem))] flex-col rounded-[1.25rem]">
       <header className="flex items-center justify-between gap-2 border-b border-[var(--color-edge)] py-2.5 pe-2.5 ps-4 [@media(max-height:519px)]:py-0.5">
         <h2 className="silk truncate">{title}</h2>
         <button className="btn btn-ghost icon-btn !rounded-full" onClick={onClose} aria-label={t("close")}>

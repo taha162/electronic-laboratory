@@ -8,7 +8,7 @@ import { useHeat } from "@/lab/heat";
 import { THERMAL_SPEED } from "@/lab/realism";
 import { ELEVATED, levelOf } from "@/lab/thermal";
 import { useT } from "./i18n";
-import { openInstruments } from "./uiState";
+import { openInstruments, useUi } from "./uiState";
 
 const pill = "glass flex min-h-11 items-center gap-2 rounded-full px-3.5 py-1 text-xs";
 
@@ -21,6 +21,8 @@ export function Alerts() {
   const fuses = useBench((s) => s.fuses ?? []);
   const speed = useBench((s) => THERMAL_SPEED[s.labMode ?? "teach"]);
   const { h, label } = useHeat();
+  const panel = useBench((s) => s.panel !== "none");
+  const drawing = useUi((s) => s.schematic);
   const error = useSim((s) => s.error);
   const unsettled = useSim((s) => s.unsettled);
   // parts above their rating now, or still hot from before; burnt ones have their own line
@@ -28,7 +30,12 @@ export function Alerts() {
   if (!error && !unsettled && !overload.length && !hot.length && !damaged.length && !fuses.length) return null;
   const names = [...new Set(overload.map((id) => SOURCE_LIMITS[id]?.name ?? id))];
   return (
-    <div className="pointer-events-auto absolute inset-x-0 top-[5.6rem] z-20 mx-auto flex w-fit max-w-[94vw] flex-col items-center gap-1.5 text-[13px] md:top-[4.4rem] md:text-sm">
+    // on a wide screen the lines stand in what an open panel (end) and the schematic (start) leave free
+    <div
+      className={`pointer-events-none absolute inset-x-0 top-[6.3rem] z-20 flex flex-col items-center gap-1.5 px-2 text-[13px] md:top-[var(--top-h,4.4rem)] md:text-sm [@media(max-height:519px)]:top-[4.4rem] [&>*]:pointer-events-auto ${
+        panel ? "md:end-[31rem]" : ""
+      } ${drawing ? "md:start-[calc(max(21rem,min(44rem,46vw))+0.9rem)] md:max-xl:top-[calc(var(--top-h,4.4rem)+11.2rem)]" : ""}`}
+    >
       {error && (
         <div role="alert" className="glass flex max-w-[26rem] items-start gap-3 rounded-2xl !border-[var(--color-bad)]/50 px-4 py-3 text-xs">
           <div>

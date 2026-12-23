@@ -295,7 +295,7 @@ export function AnalysisDock() {
       ? open
         ? "start-2 top-2 bottom-2 w-[52vw]"
         : "start-2 top-[3.2rem] max-w-[60vw] max-h-[calc(100dvh-7.6rem)]"
-      : `start-3 top-[4.4rem] ${open ? "bottom-[calc(var(--dock-h,4rem)+0.8rem)] w-[min(44rem,46vw)] min-w-[21rem]" : `max-h-[calc(100dvh-10rem)] ${sel ? "w-[26rem]" : "max-w-[min(48rem,calc(100vw-13.5rem))]"}`}`;
+      : `start-3 top-[var(--top-h,4.4rem)] ${open ? "bottom-[calc(var(--dock-h,4rem)+0.8rem)] w-[min(44rem,46vw)] min-w-[21rem]" : `max-h-[calc(100dvh-10rem)] ${sel ? "w-[26rem]" : "max-w-[min(48rem,calc(100vw-13.5rem))]"}`}`;
   const tab = "btn shrink-0 border border-[var(--color-edge)] !px-2.5 !text-[12px]";
   const tabs = (
     <>

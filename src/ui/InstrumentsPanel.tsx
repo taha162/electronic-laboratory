@@ -201,7 +201,7 @@ function Sources() {
   const over = useSim((s) => s.readings.overload);
   const fg = fgSettings(knobs);
   const adj = adjVoltage(knobs["adj.v"] ?? 0);
-  const dc = (id: string, name: string, v: number): Source => ({ id, name, set: `${v.toFixed(v % 1 ? 1 : 0)} V`, now: (s) => reading(s.mean, "V") });
+  const dc = (id: string, name: string, v: number): Source => ({ id, name, set: `${v.toFixed(v % 1 ? 1 : 0).replace("-", "−")} V`, now: (s) => reading(s.mean, "V") });
   const vpp = (v: number) => `${v < 1 ? `${(v * 1000).toFixed(0)} m` : `${v.toFixed(2)} `}Vpp`;
   const list: Source[] = [
     { id: "src.fg", name: "FG", set: `${vpp(fg.vpp)} · ${fmtEng(fg.freq, "Hz")}`, now: (s) => vpp(s.max - s.min), ac: true },
@@ -229,15 +229,17 @@ function Sources() {
         <bdi dir="ltr">{s.name}</bdi>
         <span className={`block text-[11px] font-normal ${s.state === "limit" ? "font-semibold text-[var(--color-bad)]" : "text-[var(--color-mute)]"}`}>{t(`src_${s.state}` as TKey)}</span>
       </th>
-      <td className="py-2 pe-2 font-mono" dir="ltr">
-        {s.set}
+      <td className="py-2 pe-2 font-mono">
+        <bdi>{s.set}</bdi>
       </td>
-      <td className="py-2 pe-2 font-mono font-semibold" dir="ltr">
-        {!power ? "0 V" : failed || !s.v ? "----" : s.now(s.v)}
+      <td className="py-2 pe-2 font-mono font-semibold">
+        <bdi>{!power ? "0 V" : failed || !s.v ? "----" : s.now(s.v)}</bdi>
       </td>
-      <td className="py-2 font-mono" dir="ltr">
-        {!power ? "0 A" : failed || !an ? "----" : `${reading(s.amps, "A")}${s.ac && s.amps > 1e-6 ? " RMS" : ""}`}
-        <span className="block whitespace-nowrap text-[11px] text-[var(--color-mute)]">{SOURCE_LIMITS[s.id] ? `max ${SOURCE_LIMITS[s.id].lim} A` : "50 Ω"}</span>
+      <td className="py-2 font-mono">
+        <bdi>{!power ? "0 A" : failed || !an ? "----" : `${reading(s.amps, "A")}${s.ac && s.amps > 1e-6 ? " RMS" : ""}`}</bdi>
+        <span className="block whitespace-nowrap text-[11px] text-[var(--color-mute)]">
+          <bdi>{SOURCE_LIMITS[s.id] ? `max ${SOURCE_LIMITS[s.id].lim} A` : "50 Ω"}</bdi>
+        </span>
       </td>
     </tr>
   );
@@ -255,9 +257,9 @@ function Sources() {
           <thead className="text-[11px] text-[var(--color-mute)]">
             <tr>
               <th className="pb-1.5" />
-              <th className="pb-1.5 text-start font-medium">{t("srcSet")}</th>
-              <th className="pb-1.5 text-start font-medium">{t("srcNow")}</th>
-              <th className="pb-1.5 text-start font-medium">{t("srcI")}</th>
+              <th className="pb-1.5 pe-2 text-start font-medium">{t("srcSet")}</th>
+              <th className="pb-1.5 pe-2 text-start font-medium">{t("srcNow")}</th>
+              <th className="pb-1.5 pe-2 text-start font-medium">{t("srcI")}</th>
             </tr>
           </thead>
           <tbody>{wired.map(Row)}</tbody>
