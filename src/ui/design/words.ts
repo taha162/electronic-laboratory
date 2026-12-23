@@ -98,6 +98,8 @@ export const W = {
   benchNote: l("The circuit is checked against the wishes again after every change.", "تُفحص الدائرة على المتطلبات من جديد بعد كل تغيير."),
   realMode: l("Real Lab mode is on: this is one build, with its parts' own tolerances.", "وضع «مختبر حقيقي» مفعّل: هذه نسخة واحدة بتفاوت قطعها."),
   sheet: l("Design sheet", "ورقة التصميم"),
+  together: l("Work on it together", "اعملوا عليها معًا"),
+  togetherNote: l("On a shared bench the others see this circuit and check it against the same goal.", "على الطاولة المشتركة يرى الآخرون هذه الدائرة ويفحصونها على الهدف نفسه."),
   sheetNote: l("Reasons, equations and assumptions; the bench stays as it is.", "الأسباب والمعادلات والافتراضات، والطاولة تبقى كما هي."),
   micro: l("Microscope", "المجهر"),
   schematic: l("Schematic", "المخطط"),

@@ -7,6 +7,7 @@ import { ABOUT, assumedFields, fieldsOf, fieldText, specOf, type Spec } from "@/
 import { circuitVersion } from "@/lab/circuitVersion";
 import { useAfterPaint } from "@/lab/live";
 import { parseNum } from "@/lab/results";
+import { CLOUD } from "@/cloud/config";
 import type { L10n } from "@/lab/experiments";
 import { useBench } from "@/store/bench";
 import { HuntBusy } from "../HuntBusy";
@@ -330,11 +331,14 @@ function OnBench() {
   const d = useBench((s) => s.design)!;
   const parts = useBench((s) => s.customParts);
   const real = useBench((s) => s.labMode === "real");
+  const by = useBench((s) => s.stash?.by);
   const live = useDesign((s) => s.live),
     busy = useDesign((s) => s.busy);
   const version = useAfterPaint(versionNow);
   const spec = useMemo(() => specOf(d), [d]);
-  const fresh = live?.version === version;
+  // in the same picture as the change itself: the old verdict never stands beside a new value
+  const same = useBench((s) => live?.version === circuitVersion(s));
+  const fresh = !!live && same;
   // simulated again when the bench has been left alone for a moment, and only while this page is open
   useEffect(() => {
     if (fresh) return;
@@ -379,13 +383,21 @@ function OnBench() {
         <button className="btn min-h-11" onClick={() => openMicro(parts.some((p) => p.id === "Q1") ? "u.Q1" : `u.${parts[0]?.id}`)} disabled={!parts.length}>
           <Icon name="micro" size={17} /> {w("micro")}
         </button>
-        <button className="btn min-h-11" data-sheet onClick={openSheet} title={w("sheetNote")}>
-          <Icon name="help" size={17} /> {w("sheet")}
-        </button>
+        {!by && (
+          <button className="btn min-h-11" data-sheet onClick={openSheet} title={w("sheetNote")}>
+            <Icon name="help" size={17} /> {w("sheet")}
+          </button>
+        )}
+        {CLOUD && !by && (
+          <button className="btn min-h-11" data-together onClick={() => useBench.setState({ panel: "share" })} title={w("togetherNote")}>
+            <Icon name="share" size={17} /> {w("together")}
+          </button>
+        )}
       </div>
 
-      <h3 className="sec">{w("real")}</h3>
-      <div className={`rounded-xl border-2 p-3 ${mine ? "border-[var(--ok-ink)]" : "border-dashed border-[var(--color-edge)]"}`} data-built={mine ? "yes" : d.built ? "old" : "no"}>
+      {/* what somebody built with their hands belongs to their own bench */}
+      {!by && <h3 className="sec">{w("real")}</h3>}
+      <div hidden={!!by} className={`rounded-xl border-2 p-3 ${mine ? "border-[var(--ok-ink)]" : "border-dashed border-[var(--color-edge)]"}`} data-built={mine ? "yes" : d.built ? "old" : "no"}>
         {d.built ? (
           <>
             <p className={`text-[13.5px] ${mine ? "font-semibold" : "text-warn-ink"}`}>{w(mine ? "builtBy" : "builtOld", { who: d.built.by, day: day! })}</p>
@@ -432,7 +444,8 @@ export function DesignPanel() {
   const own = useBench((s) => s.design?.kind);
   const by = useBench((s) => s.stash?.by);
   const narrow = useNarrow();
-  const at = page === "bench" && !own ? "choose" : page;
+  // a bench that is not one's own shows the design that stands on it, nothing else
+  const at = by && own ? "bench" : page === "bench" && !own ? "choose" : page;
   // work that nobody waits for stops with the panel
   useEffect(() => stop, []);
   // a new page starts at its title, for the screen reader and the keyboard too
@@ -443,7 +456,7 @@ export function DesignPanel() {
     before.current = at;
   }, [at]);
   if (by === "hunt") return <HuntBusy title={w("title")} />;
-  if (by)
+  if (by && !own)
     return (
       <Panel title={w("title")} onClose={closeDesign}>
         <p className="text-[13.5px] leading-relaxed">{t("tourSaves")}</p>
@@ -457,7 +470,7 @@ export function DesignPanel() {
       scrollKey={`${at}|${about}`}
       low={at === "bench" && narrow}
       actions={
-        at !== "choose" && (
+        at !== "choose" && !by && (
           <button ref={head} className="btn slim shrink-0" data-other onClick={() => (stop(), useDesign.setState({ page: "choose", reading: null }))}>
             {w(at === "bench" ? "newOne" : "other")}
           </button>

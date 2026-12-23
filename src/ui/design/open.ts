@@ -7,8 +7,10 @@ let back: PanelId = "none";
 export function openDesign() {
   const st = useBench.getState();
   // a challenge or the tour has the table
-  if (st.stash) return st.notify(t(st.lang, st.stash.by === "tour" ? "tourSaves" : st.stash.by === "shared" ? "sharedBusy" : "designNotNow"));
-  if (!st.may({ k: "design" }) || !st.may({ k: "board" })) return;
+  if (!st.may({ k: "design" })) return;
+  // on a shared bench or a hand-in that came with a design, its circuit can be checked against its goal
+  if (st.stash && !st.design) return st.notify(t(st.lang, st.stash.by === "tour" ? "tourSaves" : st.stash.by === "shared" ? "sharedBusy" : "designNotNow"));
+  if (!st.stash && !st.may({ k: "board" })) return;
   if (st.panel === "design") return;
   back = st.panel === "experiment" ? "experiment" : "none";
   st.setPanel("design");

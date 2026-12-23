@@ -6,7 +6,7 @@
 import { useEffect, useMemo, useRef } from "react";
 import { useBench } from "@/store/bench";
 import type { Analysis, PartInfo } from "@/lab/analysis";
-import { currentAnalysis, isFresh, reducedMotion, useAfterPaint, useAnalysis } from "@/lab/live";
+import { currentAnalysis, isFresh, reducedMotion, useAnalysis } from "@/lab/live";
 import { inspectPart, levelOfPart, show, type Qty, type View } from "@/lab/microscope";
 import { NOT_HERE, SIGNS, STATES, WORDS } from "@/lab/microWords";
 import { circuitVersion } from "@/lab/circuitVersion";
@@ -30,7 +30,6 @@ import { PICTURE, W } from "./words";
 const LEVELS: MicroLevel[] = ["edu", "eng", "phy"];
 const NO_DIALS: Dial[] = [];
 /** changes with every change of the bench, so that the page knows at once that its values are old */
-const versionNow = () => circuitVersion(useBench.getState());
 
 /** parts worth opening: those of the board, and the potentiometers of the trainer that are in use */
 function choices(an: Analysis): { mine: PartInfo[]; rest: PartInfo[] } {
@@ -373,7 +372,6 @@ export function MicroPanel() {
   const seen = useAnalysis();
   const moduleId = useBench((s) => s.moduleId);
   const error = useSim((s) => s.error);
-  useAfterPaint(versionNow);
   // a page opened just after a change must not start from the solution before it
   const now = seen ?? currentAnalysis();
   // a cord moved: until the answer comes the page stays where it was, marked as old
@@ -385,7 +383,9 @@ export function MicroPanel() {
   const real = useMemo(() => (an && p ? inspectPart(an, p.id, { phase, heat: warmth }) : null), [an, p, phase, warmth]);
   const dials = useMemo(() => (an && p && real && real.level !== "none" && real.state !== "burnt" ? dialsOf(an, p) : NO_DIALS), [an, p, real]);
   const hypo = useHypo(an, p, real, dials);
-  const fresh = !!an && isFresh(an);
+  // asked with the change itself, not after the next picture: values that are no longer true say so at once
+  const same = useBench(() => !!an && isFresh(an));
+  const fresh = same && !error;
   const tabs = useRef<HTMLDivElement>(null);
   // the part went with its board or was taken away
   useEffect(() => {
