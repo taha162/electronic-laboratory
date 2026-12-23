@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useBench } from "@/store/bench";
 import { EXPERIMENT_BY_ID } from "@/lab/experiments";
 import { useT } from "./i18n";
-import { useUi } from "./uiState";
+import { openInstruments, useUi } from "./uiState";
 import { usePhone } from "./usePhone";
 
 /** the lab's mark: a sine on a screen, the same trace the scope shows */
@@ -48,8 +48,12 @@ export function TopBar() {
   const [more, setMore] = useState(false);
   const { phone, landscape } = usePhone();
   const cap = phone ? "btn key-cap" : "btn btn-ghost";
+  const mode = useBench((s) => s.labMode ?? "teach");
   const extras = (
     <>
+      <button className="btn btn-ghost" data-on={panel === "dmm"} aria-label={`${t("modeBtn")}: ${t(`mode_${mode}`)}`} title={t("modeBtn")} onClick={() => openInstruments("mode")}>
+        <Icon name="gauge" /> <span className={phone ? "" : "hidden xl:inline"}>{t(`mode_${mode}`)}</span>
+      </button>
       <button className="btn btn-ghost" data-on={sound} title={t("sound")} onClick={() => st.setSound(!sound)}>
         <Icon name={sound ? "soundOn" : "soundOff"} /> {phone && <span>{t("sound")}</span>}
       </button>

@@ -34,6 +34,8 @@ export interface DmmReading {
   limit?: { abs: number; pct: number; digits: number; spec: boolean } | null;
   /** frequency of an AC reading (Hz) */
   freq?: number;
+  /** true RMS of the AC part (V or A), beside what an average-responding meter makes of it */
+  trueAc?: number;
   /** a lead reaches no part of the live circuit */
   open?: boolean;
 }
@@ -180,7 +182,7 @@ export function computeReadings(res: SimResult, b: BuiltCircuit): Readings {
     const freq = isAc ? (d?.freq ?? 0) : undefined;
     // the maker states the AC accuracy for 50 to 200 Hz only
     const covered = !isAc || !freq || (freq >= AC_BAND[0] * 0.95 && freq <= AC_BAND[1] * 1.05);
-    return { ...formatDmm(mode, value), value, mode, exact, limit: covered ? limitOf(mode, value) : null, freq, open };
+    return { ...formatDmm(mode, value), value, mode, exact, limit: covered ? limitOf(mode, value) : null, freq, open, ...(isAc ? { trueAc: d?.acRms ?? 0 } : {}) };
   };
   const led: Record<string, number> = {};
   for (const id of b.ledIds) led[id] = m(`led:${id}`)?.mean ?? 0;

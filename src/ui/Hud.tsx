@@ -6,7 +6,8 @@ import { jackLabel } from "@/lab/experimentActions";
 import { currentAnalysis, useLive } from "@/lab/live";
 import { reading } from "@/lab/units";
 import { fmtEng } from "@/sim/measure";
-import { useUi } from "./uiState";
+import { getFrame } from "@/scope/scopeState";
+import { openInstruments, useUi } from "./uiState";
 import { useT } from "./i18n";
 import { usePhone } from "./usePhone";
 
@@ -76,71 +77,80 @@ export function StatusHint() {
   );
 }
 
-/** compact instrument readouts (useful when the camera is far from the instruments) */
+/** compact instrument readouts; a tap opens the instruments panel, where each one is explained */
 export function Readings() {
   const { phone, landscape } = usePhone();
   const r = useSim((s) => s.readings);
-  const ch = useSim((s) => s.ch);
+  useSim((s) => s.version);
+  const failed = useSim((s) => s.error !== null);
   const dmmMode = useBench((s) => s.dmmMode);
   const dmm2Mode = useBench((s) => s.dmm2Mode ?? "dca");
   const scope = useBench((s) => s.scope);
+  const real = useBench((s) => s.labMode === "real");
   const { t, lang } = useT();
   const knobs = useBench((s) => s.knobs);
   const power = useBench((s) => s.power);
   const d = readDvm(r, knobs, power);
   const dvm = d.text === "" ? "OFF" : `${d.text ?? "OL"} ${d.unit}`;
-  return (
-    <>
-    {/* phones: one compact line of readings under the top bar */}
-    {phone && (
-    <div className={`pointer-events-none absolute flex ${landscape ? `top-[3.9rem] ${lang === "ar" ? "left-2" : "right-2"}` : "inset-x-0 top-[4.1rem] justify-center"}`} dir="ltr">
-      <div className="lcd flex max-w-[96vw] items-center gap-2.5 overflow-hidden whitespace-nowrap rounded-full px-3.5 py-1 font-mono text-[11px]">
-        <span>
-          <span className="text-[#8b949b]">①</span>
-          {dmmMode === "off" ? "OFF" : `${r.dmm.text} ${r.dmm.unit}`}
-        </span>
-        <span>
-          <span className="text-[#8b949b]">②</span>
-          {dmm2Mode === "off" ? "OFF" : `${r.dmm2.text} ${r.dmm2.unit}`}
-        </span>
-        <span className="text-[#ff5a3c]">{dvm}</span>
-        {[0, 1].map((i) =>
-          scope.ch[i].on && ch[i] ? (
-            <span key={i} style={{ color: i ? "#22c3f0" : "#f7e521" }}>
-              {fmtEng(ch[i]!.vpp, "Vpp")}
+  // what the oscilloscope itself measures, with its coupling and its limits; null = no measurement
+  const ch = failed ? [null, null] : getFrame().meas;
+  const meters = [dmmMode === "off" ? "OFF" : `${r.dmm.text} ${r.dmm.unit}`, dmm2Mode === "off" ? "OFF" : `${r.dmm2.text} ${r.dmm2.unit}`];
+  if (phone)
+    // phones: one compact line of readings under the top bar
+    return (
+      <div className={`pointer-events-none absolute flex ${landscape ? `top-[3.9rem] ${lang === "ar" ? "left-2" : "right-2"}` : "inset-x-0 top-[4.1rem] justify-center"}`} dir="ltr">
+        <button aria-label={t("instruments")} className="lcd hit-44 pointer-events-auto relative flex max-w-[96vw] items-center gap-2.5 whitespace-nowrap rounded-full px-3.5 py-1.5 font-mono text-[11px]" onClick={() => openInstruments("meters")}>
+          {real && <span className="font-sans text-[10px] font-bold text-[#ffb84a]">REAL</span>}
+          {meters.map((m, i) => (
+            <span key={i}>
+              <span className="text-[#8b949b]">{i ? "②" : "①"}</span>
+              {m}
             </span>
-          ) : null,
-        )}
+          ))}
+          <span className="text-[#ff5a3c]">{dvm}</span>
+          {[0, 1].map((i) =>
+            scope.ch[i].on && ch[i] ? (
+              <span key={i} style={{ color: i ? "#22c3f0" : "#f7e521" }}>
+                {fmtEng(ch[i]!.vpp, "Vpp")}
+              </span>
+            ) : null,
+          )}
+        </button>
       </div>
-    </div>
-    )}
-    <div className={`pointer-events-none absolute top-[4.4rem] flex-col gap-1.5 ${lang === "ar" ? "left-3 items-start" : "right-3 items-end"} ${phone ? "hidden" : "hidden md:flex"}`} dir="ltr">
-      <div className="lcd flex items-center gap-2 rounded-lg px-2.5 py-1.5">
-        <span className="text-[10px] text-[#8b949b]">{t("dmm")} 1</span>
-        <span className="font-mono text-sm font-semibold">{dmmMode === "off" ? "OFF" : `${r.dmm.text} ${r.dmm.unit}`}</span>
-      </div>
-      <div className="lcd flex items-center gap-2 rounded-lg px-2.5 py-1.5">
-        <span className="text-[10px] text-[#8b949b]">{t("dmm")} 2</span>
-        <span className="font-mono text-sm font-semibold">{dmm2Mode === "off" ? "OFF" : `${r.dmm2.text} ${r.dmm2.unit}`}</span>
-      </div>
-      <div className="lcd flex items-center gap-2 rounded-lg px-2.5 py-1.5">
+    );
+  const pill = "lcd pointer-events-auto flex items-center gap-2 rounded-lg px-2.5 py-1.5";
+  return (
+    <div className={`pointer-events-none absolute top-[4.4rem] hidden flex-col gap-1.5 md:flex ${lang === "ar" ? "left-3 items-start" : "right-3 items-end"}`} dir="ltr">
+      {real && (
+        <button className={`${pill} text-[11px] font-bold text-[#ffb84a]`} onClick={() => openInstruments("mode")}>
+          {t("mode_real")}
+        </button>
+      )}
+      {meters.map((m, i) => (
+        <button key={i} className={pill} onClick={() => openInstruments("meters")}>
+          <span className="text-[10px] text-[#8b949b]">
+            {t("dmm")} {i + 1}
+          </span>
+          <span className="font-mono text-sm font-semibold">{m}</span>
+        </button>
+      ))}
+      <div className={pill}>
         <span className="text-[10px] text-[#8b949b]">{t("dvm")}</span>
         <span className="font-mono text-sm font-semibold text-[#ff5a3c]">{dvm}</span>
       </div>
       {[0, 1].map((i) =>
         scope.ch[i].on ? (
-          <div key={i} className="lcd flex items-center gap-2 rounded-lg px-2.5 py-1 font-mono text-[11px]">
+          <button key={i} className={`${pill} !py-1 font-mono text-[11px]`} onClick={() => useBench.getState().panel !== "scope" && useBench.getState().setPanel("scope")}>
             <span className="font-bold" style={{ color: i ? "#22c3f0" : "#f7e521" }}>
               CH{i + 1}
             </span>
-            <span>{ch[i] ? `${fmtEng(ch[i]!.vpp, "Vpp")}` : "--"}</span>
+            <span>{ch[i] ? fmtEng(ch[i]!.vpp, "Vpp") : "----"}</span>
             <span className="text-[#8b949b]">{ch[i] && ch[i]!.freq > 0 ? fmtEng(ch[i]!.freq, "Hz") : ""}</span>
             <span className="text-[#8b949b]">{ch[i] ? `avg ${fmtEng(ch[i]!.mean, "V")}` : ""}</span>
-          </div>
+          </button>
         ) : null,
       )}
     </div>
-    </>
   );
 }
 

@@ -1,5 +1,8 @@
 "use client";
 import { create } from "zustand";
+import { useBench } from "@/store/bench";
+
+export type InstTab = "meters" | "sources" | "heat" | "mode";
 
 /** transient UI state that should not be persisted */
 interface UiState {
@@ -26,6 +29,8 @@ interface UiState {
   circuit: string | null;
   /** the free breadboard's parts drawer is open; it stands where the analysis dock does, so opening a view closes it */
   partsOpen: boolean;
+  /** page of the instruments panel */
+  instTab: InstTab;
   setHover(h: UiState["hover"]): void;
   setCtrl(id: string | null): void;
   view(name: string): void;
@@ -51,6 +56,7 @@ export const useUi = create<UiState>((set) => ({
   guide: true,
   circuit: null,
   partsOpen: true,
+  instTab: "meters",
   setHover: (hover) => set({ hover }),
   setCtrl: (ctrl) => set({ ctrl }),
   view: (name) => set({ viewCmd: { name, t: Date.now() } }),
@@ -63,3 +69,9 @@ export const useUi = create<UiState>((set) => ({
   setCircuit: (circuit) => set({ circuit }),
   setPartsOpen: (partsOpen) => set({ partsOpen }),
 }));
+
+/** open the instruments panel at one of its pages */
+export function openInstruments(instTab: InstTab) {
+  useUi.setState({ instTab });
+  if (useBench.getState().panel !== "dmm") useBench.getState().setPanel("dmm");
+}

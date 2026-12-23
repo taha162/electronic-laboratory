@@ -1,6 +1,8 @@
 "use client";
 import { memo } from "react";
 import { create } from "zustand";
+import { useHeat } from "@/lab/heat";
+import { ELEVATED } from "@/lab/thermal";
 import { useBench } from "@/store/bench";
 import { useSim } from "@/lab/simController";
 import type { CustomPart, JackDef, ModuleDef, PartDef, PropDef } from "@/lab/types";
@@ -163,7 +165,8 @@ export function partCentre(m: ModuleDef, p: PartDef): [number, number] | null {
 
 /** overheating glow and smoke, scorch marks of burnt parts */
 function PartFx2D({ mod }: { mod: ModuleDef }) {
-  const stress = useSim((s) => s.readings.stress);
+  // glow and smoke follow the part's heat, not the power of the moment: they build up and fade
+  const heat = useHeat((s) => s.h);
   const damaged = useBench((s) => s.damaged ?? []);
   const custom = useBench((s) => s.customParts);
   const at = (gid: string): [number, number] | null => {
@@ -181,14 +184,14 @@ function PartFx2D({ mod }: { mod: ModuleDef }) {
         const p = at(id);
         return p ? <circle key={id} cx={p[0]} cy={p[1]} r={9} fill="url(#scorch)" /> : null;
       })}
-      {stress.map((s) => {
-        const p = at(s.id);
+      {Object.entries(heat).map(([id, h]) => {
+        const p = h >= ELEVATED ? at(id) : null;
         if (!p) return null;
-        const k = Math.min(2, s.power / s.rating / 2);
+        const k = Math.min(2, h - ELEVATED);
         return (
-          <g key={s.id}>
-            <circle cx={p[0]} cy={p[1]} r={6 + 4 * k} fill="#ff6a1a" opacity={0.35} className="animate-pulse" />
-            {[0, 1, 2].map((i) => (
+          <g key={id} data-hot={id}>
+            <circle cx={p[0]} cy={p[1]} r={6 + 4 * k} fill="#ff6a1a" opacity={0.12 + 0.16 * k} className={h > 1 ? "animate-pulse" : undefined} />
+            {h > 1.4 && [0, 1, 2].map((i) => (
               <circle key={i} cx={p[0] + (i - 1) * 2.5} cy={p[1] - 4} r={2.4 + i} fill="#d6d2c8" className="smoke-puff" style={{ animationDelay: `${i * 0.45}s`, opacity: 0.5 * Math.min(1, k) }} />
             ))}
           </g>

@@ -7,6 +7,9 @@ import { useLive } from "@/lab/live";
 import { CURRENT_COLOR } from "@/lab/scale";
 import { useSim } from "@/lab/simController";
 import { reading } from "@/lab/units";
+import { useHeat } from "@/lab/heat";
+import { heatOf, levelOf } from "@/lab/thermal";
+import { TOLERANCE, spreadOf } from "@/lab/realism";
 import { useT, type TKey } from "./i18n";
 import { Icon } from "./icons";
 
@@ -186,6 +189,32 @@ function partRows(p: PartInfo, an: Analysis, t: (k: TKey) => string, power: numb
   }
 }
 
+/** its rating, how warm it is, and in Real Lab mode how far it may be from its printed value */
+function HeatLine({ p }: { p: PartInfo }) {
+  const { t, lang } = useT();
+  const h = useHeat((s) => s.h[p.id] ?? 0);
+  const real = useBench((s) => s.labMode === "real");
+  const heat = p.def ? heatOf(p.def) : null;
+  const tol = real && p.def ? TOLERANCE[p.def.kind] : undefined;
+  if (!heat && !tol) return null;
+  const what = { value: { en: "of the printed value", ar: "من القيمة المطبوعة" }, gain: { en: "of the usual gain", ar: "من الكسب المعتاد" }, current: { en: "of the usual current", ar: "من التيار المعتاد" } }[p.def ? spreadOf(p.def.kind) : "value"];
+  return (
+    <p className="mt-1.5 text-[12px]">
+      {heat && (
+        <>
+          {t("ratedPower")}: <bdi className="font-mono">{reading(heat.rating, "W")}</bdi>
+          {!heat.source && ` (${t("basis_assumed")})`} · {t("tab_heat")}: <bdi className="font-mono">{Math.round(h * 100)} %</bdi> {p.state !== "burnt" && `(${t(`lv_${levelOf(h)}`)})`}
+        </>
+      )}
+      {tol && (
+        <span className="block">
+          <bdi className="font-mono">±{Math.round(tol * 100)} %</bdi> {what[lang]} · {t("modeNow")}
+        </span>
+      )}
+    </p>
+  );
+}
+
 function PartCard({ p, an }: { p: PartInfo; an: Analysis }) {
   const { t, lang } = useT();
   const live = p.state === "active" || p.state === "idle" || p.state === "short";
@@ -204,6 +233,7 @@ function PartCard({ p, an }: { p: PartInfo; an: Analysis }) {
               {r.name}: <bdi className="font-mono font-semibold">{reading(r.s!.mean, "W")}</bdi> ({t("q_mean")})
             </p>
           ))}
+      <HeatLine p={p} />
       {p.onBoard && <p className="mt-2 text-[11px] text-[var(--color-mute)]">{t("howMeasurePart")}</p>}
     </>
   );

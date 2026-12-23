@@ -40,7 +40,7 @@ export const EFFECTS: Effect[] = [
   { id: "gain", name: { en: "Oscilloscope voltage accuracy", ar: "دقة الجهد في الراسم" }, teach: { en: "exact", ar: "مضبوطة" }, real: { en: "a fixed error within ±2 %", ar: "خطأ ثابت ضمن ±2 %" }, basis: "spec" },
   { id: "band", name: { en: "Bandwidth and probe capacitance", ar: "عرض النطاق وسعة المجس" }, teach: { en: "off", ar: "متوقف" }, real: { en: "5 MHz and 100 pF at 1X, 100 MHz and 15 pF at 10X", ar: "5 MHz و 100 pF عند 1X، و 100 MHz و 15 pF عند 10X" }, basis: "both" },
   { id: "sampling", name: { en: "Sampling rate", ar: "معدل أخذ العينات" }, teach: { en: "not limiting: up to 8000 computed points per record", ar: "غير محدِّد: حتى 8000 نقطة محسوبة في التسجيل" }, real: { en: "the same: aliasing is not modelled", ar: "نفسه: التعرّج (aliasing) غير مُحاكى" }, basis: "model" },
-  { id: "time", name: { en: "Thermal time", ar: "زمن التسخين" }, teach: { en: "10 times faster than real", ar: "أسرع 10 مرات من الحقيقي" }, real: { en: "real speed (×1)", ar: "السرعة الحقيقية (×1)" }, basis: "assumed" },
+  { id: "time", name: { en: "Thermal time", ar: "زمن التسخين" }, teach: { en: "5 times faster than real", ar: "أسرع 5 مرات من الحقيقي" }, real: { en: "real speed (×1)", ar: "السرعة الحقيقية (×1)" }, basis: "assumed" },
   { id: "hints", name: { en: "Explanations of the readings", ar: "شرح القراءات" }, teach: { en: "shown, with what an ideal meter would read", ar: "ظاهر، مع ما يقرؤه جهاز مثالي" }, real: { en: "hidden until asked for; the reading's uncertainty is shown", ar: "مخفي حتى تطلبه، وتظهر حدود الخطأ في القراءة" }, basis: "model" },
 ];
 
@@ -83,4 +83,4 @@ export const SCOPE_LIMITS = {
 } as const;
 
 /** thermal time runs this many times faster than real time */
-export const THERMAL_SPEED: Record<LabMode, number> = { teach: 10, real: 1 };
+export const THERMAL_SPEED: Record<LabMode, number> = { teach: 5, real: 1 };

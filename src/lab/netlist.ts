@@ -537,6 +537,8 @@ export function buildCircuit(s: Snapshot): BuiltCircuit {
   for (const p of s.customParts as CustomPart[]) for (const g of p.gpins) userNodes.add(nodeOf(g));
   const { circuit, probes: pr, tau, reactive, map, open, ties } = prune({ nodeCount: next, elements: els }, probes, userNodes);
   hasReactive = reactive;
+  // a scope probe hanging free is as open as one on a dead socket
+  for (const id of ["ch1", "ch2"] as const) if (!s.leads[`osc.${id}`]) open.add(id);
   const key = JSON.stringify([
     s.moduleId,
     s.wires.map((w) => [w.a, w.b]),

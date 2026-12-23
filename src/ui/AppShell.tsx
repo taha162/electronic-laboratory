@@ -14,12 +14,14 @@ import { ScopePanel } from "./ScopePanel";
 import { SavesPanel } from "./SavesPanel";
 import { PartsPanel } from "./PartsPanel";
 import { HelpPanel } from "./HelpPanel";
+import { InstrumentsPanel } from "./InstrumentsPanel";
 import { KnobSheet } from "./KnobSheet";
 import { IntroScreen } from "./IntroScreen";
 import { GeneratorChip } from "./GeneratorChip";
 import { Alerts } from "./Alerts";
 import { AnalysisDock } from "./AnalysisDock";
 import { useLive } from "@/lab/live";
+import { useHeat } from "@/lab/heat";
 import { useT } from "./i18n";
 import { installAudioUnlock } from "@/audio/audio";
 
@@ -48,7 +50,7 @@ export default function AppShell() {
     setHydrated(true);
     // automation / debugging handle
     const w = window as unknown as { __lab?: Record<string, unknown> };
-    w.__lab = { ...(w.__lab ?? {}), bench: useBench, ui: useUi, sim: useSim, live: useLive, applyStep, EXPERIMENTS };
+    w.__lab = { ...(w.__lab ?? {}), bench: useBench, ui: useUi, sim: useSim, live: useLive, heat: useHeat, applyStep, EXPERIMENTS };
   }, []);
   return (
     <main className="fixed inset-0 select-none">
@@ -68,7 +70,8 @@ export default function AppShell() {
           {panel === "scope" && <ScopePanel />}
           {panel === "saves" && <SavesPanel />}
           {panel === "help" && <HelpPanel />}
-          {(panel === "parts" || moduleId === "breadboard") && panel !== "experiment" && panel !== "saves" && panel !== "help" && panel !== "scope" && <PartsPanel />}
+          {panel === "dmm" && <InstrumentsPanel />}
+          {(panel === "parts" || moduleId === "breadboard") && panel !== "experiment" && panel !== "saves" && panel !== "help" && panel !== "scope" && panel !== "dmm" && <PartsPanel />}
         </>
       )}
       {intro && <IntroScreen onGone={() => setIntro(false)} />}

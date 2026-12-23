@@ -3,7 +3,14 @@ import { Icon } from "./icons";
 import { useBench } from "@/store/bench";
 import { retrySimulation, useSim } from "@/lab/simController";
 import { SOURCE_LIMITS } from "@/lab/netlist";
+import { reading } from "@/lab/units";
+import { useHeat } from "@/lab/heat";
+import { THERMAL_SPEED } from "@/lab/realism";
+import { ELEVATED, levelOf } from "@/lab/thermal";
 import { useT } from "./i18n";
+import { openInstruments } from "./uiState";
+
+const pill = "glass flex min-h-11 items-center gap-2 rounded-full px-3.5 py-1 text-xs";
 
 /** realistic fault indicators: supplies in current limit, overheating and burnt parts */
 export function Alerts() {
@@ -11,9 +18,14 @@ export function Alerts() {
   const overload = useSim((s) => s.readings.overload);
   const stress = useSim((s) => s.readings.stress);
   const damaged = useBench((s) => s.damaged ?? []);
+  const fuses = useBench((s) => s.fuses ?? []);
+  const speed = useBench((s) => THERMAL_SPEED[s.labMode ?? "teach"]);
+  const { h, label } = useHeat();
   const error = useSim((s) => s.error);
   const unsettled = useSim((s) => s.unsettled);
-  if (!error && !unsettled && !overload.length && !stress.length && !damaged.length) return null;
+  // parts above their rating now, or still hot from before; burnt ones have their own line
+  const hot = [...new Set([...stress.map((q) => q.id), ...Object.keys(h).filter((id) => h[id] >= ELEVATED)])].filter((id) => !damaged.includes(id));
+  if (!error && !unsettled && !overload.length && !hot.length && !damaged.length && !fuses.length) return null;
   const names = [...new Set(overload.map((id) => SOURCE_LIMITS[id]?.name ?? id))];
   return (
     <div className="pointer-events-auto absolute inset-x-0 top-[5.6rem] z-20 mx-auto flex w-fit max-w-[94vw] flex-col items-center gap-1.5 text-[13px] md:top-[4.4rem] md:text-sm">
@@ -30,23 +42,47 @@ export function Alerts() {
       )}
       {unsettled && <div role="status" className="glass rounded-full px-3 py-1.5 text-xs">{t("simUnsettled")}</div>}
       {names.length > 0 && (
-        <div className="glass flex items-center gap-2 rounded-full !border-[var(--color-bad)]/40 px-3 py-1.5 text-xs text-[var(--color-bad)]">
-          <span className="inline-block h-2 w-2 rounded-full bg-[var(--color-bad)]" />
-          <Icon name="bolt" size={16} className="me-1 align-[-3px] text-[#d98a00]" />{t("overload")}: <b dir="ltr">{names.join(", ")}</b>
-        </div>
-      )}
-      {stress.length > 0 && (
-        <div className="glass flex items-center gap-2 rounded-full px-3 py-1.5 text-xs text-[#a85a00]">
-          <Icon name="flame" size={16} className="me-1 align-[-3px] text-[#e0661b]" />{t("hot")}:{" "}
-          <span dir="ltr">
-            {stress.map((s) => `${s.label} ${s.power.toFixed(2)}W/${s.rating}W`).join(" · ")}
+        <button className={`${pill} !border-[var(--color-bad)]/40 text-[var(--color-bad)]`} data-alert="overload" onClick={() => openInstruments("sources")}>
+          <Icon name="bolt" size={16} className="shrink-0 text-[#d98a00]" />
+          <span>
+            {t("overload")}: <b dir="ltr">{names.join(", ")}</b>
           </span>
-        </div>
+        </button>
+      )}
+      {fuses.length > 0 && (
+        <button className={pill} data-alert="fuse" onClick={() => openInstruments("meters")}>
+          <Icon name="bolt" size={16} className="shrink-0 text-[var(--color-bad)]" />
+          <span>
+            {t("fuseBlown")} <bdi>{fuses.map((f) => (f === "dmm" ? 1 : 2)).join(" + ")}</bdi> · <u>{t("why")}</u>
+          </span>
+        </button>
+      )}
+      {hot.length > 0 && (
+        <button className={`${pill} text-[#8f4a00]`} data-alert="hot" onClick={() => openInstruments("heat")}>
+          <Icon name="flame" size={16} className="shrink-0 text-[#e0661b]" />
+          <span className="text-start">
+            {hot.slice(0, 3).map((id) => {
+              const q = stress.find((x) => x.id === id);
+              return (
+                <span key={id} className="me-2 inline-block whitespace-nowrap">
+                  <b dir="ltr">{q?.label ?? label[id] ?? id.slice(2)}</b> {t(q && (h[id] ?? 0) < ELEVATED ? "heating" : `lv_${levelOf(h[id] ?? 0)}`)}{" "}
+                  <bdi dir="ltr" className="font-mono">
+                    {Math.round((h[id] ?? 0) * 100)}%{q ? ` · ${reading(q.power, "W")} / ${reading(q.rating, "W")}` : ""}
+                  </bdi>
+                </span>
+              );
+            })}
+            {hot.length > 3 && <bdi>+{hot.length - 3} </bdi>}
+            <bdi dir="ltr" className="whitespace-nowrap text-[11px] opacity-80" title={t("heatSpeed")}>
+              ⏱ ×{speed}
+            </bdi>
+          </span>
+        </button>
       )}
       {damaged.length > 0 && (
-        <div className="glass flex items-center gap-2 rounded-full px-3 py-1.5 text-xs">
+        <div className={pill}>
           <Icon name="burst" size={16} className="me-1 align-[-3px] text-[var(--color-bad)]" />{t("burnt")}: <span dir="ltr">{damaged.map((d) => d.replace(/^[mu]\./, "")).join(", ")}</span>
-          <button className="btn !py-1" onClick={() => useBench.getState().repairAll()}>
+          <button className="btn min-h-11 shrink-0 !rounded-full" onClick={() => useBench.getState().repairAll()}>
             {t("replace")}
           </button>
         </div>
