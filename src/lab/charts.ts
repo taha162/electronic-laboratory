@@ -307,7 +307,7 @@ function waveCharts(exp: ExperimentDef, x: Ctx): ChartModel[] {
       const w = x.work?.waves[String(i)];
       if (!w) return;
       const step = exp.steps[i].title;
-      const us = w.tdiv < 1e-3;
+      const us = w.dt * Math.max(w.ch[0]?.length ?? 0, w.ch[1]?.length ?? 0) < 2e-3;
       const at = (n: number) => (w.t0 + n * w.dt) * (us ? 1e6 : 1e3);
       const series = w.ch.flatMap((d, ch): Series[] => (d ? [{ id: `ch${ch + 1}`, name: ch ? l("CH2", "CH2") : l("CH1", "CH1"), kind: "measured", slot: ch, join: true, pts: d.map((y, n) => ({ x: at(n), y })) }] : []));
       const s = exp.id === "ex2" ? SHAPES[k] : undefined;
@@ -337,6 +337,12 @@ export const hasData = (c: ChartModel) => c.series.some((s) => s.kind === "measu
 export function chartsOf(exp: ExperimentDef, x: Ctx, circuit?: string): ChartModel[] {
   return [...tableCharts(exp, x), ...waveCharts(exp, x)].filter((c) => !circuit || c.circuits.includes(circuit));
 }
+/** in a plot of many circuits, theory stands only where there is a measurement to set beside it */
+export const theoryBeside = (c: ChartModel): ChartModel => {
+  if (c.form !== "dots") return c;
+  const rows = new Set(c.series.filter((s) => s.kind === "measured").flatMap((s) => s.pts.map((p) => p.x)));
+  return { ...c, series: c.series.map((s) => (s.kind === "theory" ? { ...s, pts: s.pts.filter((p) => rows.has(p.x)) } : s)) };
+};
 /** the chart without theory (before the student has predicted) */
 export const measuredOnly = (c: ChartModel): ChartModel => ({ ...c, series: c.series.filter((s) => s.kind === "measured"), levels: undefined, note: c.series.some((s) => s.kind === "theory") && c.id !== "ivr" && c.id !== "ledr" && c.id !== "zener" ? undefined : c.note });
 

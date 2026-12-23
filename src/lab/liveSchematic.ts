@@ -1177,3 +1177,11 @@ function breadboard(s: Snapshot, links: Link[], out: Drawing, pos: Map<string, P
   }
   return g;
 }
+
+/** the drawing with the letters inside its meters and generator */
+export function drawingOf(s: Snapshot, all: boolean) {
+  const g = drawSchematic(s, all);
+  const letters: Record<string, string> = { "src.fg": ["", "TRI", "SQ"][Math.round(s.knobs["fg.func"] ?? 0)] ?? "" };
+  for (const p of g.parts) if (p.sym === "M" && p.id) letters[p.id] = meterLetter(p.id, s);
+  return { g, letters };
+}

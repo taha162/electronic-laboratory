@@ -3,7 +3,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useBench, snapshotOf } from "@/store/bench";
 import type { Analysis, Path } from "@/lab/analysis";
-import { drawSchematic, meterLetter, type Drawing } from "@/lab/liveSchematic";
+import { drawingOf, type Drawing } from "@/lab/liveSchematic";
 import { buildCircuit } from "@/lab/netlist";
 import { reducedMotion, scaleMax, useAfterPaint, useLive, wiringKey } from "@/lab/live";
 import { useUi } from "./uiState";
@@ -19,9 +19,7 @@ const drawingKey = () => {
 const kept = new Map<string, ReturnType<typeof draw>>();
 function draw(all: boolean) {
   const s = snapshotOf(useBench.getState());
-  const g = drawSchematic(s, all);
-  const letters: Record<string, string> = { "src.fg": ["", "TRI", "SQ"][Math.round(s.knobs["fg.func"] ?? 0)] ?? "" };
-  for (const p of g.parts) if (p.sym === "M" && p.id) letters[p.id] = meterLetter(p.id, s);
+  const { g, letters } = drawingOf(s, all);
   return { g, nodeOf: buildCircuit(s).nodeOf, letters };
 }
 /** the drawing of the present wiring; drawn again only when something is connected differently */

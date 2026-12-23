@@ -192,6 +192,8 @@ body {
 }
 .btn:focus-visible,
 select:focus-visible,
+textarea:focus-visible,
+summary:focus-visible,
 input:focus-visible {
   outline: 2px solid var(--color-accent);
   outline-offset: 2px;
@@ -300,6 +302,93 @@ input:focus-visible {
   background: var(--color-wash);
   border: 1px solid var(--color-edge);
 }
+.eq sub,
+.eq sup {
+  font-size: 0.74em;
+  line-height: 0;
+}
+.eq {
+  font-family: var(--font-mono);
+  white-space: normal;
+}
+textarea {
+  width: 100%;
+  min-height: 5.5rem;
+  resize: vertical;
+  line-height: 1.6;
+  user-select: text;
+}
+/* the stages of an experiment: seven equal tabs on every width */
+.stage {
+  position: relative;
+  display: flex;
+  min-width: 0;
+  min-height: 44px;
+  flex: 1 1 auto;
+  align-items: center;
+  justify-content: center;
+  padding-inline: 0.12rem;
+  font-size: 0.74rem;
+  font-weight: 500;
+  color: var(--color-mute);
+  cursor: pointer;
+}
+.stage[aria-current="step"] {
+  color: var(--color-accent);
+  font-weight: 700;
+}
+.stage[aria-current="step"]::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0.35rem;
+  bottom: -1px;
+  height: 3px;
+  border-radius: 3px 3px 0 0;
+  background: var(--color-accent);
+}
+.stage:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: -3px;
+}
+.sec {
+  margin: 1.1rem 0 0.4rem;
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+summary {
+  list-style: none;
+}
+summary::-webkit-details-marker {
+  display: none;
+}
+.fold > summary {
+  display: flex;
+  min-height: 44px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.fold > summary::after {
+  content: "";
+  width: 0.5rem;
+  height: 0.5rem;
+  margin-inline-end: 0.3rem;
+  border-inline-end: 2px solid var(--color-mute);
+  border-bottom: 2px solid var(--color-mute);
+  transform: rotate(45deg);
+  flex-shrink: 0;
+}
+[dir="rtl"] .fold > summary::after {
+  transform: rotate(-45deg);
+}
+.fold[open] > summary::after {
+  transform: rotate(225deg);
+}
+[dir="rtl"] .fold[open] > summary::after {
+  transform: rotate(135deg);
+}
 .scroll-thin::-webkit-scrollbar {
   width: 6px;
   height: 6px;
@@ -316,6 +405,7 @@ input:focus-visible {
 }
 input[type="number"],
 input[type="text"],
+textarea,
 select {
   background: var(--color-wash);
   border: 1px solid var(--color-edge);

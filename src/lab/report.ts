@@ -5,7 +5,7 @@
 import type { CellModes, Snapshot } from "@/store/bench";
 import type { ExperimentDef, L10n, TableDef } from "./experiments";
 import { circuitsOf } from "./circuits";
-import { chartsOf, csv, hasData, type ChartModel } from "./charts";
+import { chartsOf, csv, hasData, theoryBeside, type ChartModel } from "./charts";
 import { circuitProgress, colName, compareCircuit, derivedOf, done, guesses, openItems, questionsOf, rowName, started, tableOf, type Derived, type Guess, type OpenItem, type Progress, type Row } from "./evaluate";
 import { getModule } from "./modules";
 import { fgSettings } from "./netlist";
@@ -105,7 +105,7 @@ export function buildReport(exp: ExperimentDef, s: { results: Record<string, str
   const x = ctxOf(s.results, s.sources, s.work),
     w = s.work,
     none = ctxOf(undefined);
-  const all = chartsOf(exp, x).filter(hasData);
+  const all = chartsOf(exp, x).filter(hasData).map(theoryBeside);
   const shared = all.filter((c) => c.circuits.length > 1);
   const taken = { teach: 0, real: 0 };
   for (const t of exp.tables)

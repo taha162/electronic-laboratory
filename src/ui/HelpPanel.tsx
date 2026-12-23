@@ -1,6 +1,6 @@
 "use client";
 import { useBench } from "@/store/bench";
-import { Panel } from "./ExperimentPanel";
+import { Panel } from "./Panel";
 import { useT } from "./i18n";
 
 export function HelpPanel() {
