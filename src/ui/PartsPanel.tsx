@@ -3,6 +3,7 @@ import { Icon } from "./icons";
 import { useState } from "react";
 import { useBench, type Placing } from "@/store/bench";
 import type { PartKind } from "@/lab/types";
+import { C_FILM, C_POLAR, L_VALUES, LED_COLOR, R_BASIC, R_E12, valueText } from "@/lab/stock";
 import type { Fig } from "@/lab/schematicTypes";
 import { LEG_NAMES, LEG_TAGS } from "@/lab/partGeometry";
 import { Schematic } from "./Schematic";
@@ -13,7 +14,9 @@ import { usePhone } from "./usePhone";
 interface Entry {
   kind: PartKind;
   name: { en: string; ar: string };
-  values?: { v: number; label: string }[];
+  /** values offered as chips; `all`: the whole series, in a list beside them */
+  values?: number[];
+  all?: number[];
   models?: { m: string; label: string; name?: "c_red" | "c_green" | "c_yellow"; color?: string }[];
   /** value shown first */
   pick?: number;
@@ -22,19 +25,16 @@ const ENTRIES: Entry[] = [
   {
     kind: "R",
     name: { en: "Resistor", ar: "مقاومة" },
-    values: [100, 220, 470, 1e3, 2.2e3, 4.7e3, 10e3, 22e3, 47e3, 100e3, 1e6].map((v) => ({ v, label: v >= 1e6 ? `${v / 1e6}M` : v >= 1e3 ? `${v / 1e3}K` : `${v}` })),
-    pick: 6,
+    values: R_BASIC,
+    all: R_E12,
+    pick: 10e3,
   },
-  {
-    kind: "C",
-    name: { en: "Capacitor", ar: "متسعة" },
-    values: [1e-9, 10e-9, 100e-9, 1e-6].map((v) => ({ v, label: v >= 1e-6 ? `${v * 1e6}µ` : `${Math.round(v * 1e9)}n` })),
-  },
-  { kind: "CP", name: { en: "Electrolytic", ar: "متسعة كيميائية" }, values: [10e-6, 47e-6, 100e-6, 220e-6].map((v) => ({ v, label: `${Math.round(v * 1e6)}µ` })) },
-  { kind: "L", name: { en: "Inductor", ar: "ملف" }, values: [1e-3, 10e-3, 100e-3].map((v) => ({ v, label: `${v * 1e3}mH` })) },
+  { kind: "C", name: { en: "Capacitor", ar: "متسعة" }, values: C_FILM },
+  { kind: "CP", name: { en: "Electrolytic", ar: "متسعة كيميائية" }, values: C_POLAR },
+  { kind: "L", name: { en: "Inductor", ar: "ملف" }, values: L_VALUES },
   { kind: "D", name: { en: "Diode", ar: "دايود" }, models: [{ m: "1N4001", label: "1N4001" }, { m: "1N4148", label: "1N4148" }, { m: "1N34A", label: "1N34A Ge" }] },
   { kind: "Z", name: { en: "Zener", ar: "زينر" }, models: [{ m: "1N4733", label: "5.1V" }, { m: "1N4740", label: "10V" }] },
-  { kind: "LED", name: { en: "LED", ar: "ثنائي ضوئي" }, models: [{ m: "LED_RED", label: "red", name: "c_red", color: "#ff2a1a" }, { m: "LED_GRN", label: "green", name: "c_green", color: "#22ff44" }, { m: "LED_YEL", label: "yellow", name: "c_yellow", color: "#ffd21a" }] },
+  { kind: "LED", name: { en: "LED", ar: "ثنائي ضوئي" }, models: [{ m: "LED_RED", label: "red", name: "c_red", color: LED_COLOR.LED_RED }, { m: "LED_GRN", label: "green", name: "c_green", color: LED_COLOR.LED_GRN }, { m: "LED_YEL", label: "yellow", name: "c_yellow", color: LED_COLOR.LED_YEL }] },
   { kind: "NPN", name: { en: "NPN", ar: "NPN" }, models: [{ m: "2N3904", label: "2N3904" }, { m: "C1815", label: "C1815" }] },
   { kind: "PNP", name: { en: "PNP", ar: "PNP" }, models: [{ m: "2N3906", label: "2N3906" }] },
   { kind: "NJF", name: { en: "N-JFET", ar: "JFET نوع N" }, models: [{ m: "2SK30", label: "2SK30" }] },
@@ -75,6 +75,7 @@ export function PartsPanel() {
   const setOpen = useUi.getState().setPartsOpen;
   const { phone } = usePhone();
   const [kind, setKind] = useState<PartKind>("R");
+  /** the value (or the number of the type) chosen last, by kind */
   const [sel, setSel] = useState<Record<string, number>>({});
   if (moduleId !== "breadboard") return null;
   if (placing) return <PlacingBar placing={placing} />;
@@ -97,12 +98,12 @@ export function PartsPanel() {
     );
 
   const e = ENTRIES.find((x) => x.kind === kind)!;
-  const opts = e.values ?? e.models ?? [];
-  const i = sel[kind] ?? e.pick ?? 0;
+  const opts = e.values ? e.values.map((v) => ({ v, label: valueText(e.kind, v) })) : (e.models ?? []).map((m, k) => ({ v: k, label: m.name ? t(m.name) : m.label }));
+  const i = sel[kind] ?? e.pick ?? opts[0].v;
+  const pickIt = (v: number) => setSel({ ...sel, [kind]: v });
   const start = () => {
-    const v = e.values?.[i];
     const m = e.models?.[i];
-    useBench.getState().startPlacing({ kind: e.kind, value: v?.v, model: m?.m, color: m?.color, text: v?.label ?? (m?.name ? t(m.name) : m?.label) });
+    useBench.getState().startPlacing({ kind: e.kind, value: m ? undefined : i, model: m?.m, color: m?.color, text: m ? (m.name ? t(m.name) : m.label) : valueText(e.kind, i) });
   };
 
   return (
@@ -138,12 +139,24 @@ export function PartsPanel() {
         </div>
         {opts.length > 1 && (
           <div className="no-bar -mx-0.5 mb-2.5 flex gap-1 overflow-x-auto px-0.5">
-            {opts.map((o, k) => (
-              <button key={k} className="value-chip" data-on={k === i} onClick={() => setSel({ ...sel, [kind]: k })}>
-                {"name" in o && o.name ? t(o.name) : o.label}
+            {opts.map((o) => (
+              <button key={o.v} className="value-chip" data-on={o.v === i} onClick={() => pickIt(o.v)}>
+                {o.label}
               </button>
             ))}
           </div>
+        )}
+        {e.all && (
+          <label className="mb-2.5 flex items-center justify-between gap-2 text-[12px]">
+            {t("allValues")}
+            <select className="min-w-[6.5rem] bg-card font-mono" dir="ltr" data-all-values value={i} onChange={(x) => pickIt(+x.target.value)}>
+              {e.all.map((v) => (
+                <option key={v} value={v}>
+                  {valueText(e.kind, v)}
+                </option>
+              ))}
+            </select>
+          </label>
         )}
         <button className="btn btn-primary w-full justify-center" onClick={start}>
           <Icon name="plus" size={16} /> {t("placeOnBoard")}

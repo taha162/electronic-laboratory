@@ -35,6 +35,9 @@ export interface DesignRecord {
 export const designVersion = (s: Snapshot): string =>
   circuitVersion({ ...s, wires: [...s.wires], leads: { "osc.ch1": null, "osc.ch1g": null, "osc.ch2": null, "osc.ch2g": null, "dmm.v": null, "dmm.com": null, "dmm2.v": null, "dmm2.com": null }, dmmMode: "off", dmm2Mode: "off", fuses: [], labMode: "teach" });
 
+/** the same design, whatever was since recorded about it */
+export const sameDesign = (a: DesignRecord | null, b: DesignRecord | null) => !!a && !!b && a.kind === b.kind && JSON.stringify([a.form, a.at]) === JSON.stringify([b.form, b.at]);
+
 const isObj = (x: unknown): x is Record<string, unknown> => typeof x === "object" && x !== null && !Array.isArray(x);
 const text = (x: unknown, n: number) => (typeof x === "string" ? x.slice(0, n) : "");
 /** a record read from outside (a file, browser storage): null unless it is usable */
