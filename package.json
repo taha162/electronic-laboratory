@@ -5,7 +5,7 @@
   "description": "Interactive 2D replica of the University of Mosul electronic circuits laboratory bench with a real circuit simulator",
   "scripts": {
     "dev": "next dev",
-    "build": "next build",
+    "build": "next build && node scripts/offline.mjs",
     "start": "next start",
     "typecheck": "tsc --noEmit",
     "test:sim": "tsx scripts/sim-test.ts",

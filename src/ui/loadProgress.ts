@@ -14,6 +14,8 @@ interface LoadState {
   stage: LoadStage;
   pct: number;
   detail: string;
+  /** the bench could not be fetched: asks for it again */
+  retry: (() => void) | null;
   reach(stage: LoadStage, pct: number, detail?: string): void;
 }
 
@@ -21,5 +23,6 @@ export const useLoad = create<LoadState>((set) => ({
   stage: "engine",
   pct: 0,
   detail: "",
+  retry: null,
   reach: (stage, pct, detail = "") => set((s) => ({ stage, pct: Math.max(s.pct, Math.min(100, pct)), detail })),
 }));
