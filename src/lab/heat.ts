@@ -8,23 +8,10 @@ import { create } from "zustand";
 import { useBench } from "@/store/bench";
 import type { DmmId } from "./types";
 import { THERMAL_SPEED } from "./realism";
-import { FAIL, FUSE, stepHeat } from "./thermal";
+import { FAIL, FUSE, stepHeat, type Loads } from "./thermal";
 import { DMM_FUSE, DMM_SHUNT } from "./dmm";
 
-/** what one part dissipates now, against what it may */
-export interface Load {
-  id: string;
-  label: string;
-  power: number;
-  rating: number;
-  tau: number;
-}
-export interface Loads {
-  parts: Record<string, Load>;
-  /** rms current through each multimeter's mA socket (A) */
-  fuse: Record<DmmId, number>;
-}
-export const NO_LOADS: Loads = { parts: {}, fuse: { dmm: 0, dmm2: 0 } };
+export { NO_LOADS, type Load, type Loads } from "./thermal";
 
 /** heat of the parts that are not cold, rounded to whole per cent (1 = the rated rise) */
 export const useHeat = create<{ h: Record<string, number>; label: Record<string, string> }>(() => ({ h: {}, label: {} }));

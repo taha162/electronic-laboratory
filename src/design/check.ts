@@ -14,10 +14,10 @@ import { heatOf } from "@/lab/thermal";
 import { fgDialFor } from "@/lab/trainer";
 import type { CustomPart } from "@/lab/types";
 import { si } from "@/lab/units";
-import { buildWhatIf, type Changes } from "@/lab/whatIf";
+import { buildWhatIf, type Changes } from "@/lab/changed";
 import { modelFits } from "@/sim/models";
 import type { SimResult } from "@/sim/types";
-import type { Snapshot } from "@/store/bench";
+import type { Snapshot } from "@/store/saved";
 import { supplyFor, tdivFor, VRRM } from "./make";
 import { L, type Spec } from "./spec";
 

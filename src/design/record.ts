@@ -4,7 +4,7 @@
  * parts, like any other circuit. This file is part of the first page, so it holds no texts.
  */
 import { circuitVersion } from "@/lab/circuitVersion";
-import type { Snapshot } from "@/store/bench";
+import type { Snapshot } from "@/store/saved";
 
 export const KINDS = ["divider", "led", "lowpass", "highpass", "zener", "half", "bridge", "ce", "switch"] as const;
 export type DesignKind = (typeof KINDS)[number];

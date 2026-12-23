@@ -2,17 +2,17 @@
  * "What if ...?": the present circuit with a few values changed, solved by the same engine beside the
  * bench. Nothing here writes to the bench; a change exists only in the request for the run.
  */
-import { circuitAt, T_NOMINAL, T_RANGE } from "@/sim/temperature";
+import { T_NOMINAL, T_RANGE } from "@/sim/temperature";
 import type { Element } from "@/sim/types";
 import type { Snapshot } from "@/store/bench";
 import { Analysis, type PartInfo } from "./analysis";
-import { buildCircuit, type BuiltCircuit } from "./netlist";
+import { buildWhatIf, type Changes } from "./changed";
+import type { BuiltCircuit } from "./netlist";
 import type { L10n } from "./experiments";
 import { solveBeside } from "./simOnce";
 import { fgAmplitudeVpp } from "./trainer";
 
-/** what is changed, by key: "temp", "v:<source>", "knob:<id>" or "<field>:<element>" */
-export type Changes = Record<string, number>;
+export { buildWhatIf, type Changes };
 
 /** a quantity that may be varied: its present value and the range offered */
 export interface Dial {
@@ -32,29 +32,6 @@ export interface Dial {
 
 type Of<T extends Element["t"]> = Extract<Element, { t: T }>;
 const find = <T extends Element["t"]>(b: BuiltCircuit, id: string, t: T) => b.circuit.elements.find((e): e is Of<T> => e.id === id && e.t === t);
-
-/** the bench with the changed knobs, and the circuit built from it with the other changes put in */
-export function buildWhatIf(s: Snapshot, changes: Changes): BuiltCircuit {
-  const knobs = { ...s.knobs };
-  for (const [k, v] of Object.entries(changes)) if (k.startsWith("knob:")) knobs[k.slice(5)] = v;
-  const b = buildCircuit({ ...s, knobs });
-  let elements = b.circuit.elements;
-  const set = (id: string, f: (e: Element) => Element) => (elements = elements.map((e) => (e.id === id ? f(e) : e)));
-  for (const [key, v] of Object.entries(changes)) {
-    const at = key.indexOf(":");
-    const [field, id] = [key.slice(0, at), key.slice(at + 1)];
-    if (field === "v") set(id, (e) => (e.t !== "V" ? e : { ...e, w: e.w.kind === "dc" ? { ...e.w, v } : { ...e.w, amp: v } }));
-    else if (field === "r") set(id, (e) => (e.t === "R" ? { ...e, r: v } : e));
-    else if (field === "c") set(id, (e) => (e.t === "C" ? { ...e, c: v } : e));
-    else if (field === "l") set(id, (e) => (e.t === "L" ? { ...e, l: v } : e));
-    else if (field === "bv") set(id, (e) => (e.t === "D" ? { ...e, m: { ...e.m, bv: v } } : e));
-    else if (field === "bf") set(id, (e) => (e.t === "Q" ? { ...e, m: { ...e.m, bf: v } } : e));
-    else if (field === "vto") set(id, (e) => (e.t === "F" ? { ...e, m: { ...e.m, vto: v } } : e));
-  }
-  let circuit = { ...b.circuit, elements };
-  if (changes.temp !== undefined) ({ circuit } = circuitAt(circuit, changes.temp));
-  return { ...b, circuit, key: `${b.key}|${JSON.stringify(Object.entries(changes).sort())}` };
-}
 
 /** parts in the same circuit as this one; two circuits that share only the ground do not act on each other */
 function neighbours(b: BuiltCircuit, id: string): Set<string> {

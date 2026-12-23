@@ -5,12 +5,12 @@
  */
 import type { SimResult } from "@/sim/types";
 import { measure } from "@/sim/measure";
-import { DEFAULT_LEADS, type Snapshot } from "@/store/bench";
+import { DEFAULT_LEADS, type Snapshot } from "@/store/saved";
 import { Analysis } from "./analysis";
 import type { L10n } from "./experiments";
 import { asFault, foundBench, healed, healthyBench, METERS, sameClaim, stillFaulty, type Claim, type Hunt, type Point } from "./hunts";
 import type { BuiltCircuit } from "./netlist";
-import { computeReadings } from "./simController";
+import { computeReadings } from "./instrumentReadings";
 
 export interface Solved {
   r: SimResult;

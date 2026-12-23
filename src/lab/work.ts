@@ -3,7 +3,7 @@
  * how the circuit was wired when a reading was taken, recorded waveforms, and their own words.
  * Everything here is plain data; `readWork` accepts it from files and storage without trusting it.
  */
-import type { Snapshot } from "@/store/bench";
+import type { Snapshot } from "@/store/saved";
 import type { LabMode } from "./realism";
 
 export const STAGES = ["goal", "predict", "build", "measure", "analyze", "explain", "report"] as const;

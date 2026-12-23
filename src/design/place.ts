@@ -1,7 +1,7 @@
 /** A plan put on the free breadboard: ordinary parts, cords, leads and knobs of the bench. */
 import { valueText, LED_COLOR } from "@/lab/stock";
 import type { CustomPart, LeadId, Wire } from "@/lab/types";
-import { DEFAULT_LEADS, DEFAULT_SCOPE, defaultKnobs, type Snapshot } from "@/store/bench";
+import { DEFAULT_LEADS, DEFAULT_SCOPE, defaultKnobs, type Snapshot } from "@/store/saved";
 import { layOut, type Piece } from "./layout";
 import type { Plan } from "./make";
 

@@ -4,7 +4,7 @@
  * reading gives another one. A solution carries the version it was computed for, and is shown as
  * current only while the bench still has that version.
  */
-import type { Snapshot } from "@/store/bench";
+import type { Snapshot } from "@/store/saved";
 
 /** knobs that only change what a display shows */
 const DISPLAY = new Set(["dvm.sel", "dvm.rng"]);

@@ -4,7 +4,7 @@
  * instrument that is used wrongly on a healthy circuit. Everything the student then reads comes from
  * the simulation of that bench; nothing here holds a reading.
  */
-import { DEFAULT_LEADS, DEFAULT_SCOPE, defaultKnobs, type DmmMode, type ScopeSettings, type Snapshot } from "@/store/bench";
+import { DEFAULT_LEADS, DEFAULT_SCOPE, defaultKnobs, type DmmMode, type ScopeSettings, type Snapshot } from "@/store/saved";
 import type { Analysis } from "./analysis";
 import { EXPERIMENT_BY_ID, effectiveStep, type L10n } from "./experiments";
 import { getModule } from "./modules";
