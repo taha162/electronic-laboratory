@@ -7,6 +7,8 @@ import { modelFits } from "@/sim/models";
 import { TRAINER_KNOBS } from "@/lab/trainer";
 import { MODULE_BY_ID, MODULE_KNOB_DEFAULTS, getModule } from "@/lab/modules";
 import { EXPERIMENT_BY_ID } from "@/lab/experiments";
+import { LED_COLOR, valueText } from "@/lab/stock";
+import { readDesign, sameDesign, type DesignRecord } from "@/design/record";
 import { legsShorted, reversePins, rotatePins } from "@/lab/partGeometry";
 import { readSource, type CellSource } from "@/lab/results";
 import { EMPTY_WORK, NO_STUDENT, hasWork, isObj, readStudent, readTables, readWork, type Student, type Work } from "@/lab/work";
@@ -68,8 +70,11 @@ export type CellModes = Record<string, string[][]>;
 /** per result table, where each filled cell came from (see CellSource) */
 export type CellSources = Record<string, CellSource[][]>;
 
-/** format of saved work and exported files: 1 = up to phase 3, 2 = with cell sources and the experiment's work */
-export const SAVE_VERSION = 2;
+/**
+ * format of saved work and exported files: 1 = up to phase 3, 2 = with cell sources and the
+ * experiment's work, 3 = with the design the circuit was made from
+ */
+export const SAVE_VERSION = 3;
 
 export interface SavedExperiment {
   /** absent in saves of format 1 */
@@ -85,11 +90,13 @@ export interface SavedExperiment {
   resultModes?: CellModes;
   resultSources?: CellSources;
   work?: Work;
+  /** the design on the bench; absent in saves of formats 1 and 2 */
+  design?: DesignRecord;
   /** made by the app before other work was opened over it */
   auto?: boolean;
 }
 
-export type PanelId = "none" | "scope" | "dmm" | "experiment" | "saves" | "parts" | "help" | "hunt" | "micro";
+export type PanelId = "none" | "scope" | "dmm" | "experiment" | "saves" | "parts" | "help" | "hunt" | "micro" | "design";
 
 export interface Placing {
   kind: PartKind;
@@ -165,12 +172,15 @@ export interface Stash {
   snap: Snapshot;
   experimentId: string | null;
   step: number;
+  design?: DesignRecord | null;
 }
 
 const HANDS_FREE = { pending: null, heldLead: null, selectedWire: null, placing: null };
 
 export interface BenchState extends Snapshot {
   stash: Stash | null;
+  /** the design that stands on the bench, if one was placed */
+  design: DesignRecord | null;
   lang: Lang;
   wireColor: WireColor;
   pending: string | null; // jack where a new wire starts
@@ -243,6 +253,12 @@ export interface BenchState extends Snapshot {
   rotatePart(id: string): boolean;
   /** swap a placed part's legs end for end */
   reversePart(id: string): void;
+  /** put another value or type in the place of a part */
+  setPartValue(id: string, to: { value: number } | { model: string }): void;
+  /** put a designed circuit on the table; unsaved work is first kept under `backupName` */
+  placeDesign(snap: Snapshot, design: DesignRecord, backupName: string): void;
+  /** change what is recorded about the design on the bench */
+  setDesign(fn: (d: DesignRecord) => DesignRecord | null): void;
   /** take a placed part off the board and place it again leg by leg */
   movePart(id: string): void;
   /** false when the browser refused to keep it */
@@ -270,16 +286,22 @@ export interface HistoryEntry {
   wires: Wire[];
   leads: Record<LeadId, string | null>;
   customParts: CustomPart[];
+  design: DesignRecord | null;
 }
 const HISTORY_MAX = 120;
-const entryOf = (s: HistoryEntry): HistoryEntry => ({ moduleId: s.moduleId, damaged: s.damaged, wires: s.wires, leads: s.leads, customParts: s.customParts });
+const entryOf = (s: HistoryEntry): HistoryEntry => ({ moduleId: s.moduleId, damaged: s.damaged, wires: s.wires, leads: s.leads, customParts: s.customParts, design: s.design });
 function hist(s: HistoryEntry & { past: HistoryEntry[] }) {
   const past = [...s.past, entryOf(s)];
   if (past.length > HISTORY_MAX) past.shift();
   return { past, future: [] as HistoryEntry[] };
 }
 /** the bench as it was; undoing a cord does not un-burn a part, but going back to another board does bring that board's parts */
-const restore = (s: HistoryEntry, e: HistoryEntry) => ({ ...e, damaged: e.moduleId === s.moduleId ? s.damaged : e.damaged });
+const restore = (s: HistoryEntry, e: HistoryEntry) => ({
+  ...e,
+  damaged: e.moduleId === s.moduleId ? s.damaged : e.damaged,
+  // what was since written about the same design is not a change of the wiring
+  design: sameDesign(s.design, e.design) ? s.design : e.design,
+});
 
 const PIN_COUNT: Record<PartKind, number> = {
   R: 2, C: 2, CP: 2, L: 2, D: 2, Z: 2, LED: 2, NPN: 3, PNP: 3, NJF: 3, NMOS: 3, POT: 3, RV: 2, OA: 5, EXT: 2, SW: 2,
@@ -349,6 +371,7 @@ export function readSave(x: unknown, keepId = false): SavedExperiment | null {
     // a save of format 1 has neither: its values are of unknown origin and there is no written work
     resultSources: readSources(x.resultSources),
     work: readWork(x.work, readSnapshot),
+    ...(readDesign(x.design) ? { design: readDesign(x.design)! } : {}),
     ...(x.auto === true ? { auto: true } : {}),
     v: SAVE_VERSION,
   };
@@ -372,12 +395,12 @@ export function readSaveFile(content: string): FileCheck {
 export const saveFileText = (saves: SavedExperiment[]) => JSON.stringify({ format: `mosul-elab/${SAVE_VERSION}`, saves }, null, 1);
 
 /** what a save keeps, as text: two benches with the same content give the same text */
-const content = (x: { experimentId: string | null; snapshot: Snapshot; results: unknown; resultSources?: unknown; work?: Work }) => {
+const content = (x: { experimentId: string | null; snapshot: Snapshot; results: unknown; resultSources?: unknown; work?: Work; design?: DesignRecord }) => {
   const { wires, customParts, ...rest } = x.snapshot;
   const { stage: _s, circuit: _c, step: _t, ...written } = x.work ?? EMPTY_WORK;
-  return JSON.stringify([x.experimentId, wires.map((w) => [w.a, w.b, w.color, w.kind]), customParts.map((p) => [p.kind, p.value, p.model, p.gpins]), rest.moduleId, rest.leads, rest.knobs, rest.power, rest.scope, rest.dmmMode, rest.dmm2Mode, rest.damaged, rest.fuses, rest.labMode, x.results, written]);
+  return JSON.stringify([x.experimentId, wires.map((w) => [w.a, w.b, w.color, w.kind]), customParts.map((p) => [p.kind, p.value, p.model, p.gpins]), rest.moduleId, rest.leads, rest.knobs, rest.power, rest.scope, rest.dmmMode, rest.dmm2Mode, rest.damaged, rest.fuses, rest.labMode, x.results, written, x.design && [x.design.kind, x.design.form, x.design.built]]);
 };
-export function currentSave(s: Pick<BenchState, "experimentId" | "step" | "results" | "resultModes" | "resultSources" | "work"> & Snapshot): Omit<SavedExperiment, "id" | "name" | "date"> {
+export function currentSave(s: Pick<BenchState, "experimentId" | "step" | "results" | "resultModes" | "resultSources" | "work" | "design"> & Snapshot): Omit<SavedExperiment, "id" | "name" | "date"> {
   const e = s.experimentId;
   return {
     v: SAVE_VERSION,
@@ -388,6 +411,7 @@ export function currentSave(s: Pick<BenchState, "experimentId" | "step" | "resul
     resultModes: e ? s.resultModes[e] ?? {} : {},
     resultSources: e ? s.resultSources[e] ?? {} : {},
     work: e ? s.work[e] ?? EMPTY_WORK : EMPTY_WORK,
+    ...(s.design ? { design: s.design } : {}),
   };
 }
 /** the save that holds exactly what is on the bench now, if there is one */
@@ -477,6 +501,7 @@ export const useBench = create<BenchState>()(
       fuses: [],
       labMode: "teach",
       stash: null,
+      design: null,
 
       lang: "ar",
       wireColor: "red",
@@ -548,6 +573,7 @@ export const useBench = create<BenchState>()(
             Object.entries(s.leads).map(([k, v]) => [k, v && v.startsWith("m:") ? null : v]),
           ) as Record<LeadId, string | null>,
           customParts: [],
+          design: null,
           damaged: [],
           pending: null,
         })),
@@ -572,7 +598,7 @@ export const useBench = create<BenchState>()(
               text: p.text,
               pins: legs,
               gpins: legs,
-              label: p.text,
+              label: p.moving?.label ?? p.text,
             };
             // a moved part is done once it is back; a new one keeps the tool ready for the next
             const shorted = legsShorted(getModule(s.moduleId), legs);
@@ -706,6 +732,23 @@ export const useBench = create<BenchState>()(
           ...hist(s),
           customParts: s.customParts.map((q) => (q.id === id ? { ...q, pins: reversePins(q.gpins), gpins: reversePins(q.gpins) } : q)),
         })),
+      setPartValue: (id, to) =>
+        set((s) => {
+          const p = s.customParts.find((q) => q.id === id);
+          if (!p || ("value" in to ? p.value === to.value : p.model === to.model)) return {};
+          const text = "value" in to ? valueText(p.kind, to.value) : p.kind === "LED" ? undefined : to.model;
+          const next: CustomPart = { ...p, ...to, text, ...("model" in to && p.kind === "LED" ? { color: LED_COLOR[to.model] } : {}), ...(p.label === p.text ? { label: text } : {}) };
+          // it is another part: a burnt one is gone
+          return { ...hist(s), customParts: s.customParts.map((q) => (q.id === id ? next : q)), damaged: (s.damaged ?? []).filter((x) => x !== `u.${id}`) };
+        }),
+      placeDesign: (snap, design, backupName) => {
+        const now = get();
+        if (now.stash) return;
+        if (worthKeeping(now) && !savedAs(now)) now.saveExperiment(backupName, true);
+        // the student's choice of Teaching or Real Lab mode stays
+        set((s) => ({ ...hist(s), ...snap, labMode: s.labMode, design, experimentId: null, step: 0, ...HANDS_FREE }));
+      },
+      setDesign: (fn) => set((s) => (s.design ? { design: fn(s.design) } : {})),
       movePart: (id) =>
         set((s) => {
           const p = s.customParts.find((q) => q.id === id);
@@ -760,6 +803,7 @@ export const useBench = create<BenchState>()(
           resultModes: e ? { ...s.resultModes, [e]: sv.resultModes ?? {} } : s.resultModes,
           resultSources: e ? { ...s.resultSources, [e]: sv.resultSources ?? {} } : s.resultSources,
           work: e ? { ...s.work, [e]: sv.work ?? { ...EMPTY_WORK, step: sv.step ?? 0 } } : s.work,
+          design: sv.design ?? null,
           pending: null,
           heldLead: null,
         }));
@@ -771,13 +815,14 @@ export const useBench = create<BenchState>()(
         return good.length;
       },
       deleteSave: (id) => set((s) => ({ saves: s.saves.filter((x) => x.id !== id) })),
-      applySnapshot: (snap) => set((s) => ({ ...hist(s), ...snap, pending: null, heldLead: null })),
+      applySnapshot: (snap) => set((s) => ({ ...hist(s), design: null, ...snap, pending: null, heldLead: null })),
       setQuality: (quality) => set({ quality }),
       setShowHints: (showHints) => set({ showHints }),
       notify: (text) => set({ toast: { text, t: Date.now() } }),
       borrowBench: (by, snap) =>
         set((s) => ({
-          stash: s.stash ? { ...s.stash, by } : { by, snap: snapshotOf(s), experimentId: s.experimentId, step: s.step },
+          stash: s.stash ? { ...s.stash, by } : { by, snap: snapshotOf(s), experimentId: s.experimentId, step: s.step, design: s.design },
+          design: null,
           hidden: undefined,
           ...snap,
           experimentId: null,
@@ -786,7 +831,7 @@ export const useBench = create<BenchState>()(
           future: [],
           ...HANDS_FREE,
         })),
-      returnBench: () => set((s) => (s.stash ? { hidden: undefined, ...s.stash.snap, experimentId: s.stash.experimentId, step: s.stash.step, stash: null, past: [], future: [], ...HANDS_FREE } : {})),
+      returnBench: () => set((s) => (s.stash ? { hidden: undefined, ...s.stash.snap, experimentId: s.stash.experimentId, step: s.stash.step, design: s.stash.design ?? null, stash: null, past: [], future: [], ...HANDS_FREE } : {})),
       resetBench: () =>
         set((s) => ({
           ...hist(s),
@@ -797,6 +842,7 @@ export const useBench = create<BenchState>()(
           dmmMode: "dcv",
           dmm2Mode: "dca",
           customParts: [],
+          design: null,
           damaged: [],
           fuses: [],
           devices: DEFAULT_DEVICES,
@@ -815,7 +861,8 @@ export const useBench = create<BenchState>()(
       // v4: the render quality is chosen per device again (phones start in the light renderer)
       // v6: the origin of each result and the work of each experiment are kept (merge() fills them for older states:
       // unknown origin, no written work), and the open step moves into that work
-      version: 6,
+      // v7: the design on the bench is kept (older states have none)
+      version: 7,
       migrate: (persisted, version) => {
         let p = { ...((persisted ?? {}) as Record<string, unknown>) };
         if (version < 3) {
@@ -863,6 +910,7 @@ export const useBench = create<BenchState>()(
         labMode: s.labMode,
         hidden: s.hidden,
         stash: s.stash,
+        design: s.design,
         lang: s.lang,
         devices: s.devices,
         experimentId: s.experimentId,
@@ -880,7 +928,7 @@ export const useBench = create<BenchState>()(
       merge: (persisted, current) => {
         const p = (persisted ?? {}) as Partial<BenchState>;
         const own = isObj(p.stash) ? readSnapshot(p.stash.snap) : null;
-        const stash: Stash | null = own && p.stash ? { ...p.stash, snap: own } : null;
+        const stash: Stash | null = own && p.stash ? { ...p.stash, snap: own, design: readDesign(p.stash.design) } : null;
         return {
           ...current,
           ...p,
@@ -891,6 +939,7 @@ export const useBench = create<BenchState>()(
           fuses: readFuses(p.fuses),
           labMode: p.labMode === "real" ? "real" : "teach",
           stash,
+          design: readDesign(p.design),
           // only a borrowed bench can have hidden faults
           hidden: stash && Array.isArray(p.hidden) ? p.hidden : undefined,
           results: isObj(p.results) ? Object.fromEntries(Object.entries(p.results).map(([k, t]) => [k, readTables(t)])) : {},

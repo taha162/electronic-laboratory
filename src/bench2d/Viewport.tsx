@@ -49,7 +49,11 @@ function insets() {
     if (g.top > window.innerHeight / 3) i.bottom = Math.max(i.bottom, window.innerHeight - g.top + 6);
     else i.top = Math.max(i.top, g.bottom + 6);
   }
-  if (typeof window === "undefined" || !useUi.getState().schematic) return i;
+  if (typeof window === "undefined") return i;
+  // the page of a design leaves the board above it in view on an upright phone
+  const low = useBench.getState().panel === "design" && document.querySelector("aside[data-low]")?.getBoundingClientRect();
+  if (low) i.bottom = Math.max(i.bottom, window.innerHeight - low.top + 6);
+  if (!useUi.getState().schematic) return i;
   // the schematic is docked over one side (or the lower part) of the bench
   const d = document.querySelector("[data-analysis-dock]")?.getBoundingClientRect();
   if (!d || !d.width) return i;

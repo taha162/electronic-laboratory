@@ -1134,6 +1134,35 @@ async function visit() {
   });
   console.log(`     the workspace: a typed value ${slow.cell.toFixed(0)} ms, another stage ${slow.stage.toFixed(0)} ms`);
   check(slow.cell < 100 && slow.stage < 100, "a typed value and a pressed stage show within 100 ms on a slowed CPU", slow);
+  // the design page: a typed wish, then an amplifier on the bench with its page open, checked again after every change
+  await lab(page, () => window.__lab.bench.getState().setPanel("design"));
+  await page.locator("[data-choose=ce]").click();
+  const plan = await page.evaluate(async () => {
+    const painted = () => new Promise((r) => requestAnimationFrame(() => { const c = new MessageChannel(); c.port1.onmessage = () => r(performance.now()); c.port2.postMessage(0); }));
+    const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set;
+    const type = (id, v) => { const e = document.querySelector(`[data-field=${id}] input[type=text]`); set.call(e, v); e.dispatchEvent(new Event("input", { bubbles: true })); };
+    const p90 = (a) => a.sort((x, y) => x - y)[Math.ceil(a.length * 0.9) - 1];
+    const out = [];
+    for (let k = 0; k < 20; k++) {
+      const t = performance.now();
+      type("gain", String(20 + k));
+      out.push((await painted()) - t);
+      await new Promise((r) => setTimeout(r, 100));
+    }
+    type("vs", "12"), type("gain", "30"), type("rl", "10");
+    await painted();
+    return p90(out);
+  });
+  const t0 = Date.now();
+  await page.locator("[data-go]").click();
+  await page.locator("[data-review]").waitFor({ timeout: 60000 });
+  const made = Date.now() - t0;
+  await page.locator("[data-place]").click();
+  await page.locator("[data-on-bench]").waitFor();
+  await page.waitForTimeout(1500);
+  const there = await speed();
+  console.log(`     the design page: a typed wish ${plan.toFixed(0)} ms; an amplifier designed and simulated in ${(made / 1000).toFixed(1)} s; with its page open: knob ${there.knob.toFixed(0)} ms, cord ${there.wire.toFixed(0)} ms`);
+  check(plan < 100 && there.knob < 100 && there.wire < 100, "a typed wish, a knob and a cord show within 100 ms on a slowed CPU with the design page open", { plan, ...there });
   check(!problems.length, "first visit: no console errors", problems.slice(0, 5));
   await ctx.close();
 }
@@ -1638,7 +1667,259 @@ async function microKeys(lang) {
   await ctx.close();
 }
 
+/** from a wish to a circuit on the bench, and back to the wish after every change */
+async function design(kind, lang) {
+  // a solver that can be held back
+  const hold = (p) => p.addInitScript(() => {
+    const send = Worker.prototype.postMessage;
+    Worker.prototype.postMessage = function (...a) {
+      setTimeout(() => send.apply(this, a), window.__hold ?? 0);
+    };
+  });
+  const { ctx, page, problems } = await open(kind, { prepare: hold });
+  const say = `${kind}/${lang} design:`;
+  const T = (en, ar) => (lang === "en" ? en : ar);
+  await ready(page);
+  await lab(page, (l) => {
+    const b = window.__lab.bench.getState();
+    b.setLang(l);
+    b.addWire("tr:ps.p5", "tr:vr1.a"); // work of the student's own
+  }, lang);
+  const openIt = async () => {
+    if (await page.locator("[data-more]").count()) await page.locator("[data-more]").click();
+    await page.locator("[data-design]").click();
+    await page.locator("[data-design-page]").waitFor();
+  };
+  const bench = (f) => lab(page, f);
+  const put = (id, v) => page.locator(`[data-field=${id}] input[type=text]`).fill(v);
+  const go = () => page.locator("[data-go]").click();
+  const track = (x) => soon(() => page.locator(`[data-track=${x}]`).count().then((n) => n === 1), 300);
+  await openIt();
+  check((await page.locator("[data-choose]").count()) === 9, `${say} nine circuits are offered`);
+  const asked = [];
+  page.on("request", (r) => asked.push(r.url()));
+
+  // a sentence fills in the form and says what it read
+  const say1 = page.locator("[data-design-page=choose] form input");
+  await say1.fill(T("a radio for 100 MHz", "راديو على 100 ميغاهرتز"));
+  await say1.press("Enter");
+  check(await page.locator("[data-design-page=choose] [role=alert]").isVisible(), `${say} a circuit it cannot design is refused in words`);
+  await say1.fill(T("voltage divider from 12 V to 5 V", "مقسم جهد من ١٢ فولت إلى ٥ فولت"));
+  await say1.press("Enter");
+  await page.locator("[data-form=divider]").waitFor();
+  const vals = () => lab(page, () => ["vs", "vo", "rl"].map((x) => document.querySelector(`[data-field=${x}] input[type=text]`).value).join());
+  check((await vals()) === "12,5," && /12 V.*5 V/s.test(await page.locator("[data-read]").innerText()), `${say} a sentence fills in the form and shows what was read`, await vals());
+  // what is missing is asked for; nothing is calculated
+  await go();
+  check((await page.locator("[data-field=rl] [aria-invalid=true]").count()) === 1 && (await page.locator("[aria-invalid=true]").count()) === 1 && !(await page.locator("[data-review], [data-busy]").count()), `${say} an incomplete wish is not designed, the missing field is marked`);
+  check(await soon(() => lab(page, () => !!document.activeElement.closest("[data-field=rl]"))), `${say} and the cursor stands in it`);
+  // wishes that contradict each other
+  await put("rl", "10k");
+  await put("vo", "13");
+  await go();
+  await page.locator("[data-refused]").waitFor();
+  check((await page.locator("[data-refused] li").count()) >= 2, `${say} contradictory wishes: the reason and a way out`);
+  check((await bench(() => window.__lab.bench.getState().moduleId)) !== "breadboard", `${say} nothing was put on the bench so far`);
+  await page.locator("[data-refused] button").click();
+  await put("vo", "5");
+
+  // held back, then stopped
+  await lab(page, () => (window.__hold = 1500));
+  await go();
+  await page.locator("[data-busy]").waitFor();
+  check(!(await page.locator("[data-goal], [data-track]").count()), `${say} no result is shown before the simulator has answered`);
+  await page.locator("[data-busy] button").click();
+  check(await page.locator("[data-form]").isVisible(), `${say} the work can be stopped, and the form is as it was`);
+  await lab(page, () => (window.__hold = 0));
+  await go();
+  await page.locator("[data-review]").waitFor();
+  check((await track("sim")) && (await page.locator("[data-goal][data-ok=true]").count()) === 2 && (await page.locator("[data-review][data-ok=true][data-fresh=true]").count()) === 1, `${say} a design that meets its wishes has passed simulation, no more`);
+  for (const [i, text] of [T("Why this circuit", "لماذا هذه الدائرة"), T("The calculation", "الحساب"), T("What it assumes", "على ماذا يعتمد"), T("What was simulated", "ما الذي حوكي"), T("What could not be verified", "ما لم يمكن التحقق منه"), T("What would improve it", "ما الذي يحسّنه")].entries()) {
+    const f = page.locator("[data-review] details").nth(i);
+    if (!(await f.getAttribute("open").then((x) => x !== null))) await f.locator("summary").click();
+    const t = await f.innerText();
+    if (!t.startsWith(text) || t.length < text.length + 20) check(false, `${say} "${text}" says something`, t);
+  }
+  check((await page.locator("[data-review] dl .eq").count()) >= 2, `${say} reasons, equations with their numbers, assumptions, runs, limits and improvements are there`);
+  // another part: the result no longer counts until it is simulated again
+  const r2 = page.locator("[data-role=R2] select");
+  const was = await r2.inputValue();
+  await r2.selectOption("10000");
+  check((await track("proposed")) && (await page.locator("[data-review][data-fresh=false]").count()) === 1, `${say} a changed proposal is only a proposal again`);
+  await page.locator("[data-recheck]").click();
+  check((await soon(() => page.locator("[data-review][data-fresh=true][data-ok=false]").count(), 300)) && (await page.locator("[data-goal=vo][data-ok=false]").count()) === 1, `${say} simulated again, it says that the wish is not met`);
+  await r2.selectOption(was);
+  await page.locator("[data-recheck]").click();
+  await track("sim");
+  await page.locator("[data-six]").click();
+  check(await soon(() => page.locator("[data-builds]").count(), 300), `${say} six builds with real tolerances`);
+  const found = await page.locator("[data-goal=vo] bdi").first().innerText();
+
+  // on the bench
+  await page.locator("[data-place]").click();
+  await page.locator("[data-on-bench]").waitFor();
+  await settled(page);
+  const at = await bench(() => ((s) => ({ m: s.moduleId, n: s.customParts.length, w: s.wires.length, save: s.saves[0]?.auto && s.saves[0].snapshot.wires.length, kind: s.design?.kind }))(window.__lab.bench.getState()));
+  check(at.m === "breadboard" && at.n === 3 && at.w >= 3 && at.kind === "divider", `${say} the design stands on the breadboard as parts and cords`, at);
+  check(at.save === 1, `${say} the student's own work was kept in Saved work`, at);
+  const meter = await bench(() => window.__lab.sim.getState().readings.dmm);
+  check(meter.unit === "V" && Math.abs(Number(meter.text) - parseFloat(found)) <= 0.011, `${say} the multimeter on the bench shows what the design sheet said`, [meter, found]);
+  check((await track("sim")) && (await page.locator("[data-on-bench][data-ok=true]").count()) === 1, `${say} it has passed there too`);
+  if (kind === "phone") {
+    const r = await page.locator("aside[data-low]").boundingBox();
+    const hole = await lab(page, () => ((r) => [r.left, r.top, r.right, r.bottom])(document.querySelector("[data-part], [data-jack^='m:bb']").getBoundingClientRect()));
+    check(r.y > 200 && hole[1] < r.y, `${say} the board stays in view above the page`, [r, hole]);
+  }
+  // edited like any circuit; checked again by itself
+  const onBench = page.locator("[data-bench-part=R2] select");
+  await onBench.selectOption("10000");
+  check(await soon(() => page.locator("[data-on-bench][data-fresh=true][data-ok=false]").count(), 300), `${say} another resistor on the bench: checked again, not met`);
+  await bench(() => window.__lab.bench.getState().undo());
+  check(await soon(() => page.locator("[data-on-bench][data-fresh=true][data-ok=true]").count(), 300), `${say} undo brings the resistor and the result back`);
+  await bench(() => ((b) => b.removeWire(b.wires.find((w) => /ps\.gnd/.test(w.a + w.b)).id))(window.__lab.bench.getState()));
+  check((await soon(() => page.locator("[data-on-bench][data-fresh=true][data-ok=false]").count(), 300)) && (await page.locator("[data-issue][data-bad=true]").count()) >= 1, `${say} a pulled ground cord is found and named as a fault`);
+  check((await page.locator("[data-built-open]").count()) === 0, `${say} what has not passed cannot be signed as verified`);
+  await bench(() => window.__lab.bench.getState().undo());
+  await soon(() => page.locator("[data-on-bench][data-fresh=true][data-ok=true]").count(), 300);
+
+  // only a person can say that it works in practice
+  await page.locator("[data-built-open]").click();
+  await page.locator("[data-sign]").click();
+  check((await page.locator("[data-built-form] [aria-invalid=true]").count()) === 3 && !(await bench(() => window.__lab.bench.getState().design.built)), `${say} without name, day and measured value nothing is signed`);
+  await page.locator("[data-built-form] input[type=text]").first().fill("Student A");
+  await page.locator("[data-built-form] input[type=date]").fill("2025-11-03");
+  await page.locator("[data-built-form] input[type=checkbox]").check();
+  await page.locator("[data-got=vo]").fill("7.2");
+  await page.locator("[data-sign]").click();
+  check((await track("sim")) && (await page.locator("[data-got=vo][aria-invalid=true]").count()) === 1, `${say} a measured value outside the wish verifies nothing`);
+  await page.locator("[data-got=vo]").fill(T("5.04", "٥٫٠٤"));
+  await page.locator("[data-sign]").click();
+  check((await track("real")) && /Student A.*2025-11-03/s.test(await page.locator("[data-built=yes]").innerText()), `${say} signed with name, day and value, it is verified in practice`);
+  await onBench.selectOption("1000");
+  check((await soon(() => page.locator("[data-built=old]").count())) && !(await page.locator("[data-track=real]").count()), `${say} the signature is of that circuit only`);
+  await bench(() => window.__lab.bench.getState().undo());
+  check(await track("real"), `${say} and holds again when the circuit is the same again`);
+
+  // the sheet of the design on the bench
+  await page.locator("[data-sheet]").click();
+  await page.locator("[data-review]").waitFor();
+  check((await page.locator("[data-role=R2] select").inputValue()) === was && (await bench(() => window.__lab.bench.getState().design.kind)) === "divider", `${say} its design sheet can be read again; the bench stays`);
+  check(!asked.filter((u) => !u.startsWith("blob:") && !/_next\/static|\.js/.test(u)).length, `${say} nothing was sent anywhere`, asked);
+
+  // closed: nothing is simulated for it
+  await page.getByRole("button", { name: /^(Close|إغلاق)$/ }).last().click();
+  const seen = await bench(() => window.__lab.bench.getState().design.checked.version);
+  await bench(() => window.__lab.bench.getState().setPartValue("R2", { value: 1000 }));
+  await page.waitForTimeout(900);
+  check((await bench(() => window.__lab.bench.getState().design.checked.version)) === seen, `${say} a closed panel checks nothing`);
+  await bench(() => window.__lab.bench.getState().undo());
+  // a reload
+  await page.reload();
+  await ready(page);
+  await openIt();
+  check((await track("real")) && (await page.locator("[data-wishes]").innerText()).includes("5 V"), `${say} after a reload the design, its wishes and the signature are there`);
+  // a challenge has the bench
+  await page.getByRole("button", { name: /^(Close|إغلاق)$/ }).last().click();
+  await lab(page, () => window.__lab.bench.getState().setPanel("hunt"));
+  await page.locator("[data-hunt]").first().click();
+  await page.waitForFunction(() => window.__lab.bench.getState().stash);
+  if (await page.locator("[data-more]").count()) await page.locator("[data-more]").click();
+  check(await soon(() => page.locator("[data-design]").count().then((n) => n === 0)), `${say} during a challenge no design can be made`);
+  await lab(page, () => window.__lab.bench.getState().returnBench());
+  check((await bench(() => window.__lab.bench.getState().design?.built?.by)) === "Student A", `${say} and it is back afterwards`);
+  check(!problems.length, `${say} no console errors`, problems.slice(0, 5));
+  await ctx.close();
+}
+/** every one of the nine circuits through the page: designed, passed, placed, and the bench agrees */
+async function nine() {
+  const { ctx, page, problems } = await open("desktop");
+  await ready(page);
+  await lab(page, () => window.__lab.bench.getState().setLang("en"));
+  await page.locator("[data-design]").click();
+  const wishes = {
+    divider: { vs: "9", vo: "3.3", rl: "10k" }, led: { vs: "5" }, lowpass: { fc: "1000" }, highpass: { fc: "300" }, zener: { vs: "12", vo: "5.1", i: "10" },
+    half: { i: "5" }, bridge: { i: "20" }, ce: { vs: "12", gain: "30", rl: "10000" }, switch: { vs: "12" },
+  };
+  const bad = [];
+  for (const [k, w] of Object.entries(wishes)) {
+    await page.locator(`[data-choose=${k}]`).click();
+    for (const [id, v] of Object.entries(w)) {
+      const u = page.locator(`[data-field=${id}] select`);
+      if (await u.count()) await u.selectOption("1");
+      await page.locator(`[data-field=${id}] input[type=text]`).fill(v);
+    }
+    const t0 = Date.now();
+    await page.locator("[data-go]").click();
+    await page.locator("[data-review]").waitFor({ timeout: 15000 });
+    const ms = Date.now() - t0;
+    const ok = await page.locator("[data-review][data-ok=true]").count();
+    await page.locator("[data-place]").click();
+    await settled(page);
+    const live = await soon(() => page.locator("[data-on-bench][data-fresh=true][data-ok=true]").count(), 200);
+    const s = await lab(page, () => ((x) => ({ err: x.error, over: x.readings.overload, hot: x.readings.stress.map((q) => q.id) }))(window.__lab.sim.getState()));
+    if (!ok || !live || s.err || s.over.length || s.hot.length || ms > 6000) bad.push({ k, ok, live, ms, ...s });
+    if (SHOTS) await page.screenshot({ path: `${SHOTS}/design-${k}.png` });
+    await page.locator("[data-other]").click();
+  }
+  check(!bad.length, "design: all nine circuits are designed, pass, stand on the bench and run there without an overload", bad);
+  check(!problems.length, "design: no console errors in the nine circuits", problems.slice(0, 5));
+  await ctx.close();
+}
+/** the drawer holds the whole E12 series, and a placed part can be exchanged where its values are read */
+async function drawer(kind) {
+  const { ctx, page, problems } = await open(kind);
+  await ready(page);
+  await lab(page, () => (window.__lab.bench.getState().setLang("en"), window.__lab.bench.getState().setModule("breadboard"), window.__lab.ui.setState({ partsOpen: true })));
+  const all = page.locator("[data-all-values]");
+  check((await page.locator(".value-chip").count()) === 11 && (await all.locator("option").count()) === 61, `${kind} drawer: eleven resistors at hand, the whole E12 series in the list`);
+  await all.selectOption("27000");
+  await page.getByRole("button", { name: "Place on the board" }).click();
+  await lab(page, () => (window.__lab.bench.getState().clickJack("m:bb.a3"), window.__lab.bench.getState().clickJack("m:bb.a7")));
+  const part = () => lab(page, () => ((p) => [p.value, p.label, p.id])(window.__lab.bench.getState().customParts[0]));
+  const a = await part();
+  await lab(page, () => (window.__lab.bench.getState().cancel(), window.__lab.bench.getState().cancel(), window.__lab.ui.getState().setSchematic(true)));
+  await settled(page);
+  await lab(page, (id) => window.__lab.live.getState().select({ kind: "part", id: `u.${id}` }), a[2]);
+  await page.locator(`[data-value-of="${a[2]}"]`).selectOption("33000");
+  const b = await part();
+  check(a.slice(0, 2).join() === "27000,27K" && b.slice(0, 2).join() === "33000,33K", `${kind} drawer: a resistor of the series is placed, then exchanged in the inspector`, [a, b]);
+  await lab(page, () => (window.__lab.ui.getState().setSchematic(false), window.__lab.ui.setState({ partsOpen: true })));
+  await page.locator("[data-design-here]").click();
+  check(await soon(() => page.locator("[data-design-page=choose]").count()), `${kind} drawer: it leads to the design page`);
+  check(!problems.length, `${kind} drawer: no console errors`, problems.slice(0, 5));
+  await ctx.close();
+}
+/** the whole way without a mouse */
+async function designKeys(lang) {
+  const { ctx, page } = await open("desktop");
+  await ready(page);
+  await lab(page, (l) => window.__lab.bench.getState().setLang(l), lang);
+  await page.locator("[data-design]").focus();
+  await page.keyboard.press("Enter");
+  await page.locator("[data-choose=led]").focus();
+  await page.keyboard.press("Enter");
+  const tabTo = async (sel) => {
+    for (let k = 0; k < 60; k++) {
+      if (await lab(page, (s) => !!document.activeElement.closest(s), sel)) return true;
+      await page.keyboard.press("Tab");
+    }
+    return false;
+  };
+  const a = await tabTo("[data-field=vs] input");
+  await page.keyboard.type("9");
+  await page.keyboard.press("Enter");
+  await page.locator("[data-review]").waitFor();
+  const b = await tabTo("[data-place]");
+  await page.keyboard.press("Enter");
+  await page.locator("[data-on-bench]").waitFor();
+  check(a && b && (await lab(page, () => window.__lab.bench.getState().design?.kind)) === "led", `keyboard ${lang}: a circuit is chosen, described and placed without a mouse`);
+  const names = await lab(page, () => [...document.querySelectorAll("aside button, aside select, aside input, aside summary")].filter((e) => !(e.getAttribute("aria-label") || e.textContent.trim() || e.labels?.length)).length);
+  check(!names, `keyboard ${lang}: every control of the design page has a name`);
+  await ctx.close();
+}
+
 const PARTS = {
+  design: () => Promise.all([design("desktop", "en"), design("phone", "ar"), nine(), drawer("desktop"), drawer("phone"), designKeys("ar"), designKeys("en")]),
   micro: () => Promise.all([micro("desktop", "en"), micro("phone", "ar"), microKeys("ar"), microKeys("en")]),
   walk: () => Promise.all([walk("desktop", ["ex1", "ex2", "ex3", "ex7"]), walk("desktop", ["ex4", "ex5", "ex6", "rc"]), walk("phone", ["ex1", "ex2", "ex3", "ex4", "ex5", "ex6", "ex7", "rc"])]),
   hands: () => Promise.all([hands("desktop"), hands("phone"), trouble()]),

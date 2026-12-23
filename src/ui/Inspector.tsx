@@ -10,6 +10,8 @@ import { reading } from "@/lab/units";
 import { useHeat } from "@/lab/heat";
 import { heatOf, levelOf } from "@/lab/thermal";
 import { TOLERANCE, spreadOf } from "@/lab/realism";
+import { MODELS_OF, valuesOf } from "@/lab/stock";
+import { ValueSelect } from "./ValueSelect";
 import { useT, type TKey } from "./i18n";
 import { KINDS } from "./kinds";
 import { Icon } from "./icons";
@@ -195,6 +197,8 @@ function PartCard({ p, an }: { p: PartInfo; an: Analysis }) {
   const { t, lang } = useT();
   const live = p.state === "active" || p.state === "idle" || p.state === "short";
   const rows = partRows(p, an, t, live ? an.power(p) : null);
+  // a loose part of the student's own can be exchanged for another of the drawer
+  const own = useBench((s) => (s.stash || !p.id.startsWith("u.") ? undefined : s.customParts.find((x) => `u.${x.id}` === p.id && (valuesOf(x.kind) || (MODELS_OF[x.kind]?.length ?? 0) > 1))));
   return (
     <>
       <p className="mb-2 text-[12px] text-[var(--color-mute)]">
@@ -210,6 +214,12 @@ function PartCard({ p, an }: { p: PartInfo; an: Analysis }) {
             </p>
           ))}
       <HeatLine p={p} />
+      {own && (
+        <label className="mt-2 flex items-center justify-between gap-2 text-[12.5px] font-semibold">
+          {t(valuesOf(own.kind) ? "newValue" : "newType")}
+          <ValueSelect p={own} className="min-w-[7rem]" />
+        </label>
+      )}
       {(p.onBoard || p.kind === "VR") && (
         <button className="btn mt-2 w-full justify-center" data-open-micro onClick={() => openMicro(p.id)}>
           <Icon name="micro" size={17} /> {t("microOpen")}

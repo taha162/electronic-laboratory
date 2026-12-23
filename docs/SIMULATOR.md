@@ -160,11 +160,47 @@ Faults are changes of the bench that the solver knows already; none is a script.
 
 A reading taken in a challenge is compared with the same bench without the fault. Two readings count as different when they are more than 8 % apart, and at least 0.03 V or mA or 2 Ω (4 mV peak to peak on the scope); these limits are the app's own. A reading like the healthy one is *normal*, any other a *symptom*. A diagnosis is judged by simulating the bench of each reading with the claimed fault: if one reading disagrees, the claim is contradicted by it. A repair is right when the points of the challenge are within 5 % of the healthy bench and the fault itself is gone.
 
+## Designing a circuit
+
+`src/design/` turns a specification into a circuit in four separate steps: reading (`understand.ts`, a sentence fills in the form), calculating (`make.ts`), checking (`check.ts`, with the bench's own solver) and placing (`place.ts`). No step trusts the one before: the form is validated again whoever filled it in, and the check knows a circuit only by its parts, cords and named points. No text is ever executed.
+
+**States.** *Proposed* – calculated or changed, not simulated since. *Passed simulation* – every requirement met at every working point and no fault. *Verified in practice* – never given by the program: a person enters a name, a day and the measured values, which must lie within the requirements. It holds for that circuit only; any change of it makes the statement old. It is a statement, not a proof: the program cannot see who wrote it.
+
+**What is simulated**
+
+| Circuit | Working points | Compared with the wishes |
+| --- | --- | --- |
+| Voltage divider, LED | nominal, supply at both ends of its range | output voltage, current from the supply; LED current |
+| RC filters | the cut-off is searched with several frequencies | −3 dB frequency, share in the pass band and in the stop band |
+| Zener regulator | full load at the lowest and highest supply, no load at the highest | output voltage, least Zener current, load current |
+| Rectifiers | 50 Hz steady state | mean output, ripple, load current |
+| CE amplifier | 1 kHz and the lowest frequency wished | gain, gain at the low end, output swing, least V_CE |
+| Transistor switch | control on and off | current on, voltage across the transistor, current off |
+
+In every run: solution found and settled, supplies below their current limits, power below the rating used under *Heat*, and the limits below. A value above 80 % of a limit is a warning, above it a fault. Unknown parts, open legs, short-circuited parts and separate circuits are faults too.
+
+| Limit | Value | Source |
+| --- | --- | --- |
+| 1N4001 reverse voltage | 50 V | [Vishay 88503](https://www.vishay.com/product/88503) |
+| 1N4148 repetitive peak reverse voltage | 100 V | [Vishay 1N4148](https://embedded.fel.cvut.cz/sites/default/files/kurzy/ETC/Literatura/1n4148___Vishay.pdf) |
+| 2N3904 V_CEO, I_C, V_EBO | 40 V, 200 mA, 6 V | [onsemi 2N3903-D](https://www.montana.edu/aolson/ee503/2N3903-D_onsemi.pdf) |
+| 2SC1815 V_CEO, I_C | 50 V, 150 mA | [Toshiba 2SC1815](https://www.ibe.kagoshima-u.ac.jp/static/www1/edu/expII/theme08/2sc1815.pdf) |
+| 2SC1815 V_EBO | 5 V | **assumed** |
+| 1N34A reverse voltage | 60 V | **assumed** |
+| LED reverse voltage | 5 V | **assumed** |
+| Voltage of the capacitors | not known | not checked; the design says so |
+
+**The drawer** holds the lab's short series of eleven resistors and the whole E12 series from 10 Ω to 1 MΩ, capacitors 1 n, 10 n, 100 n, 1 µ and electrolytics 10 µ to 1000 µ. A design uses one series, as chosen in the form, alone or two resistors in series or parallel; it never invents a value. When no combination comes close enough it says so. The calculation keeps a part at 70 % of its power rating where it can.
+
+**Six builds** repeats the first requirement with six sets of parts, each off its print within the tolerance of Real Lab mode. Six are an impression, not a yield.
+
+**Not covered:** transistor capacitance, so no upper frequency limit of the amplifier; noise; warm-up of neighbouring parts; ageing; cost (only the number of parts is counted).
+
 ## Saved work
 
-Format 2 (`mosul-elab/2`). A save holds wiring, parts, probes, knobs, instrument settings, power, damage, fuses and mode; the experiment, its stage, circuit and step; all results with their mode and origin; predictions, wirings at the time of a reading, waveforms (at most 281 points per channel) and written answers. The student's name and group stay in the browser and in the printed report; they are not part of a save.
+Format 3 (`mosul-elab/3`). A save holds wiring, parts, probes, knobs, instrument settings, power, damage, fuses and mode; the experiment, its stage, circuit and step; all results with their mode and origin; predictions, wirings at the time of a reading, waveforms (at most 281 points per channel) and written answers; and the design standing on the bench: its wishes, its named points, the last result, and who built it, if somebody said so. The student's name and group of the report stay in the browser and in the printed report; they are not part of a save. The name in a statement *verified in practice* is part of it, and of an exported file; the form says so.
 
-Files of format 1 are migrated on import, and the browser's storage at start. Their values have no recorded origin and are shown without a mark. A file of a newer format is refused with a reason.
+Files of format 1 and 2 are migrated on import, and the browser's storage at start. Values of format 1 have no recorded origin and are shown without a mark; files of format 2 have no design. A file of a newer format is refused with a reason.
 
 On import, a file is checked before anything is taken from it: a part of a type or model the simulator does not know, and a value that is not positive or is above 10¹², are refused with a reason. Missing or repeated ids are replaced, unknown cord colours become black. The Physics Microscope stores nothing: what it looks at and what it supposes is part of no save.
 
