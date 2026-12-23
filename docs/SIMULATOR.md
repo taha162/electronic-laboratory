@@ -5,6 +5,7 @@ Every reading on the bench comes from solving the circuit that is wired on it. T
 ## Method
 
 * `src/lab/netlist.ts` turns sockets, cords, clips, leads, printed traces and parts into nodes and elements. Only parts connected to what is measured or powered are solved.
+* `src/sim/devices.ts` holds the equations of diodes, transistors and FETs. The solver and the Physics Microscope use the same functions.
 * `src/sim/solver.ts` is a modified nodal analysis solver. Nonlinear parts are solved with Newton-Raphson and junction limiting. The operating point falls back to gmin stepping, then source stepping.
 * Transients use the trapezoidal rule, with backward Euler after every square-wave edge. A step that starts on an edge is split just after it, so the jump and its peak are resolved. The step divides each half period exactly.
 * A periodic circuit runs until two windows agree (0.1 % of the signal or 20 µV) or a step budget runs out. In the second case the screen says that the circuit has not settled.
@@ -22,6 +23,7 @@ The schematic, the X-ray, the current view, the tables and the inspector do not 
 * **Signs:** a current is positive in the direction written beside it. Conventional current is shown. RMS has no direction.
 * **No current:** below 0.1 µA nothing is drawn as flowing. The inspector still gives the number.
 * **Assumed: cords in parallel.** The simulator joins cords without resistance, so it cannot know how two parallel cords share a current. The views assume 0.05 Ω per cord and 0.01 Ω per printed line, and say so on the screen. All other currents do not depend on this.
+* **One name per circuit.** `src/lab/circuitVersion.ts` turns everything electrical on the bench (cords, parts, leads, knobs, switches, damage, mode) into a short version such as `c1-3f…`. Order, colours and ids of cords do not count. A solution is current only while the bench still has the version it was computed for.
 * **Values belong to the wiring they were computed for.** After a change they are hidden until the new solution is there.
 * **The schematic** (`src/lab/schematicLayout.ts`, `liveSchematic.ts`) has a fixed layout per board, taken from the board's own print. The student's cords are drawn on it from the netlist.
 
@@ -73,6 +75,48 @@ The circuit's physics is the same in both. Real Lab adds what makes one real ben
 * The generator's 50 Ω is printed on the panel. Its offset is always zero: the trainer has no offset control.
 * *Current limit* is shown only while the solver has the source in current limit.
 
+## The Physics Microscope
+
+`src/lab/microscope.ts` reads one component out of the last solution. The interface marks four kinds of statement, by a word and by the frame around it:
+
+| Kind | What it is | Examples |
+| --- | --- | --- |
+| Calculated | read from the solution | terminal voltages, currents, power, waveforms |
+| Derived | an equation applied to calculated values | r_d, g_m, r_π, r_o, V_ov, charge, reactance, the characteristic, the estimated temperature |
+| Illustration | a drawing whose widths and speeds follow the state, not to scale | depletion regions, barrier, channel, moving carriers, photons |
+| Not represented | what the simulator does not calculate, with what it would need | doping, carrier densities, capacitances, breakdown of ordinary diodes |
+
+* **Coverage.** Three levels for the diode, Zener, LED, NPN, PNP, N-channel JFET and N-channel MOSFET. Two levels for resistors, potentiometers, capacitors and inductors. The op-amp, the loudspeaker, sources and instruments are not opened; the page says why.
+* **Operating states** come from the solver's own equations:
+
+| Part | State | Condition |
+| --- | --- | --- |
+| Diode, Zener, LED | forward / below the knee / reverse / breakdown | sign of the voltage; the knee is 0.1 µA; breakdown is a reverse current of at least 0.1 µA in a Zener |
+| BJT | cut-off | less than 0.1 µA through both junctions |
+| BJT | saturation, forward-active, reverse-active | saturation when I_C is below 0.9 of β·I_B (Early effect included); reverse-active when only the collector junction conducts. The 0.9 is this app's choice: the border is gradual |
+| JFET, MOSFET | cut-off, ohmic, pinch-off | V_GS against the cut-off or threshold voltage; V_DS against V_GS − V_GS(off) or V_GS − V_th |
+
+* **Signs.** The convention is written on the page: I from anode to cathode; I_C and I_B into the transistor, I_E out of it; I_D and I_G into the FET.
+* **A changing circuit** is shown at one instant of its period, by default where the component carries its largest current. Power is the average of the period.
+* **What if.** `src/lab/whatIf.ts` copies the bench's snapshot, changes the copy, and has it solved in a second worker. Supply voltages, knobs, R, C and L of the same circuit, β, V_Z, V_GS(off) or V_th and the temperature can be varied. It never writes to the bench, and its results are marked with ◇ and a dashed frame. *What matters most?* solves the circuit once for each value, raised by 10 % (a knob by a tenth of its way, the temperature by 10 °C).
+
+### Temperature
+
+The bench always works at 27 °C, and its readings do not depend on what follows. Only a hypothetical run of the microscope can ask for another junction temperature, from 0 to 100 °C (`src/sim/temperature.ts`):
+
+* I_S(T) = I_S · (T/T₀)^(XTI/n) · exp((T/T₀ − 1) · EG / (n·kT/q)), V_T = kT/q, β(T) = β · (T/T₀)^XTB, V_Z(T) = V_Z · (1 + tc·(T − T₀)).
+* The solver's thermal voltage stays fixed. The junction is given to it as an equivalent model with n·T/T₀, which has exactly the same current for every voltage.
+* One temperature holds for all diodes and bipolar transistors of the circuit. LEDs, FETs and op-amps stay at 27 °C, and the page says so.
+
+| Parameter | Value | Source |
+| --- | --- | --- |
+| Silicon EG, XTI | 1.11 eV, 3 | SPICE defaults ([Altair](https://help.altair.com/activate/help/en_us/block_reference_guide/_mo/_lib/Spice/HTML/bjt_t.html)) |
+| Germanium EG | 0.67 eV | [All About Circuits](https://www.allaboutcircuits.com/textbook/designing-analog-chips/simulation/the-diode-spice-model/) |
+| XTB | 1.5 | 2N3904 model ([Altium](https://techdocs.altium.com/display/AMSE/Bipolar+Junction+Transistor+(BJT)+Model)); **assumed** for the other transistors |
+| Zener tc | +0.07 %/K (1N4740A), +0.02 %/K (1N4733A) | **assumed**: no published figure was found |
+
+`tests/microscope.test.ts` checks the result against typical published behaviour: a silicon junction loses about 2 mV per kelvin at constant current. For comparison, the 2N3904 data sheet plots 0 to −2.0 mV/°C depending on the current ([onsemi](https://pages.hmc.edu/mspencer/e151/datasheets/2N3904.pdf)), and TI measures −1.6 mV/°C on a small diode at 10 mA ([SSZTCX8](https://ti.com/lit/pdf/SSZTCX8)).
+
 ## Heat
 
 `src/lab/thermal.ts` gives each part one number, its temperature rise as a share of the rise at rated power: `h' = (P / Prated − h) / τ`. P is the mean power from the solution.
@@ -121,6 +165,8 @@ A reading taken in a challenge is compared with the same bench without the fault
 Format 2 (`mosul-elab/2`). A save holds wiring, parts, probes, knobs, instrument settings, power, damage, fuses and mode; the experiment, its stage, circuit and step; all results with their mode and origin; predictions, wirings at the time of a reading, waveforms (at most 281 points per channel) and written answers. The student's name and group stay in the browser and in the printed report; they are not part of a save.
 
 Files of format 1 are migrated on import, and the browser's storage at start. Their values have no recorded origin and are shown without a mark. A file of a newer format is refused with a reason.
+
+On import, a file is checked before anything is taken from it: a part of a type or model the simulator does not know, and a value that is not positive or is above 10¹², are refused with a reason. Missing or repeated ids are replaced, unknown cord colours become black. The Physics Microscope stores nothing: what it looks at and what it supposes is part of no save.
 
 ## Tolerances checked by the tests
 
@@ -171,7 +217,7 @@ No published figure was found for these. They are plausible values, not specific
 
 ## Deliberate simplifications
 
-* The device equations use a fixed 27 °C. Heat decides when a part fails, not how it conducts.
+* The device equations use a fixed 27 °C. Heat decides when a part fails, not how it conducts. A hypothetical run of the Physics Microscope can use another temperature (see there); the bench cannot.
 * No junction capacitance, charge storage or series resistance. High-frequency roll-off of transistors is therefore missing; only the circuit's own capacitors shape the response.
 * Ordinary diodes and the base-emitter junction do not break down in reverse. In the voltage multiplier the diodes come close to the 1N4001's 50 V limit.
 * The Zeners' dynamic resistance is about 1 Ω where a real 1N4740A has about 7 Ω, so regulation looks slightly better than on the bench.

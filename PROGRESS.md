@@ -1,17 +1,132 @@
 # Progress
 
-Current phase: **P6 – offline use, visual direction, dark mode, final mobile, language and accessibility pass.** This is the last phase. Implemented and tested locally; waiting for approval. P1 to P5 are merged.
+Current stage: **V2 Stage 1 – audit, shared foundation without a server, Physics Microscope.** Implemented and tested on the feature branch; waiting for approval to merge. The next one starts on request ("Start Stage 2").
 
-| Phase | State |
+The first mission (P1 to P6) is finished, merged and on the live site. Its history follows below the V2 part.
+
+| V2 stage | State |
+| --- | --- |
+| V2 Stage 1 audit, foundation, Physics Microscope | done on the feature branch, not merged |
+| V2 Stage 2 Circuit Design Intelligence | not started |
+| V2 Stage 3 server: identity, roles, storage | not started; needs an account and keys from the owner |
+| V2 Stage 4 Instructor Studio | not started; needs Stage 3 |
+| V2 Stage 5 Collaborative Lab | not started; needs Stage 3 |
+| V2 Stage 6 integration and quality | not started |
+
+| Phase of the first mission | State |
 | --- | --- |
 | P1 simulator audit | done, merged, checked on the live site |
 | P2 schematic, X-ray, current | done, merged, checked on the live site |
 | P3 thermal, instruments, sources, modes | done, merged, checked on the live site |
 | P4 experiment workflow, charts, reports, workspace | done, merged, checked on the live site |
 | P5 fault hunt, guide, onboarding | done, merged, checked on the live site |
-| P6 offline, visual pass, final accessibility | done on the feature branch, not merged |
+| P6 offline, visual pass, final accessibility | done, merged (PR #27, 2026-12-23), checked on the live site |
 
-The conditions of section 33 are reviewed one by one under [Acceptance criteria](#acceptance-criteria-section-33).
+The conditions of section 33 of the first mission are reviewed one by one under [Acceptance criteria](#acceptance-criteria-section-33).
+
+# V2
+
+## V2 Stage 1: audit
+
+**What exists**
+
+| Area | State found |
+| --- | --- |
+| Framework | Next.js 15, React 19, TypeScript, zustand, Tailwind 4. One static page, no routes besides it, no server code |
+| Engine | own nodal analysis (DC, transient, periodic steady state) in a web worker; KCL checked on every solution |
+| Models | R, C, L, diode, Zener, LED, NPN, PNP, JFET, N-MOSFET, op-amp, sources with limits. Fixed 27 °C |
+| Circuit | `Snapshot` in `src/store/bench.ts`: cords between named sockets, parts, leads, knobs. The netlist and the schematic are derived from it |
+| State | one persisted store for the bench and the work; separate, unsaved stores for the interface and the views |
+| Storage | the browser only; files of format `mosul-elab/2`, format 1 is migrated |
+| Accounts, database, server, API | none |
+| Tests | 556 unit tests, solver and board checks, 575 browser checks. No linter is set up; `tsc` is the static check |
+| Languages, layout | Arabic and English, RTL and LTR, light and dark, phone to desktop, offline |
+
+**What each feature lacks, and where it joins**
+
+| Feature | Present before V2 | Missing | Joins at |
+| --- | --- | --- | --- |
+| Physics Microscope | solution per part (`analysis.ts`), inspector, selection shared by all views | operating states, equations, inside view, exploration, temperature | selection, analysis |
+| Design Intelligence | parts tray, breadboard, solver, theory formulas | specification, calculators, checks, a schematic as the starting point | snapshot, `whatIf.ts`, `simOnce.ts` |
+| Collaborative Lab | snapshot of a bench, undo | server, identity, synchronisation, permissions | snapshot, circuit version |
+| Instructor Studio | experiments as data, report, checked saves | server, roles, assignments, submissions | save format, report |
+
+**Order.** The order of the document fits: Stages 1 and 2 need no server, Stages 4 and 5 both need Stage 3. No change is proposed.
+
+**Risks:** the page must stay fast and small, so new parts are loaded separately; solutions must never be shown for another circuit, so they now carry a version; the accepted readings must not move, so temperature exists only in hypothetical runs.
+
+### State before any change (commit `32e35e8`)
+
+| Check | Result |
+| --- | --- |
+| Type check, build | clean; first load 256 kB |
+| `npm test` | 556 / 556 |
+| `test:sim`, `test:boards` | all pass, four boards OK |
+| Browser | 574 / 575. One check of `views` failed when run beside other parts and passed alone (34 / 34): an existing fault of the test, see below |
+
+## V2 Stage 1: completed
+
+**Shared foundation**
+- **One name per electrical circuit** (`circuitVersion.ts`). Every solution knows the circuit it belongs to, so a view can tell current values from old ones. Later stages use the same name for designs, submissions and shared sessions.
+- **One place for the device equations** (`devices.ts`), used by the solver and by everything that explains it.
+- **Hypothetical runs** (`whatIf.ts`, `simOnce.ts`) in a second worker, on a copy of the bench.
+- **Checks at the border:** a file with an unknown part or model or an impossible value is refused with a reason; missing or repeated ids are repaired.
+- The save format did not change (`mosul-elab/2`). Presentation state of the microscope is never saved.
+
+**Physics Microscope**
+- Opened from the top bar or from any component's card. Three levels: the idea; the equations with this circuit's own numbers, the characteristic and the operating point; a drawing of the inside.
+- Diode, Zener, LED, NPN, PNP, N-channel JFET and N-channel MOSFET at three levels; resistor, potentiometer, capacitor and inductor at two. Op-amp, loudspeaker, sources and instruments say why they are not opened.
+- Calculated, derived, illustrated and not represented are told apart by a word and by a frame, not by colour alone.
+- For every kind of part it lists what the simulator does not calculate and what that would need, and how the real part differs from the model.
+- In a circuit that changes with time the instant can be moved through the period; the share of each operating state is shown.
+- *What if…*: supply, knobs, values of the same circuit, gain, threshold or breakdown voltage, and temperature. Beside the student's values, marked, never written to the bench, gone with one press. *What matters most?* ranks the influences by solving each.
+- *Show in the circuit* goes to the component in the schematic, its card leads back. Closing and opening keeps component, level, instant and hypothesis.
+- Not available during a Fault Hunt, because it would name the fault.
+
+### Behaviour that changed in V2 Stage 1
+
+The accepted readings of the 58 steps are unchanged.
+
+| Before | Now | Why |
+| --- | --- | --- |
+| A file with an unknown model or a negative value was accepted and could stop the simulator | refused with a reason | validation at the border |
+| Tray parts that got new names without any other change left the views at "Calculating…" | solved again | correction, found in this stage |
+
+### Test results of V2 Stage 1
+
+| Check | Result |
+| --- | --- |
+| Type check, build | clean |
+| `npm test` | 571 / 571 (15 new) |
+| `test:sim`, `test:boards`, `exp-test` | all pass |
+| Browser, production build | 635 / 635 (60 new: part `micro`, speed with the microscope open; the surfaces of the microscope are in `desk`, `touch` and `wide`) |
+| First load | 258 kB (+2 kB; limit +30 kB). The microscope itself is a separate file |
+| CPU slowed 4×, 90th percentile, microscope open | knob 25–62 ms, cord 44–59 ms, its own slider 46–62 ms (limit 100 ms) |
+
+Problems found and corrected:
+- **The unstable `views` check.** The first explanation, a slow computer, was wrong: a longer wait did not help. The test read the drawing of the circuit before, just ahead of its repaint. Views now carry the version of the circuit they draw, and the tests wait for that. It passed four times in parallel afterwards.
+- Formulas with braces inside braces were drawn wrongly (Zener); a test now forbids them.
+
+### Not verified in V2 Stage 1
+
+- A real iPhone, Safari, a real screen reader. Only Chromium with emulated devices was available.
+- Whether students understand the explanations and drawings: nobody has tried them yet. A lecturer should read the texts.
+- Values against real parts of the university's boards.
+
+### Requirements of Stage 1 skipped or reduced
+
+| Requirement | Reason | Needed to implement |
+| --- | --- | --- |
+| Temperature of LED and FET (3.4) | no published data for the fitted parts; shown as not represented | data sheet of the parts and coefficients in the model |
+| Temperature per part (3.4) | one temperature for all junctions of the circuit | a thermal model that feeds back into the solver |
+| Zener temperature coefficients (3.4) | no published figure found; typical ones, marked assumed | data sheets of 1N4740A and 1N4733A |
+| Recombination as numbers (3.3) | the model has no carrier numbers; shown as an explained drawing | doping, lifetimes, geometry |
+| Op-amp in the microscope (3.1) | its model describes the whole, not the inside | a transistor-level model |
+| Resistor, capacitor, inductor inside (3.3) | the document asks for two levels only | – |
+| Editing values of printed parts from the microscope (3.4) | a printed board has fixed parts; the hypothesis shows the effect | – |
+| Linting (12) | the project has no linter; the type check is strict | a lint configuration, if wanted |
+
+# First mission
 
 ## P6: completed
 
@@ -287,11 +402,10 @@ The accepted readings of the 58 steps did not change in P2.
 
 ## Live site
 
-https://eleclab.vercel.app runs P5. `npm run test:browser` of P5 against it passed completely on 2026-12-23, 434 / 434 (Chromium, desktop and emulated iPhone 13). It does **not** contain P6.
+https://eleclab.vercel.app runs P6 (commit `32e35e8`). The browser suite of P6 against it passed on 2026-12-23, 575 / 575 (Chromium, desktop, emulated phones and tablet), storing the offline copy included. The part `tour` timed out once while five parts ran against the site at the same time, and passed when run again. It does **not** contain V2 Stage 1.
 
 ## Not verified
 
-- The deployed site with P6: it is not merged or deployed. This includes storing the offline copy from the real server.
 - A real iPhone or any Safari/WebKit. Everything was checked in Chromium, with emulated phones and tablets.
 - A real screen reader (VoiceOver, TalkBack, NVDA). Names, roles and announcements were checked in the page, not by ear.
 - Installing on a real Home Screen.
@@ -356,7 +470,6 @@ https://eleclab.vercel.app runs P5. `npm run test:browser` of P5 against it pass
 
 | Requirement | Reason | Needed to implement |
 | --- | --- | --- |
-| Verify P6 on the live site (28) | not deployed without approval | after deployment: `LAB_URL=https://eleclab.vercel.app/ npm run test:browser` |
 | Zooming the page with the browser (24, 26) | a pinch belongs to the bench, and the document asks for no accidental browser zoom; the bench has its own zoom, but panel text cannot be enlarged by a pinch | a text size setting |
 | The schematic from the keyboard (24, 26) | its values are in the *Table* view, which can be reached | the bench's arrow keys for the schematic |
 | Moving an oscilloscope or a multimeter panel without a pointer (26) | they open in a place where they can be used | arrow keys on the title bar |
@@ -418,7 +531,7 @@ https://eleclab.vercel.app runs P5. `npm run test:browser` of P5 against it pass
 | Build, type check, regression tests | met | table above |
 | All step configurations validated | met | 58 of 58 |
 | No known serious regression | met, with a limit | a knob with all views on can pass 100 ms on a slow device, as in P5 |
-| Production verified as far as possible | met, with a limit | P5 fully on the live site; P6 is not deployed |
+| Production verified as far as possible | met | P6 fully on the live site, see [Live site](#live-site) |
 | Remaining limitations documented | met | this file and `docs/SIMULATOR.md` |
 
 ---
