@@ -1,15 +1,69 @@
 # Progress
 
-Current phase: **P2 – live schematic, voltage X-ray, current flow.** Implemented and tested locally; waiting for approval. P1 is merged. Phases P3–P6 are not started.
+Current phase: **P3 – thermal behaviour, instruments, sources, Teaching and Real Lab modes.** Implemented and tested locally; waiting for approval. P1 and P2 are merged. Phases P4–P6 are not started.
 
 | Phase | State |
 | --- | --- |
 | P1 simulator audit | done, merged, checked on the live site |
-| P2 schematic, X-ray, current | done on the feature branch, not merged |
-| P3 thermal, instruments, sources, modes | not started |
+| P2 schematic, X-ray, current | done, merged, checked on the live site |
+| P3 thermal, instruments, sources, modes | done on the feature branch, not merged |
 | P4 experiment workflow, charts, reports, workspace | not started |
 | P5 fault hunt, guide, onboarding | not started |
 | P6 offline, visual pass, final accessibility | not started |
+
+## P3: completed
+
+**Heat (section 6)**
+- Each part warms up with its calculated power, settles, and cools when the power goes. Four levels: normal, elevated, excessive, failed. No power, no heat.
+- A failed part is open until it is replaced; the new one is cold. The heat page gives power, rating, time to failure and the reason.
+- An estimated temperature appears only for parts with a published thermal figure. The acceleration factor is on the screen.
+
+**Multimeters (section 8)**
+- Ranges, accuracy and fuse from the MT-1232 manual. A short through the ammeter blows the 400 mA fuse; the meter then reads zero and says why.
+- *Instruments → Meters* explains a reading from the solved circuit: missing or reversed leads, voltmeter in series, ammeter across a part or a source, resistance in a live circuit, parallel paths, OL, AC on a DC range. It also gives what an ideal meter would read (DC).
+
+**Oscilloscope (section 9)**
+- Without a probe or a trigger there is no trace and no measurement, instead of 0 V. The screen and a note give the reason.
+- 1X and 10X probes load the circuit as they should. A signal beyond the screen is reported. Voltage cursors read both channels.
+
+**Sources (section 10)**
+- A page lists each source: set value, value at its sockets, current, and off / open / normal / current limit. The state is the solver's own.
+- The generator can also be set in numbers.
+
+**Modes (section 11)**
+- One table of 16 effects, in the app and in [docs/SIMULATOR.md](docs/SIMULATOR.md#teaching-and-real-lab-modes).
+- Switching keeps wiring, settings and results. Each result stores its mode; those from Real Lab are marked *R*.
+
+### Results and behaviour that changed in P3
+
+All 58 steps keep their accepted readings in Teaching mode, the default.
+
+| Before | Now | Why |
+| --- | --- | --- |
+| A part burned after 2.5 s above 2.5 × its rating | when its heat reaches 2.5 × the rated rise | heat builds up and cools |
+| Ratings of 1N4148, 2N3904, 2SK30A: 0.5 W, 0.6 W, 0.4 W | 0.43 W, 0.625 W, 0.1 W | data sheets |
+| AC voltage had a 400 mV range; up to 1000 V | lowest range 4 V; up to 600 V | manual |
+| An ammeter across a supply showed OL and nothing happened | the fuse blows | manual |
+| Normal trigger without a crossing drew a free-running trace | no trace, "waiting for trigger" | as on the instrument |
+| A channel without a probe showed 0.00 Vpp | `----`, "no probe" | not a measurement |
+| Decorative noise on every trace | none in Teaching; modelled and measured in Real Lab | trace and measurement agree |
+| On tablets panels covered the top bar's second row | they start below it | layout |
+
+### Test results of P3
+
+| Check | Result |
+| --- | --- |
+| Type check, production build | pass |
+| `npm test` | 352 / 352, none skipped (P2: 317) |
+| `npm run test:sim`, `npm run test:boards`, `scripts/exp-test.ts` | pass |
+| `npm run test:browser` | 205 / 205 (P2: 145) |
+
+- `tests/thermal.test.ts`: build-up, cooling, zero power, levels, both speeds, failure at the predicted time, replacement, fuse, and no overload in any of the 58 steps.
+- `tests/modes.test.ts`: tolerances and meter limits, all 58 steps solved in Real Lab, results and wiring kept across modes, old and new saves, explanations of right and wrong wirings and no false complaint in the 58 steps, generator loading, current limit, probes, trigger, clipping, noise.
+- `npm run test:browser`: the four pages in English on a desktop and in Arabic on a phone, with fuse, short circuit, mode change, trigger, overheating and replacement.
+- Knob or cord to the next painted frame, 90th percentile, CPU slowed 4×: 28 / 61 ms with the views off, 46 / 69 ms with all of them on. An emulation, not a phone.
+
+---
 
 ## P2: completed
 
@@ -60,13 +114,13 @@ The accepted readings of the 58 steps did not change in P2.
 
 ## Live site
 
-https://eleclab.vercel.app runs P1. `npm run test:browser` against it passed completely on 2026-12-22 (Chromium, desktop and emulated iPhone 13). It does **not** contain P2.
+https://eleclab.vercel.app runs P2. `npm run test:browser` against it passed completely on 2026-12-22 (Chromium, desktop and emulated iPhone 13). It does **not** contain P3.
 
 ## Not verified
 
-- The deployed site with P2: it is not merged or deployed.
+- The deployed site with P3: it is not merged or deployed.
 - A real iPhone or Safari/WebKit, and a screen reader.
-- Agreement with the physical bench: no measurements of the real boards were available.
+- Agreement with the physical bench: no measurements of the real boards were available. Real Lab mode is an example of a real bench, not a copy of this one.
 
 ## Known limitations
 
@@ -75,6 +129,7 @@ https://eleclab.vercel.app runs P1. `npm run test:browser` against it passed com
 - The relay's contacts are not simulated. Parts that are only printed on the boards are left out of the schematic.
 - With very many cords a line that finds no free way is drawn straight and dashed across the others.
 - Numbers on the bench are small until it is zoomed in. The schematic, the table and the card show them larger.
+- Thermal time constants, the failure point, tolerances and the scope's noise are assumed.
 - Model simplifications and assumed values: [docs/SIMULATOR.md](docs/SIMULATOR.md).
 - Sockets are smaller than 44 px when the whole bench is in view. A tap picks the nearest socket, and zooming enlarges them.
 
@@ -89,7 +144,10 @@ https://eleclab.vercel.app runs P1. `npm run test:browser` against it passed com
 - Work stays on a feature branch. Merging, deploying and the next phase need approval.
 - Reference checks use independent code with the same part parameters; parameters are not tuned to make a test pass.
 - The multimeter's random last digit was removed: a display must equal the captured reading.
-- The scope's trace noise stays as decoration, but no longer repaints by itself.
+- Loading and burden stay on in Teaching mode: switching them off would hide why a wrong connection reads wrong.
+- Deviations in Real Lab are fixed by the part's name, so a measurement can be repeated.
+- The mode does not take part in undo. A saved experiment restores its own.
+- The scope's GND coupling stays as a teaching aid although the FNIRSI has only AC and DC.
 - Schematic, X-ray, current and tables share one analysis of the last solution. Nothing is simulated twice.
 - RMS means the whole signal, DC included. The multimeters' AC ranges read the AC part only; the card shows both.
 - The slowed-down instant and the arrows run on one clock with at most 12 steps per second, fewer on a slow device.
@@ -99,11 +157,17 @@ https://eleclab.vercel.app runs P1. `npm run test:browser` against it passed com
 
 | Requirement | Reason | Needed to implement |
 | --- | --- | --- |
-| Verify P2 on the live site (28) | not deployed without approval | after deployment: `LAB_URL=https://eleclab.vercel.app/ npm run test:browser` |
+| Verify P3 on the live site (28) | not deployed without approval | after deployment: `LAB_URL=https://eleclab.vercel.app/ npm run test:browser` |
 | Real current shares of parallel cords (5) | the solver joins cords without resistance | contact and cord resistances measured on the bench |
 | Published supply limits and part ratings (reference material) | not found | K&H service data, or measuring the bench |
 | Reverse breakdown of ordinary diodes and junctions (7) | outside the experiments' normal range | breakdown parameters per part |
-| Junction capacitance and temperature (7) | no experiment in the manual depends on them | charge model, thermal model (P3) |
+| Junction capacitance; heat changing a part's behaviour (6, 7) | no experiment in the manual depends on them | charge model, temperature coefficients per part |
+| Aliasing of the oscilloscope (9) | the record is computed, not sampled | resampling at the instrument's rate per time base |
+| Ideal-meter comparison for AC (8) | needs a second transient run per reading | a second run in the worker, on request |
+| 40 MΩ of the meter's 400 mV range, separate 10 A socket (8) | range-dependent loading; the socket is not used in the manual | range feedback into the netlist; a third meter lead position |
+| Generator offset (10) | the trainer has no offset control | – |
+| Current limit of the generator beyond its 50 Ω, heat of the supplies (10) | no figures found | K&H service data |
+| Published data of LED, Zener, C1815, KL-23002 loads (6) | not found | data sheets of the fitted parts |
 | 44 px bench sockets at every zoom | the whole bench would not fit | nearest-socket picking is used instead; a chooser for close sockets |
 
 ---
