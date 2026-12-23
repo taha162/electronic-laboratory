@@ -1,13 +1,13 @@
 # Progress
 
-Current stage: **V2 Stage 1 – audit, shared foundation without a server, Physics Microscope.** Implemented and tested on the feature branch; waiting for approval to merge. The next one starts on request ("Start Stage 2").
+Current stage: **V2 Stage 2 – Circuit Design Intelligence.** Implemented and tested on the feature branch; waiting for approval to merge. The next one starts on request ("Start Stage 3") and needs a Supabase account and keys, which the owner creates.
 
 The first mission (P1 to P6) is finished, merged and on the live site. Its history follows below the V2 part.
 
 | V2 stage | State |
 | --- | --- |
-| V2 Stage 1 audit, foundation, Physics Microscope | done on the feature branch, not merged |
-| V2 Stage 2 Circuit Design Intelligence | not started |
+| V2 Stage 1 audit, foundation, Physics Microscope | merged on 2026-12-23 (PR #28) |
+| V2 Stage 2 Circuit Design Intelligence | done on the feature branch, not merged |
 | V2 Stage 3 server: identity, roles, storage | not started; needs an account and keys from the owner |
 | V2 Stage 4 Instructor Studio | not started; needs Stage 3 |
 | V2 Stage 5 Collaborative Lab | not started; needs Stage 3 |
@@ -125,6 +125,78 @@ Problems found and corrected:
 | Resistor, capacitor, inductor inside (3.3) | the document asks for two levels only | – |
 | Editing values of printed parts from the microscope (3.4) | a printed board has fixed parts; the hypothesis shows the effect | – |
 | Linting (12) | the project has no linter; the type check is strict | a lint configuration, if wanted |
+
+## V2 Stage 2: completed
+
+**State before any change** (commit `729f2b1`, the merged Stage 1): type check and build clean, first load 258 kB; `npm test` 571 / 571; `test:sim` and `test:boards` pass; browser 635 / 635.
+
+**What was found**
+- The solver, the netlist and the breadboard could carry designed circuits as they are; no second circuit format was needed.
+- The drawer held eleven resistors. With those alone few wishes can be met, so the E12 series was added.
+- A placed part could not get another value: it had to be removed and placed again.
+- The document was not in conflict with the code. One wish of it cannot be met by a program at all: proof that a circuit works in practice. It is left to a person, see below.
+
+**What was built**
+- **Nine designs:** voltage divider, LED resistor, RC low-pass, RC high-pass, Zener regulator, half-wave rectifier, bridge rectifier, common-emitter amplifier, transistor switch. The page names them and says that there are no others.
+- **Specification:** a form per circuit. Only what the circuit cannot be designed without is required. Everything else has an assumption, marked and editable. Impossible and contradictory wishes are refused with the reason and a way out.
+- **A sentence instead of the form:** read on the device by rules, Arabic or English, Arabic digits included. It only fills in the form, shows what it read and what it left out.
+- **Calculation with existing parts:** one series, one part or two in series or parallel. The deviation is shown.
+- **Validation before anything is called good:** known parts, open legs, shorts, joined sources, supply limits, power, voltage and current limits, and simulation at every working point that matters, compared with each wish.
+- **Explanation:** why this circuit, why these values, equations with numbers, assumptions, what was simulated, what could not be verified, what would improve it.
+- **Three states:** proposed, passed simulation, verified in practice. The program gives the first two. The third needs a person's name, the day and measured values within the wishes; it belongs to that circuit only and lapses when the circuit changes.
+- **On the bench:** ordinary parts and cords on the breadboard, meter and scope connected. The bench before it is kept in Saved work, undo brings it back. While the page is open the circuit is checked again after every change, by hand or by undo.
+- **Values of placed parts** can be exchanged in the inspector and on the design page, for any circuit on the breadboard.
+
+**Main files:** `src/design/` (engine, no interface), `src/ui/design/` (page), `src/lab/stock.ts` (drawer), `src/ui/ValueSelect.tsx`, `src/store/bench.ts` (placing, exchanging, format 3). No server, no database, no environment variable.
+
+### Behaviour that changed in V2 Stage 2
+
+The accepted readings of the 58 steps are unchanged; `tests/baseline` was not touched.
+
+| Before | Now | Why |
+| --- | --- | --- |
+| Save files `mosul-elab/2`, browser storage version 6 | `mosul-elab/3`, version 7. Formats 1 and 2 load; files written by the previous release are in the tests | the design is saved with its circuit. A release before this one refuses format 3 with a reason |
+| Eleven resistors in the drawer | the same eleven, and the whole E12 series (10 Ω to 1 MΩ) in a list | designs need them |
+
+### Test results of V2 Stage 2
+
+| Check | Result |
+| --- | --- |
+| Type check, build | clean |
+| `npm test` | 624 / 624 (53 new: designs that work, incomplete, impossible, damaged; the text reader; store and migration) |
+| `test:sim`, `test:boards` | all pass |
+| Browser, production build | 719 / 719 (84 new: part `design` and the speed of the page; its surfaces are in `desk`, `touch` and `wide`) |
+| Random specifications (not part of the suite) | about 8300 of divider, filters and amplifier in the last run: 4170 designed and passed, the rest refused with a reason, 2 dividers with a tolerance near 1.1 % honestly shown as not passed |
+| First load | 261 kB (+3 kB; +5 kB since V2 began, limit +30 kB). The design page is a separate file, part of the offline copy (51 files, 696 kB) |
+| CPU slowed 4×, 90th percentile, design page open | knob 53–58 ms, cord 52–73 ms, a typed wish 16 ms (limit 100 ms); an amplifier is designed and simulated in 1.0 s |
+
+Problems found by these tests and corrected:
+- Opening the design sheet from the bench stopped its own simulation and left an empty page.
+- "12 V ± 10 %" in a sentence was taken as the tolerance of the output instead of the range of the supply.
+- Two low-pass designs in ninety missed their tolerance because of the load; the load is now part of the calculation.
+- On an upright phone the page covered the board.
+
+The speed test failed once (a cord 162 ms) while three other parts ran beside it, and passed alone twice. It measures time and has to run by itself, as the README says.
+
+### Not verified in V2 Stage 2
+
+- **No design was built from real parts.** That is the reason for the third state.
+- A real iPhone, Safari, a real screen reader. Only Chromium with emulated devices was available.
+- A lecturer has not read the explanations.
+- A statement *verified in practice* is what a person typed. Without accounts (Stage 3) the program cannot check who it was, and an imported file can contain any name.
+
+### Requirements of Stage 2 skipped or reduced
+
+| Requirement | Reason | Needed to implement |
+| --- | --- | --- |
+| AI provider for free text (4.4) | optional in the document; needs a server. The rules on the device fill in the same form | Stage 3 server, a key, a limit per user |
+| Educational level (4.1) | one text for all; equations and details are folded away | texts for two levels, read by a lecturer |
+| Cost (4.1) | no prices known; "fewest parts" can be chosen | a price list of the university's store |
+| Voltage rating of capacitors (4.3) | not printed in the drawer; the design says it was not checked | the ratings of the lab's capacitors |
+| Upper frequency limit of the amplifier (4.3) | the transistor model has no capacitance | junction capacitances in the model |
+| 2SC1815 V_EBO, 1N34A and LED reverse voltage (4.3) | no published figure confirmed; typical ones, marked assumed | data sheets of the fitted parts |
+| Other circuits than the nine (4.4) | each needs its own calculation and checks | one entry per circuit in `src/design/` |
+| Inductors in designs | none of the nine needs one | – |
 
 # First mission
 
@@ -402,7 +474,7 @@ The accepted readings of the 58 steps did not change in P2.
 
 ## Live site
 
-https://eleclab.vercel.app runs P6 (commit `32e35e8`). The browser suite of P6 against it passed on 2026-12-23, 575 / 575 (Chromium, desktop, emulated phones and tablet), storing the offline copy included. The part `tour` timed out once while five parts ran against the site at the same time, and passed when run again. It does **not** contain V2 Stage 1.
+https://eleclab.vercel.app runs P6 (commit `32e35e8`). The browser suite of P6 against it passed on 2026-12-23, 575 / 575 (Chromium, desktop, emulated phones and tablet), storing the offline copy included. The part `tour` timed out once while five parts ran against the site at the same time, and passed when run again. That was before V2 Stage 1 was merged; the site was not tested again since.
 
 ## Not verified
 

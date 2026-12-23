@@ -56,6 +56,7 @@ The KL-23001, KL-23002 and KL-23003 boards are laid out from photographs of the 
 * **Voltage X-ray** – every point coloured by its voltage against ground, with its number and a legend. Ground is green, a floating point is grey and dashed and has no value.
 * **Current** – conventional current in every cord, printed line and component, with direction, size and number; open parts are named as open. For AC circuits choose RMS, DC mean or a slowed-down instant. *Table* lists the same values.
 * **Physics Microscope** – opens a component of your circuit at three levels: the idea in plain words; the equations with this circuit's numbers, its characteristic and operating point; and a drawing of the inside that follows the state. Calculated values, derived values, illustrations and what the simulator does not represent look different from each other. *What if…* solves the same circuit with another supply, value, gain or temperature beside the bench and never changes it.
+* **Design a circuit** – nine circuits (voltage divider, LED resistor, RC low-pass and high-pass, Zener regulator, half-wave and bridge rectifier, common-emitter amplifier, transistor switch) from what you need: fill in a form, or write a sentence that fills it in. The parts come from the drawer, the result is simulated before it is shown, and the reasons, equations, assumptions and limits are written beside it. It goes onto the breadboard as ordinary parts and cords, and is checked again after every change. The lab says *proposed* or *passed simulation*; only a person who built and measured the circuit can mark it as verified in practice. Everything runs on the device, without a language model.
 * **Fault Hunt** – 11 benches with one hidden fault each: 8 in the circuit, 3 in the way it is measured. Measure freely, record evidence, name the cause, repair it. The marks count the whole way, not only the answer. Your own bench waits aside.
 * **Guide me** – looks at the circuit that is really wired, says what is wrong, missing or worth reading, and shows more each time you ask: a thought, the place, then the way of the cord. *Show me* wires a whole step, asks before it touches your own cords, and marks the ones it laid with dashes. Ctrl+Z / Ctrl+Y undo / redo the wiring.
 * **Tour** – about two minutes on a practice circuit, offered once and always there under Help.
@@ -84,6 +85,7 @@ src/lab/
   circuitVersion.ts one name per electrical circuit; tells current values from old ones
   microscope.ts, microWords.ts   operating state, equations and characteristic of one component; its texts
   whatIf.ts, simOnce.ts   a hypothetical circuit, solved in a second worker beside the bench
+  stock.ts          the values and types in the drawer of loose parts, one list for the drawer and the designs
   live.ts           what the views share: selection, quantity, clock of the slowed-down view
   simController.ts  schedules simulations, derives meter readings
   realism.ts        Teaching / Real Lab: the table of effects, tolerances, scope limits
@@ -96,6 +98,14 @@ src/lab/
   guide.ts, adviseScope.ts, guideStore.ts   the next useful remark about the bench
   charts.ts, report.ts     plot data and the report as data; CSV
   results.ts, work.ts      units and origin of a value; predictions, wirings, waveforms, answers
+src/design/         designs a circuit from a specification, without any interface:
+  understand.ts     a sentence → the form (rules, no model); it fills in fields and nothing else
+  spec.ts           the fields of the nine circuits, their limits, what is missing, impossible or assumed
+  make.ts, pick.ts  parts from the drawer, equations with numbers, reasons, assumptions
+  layout.ts, place.ts   holes and cords on the breadboard as an ordinary bench
+  check.ts          simulates a bench and compares it with the specification; the same check for a
+                    proposal and for the circuit on the bench, whoever changed it
+  record.ts         what is saved with the bench: the wishes, the last result, who built it
 src/scope/          FNIRSI screen renderer, trigger/acquisition, AUTO SET
 src/draw/           printed faces as canvas-API drawings (panel, boards, meter scales, instrument
                     fronts, 7-segment digits) and svgctx.ts, which records them as SVG
@@ -104,7 +114,7 @@ src/bench2d/        the 2D bench: layout in mm, pan / pinch / double-tap viewpor
 scripts/offline.mjs, sw.template.js   write public/sw.js after each build: the list of files kept on the device
 src/audio/          Web Audio foley, ambience and the simulated loudspeaker
 src/ui/             floating UI (Arabic RTL / English); lab/ holds the stages, charts and report,
-                    micro/ the Physics Microscope
+                    micro/ the Physics Microscope, design/ the design page
 ```
 
 Adding a module or experiment only needs data: describe the board in `src/lab/modules/` (socket coordinates, printed traces, parts with models) — the printed artwork, sockets and netlist are generated from it — and add steps to `src/lab/experiments.ts`.
