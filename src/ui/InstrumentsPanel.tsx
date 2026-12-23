@@ -31,7 +31,11 @@ const card = "rounded-xl border border-[var(--color-edge)] bg-white p-3";
 
 export function InstrumentsPanel() {
   const { t } = useT();
-  const tab = useUi((s) => s.instTab);
+  const veil = useUi((s) => s.veil);
+  const asked = useUi((s) => s.instTab);
+  // what the supplies give and how hot each part is would name the fault of a challenge
+  const tabs = veil ? TABS.filter((x) => x === "meters" || x === "mode") : TABS;
+  const tab = tabs.includes(asked) ? asked : "meters";
   const exp = useBench((s) => s.experimentId);
   return (
     <Panel title={t("instruments")} onClose={() => useBench.getState().setPanel("none")} scrollKey={tab}>
@@ -40,8 +44,8 @@ export function InstrumentsPanel() {
           <Icon name="flask" size={16} /> {t("backToExp")}
         </button>
       )}
-      <div role="tablist" aria-label={t("instruments")} className="mb-3 grid grid-cols-4 gap-1 rounded-xl bg-[var(--color-wash)] p-1">
-        {TABS.map((x) => (
+      <div role="tablist" aria-label={t("instruments")} className="mb-3 grid grid-flow-col auto-cols-fr gap-1 rounded-xl bg-[var(--color-wash)] p-1">
+        {tabs.map((x) => (
           <button key={x} role="tab" aria-selected={tab === x} className="btn min-h-11 justify-center !px-1 !text-[12.5px]" data-on={tab === x} onClick={() => useUi.setState({ instTab: x })}>
             {t(`tab_${x}`)}
           </button>
@@ -89,7 +93,8 @@ function Meter({ which, an }: { which: DmmId; an: Analysis | null }) {
   const r = useSim((s) => s.readings[which]);
   const failed = useSim((s) => s.error);
   const [asked, setAsked] = useState(false);
-  const show = !real || asked;
+  const veil = useUi((s) => s.veil);
+  const show = !veil && (!real || asked);
   // the reading and the analysis must belong to the same function and wiring
   const remarks = useMemo(() => {
     if (!an || r.mode !== mode || failed || !show) return null;
@@ -151,7 +156,7 @@ function Meter({ which, an }: { which: DmmId; an: Analysis | null }) {
               {t("replaceFuse")} <bdi dir="ltr">400 mA</bdi>
             </button>
           )}
-          {real && (
+          {real && !veil && (
             <button className="btn mt-2 min-h-11" aria-expanded={asked} onClick={() => setAsked(!asked)}>
               <Icon name="help" size={16} /> {t(asked ? "hideExplain" : "explain")}
             </button>

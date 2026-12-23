@@ -114,21 +114,27 @@ export function supposed(h: Hunt, s: Snapshot, c: Claim & { as?: (s: Snapshot) =
   return f && { ...base, hidden: [f] };
 }
 
-/** record what an instrument shows, with what it would show in the other cases */
-export async function takeReading(h: Hunt, now: Solved, inst: Inst, text: string, id: number, sim: Sim): Promise<HuntReading | null> {
+/** what an instrument shows, as a record; null while its leads are loose */
+export function readingNow(h: Hunt, now: Solved, inst: Inst, text: string, id: number): HuntReading | null {
   const s = now.b.snap;
   const at = placeOf(s, inst);
   if (!at) return null;
+  return { id, inst, mode: modeOf(s, inst), red: at[0], com: at[1], net: `${now.b.nodeOf(at[0])}/${now.b.nodeOf(at[1])}`, text, obs: observe(now, inst), ref: null, sus: [], power: s.power, faulty: stillFaulty(h, s), mark: null, snap: s };
+}
+/** what the same instrument would show in the other cases */
+export async function compared(h: Hunt, r: HuntReading, sim: Sim): Promise<Pick<HuntReading, "ref" | "sus">> {
   const see = async (x: Snapshot | null) => {
     const y = x && (await sim(x));
-    return y ? observe(y, inst) : null;
+    return y ? observe(y, r.inst) : null;
   };
-  const faulty = stillFaulty(h, s);
-  const obs = observe(now, inst);
-  const ref = faulty && h.kind === "circuit" ? await see(healed(h, s)) : obs;
+  const ref = r.faulty && h.kind === "circuit" ? await see(healed(h, r.snap)) : r.obs;
   const sus: (Obs | null)[] = [];
-  for (const c of h.suspects) sus.push(faulty ? await see(supposed(h, s, c)) : null);
-  return { id, inst, mode: modeOf(s, inst), red: at[0], com: at[1], net: `${now.b.nodeOf(at[0])}/${now.b.nodeOf(at[1])}`, text, obs, ref, sus, power: s.power, faulty, mark: null, snap: s };
+  for (const c of h.suspects) sus.push(r.faulty ? await see(supposed(h, r.snap, c)) : null);
+  return { ref, sus };
+}
+export async function takeReading(h: Hunt, now: Solved, inst: Inst, text: string, id: number, sim: Sim): Promise<HuntReading | null> {
+  const r = readingNow(h, now, inst, text, id);
+  return r && { ...r, ...(await compared(h, r, sim)) };
 }
 /** the same measurement once more */
 export const sameReading = (a: HuntReading, b: HuntReading) => a.inst === b.inst && a.mode === b.mode && a.red === b.red && a.com === b.com && a.power === b.power && a.faulty === b.faulty && !differs(a.obs, b.obs);

@@ -11,6 +11,7 @@ import { updateSpeaker } from "@/audio/audio";
 import { AC_BAND, fixed, formatDmm, limitOf, withError } from "./dmm";
 import { scatter } from "./realism";
 import { heatOf } from "./thermal";
+import { useUi } from "@/ui/uiState";
 import { NO_LOADS, runHeat, type Load, type Loads } from "./heat";
 
 export { fixed, formatDmm };
@@ -277,7 +278,8 @@ function announceStress(readings: Readings) {
   const st = useBench.getState();
   const fresh = readings.stress.filter((s) => !stressed.has(s.id));
   stressed = new Set(readings.stress.map((s) => s.id));
-  if (!fresh.length) return;
+  // during a challenge the alert line only says that something is hot
+  if (!fresh.length || useUi.getState().veil) return;
   const s = fresh.reduce((a, b) => (b.power / b.rating > a.power / a.rating ? b : a));
   st.notify(
     st.lang === "ar"
@@ -317,7 +319,7 @@ export function useSimulationDriver() {
       // announce a supply that has just gone into current limit
       const newly = readings.overload.filter((id) => !limited.has(id));
       limited = new Set(readings.overload);
-      if (newly.length) {
+      if (newly.length && !useUi.getState().veil) {
         const st = useBench.getState();
         const names = [...new Set(newly.map((id) => SOURCE_LIMITS[id].name))].join(", ");
         st.notify(st.lang === "ar" ? `⚡ قصر/حمل زائد على مصدر \u2066${names}\u2069 — دخل المصدر حالة تحديد التيار` : `⚡ Overload on the ${names} supply — current limit engaged`);

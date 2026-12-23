@@ -29,6 +29,8 @@ interface UiState {
   low: boolean;
   /** the free breadboard's parts drawer is open; it stands where the analysis dock does, so opening a view closes it */
   partsOpen: boolean;
+  /** a Fault Hunt is on: no view, alert or explanation may name what is wrong */
+  veil: boolean;
   /** page of the instruments panel */
   instTab: InstTab;
   setHover(h: UiState["hover"]): void;
@@ -56,6 +58,7 @@ export const useUi = create<UiState>((set) => ({
   low: false,
   partsOpen: true,
   instTab: "meters",
+  veil: useBench.getState().stash?.by === "hunt",
   setHover: (hover) => set({ hover }),
   setCtrl: (ctrl) => set({ ctrl }),
   view: (name) => set({ viewCmd: { name, t: Date.now() } }),

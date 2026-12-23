@@ -5,6 +5,7 @@ import { EXPERIMENT_BY_ID } from "@/lab/experiments";
 import { getModule } from "@/lab/modules";
 import { saveFile } from "./download";
 import { Icon } from "./icons";
+import { HuntBusy } from "./HuntBusy";
 import { Panel } from "./Panel";
 import { useT } from "./i18n";
 import { useW } from "./lab/words";
@@ -38,6 +39,11 @@ function useContents() {
 }
 
 export function SavesPanel() {
+  const { t } = useT();
+  return useBench((s) => s.stash?.by === "hunt") ? <HuntBusy title={t("saves")} /> : <Saves />;
+}
+
+function Saves() {
   const { t, lang } = useT();
   const { w } = useW();
   const contents = useContents();

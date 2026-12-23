@@ -119,7 +119,8 @@ export function Live2D({ L, mod }: { L: Layout; mod: ModuleDef }) {
   const sel = useLive((s) => s.sel),
     sel2 = useLive((s) => s.sel2),
     q = useLive((s) => s.quantity);
-  const on = xray || flow || inspect || open || !!sel;
+  const veil = useUi((s) => s.veil);
+  const on = !veil && (xray || flow || inspect || open || !!sel);
   const inst = q === "inst" && (xray || flow);
   const phase = useLive((s) => (inst ? s.phase : 0));
   const wires = useBench((s) => s.wires),

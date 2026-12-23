@@ -3,6 +3,14 @@ import { useBench, type Lang } from "@/store/bench";
 
 const D = {
   appTitle: { en: "Electronic Circuits Laboratory", ar: "مختبر الدوائر الإلكترونية" },
+  smellsHot: { en: "Something on the board smells hot. Switch the power off if you are not sure.", ar: "رائحة سخونة من اللوحة. أطفئ التغذية إن لم تكن متأكدًا." },
+  hunt: { en: "Fault Hunt", ar: "تحدّي الأعطال" },
+  s_hunt: { en: "Fault Hunt", ar: "التحدي" },
+  huntSub: { en: "A bench with one hidden fault: measure, diagnose, repair", ar: "طاولة فيها عطل خفي واحد: قِس وشخّص وأصلح" },
+  huntVeil: { en: "This view would give the fault away. It opens when the challenge is over: until then, measure.", ar: "هذا العرض يكشف العطل، ويُفتح بعد انتهاء التحدي. حتى ذلك الحين: قِس." },
+  huntBusy: { en: "A challenge is on the bench. Your own bench is kept aside as you left it, and comes back when you leave the challenge.", ar: "على الطاولة تحدٍّ الآن. طاولتك محفوظة جانبًا كما تركتها، وتعود عندما تخرج من التحدي." },
+  huntOpen: { en: "Back to the challenge", ar: "العودة إلى التحدي" },
+  huntLeave: { en: "Leave and bring my bench back", ar: "اخرج وأعد طاولتي" },
   instruments: { en: "Instruments", ar: "الأجهزة" },
   tab_meters: { en: "Meters", ar: "القياس" },
   tab_sources: { en: "Sources", ar: "المصادر" },
