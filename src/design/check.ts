@@ -208,7 +208,7 @@ function goal(id: string, name: L10n, unit: string, vals: (number | null | undef
 }
 const around = (x: number, tol: number) => ({ want: x, min: x * (1 - tol), max: x * (1 + tol) });
 const pp = (s: { min: number; max: number } | null) => (s ? s.max - s.min : null);
-const NOMINAL = T("as specified", "كما في المواصفات");
+const NOMINAL = T("as specified: every source as set, every part at its printed value", "كما في المواصفات: كل مصدر على قيمته المضبوطة وكل قطعة بقيمتها المطبوعة");
 
 const without = (role: string) => (s: Snapshot): Snapshot => {
   const gone = new Set(roleParts(s.customParts, role));

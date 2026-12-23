@@ -181,7 +181,7 @@ function Review() {
                 <LawEq s={x.eq} />
               </dd>
               <dd className="overflow-x-auto text-[13px] text-[var(--color-mute)]" dir="ltr">
-                <Used s={x.used} className="font-mono" /> → <Ltr className="font-mono font-semibold text-[var(--color-ink)]">{x.gives}</Ltr>
+                <Used s={x.used} className="font-mono" /> → <Ltr className="whitespace-nowrap font-mono font-semibold text-[var(--color-ink)]">{x.gives}</Ltr>
               </dd>
             </div>
           ))}
@@ -341,7 +341,8 @@ function OnBench() {
     const h = setTimeout(checkBench, 400);
     return () => clearTimeout(h);
   }, [version, fresh, spec]);
-  useEffect(() => stop, []);
+  // leaving the page ends its own check, not the work of the page that follows
+  useEffect(() => () => void (useDesign.getState().busy === "bench" && stop()), []);
   if (!spec) return <p className="text-[13.5px] leading-relaxed">{w("gone")}</p>;
   const mine = d.built && d.built.version === designVersion(useBench.getState());
   const passed = fresh && live.ok;

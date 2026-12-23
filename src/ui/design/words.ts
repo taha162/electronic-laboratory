@@ -105,7 +105,7 @@ export const W = {
   gone: l("The wishes kept with this circuit cannot be read any more. The circuit itself is unharmed.", "لم تعد متطلبات هذه الدائرة قابلة للقراءة. الدائرة نفسها سليمة."),
   // built
   builtTitle: l("I built it and measured it", "بنيتها وقستها"),
-  builtNote: l("Only a person who built this circuit from real parts and measured it can mark it as verified in practice. The lab cannot. Your statement is kept on this device with the circuit.", "لا يمكن تثبيت التحقق العملي إلا لشخص بنى هذه الدائرة بقطع حقيقية وقاسها. المختبر لا يستطيع ذلك. يُحفظ تصريحك على هذا الجهاز مع الدائرة."),
+  builtNote: l("Only a person who built this circuit from real parts and measured it can mark it as verified in practice. The lab cannot. Your statement is kept on this device with the circuit; a file you export of it contains your name.", "لا يمكن تثبيت التحقق العملي إلا لشخص بنى هذه الدائرة بقطع حقيقية وقاسها. المختبر لا يستطيع ذلك. يُحفظ تصريحك على هذا الجهاز مع الدائرة، والملف الذي تصدّره منها يحتوي على اسمك."),
   builtSim: l("This opens when the circuit on the bench has passed simulation.", "يُفتح هذا عندما تجتاز الدائرة على الطاولة المحاكاة."),
   by: l("Name", "الاسم"),
   on: l("Day of the measurement", "يوم القياس"),
