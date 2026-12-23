@@ -1,0 +1,654 @@
+{
+ "state": {
+  "moduleId": "kl23002",
+  "wires": [
+   {
+    "id": "wmxzk16wld",
+    "a": "tr:ac.a",
+    "b": "m:c.tp1",
+    "color": "red",
+    "kind": "wire"
+   },
+   {
+    "id": "wmxzk16wle",
+    "a": "tr:ac.ct",
+    "b": "m:c.ct",
+    "color": "white",
+    "kind": "wire"
+   },
+   {
+    "id": "wmxzk16wlf",
+    "a": "m:c.s3",
+    "b": "m:c.u3",
+    "color": "black",
+    "kind": "clip"
+   },
+   {
+    "id": "wmxzk16wlg",
+    "a": "m:c.c6",
+    "b": "m:c.u7",
+    "color": "black",
+    "kind": "clip"
+   },
+   {
+    "id": "wmxzk16wlh",
+    "a": "tr:vr4.a",
+    "b": "m:c.vrB",
+    "color": "blue",
+    "kind": "wire"
+   },
+   {
+    "id": "wmxzk16wli",
+    "a": "tr:vr4.b",
+    "b": "m:c.vrA",
+    "color": "blue",
+    "kind": "wire"
+   },
+   {
+    "id": "wmxzk16wlj",
+    "a": "m:c.r8",
+    "b": "m:c.u5",
+    "color": "black",
+    "kind": "clip"
+   }
+  ],
+  "leads": {
+   "osc.ch1": "m:c.tp3",
+   "osc.ch1g": "m:c.tp4",
+   "osc.ch2": null,
+   "osc.ch2g": null,
+   "dmm.v": "m:c.tp3",
+   "dmm.com": "m:c.tp4",
+   "dmm2.v": null,
+   "dmm2.com": null
+  },
+  "knobs": {
+   "fg.func": 0,
+   "fg.range": 2,
+   "fg.amp": 0.7071067811865476,
+   "fg.freq": 0,
+   "adj.v": 0,
+   "vr1": 0.5,
+   "vr2": 0.85,
+   "vr3": 0.5,
+   "vr4": 0,
+   "kl23002.r6": 0.3
+  },
+  "power": true,
+  "scope": {
+   "ch": [
+    {
+     "on": true,
+     "vdiv": 5,
+     "coupling": "DC",
+     "pos": 0,
+     "probe": 1
+    },
+    {
+     "on": true,
+     "vdiv": 5,
+     "coupling": "DC",
+     "pos": 0,
+     "probe": 1
+    }
+   ],
+   "tdiv": 0.0005,
+   "hpos": 0,
+   "trig": {
+    "src": 0,
+    "level": 0,
+    "edge": "rise",
+    "mode": "auto"
+   },
+   "run": true,
+   "cursors": "off",
+   "cur": {
+    "t1": -2,
+    "t2": 2,
+    "v1": 1,
+    "v2": -1
+   }
+  },
+  "dmmMode": "dcv",
+  "dmm2Mode": "dca",
+  "customParts": [],
+  "damaged": [],
+  "fuses": [],
+  "labMode": "teach",
+  "lang": "ar",
+  "devices": {
+   "osc": {
+    "x": -0.31,
+    "z": 0.27,
+    "rot": 0.32
+   },
+   "dmm": {
+    "x": 0.38,
+    "z": 0.3,
+    "rot": -0.22
+   }
+  },
+  "experimentId": "ex3",
+  "step": 1,
+  "results": {
+   "ex1": {
+    "t12": [
+     [
+      "0.1"
+     ],
+     [],
+     [],
+     [],
+     [],
+     [],
+     [],
+     [],
+     [
+      "0.70",
+      "8.31"
+     ]
+    ],
+    "t11": [
+     [
+      "0.594",
+      "OL",
+      "سليم"
+     ]
+    ]
+   },
+   "ex2": {
+    "t2": [
+     [],
+     [],
+     [],
+     [],
+     [],
+     [],
+     [],
+     [],
+     [],
+     [],
+     [],
+     [],
+     [],
+     [],
+     [],
+     [
+      null,
+      "2.76",
+      null,
+      "=notes, \"quoted\""
+     ]
+    ]
+   },
+   "ex3": {
+    "t31": [
+     [],
+     [],
+     [
+      "9.92"
+     ]
+    ]
+   }
+  },
+  "resultModes": {
+   "ex1": {
+    "t12": [
+     [
+      "t"
+     ],
+     [],
+     [],
+     [],
+     [],
+     [],
+     [],
+     [],
+     [
+      "t",
+      "t"
+     ]
+    ],
+    "t11": [
+     [
+      "t",
+      "t",
+      "t"
+     ]
+    ]
+   },
+   "ex2": {
+    "t2": [
+     [],
+     [],
+     [],
+     [],
+     [],
+     [],
+     [],
+     [],
+     [],
+     [],
+     [],
+     [],
+     [],
+     [],
+     [],
+     [
+      null,
+      "r",
+      null,
+      "r"
+     ]
+    ]
+   },
+   "ex3": {
+    "t31": [
+     [],
+     [],
+     [
+      "t"
+     ]
+    ]
+   }
+  },
+  "saves": [
+   {
+    "id": "smxzk16wlc",
+    "name": "Exp 2 · extra (a), Real Lab",
+    "date": 1797995391285,
+    "experimentId": "ex2",
+    "step": 16,
+    "snapshot": {
+     "moduleId": "breadboard",
+     "wires": [
+      {
+       "id": "wmxzk16wla",
+       "a": "tr:fg.out",
+       "b": "m:bb.a1",
+       "color": "green",
+       "kind": "wire"
+      },
+      {
+       "id": "wmxzk16wlb",
+       "a": "tr:fg.gnd",
+       "b": "m:bb.tn1",
+       "color": "black",
+       "kind": "wire"
+      }
+     ],
+     "leads": {
+      "osc.ch1": "m:bb.e1",
+      "osc.ch1g": null,
+      "osc.ch2": "m:bb.a9",
+      "osc.ch2g": null,
+      "dmm.v": "m:bb.a9",
+      "dmm.com": "m:bb.tn30",
+      "dmm2.v": null,
+      "dmm2.com": null
+     },
+     "knobs": {
+      "fg.func": 0,
+      "fg.range": 2,
+      "fg.amp": 0.7071067811865476,
+      "fg.freq": 0,
+      "adj.v": 0,
+      "vr1": 0.5,
+      "vr2": 0.85,
+      "vr3": 0.5,
+      "vr4": 0.5,
+      "kl23002.r6": 0.3
+     },
+     "power": true,
+     "scope": {
+      "ch": [
+       {
+        "on": true,
+        "vdiv": 5,
+        "coupling": "DC",
+        "pos": 0,
+        "probe": 1
+       },
+       {
+        "on": true,
+        "vdiv": 5,
+        "coupling": "DC",
+        "pos": 0,
+        "probe": 1
+       }
+      ],
+      "tdiv": 0.0005,
+      "hpos": 0,
+      "trig": {
+       "src": 0,
+       "level": 0,
+       "edge": "rise",
+       "mode": "auto"
+      },
+      "run": true,
+      "cursors": "off",
+      "cur": {
+       "t1": -2,
+       "t2": 2,
+       "v1": 1,
+       "v2": -1
+      }
+     },
+     "dmmMode": "dcv",
+     "dmm2Mode": "dca",
+     "customParts": [
+      {
+       "id": "S1",
+       "kind": "R",
+       "value": 1000,
+       "text": "1K",
+       "label": "1K",
+       "pins": [
+        "m:bb.b1",
+        "m:bb.b5"
+       ],
+       "gpins": [
+        "m:bb.b1",
+        "m:bb.b5"
+       ]
+      },
+      {
+       "id": "S2",
+       "kind": "D",
+       "model": "1N4001",
+       "text": "1N4001",
+       "label": "1N4001",
+       "pins": [
+        "m:bb.c5",
+        "m:bb.c9"
+       ],
+       "gpins": [
+        "m:bb.c5",
+        "m:bb.c9"
+       ]
+      },
+      {
+       "id": "S3",
+       "kind": "CP",
+       "value": 0.000047,
+       "text": "47µ",
+       "label": "47µ",
+       "pins": [
+        "m:bb.d9",
+        "m:bb.tn9"
+       ],
+       "gpins": [
+        "m:bb.d9",
+        "m:bb.tn9"
+       ]
+      },
+      {
+       "id": "S4",
+       "kind": "R",
+       "value": 10000,
+       "text": "10K",
+       "label": "10K",
+       "pins": [
+        "m:bb.e9",
+        "m:bb.tn12"
+       ],
+       "gpins": [
+        "m:bb.e9",
+        "m:bb.tn12"
+       ]
+      }
+     ],
+     "damaged": [
+      "u.S1"
+     ],
+     "fuses": [
+      "dmm2"
+     ],
+     "labMode": "real"
+    },
+    "results": {
+     "t2": [
+      [],
+      [],
+      [],
+      [],
+      [],
+      [],
+      [],
+      [],
+      [],
+      [],
+      [],
+      [],
+      [],
+      [],
+      [],
+      [
+       null,
+       "2.76",
+       null,
+       "=notes, \"quoted\""
+      ]
+     ]
+    },
+    "resultModes": {
+     "t2": [
+      [],
+      [],
+      [],
+      [],
+      [],
+      [],
+      [],
+      [],
+      [],
+      [],
+      [],
+      [],
+      [],
+      [],
+      [],
+      [
+       null,
+       "r",
+       null,
+       "r"
+      ]
+     ]
+    }
+   },
+   {
+    "id": "smxzk16wl9",
+    "name": "Exp 1 · forward",
+    "date": 1797995391285,
+    "experimentId": "ex1",
+    "step": 2,
+    "snapshot": {
+     "moduleId": "kl23001",
+     "wires": [
+      {
+       "id": "wmxzk16wk0",
+       "a": "tr:ps.p12",
+       "b": "m:p.v12",
+       "color": "red",
+       "kind": "wire"
+      },
+      {
+       "id": "wmxzk16wk1",
+       "a": "m:a.v12",
+       "b": "m:a.r1",
+       "color": "red",
+       "kind": "clip"
+      },
+      {
+       "id": "wmxzk16wk2",
+       "a": "tr:vr2.a",
+       "b": "m:a.A",
+       "color": "white",
+       "kind": "wire"
+      },
+      {
+       "id": "wmxzk16wk3",
+       "a": "tr:vr2.b",
+       "b": "m:a.B",
+       "color": "white",
+       "kind": "wire"
+      },
+      {
+       "id": "wmxzk16wk4",
+       "a": "tr:vr2.c",
+       "b": "m:a.C",
+       "color": "white",
+       "kind": "wire"
+      },
+      {
+       "id": "wmxzk16wk5",
+       "a": "m:a.d1k",
+       "b": "m:a.m2",
+       "color": "black",
+       "kind": "clip"
+      },
+      {
+       "id": "wmxzk16wk6",
+       "a": "m:a.m2",
+       "b": "m:a.g1",
+       "color": "black",
+       "kind": "clip"
+      },
+      {
+       "id": "wmxzk16wk7",
+       "a": "tr:dvm.v",
+       "b": "m:a.d1a",
+       "color": "yellow",
+       "kind": "wire"
+      },
+      {
+       "id": "wmxzk16wk8",
+       "a": "tr:dvm.com",
+       "b": "m:a.tp3",
+       "color": "black",
+       "kind": "wire"
+      }
+     ],
+     "leads": {
+      "osc.ch1": null,
+      "osc.ch1g": null,
+      "osc.ch2": null,
+      "osc.ch2g": null,
+      "dmm.v": "m:a.o1",
+      "dmm.com": "m:a.d1a",
+      "dmm2.v": null,
+      "dmm2.com": null
+     },
+     "knobs": {
+      "fg.func": 0,
+      "fg.range": 2,
+      "fg.amp": 0.7071,
+      "fg.freq": 0,
+      "adj.v": 0,
+      "vr1": 0.5,
+      "vr2": 0.85,
+      "vr3": 0.5,
+      "vr4": 0.5,
+      "kl23002.r6": 0.3
+     },
+     "power": true,
+     "scope": {
+      "ch": [
+       {
+        "on": true,
+        "vdiv": 5,
+        "coupling": "AC",
+        "pos": 0,
+        "probe": 1
+       },
+       {
+        "on": true,
+        "vdiv": 5,
+        "coupling": "DC",
+        "pos": 0,
+        "probe": 1
+       }
+      ],
+      "tdiv": 0.0005,
+      "hpos": 0,
+      "trig": {
+       "src": 0,
+       "level": 0,
+       "edge": "rise",
+       "mode": "auto"
+      },
+      "run": true,
+      "cursors": "off",
+      "cur": {
+       "t1": -2,
+       "t2": 2,
+       "v1": 1,
+       "v2": -1
+      }
+     },
+     "dmmMode": "dca",
+     "dmm2Mode": "dca",
+     "customParts": [],
+     "damaged": [],
+     "fuses": [],
+     "labMode": "teach"
+    },
+    "results": {
+     "t12": [
+      [
+       "0.1"
+      ],
+      [],
+      [],
+      [],
+      [],
+      [],
+      [],
+      [],
+      [
+       "0.70",
+       "8.31"
+      ]
+     ],
+     "t11": [
+      [
+       "0.594",
+       "OL",
+       "سليم"
+      ]
+     ]
+    },
+    "resultModes": {
+     "t12": [
+      [
+       "t"
+      ],
+      [],
+      [],
+      [],
+      [],
+      [],
+      [],
+      [],
+      [
+       "t",
+       "t"
+      ]
+     ],
+     "t11": [
+      [
+       "t",
+       "t",
+       "t"
+      ]
+     ]
+    }
+   }
+  ],
+  "quality": "high",
+  "showHints": true,
+  "sound": true
+ },
+ "version": 5
+}
