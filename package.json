@@ -12,6 +12,7 @@
     "test": "tsx --test tests/*.test.ts",
     "test:boards": "tsx scripts/check-boards.ts",
     "baseline": "tsx tests/baseline/write.ts",
+    "test:cloud": "tsx --test tests/cloud/*.test.ts",
     "test:browser": "node tests/browser/run.mjs"
   },
   "dependencies": {
