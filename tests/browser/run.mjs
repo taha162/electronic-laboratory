@@ -760,7 +760,7 @@ async function instruments(kind, lang) {
   });
   await page.locator("[data-card]").first().click();
   await page.locator('[data-stage="measure"]').click();
-  check((await page.locator('[data-taken="real"]').count()) === 1, `${say}: of two results only the one taken in Real Lab mode is marked`, await page.locator('[data-taken="real"]').count());
+  check(await soon(async () => (await page.locator('[data-taken="real"]').count()) === 1), `${say}: of two results only the one taken in Real Lab mode is marked`, await page.locator('[data-taken="real"]').count());
 
   // the oscilloscope with nothing to measure, and with a level that is never reached
   await lab(page, () => {
@@ -779,7 +779,7 @@ async function instruments(kind, lang) {
   check(/trigger|القدح/.test(await notes()), `${say}: and that it waits for a trigger`, await notes());
   await page.getByRole("combobox", { name: /CH1: (Probe|المجس)/ }).selectOption("10");
   await settled(page);
-  check((await lab(page, () => window.__lab.sim.getState().built.circuit.elements.find((e) => e.id === "osc.r1").r)) === 1e7, `${say}: a 10X probe is a 10 MΩ load`);
+  check(await soon(() => lab(page, () => window.__lab.sim.getState().built.circuit.elements.find((e) => e.id === "osc.r1").r === 1e7)), `${say}: a 10X probe is a 10 MΩ load`);
 
   // a part far above its rating: it warms up, is announced, fails, and is replaced
   await fresh("breadboard");
@@ -1302,6 +1302,7 @@ async function missing() {
     state.cut = false;
     await page.getByRole("button", { name: /إعادة المحاولة|Try again/ }).click();
     check(await ready(page).then(() => true, () => false), "missing: Try again brings the bench, without a reload");
+    await page.unrouteAll({ behavior: "ignoreErrors" });
     await ctx.close();
   }
   {
@@ -1314,11 +1315,13 @@ async function missing() {
     state.cut = false;
     await page.locator("[data-part=failed] button").click();
     check(await page.locator("[data-hunt]").first().waitFor({ timeout: 10000 }).then(() => true, () => false), "missing: Try again opens the panel");
+    await page.unrouteAll({ behavior: "ignoreErrors" });
     await ctx.close();
   }
   {
     const { ctx, page } = await part("mosul-elab-bench-v2");
     check(await page.locator("#lab-slow").waitFor({ state: "visible", timeout: 25000 }).then(() => true, () => false), "missing: the page itself says that its program did not arrive");
+    await page.unrouteAll({ behavior: "ignoreErrors" });
     await ctx.close();
   }
 }

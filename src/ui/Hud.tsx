@@ -146,7 +146,13 @@ export function Readings() {
             </span>
             <span>{ch[i] ? fmtEng(ch[i]!.vpp, "Vpp") : "----"}</span>
             <span className="text-[#9aa3aa]">{ch[i] && ch[i]!.freq > 0 ? fmtEng(ch[i]!.freq, "Hz") : ""}</span>
-            <span className="text-[#9aa3aa]">{ch[i] ? `${t("avgOf")} ${fmtEng(ch[i]!.mean, "V")}` : ""}</span>
+            {/* two pieces, each in its own direction */}
+            {ch[i] && (
+              <span className="hidden gap-1 text-[#9aa3aa] lg:flex">
+                <bdi>{t("avgOf")}</bdi>
+                <bdi>{fmtEng(ch[i]!.mean, "V")}</bdi>
+              </span>
+            )}
           </button>
         ) : null,
       )}
