@@ -1,5 +1,7 @@
 "use client";
 import { Fragment } from "react";
+import { said } from "@/lab/theory";
+import { useBench } from "@/store/bench";
 
 /** `V_{F}`, `I_S` and `e^{x}` with real subscripts and superscripts, always left to right */
 export function Eq({ s, className }: { s: string; className?: string }) {
@@ -45,4 +47,20 @@ export function Rich({ s }: { s: string }) {
       </Fragment>
     );
   });
+}
+
+/** an equation from the theory; the few words in it are translated */
+export function Law({ s, className }: { s: string; className?: string }) {
+  return <Eq s={said(s, useBench((q) => q.lang === "ar"))} className={className} />;
+}
+/** the values put into an equation: a list of symbols, or a few words */
+export function Used({ s, className }: { s: string; className?: string }) {
+  const x = said(s, useBench((q) => q.lang === "ar"));
+  return /[\u0600-\u06FF]/.test(x) ? (
+    <bdi className={className}>
+      <Rich s={x} />
+    </bdi>
+  ) : (
+    <Eq s={x} className={className} />
+  );
 }

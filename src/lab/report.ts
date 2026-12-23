@@ -11,7 +11,7 @@ import { getModule } from "./modules";
 import { fgSettings } from "./netlist";
 import { SOURCE_NAMES, sourceKind, type SourceKind } from "./results";
 import { l, partsOf } from "./study";
-import { compareCell, ctxOf, plainEq, theoryRow, unitOf, type Ctx } from "./theory";
+import { compareCell, ctxOf, plainEq, said, theoryRow, unitOf, type Ctx } from "./theory";
 import { adjVoltage, VR_LABELS, VR_VALUES } from "./trainer";
 import { si } from "./units";
 import type { Setup, Wave, Work } from "./work";
@@ -177,11 +177,11 @@ export function resultsCsv(r: Report, ar: boolean): string {
           v = k?.verdict;
         const m = r.modes[tb.id]?.[i]?.[c];
         const th = !ref ? "" : ref.v !== undefined ? n(ref.v) : ref.range ? `${n(ref.range[0])} … ${n(ref.range[1])}` : ref.ol ? "OL" : "";
-        out.push([t(tb.title), rowName(tb, i, ar), colName(tb, c, ar), unitOf(tb.id, c), raw, src(sourceKind(r.x.source(tb.id, i, c))), m === "r" ? (ar ? "مختبر حقيقي" : "Real Lab") : m === "t" ? (ar ? "تعليم" : "Teaching") : "", th, ref?.v !== undefined ? n(ref.tol) : "", n(v?.diff), n(v?.pct), v ? t(verdictText(v.kind)) : "", ref ? plainEq(ref.eq) : ""]);
+        out.push([t(tb.title), rowName(tb, i, ar), colName(tb, c, ar), unitOf(tb.id, c), raw, src(sourceKind(r.x.source(tb.id, i, c))), m === "r" ? (ar ? "مختبر حقيقي" : "Real Lab") : m === "t" ? (ar ? "تعليم" : "Teaching") : "", th, ref?.v !== undefined ? n(ref.tol) : "", n(v?.diff), n(v?.pct), v ? t(verdictText(v.kind)) : "", ref ? plainEq(said(ref.eq, ar)) : ""]);
       }),
     );
   for (const c of r.circuits)
     for (const d of c.derived)
-      out.push([ar ? "حسابات" : "calculations", t(c.title), t(d.title), d.unit, n(d.value), src("c"), "", !d.ref ? "" : d.ref.v !== undefined ? n(d.ref.v) : d.ref.range ? `${n(d.ref.range[0])} … ${n(d.ref.range[1])}` : "", d.ref?.v !== undefined ? n(d.ref.tol) : "", n(d.verdict?.diff), n(d.verdict?.pct), d.verdict ? t(verdictText(d.verdict.kind)) : "", plainEq(d.eq)]);
+      out.push([ar ? "حسابات" : "calculations", t(c.title), t(d.title), d.unit, n(d.value), src("c"), "", !d.ref ? "" : d.ref.v !== undefined ? n(d.ref.v) : d.ref.range ? `${n(d.ref.range[0])} … ${n(d.ref.range[1])}` : "", d.ref?.v !== undefined ? n(d.ref.tol) : "", n(d.verdict?.diff), n(d.verdict?.pct), d.verdict ? t(verdictText(d.verdict.kind)) : "", plainEq(said(d.eq, ar))]);
   return csv(out);
 }

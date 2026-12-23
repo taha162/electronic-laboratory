@@ -14,7 +14,7 @@ import { Icon } from "../icons";
 import { Sheet, U } from "../LiveSchematic";
 import { Schematic } from "../Schematic";
 import { Chart } from "./Chart";
-import { Eq, Rich } from "./Eq";
+import { Eq, Law, Rich } from "./Eq";
 import { refText, withU } from "./hooks";
 import { diffText } from "./stages";
 import { useW } from "./words";
@@ -110,7 +110,7 @@ function Compared({ rows, derived }: { rows: Row[]; derived: CircuitReport["deri
       </td>
       <td>{verdict ? verdictText(verdict.kind)[lang] : "—"}</td>
       <td className="r-eq">
-        <Eq s={eq ?? ref?.eq ?? ""} />
+        <Law s={eq ?? ref?.eq ?? ""} />
       </td>
     </tr>
   );

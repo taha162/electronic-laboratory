@@ -2,7 +2,7 @@
 import { EXPERIMENT_BY_ID, type ExperimentDef, type L10n, type TableDef } from "./experiments";
 import { circuitsOf } from "./circuits";
 import { parseNum, sourceKind, type SourceKind } from "./results";
-import { BIAS, compareCell, FC, gain, isWord, judge, list, plainEq, RECT, SHAPES, spread, target, theoryRow, u, uncertainty, unitOf, VT, type Ctx, type Ref, type Verdict } from "./theory";
+import { BIAS, compareCell, FC, gain, isWord, judge, list, plainEq, said, RECT, SHAPES, spread, target, theoryRow, u, uncertainty, unitOf, VT, type Ctx, type Ref, type Verdict } from "./theory";
 import { DIODES } from "@/sim/models";
 import { l, partsOf, pid, predictionsOf, required, STUDY } from "./study";
 import { SCOPE_LIMITS, scopeNoise } from "./realism";
@@ -415,7 +415,7 @@ export function guesses(exp: ExperimentDef, circuit: string, work: Work | undefi
     // a prediction is a guess before the calculation: within a quarter of theory counts as right
     const v = (g ? parseNum(g.v) : null) ?? NaN;
     const loose = ref?.v !== undefined && Number.isFinite(v) && Math.abs(Math.abs(v) - Math.abs(ref.v)) <= Math.max(ref.tol, 0.25 * Math.abs(ref.v)) && (ref.abs || Math.sign(v) === Math.sign(ref.v) || Math.abs(ref.v) < 0.7);
-    return { ...base, unit, answer: l(s, s), because: ref ? l(plainEq(ref.eq), plainEq(ref.eq)) : null, right: g && ref ? loose || cmp?.verdict?.kind === "within" : null };
+    return { ...base, unit, answer: l(s, s), because: ref ? l(plainEq(ref.eq), plainEq(said(ref.eq, true))) : null, right: g && ref ? loose || cmp?.verdict?.kind === "within" : null };
   });
 }
 

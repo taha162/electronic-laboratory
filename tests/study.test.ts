@@ -9,7 +9,7 @@ import { EXPERIMENTS, EXPERIMENT_BY_ID } from "../src/lab/experiments";
 import { closePrediction, predict } from "../src/lab/record";
 import { buildReport, resultsCsv } from "../src/lab/report";
 import { partsOf, pid, predictionsOf, required, STUDY } from "../src/lab/study";
-import { compareCell, ctxOf, expected, isWord, judge, plainEq, REASONS, unitOf, withUnit, type Ref } from "../src/lab/theory";
+import { compareCell, ctxOf, expected, isWord, judge, plainEq, REASONS, said, unitOf, withUnit, type Ref } from "../src/lab/theory";
 import { EMPTY_WORK, type Work } from "../src/lab/work";
 import { useBench } from "../src/store/bench";
 
@@ -205,4 +205,17 @@ test("CSV keeps symbols and cannot run as a formula in a spreadsheet", () => {
 
 test("cells that hold words are not compared", () => {
   for (const e of EXPERIMENTS) for (const t of e.tables) t.cols.forEach((_, c) => isWord(t.id, c) && t.rows.forEach((_, r) => assert.equal(expected(t.id, r, c, NONE, t.rows, t.cols), null)));
+});
+
+test("equations and the values put into them have no English words in Arabic", () => {
+  const known = /^(arctan|tanh|rms|mean|sat|off|meter|max|min|out|coil)$/;
+  for (const e of EXPERIMENTS) {
+    const half = Object.fromEntries(e.tables.map((t) => [t.id, t.rows.map((_, r) => t.cols.map((_, c) => String(0.5 + r * 0.3 + c * 0.1)))]));
+    for (const x of [NONE, ctxOf(half)]) {
+      const all: (string | undefined)[] = [];
+      for (const t of e.tables) t.rows.forEach((_, r) => t.cols.forEach((_, c) => ((q) => all.push(q?.eq, q?.used))(expected(t.id, r, c, x, t.rows, t.cols))));
+      for (const d of derivedOf(e, x)) all.push(d.eq, d.used, d.ref?.eq, d.ref?.used);
+      for (const s of all) if (s) for (const w of said(s, true).match(/[A-Za-z]{3,}/g) ?? []) assert.ok(!/^[a-z]{3,}$/.test(w) || known.test(w), `${e.id}: ${s}`);
+    }
+  }
 });

@@ -204,7 +204,7 @@ async function hands(kind) {
   check((await cells.nth(0).inputValue()) === "12.00", `${kind}: a live reading drops into the table cell`, await cells.nth(0).inputValue());
   // values typed into the forward table are plotted
   await page.locator("[data-circuit]").selectOption("fwd");
-  for (const [k, v] of [["0,1", "0.001"], ["1,1", "0.002"], ["2,1", "0.004"]]) await page.locator(`[data-cell="${k}"]`).first().fill(v);
+  for (const [k, v] of [["0,0", "0.1"], ["0,1", "0.001"], ["1,0", "0.2"], ["1,1", "0.002"], ["2,0", "0.3"], ["2,1", "0.004"]]) await page.locator(`[data-cell="${k}"]`).first().fill(v);
   await page.locator('[data-stage="analyze"]').click();
   check(await soon(async () => (await page.locator("aside [data-chart] circle[data-point]").count()) > 0), `${kind}: the chart plots the typed values`);
   await lab(page, () => {

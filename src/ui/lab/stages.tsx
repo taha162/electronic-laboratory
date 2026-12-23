@@ -17,7 +17,7 @@ import { Schematic } from "../Schematic";
 import { useT } from "../i18n";
 import { useUi } from "../uiState";
 import { Chart } from "./Chart";
-import { Eq, Rich } from "./Eq";
+import { Eq, Law, Rich, Used } from "./Eq";
 import { refText, useCtx, useWork, withU } from "./hooks";
 import { ResultsTable } from "./ResultsTable";
 import { useW, type WKey } from "./words";
@@ -361,6 +361,9 @@ export function Measure({ exp, circuit, cur }: { exp: ExperimentDef; circuit: Ci
           />
         );
       })}
+      <button className="btn" onClick={() => (useUi.setState({ instTab: "meters" }), st().setPanel("dmm"))}>
+        <Icon name="gauge" size={16} /> {w("whyReading")}
+      </button>
       {!parts.length && <p className="mt-2 text-[12.5px] text-[var(--color-mute)]">{w("noTables")}</p>}
       <h3 className="sec">{w("waveforms")}</h3>
       <button className="btn" data-record onClick={() => st().notify(w(recordWave(exp.id) ? "waveSaved" : "noWave"))}>
@@ -411,8 +414,8 @@ function Facts({ row }: { row: Pick<Row, "ref" | "err"> & { unit: string } }) {
   );
   return (
     <dl className="space-y-1 rounded-lg bg-[var(--color-wash)] p-2.5 text-[11.5px] leading-relaxed">
-      {line("equation", <Eq s={ref.eq} />)}
-      {ref.used && line("usedValues", <Eq s={ref.used} />)}
+      {line("equation", <Law s={ref.eq} />)}
+      {ref.used && line("usedValues", <Used s={ref.used} />)}
       {ref.ideal !== undefined && line("ideal", <bdi dir="ltr">{withU(show(ref.ideal), ref.unit)}</bdi>)}
       {ref.v !== undefined && Number.isFinite(ref.tol) && line("tolerance", <bdi dir="ltr">±{withU(show(ref.tol, 2), ref.unit)}</bdi>)}
       {row.err > 0 && line("instErr", Number.isFinite(row.err) ? <bdi dir="ltr">±{withU(show(row.err, 2), row.unit)}</bdi> : w("noLimit"))}
@@ -474,8 +477,8 @@ function Calculation({ d, theory }: { d: Derived; theory: boolean }) {
         <bdi dir="ltr" className="font-mono">
           {withU(value, d.unit)}
         </bdi>
-        <Eq s={d.eq} className="text-[var(--color-mute)]" />
-        {d.used && <Eq s={d.used} className="text-[var(--color-mute)]" />}
+        <Law s={d.eq} className="text-[var(--color-mute)]" />
+        {d.used && <Used s={d.used} className="text-[var(--color-mute)]" />}
       </div>
     </div>
   );

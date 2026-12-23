@@ -646,3 +646,28 @@ export function compareCell(table: string, r: number, c: number, x: Ctx, rows: s
 
 /** an equation as plain text (CSV, accessible names) */
 export const plainEq = (s: string) => s.replace(/[_^]\{([^}]*)\}/g, (m, a) => (m[0] === "^" ? `^(${a})` : a)).replace(/_/g, "");
+
+/** the few words that stand in equations and in the values put into them, in Arabic */
+const SAID: [string, string][] = [
+  ["ln(I_F) interpolated", "باستيفاء ln(I_F)"],
+  ["between the two rows around", "بين الصفين حول"],
+  ["between the two points around 0.707, on logarithmic scales", "بين النقطتين حول 0.707، بمقياس لوغاريتمي"],
+  ["charge in = charge out:", "الشحنة الداخلة = الخارجة:"],
+  ["NPN: red on B · PNP: black on B", "NPN: الأحمر على B · PNP: الأسود على B"],
+  ["two junctions back to back", "وصلتان متعاكستان"],
+  ["common emitter inverts", "الباعث المشترك يعكس الطور"],
+  ["sine half-waves", "أنصاف موجة جيبية"],
+  ["sine about 0 V", "موجة جيبية حول 0 V"],
+  ["silicon junction", "وصلة سيليكون"],
+  ["silicon (Zener)", "سيليكون (زينر)"],
+  ["reverse bias", "انحياز عكسي"],
+  ["+5 V removed", "فُصل ‎+5 V"],
+  ["germanium", "جرمانيوم"],
+  ["red LED", "LED أحمر"],
+  ["silicon", "سيليكون"],
+  ["ripple", "التموج"],
+  ["(coil)", "(الملف)"],
+  ["mean(", "متوسط("],
+  [" and ", " و "],
+];
+export const said = (s: string, ar: boolean) => (ar ? SAID.reduce((x, [a, b]) => x.replace(a, b), s) : s);
