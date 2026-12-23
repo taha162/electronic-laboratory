@@ -23,8 +23,10 @@ interface UiState {
   schematicView: "drawing" | "table";
   /** a tap on the bench reads the socket or component instead of wiring */
   inspect: boolean;
-  /** highlight the sockets of the next missing connection of the current step */
+  /** the guide's card is open */
   guide: boolean;
+  /** what the guide or the tour points at: elements by selector, and two points of the bench to join */
+  mark: { sels: string[]; pair: [string, string] | null; ghost: boolean } | null;
   /** on an upright phone the experiment's panel leaves the upper half of the bench in view */
   low: boolean;
   /** the free breadboard's parts drawer is open; it stands where the analysis dock does, so opening a view closes it */
@@ -54,7 +56,8 @@ export const useUi = create<UiState>((set) => ({
   schematic: false,
   schematicView: "drawing",
   inspect: false,
-  guide: true,
+  guide: false,
+  mark: null,
   low: false,
   partsOpen: true,
   instTab: "meters",

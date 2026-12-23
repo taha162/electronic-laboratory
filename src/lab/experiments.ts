@@ -431,6 +431,8 @@ export const EXPERIMENTS: ExperimentDef[] = [
         ],
         leads: { "osc.ch1": "m:c.tp3", "osc.ch1g": "m:c.tp4", "dmm.v": "m:c.tp3", "dmm.com": "m:c.tp4" },
         dmmMode: "dcv",
+        // twice the half-wave peaks: at 5 V/div the tops would leave the screen
+        scope: { ch: [{ vdiv: 10 }, {}] },
       },
       {
         title: { en: "Bridge with 100 μF (Fig. 3.10)", ar: "القنطري مع 100μF (الشكل 3.10)" },

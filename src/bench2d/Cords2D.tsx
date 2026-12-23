@@ -1,8 +1,6 @@
 "use client";
-import { memo, useEffect, useState } from "react";
+import { memo } from "react";
 import { useBench } from "@/store/bench";
-import { EXPERIMENT_BY_ID, effectiveStep } from "@/lab/experiments";
-import { checkStep } from "@/lab/experimentActions";
 import type { LeadId, ModuleDef, Wire, WireColor } from "@/lab/types";
 import { PLASTIC_COLORS } from "@/draw/colors";
 import { useUi } from "@/ui/uiState";
@@ -32,6 +30,9 @@ function Plug({ p, col, small }: { p: P; col: string; small: boolean }) {
   );
 }
 
+/** the dashes along a cord that the app laid; the student's own cords have none */
+const dashOf = (c: WireColor) => (c === "white" || c === "yellow" || c === "greenyellow" ? "rgba(0,0,0,0.6)" : "rgba(255,255,255,0.85)");
+
 const WireView = memo(function WireView({ w, a, b, selected }: { w: Wire; a: P; b: P; selected: boolean }) {
   const col = PLASTIC_COLORS[w.color] ?? w.color;
   const select = (e: React.MouseEvent) => {
@@ -47,6 +48,7 @@ const WireView = memo(function WireView({ w, a, b, selected }: { w: Wire; a: P; 
         <rect x={a[0] - 3.4 + 0.5} y={a[1] - 2.6 + 1} width={L + 6.8} height={5.2} rx={2.2} fill="rgba(0,0,0,0.35)" />
         <rect x={a[0] - 3.4} y={a[1] - 2.6} width={L + 6.8} height={5.2} rx={2.2} fill={col} stroke={selected ? "#ffb000" : "rgba(0,0,0,0.55)"} strokeWidth={selected ? 1 : 0.4} />
         <rect x={a[0] - 2.6} y={a[1] - 2} width={L + 5.2} height={1.6} rx={0.8} fill="#fff" opacity={0.25} />
+        {w.by && <path data-by-app d={`M${a[0] + 1.8} ${a[1] + 1.1}h${Math.max(L - 3.6, 0.5)}`} stroke={dashOf(w.color)} strokeWidth={0.8} strokeDasharray="1.4 1.4" />}
         <circle cx={a[0]} cy={a[1]} r={1.2} fill="rgba(0,0,0,0.45)" />
         <circle cx={a[0] + L} cy={a[1]} r={1.2} fill="rgba(0,0,0,0.45)" />
         {selected && <WireTools p={[a[0] + L / 2, a[1] - 7]} w={w} rot={-ang} />}
@@ -63,7 +65,11 @@ const WireView = memo(function WireView({ w, a, b, selected }: { w: Wire; a: P; 
       <path d={d} stroke="rgba(0,0,0,0.25)" strokeWidth={3.6} fill="none" transform="translate(1 2)" pointerEvents="none" />
       <path d={d} stroke={selected ? "#ffb000" : "rgba(0,0,0,0.6)"} strokeWidth={selected ? 4.6 : 3.4} fill="none" strokeLinecap="round" pointerEvents="none" />
       <path d={d} stroke={col} strokeWidth={2.6} fill="none" strokeLinecap="round" pointerEvents="none" />
-      <path d={d} stroke="#fff" strokeOpacity={0.28} strokeWidth={0.7} fill="none" transform="translate(-0.5 -0.6)" pointerEvents="none" />
+      {w.by ? (
+        <path data-by-app d={d} stroke={dashOf(w.color)} strokeWidth={1} strokeDasharray="3 5" fill="none" pointerEvents="none" />
+      ) : (
+        <path d={d} stroke="#fff" strokeOpacity={0.28} strokeWidth={0.7} fill="none" transform="translate(-0.5 -0.6)" pointerEvents="none" />
+      )}
       <path d={d} data-hit data-wire={w.id} className="cursor-pointer" stroke="transparent" strokeWidth={8} fill="none" onClick={select} />
       <Plug p={a} col={col} small={pa < 3} />
       <Plug p={b} col={col} small={pb < 3} />
@@ -253,29 +259,6 @@ function Leads({ L, mod }: { L: Layout; mod: ModuleDef }) {
 /* ---------------------------------------------------------------- */
 /* guide, carried cord                                                 */
 /* ---------------------------------------------------------------- */
-function useMissingPairs(): [string, string][] {
-  const [pairs, setPairs] = useState<[string, string][]>([]);
-  useEffect(() => {
-    const compute = () => {
-      const s = useBench.getState();
-      const exp = s.experimentId ? EXPERIMENT_BY_ID[s.experimentId] : null;
-      const step = exp?.steps[s.step];
-      const eff = exp && step ? effectiveStep(exp, s.step) : null;
-      const mod = eff?.module ?? exp?.module;
-      if (!exp || !eff || !mod || !useUi.getState().guide || s.moduleId !== mod) return setPairs([]);
-      setPairs(checkStep(mod, eff).pairs);
-    };
-    compute();
-    const a = useBench.subscribe(compute);
-    const b = useUi.subscribe(compute);
-    return () => {
-      a();
-      b();
-    };
-  }, []);
-  return pairs;
-}
-
 function Ring({ p }: { p: P }) {
   return (
     <g pointerEvents="none">
@@ -292,21 +275,21 @@ function Ring({ p }: { p: P }) {
 }
 
 function Guide({ L, mod }: { L: Layout; mod: ModuleDef }) {
-  const pairs = useMissingPairs();
+  const mark = useUi((s) => s.mark);
   const leads = useBench((s) => s.leads);
-  if (!pairs.length) return null;
+  if (!mark?.pair) return null;
   const pos = (id: string): P | null => {
     if (id.includes(":")) return jackWorld(id, mod, L);
     const l = id as LeadId;
     const j = leads[l];
     return (j && jackWorld(j, mod, L)) || L.park[l] || null;
   };
-  const [a, b] = pairs[0];
+  const [a, b] = mark.pair;
   const pa = pos(a),
     pb = pos(b);
   return (
-    <g pointerEvents="none">
-      {pa && pb && <path d={cordPath(pa, pb).d} stroke="#ffcf3a" strokeWidth={1.6} strokeDasharray="3 2.4" fill="none" opacity={0.85} />}
+    <g pointerEvents="none" data-guide-pair={mark.pair.join()}>
+      {mark.ghost && pa && pb && <path data-ghost d={cordPath(pa, pb).d} stroke="#ffcf3a" strokeWidth={1.6} strokeDasharray="3 2.4" fill="none" opacity={0.85} />}
       {pa && <Ring p={pa} />}
       {pb && <Ring p={pb} />}
     </g>

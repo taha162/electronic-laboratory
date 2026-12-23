@@ -1,8 +1,8 @@
 "use client";
 import { useDeferredValue, useEffect, useMemo, useState } from "react";
-import { useBench } from "@/store/bench";
+import { snapshotOf, useBench } from "@/store/bench";
 import { effectiveStep, type ExperimentDef } from "@/lab/experiments";
-import { applyStep, checkStep, type CheckResult } from "@/lab/experimentActions";
+import { applyStep, checkStep, difference, ownWork, type CheckResult, type Shown } from "@/lab/experimentActions";
 import { chartsOf, hasData, measuredOnly, theoryBeside } from "@/lab/charts";
 import type { circuitsOf } from "@/lab/circuits";
 import { circuitProgress, colName, compareCircuit, derivedOf, done, guesses, openItems, questionsOf, rowName, started, tableOf, type Derived, type Row } from "@/lab/evaluate";
@@ -210,7 +210,7 @@ function GuideToggle() {
   const { t } = useT();
   const guide = useUi((s) => s.guide);
   return (
-    <button className="btn" data-on={guide} aria-pressed={guide} title={t("guideTip")} onClick={() => useUi.getState().setGuide(!guide)}>
+    <button className="btn" data-on={guide} aria-pressed={guide} title={t("guideTip")} onClick={() => (guide ? useUi.setState({ guide: false, mark: null }) : useUi.getState().setGuide(true))}>
       <Icon name="target" size={16} /> {t("guide")}
     </button>
   );
@@ -222,13 +222,26 @@ export function Build({ exp, circuit, cur, next }: { exp: ExperimentDef; circuit
   const work = useWork(exp.id);
   const [check, setCheck] = useState<CheckResult | null>(null);
   const [expect, setExpect] = useState(false);
-  useEffect(() => (setCheck(null), setExpect(false)), [cur, exp.id]);
+  /** the student's own cords and parts that "Show me" would take away: it asks first */
+  const [own, setOwn] = useState<{ wires: number; parts: number } | null>(null);
+  /** what it changed, and the bench it left: the note goes with the next change of the wiring */
+  const [did, setDid] = useState<(Shown & { wired: unknown }) | null>(null);
+  const wired = useBench((s) => s.wires);
+  useEffect(() => (setCheck(null), setExpect(false), setOwn(null), setDid(null)), [cur, exp.id]);
   const step = exp.steps[cur],
     eff = effectiveStep(exp, cur),
     mod = eff.module ?? exp.module,
     pos = circuit.idx.indexOf(cur);
   const wires = !!(step.wires || step.leads || step.parts);
   const go = (i: number) => st().setStep(i);
+  const show = (keep: boolean) => {
+    const before = snapshotOf(st());
+    applyStep(mod, eff, keep);
+    setCheck(null);
+    setOwn(null);
+    setDid({ ...difference(before, st()), wired: st().wires });
+    if (wires) st().setWork(exp.id, (k) => ({ shown: [...new Set([...k.shown, cur])] }));
+  };
   const fresh = !work.closed[circuit.id] && predictionsOf(exp, circuit.id).length > 0 && !seen(exp.id, circuit.id);
   return (
     <div>
@@ -270,9 +283,9 @@ export function Build({ exp, circuit, cur, next }: { exp: ExperimentDef; circuit
               className="btn"
               title={w("autowireNote")}
               onClick={() => {
-                applyStep(mod, eff);
-                setCheck(null);
-                if (wires) st().setWork(exp.id, (k) => ({ shown: [...new Set([...k.shown, cur])] }));
+                const o = ownWork(mod, eff);
+                if (o.wires + o.parts) setOwn(o);
+                else show(false);
               }}
             >
               <Icon name="plug" size={16} /> {w("autowire")}
@@ -285,6 +298,34 @@ export function Build({ exp, circuit, cur, next }: { exp: ExperimentDef; circuit
           )}
           {wires && <GuideToggle />}
         </div>
+        {own && (
+          <div role="alertdialog" aria-label={w("autowire")} data-own className="mt-2 rounded-lg border border-[#f0a020]/50 bg-[#fff7e6] p-2.5 text-[12.5px] leading-relaxed">
+            <p>
+              {w("ownAsk")} <b>({[own.wires && `${w("cords")} ${own.wires}`, own.parts && `${w("looseParts")} ${own.parts}`].filter(Boolean).join(" · ")})</b> {w("ownAsk2")}
+            </p>
+            <div className="mt-2 flex flex-wrap gap-1.5">
+              <button className="btn btn-primary" data-keep onClick={() => show(true)}>
+                {w("onlyMissing")}
+              </button>
+              <button className="btn" data-replace onClick={() => show(false)}>
+                {w("replaceMine")}
+              </button>
+              <button className="btn btn-ghost" onClick={() => setOwn(null)}>
+                {w("leaveIt")}
+              </button>
+            </div>
+          </div>
+        )}
+        {did && did.wired === wired && (
+          <div role="status" data-shown className="mt-2 flex flex-wrap items-center gap-2 rounded-lg bg-[var(--color-wash)] p-2 text-[12px] leading-relaxed">
+            <span className="min-w-0 flex-1">
+              {w("shownDid")} {[`${w("laid")} ${did.added}`, did.removed > 0 && `${w("tookAway")} ${did.removed}`, did.parts > 0 && `${w("looseParts")} ${did.parts}`, did.leads > 0 && `${w("leadsPut")} ${did.leads}`].filter(Boolean).join(lang === "ar" ? "، " : ", ")}. {did.added > 0 && w("dashes")}
+            </span>
+            <button className="btn" onClick={() => (st().undo(), setDid(null))}>
+              <Icon name="undo" size={15} /> {t("undo")}
+            </button>
+          </div>
+        )}
         {work.shown.includes(cur) && <p className="mt-1.5 text-[11px] text-[var(--color-mute)]">{w("autowireNote")}</p>}
         {check && (
           <div role="status" className={`mt-2 rounded-lg p-2 text-xs ${check.ok ? "bg-[var(--color-ok)]/10 text-[#0d6b39]" : "bg-[var(--color-bad)]/10 text-[#a92a1e]"}`}>

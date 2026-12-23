@@ -146,6 +146,8 @@ export interface Wire {
   b: string;
   color: WireColor;
   kind: "wire" | "clip";
+  /** laid by the app ("Show me", or the guide), not by the student */
+  by?: "app";
 }
 
 /**

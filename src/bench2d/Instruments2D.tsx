@@ -47,7 +47,7 @@ export function Scope2D({ L }: { L: Layout }) {
     );
   };
   return (
-    <g>
+    <g data-scope>
       <rect x={s.x + 2} y={s.y + 4} width={s.w} height={s.h} rx={SCOPE_DEV.r * k} fill="rgba(0,0,0,0.28)" />
       <rect x={s.x} y={s.y} width={s.w} height={s.h} rx={SCOPE_DEV.r * k} fill="#f2f2ef" stroke="#c9c9c4" strokeWidth={0.8} />
       <image href={scopeGlassUrl()} x={gx} y={gy} width={SCOPE_GLASS.w * k} height={SCOPE_GLASS.h * k} />

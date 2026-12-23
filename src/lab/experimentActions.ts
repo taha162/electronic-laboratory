@@ -1,26 +1,71 @@
 "use client";
-import { useBench, newId, snapshotOf, DEFAULT_SCOPE, type ScopeSettings } from "@/store/bench";
+import { useBench, newId, snapshotOf, DEFAULT_SCOPE, type ScopeSettings, type Snapshot } from "@/store/bench";
 import type { CustomPart, LeadId, Wire } from "./types";
 import type { StepDef } from "./experiments";
 import { buildCircuit } from "./netlist";
 import { getModule } from "./modules";
 import { TRAINER_JACKS } from "./trainer";
 
-/** Apply a step's reference set-up to the bench ("show me"). */
-export function applyStep(module: string, step: StepDef) {
+const same = (w: { a: string; b: string }, a: string, b: string) => (w.a === a && w.b === b) || (w.a === b && w.b === a);
+/** cords and loose parts of the student's own that "Show me" would take off the table */
+export function ownWork(module: string, step: StepDef) {
+  const s = useBench.getState();
+  const wires = s.wires.filter((w) => w.by !== "app" && !step.wires?.some(([a, b]) => same(w, a, b)));
+  const parts = step.parts ? (s.customParts as CustomPart[]).filter((p) => !/^S\d+$/.test(p.id)) : [];
+  // another board takes its own cords with it, whatever the step says
+  return { wires: step.wires || s.moduleId !== module ? wires.length : 0, parts: parts.length };
+}
+
+export interface Shown {
+  added: number;
+  removed: number;
+  /** of the removed ones, the student's own */
+  own: number;
+  parts: number;
+  leads: number;
+}
+/** what changed on the table between two benches, for the line under "Show me" */
+export function difference(p: Pick<Snapshot, "wires" | "leads" | "customParts">, q: Pick<Snapshot, "wires" | "leads" | "customParts">): Shown {
+  const gone = p.wires.filter((w) => !q.wires.some((x) => same(x, w.a, w.b)));
+  const pins = (x: CustomPart) => `${x.kind}/${x.gpins.join()}`;
+  const had = p.customParts.map(pins),
+    has = q.customParts.map(pins);
+  return {
+    added: q.wires.filter((w) => !p.wires.some((x) => same(x, w.a, w.b))).length,
+    removed: gone.length,
+    own: gone.filter((w) => w.by !== "app").length,
+    parts: has.filter((x) => !had.includes(x)).length,
+    leads: (Object.keys(q.leads) as LeadId[]).filter((l) => q.leads[l] && q.leads[l] !== p.leads[l]).length,
+  };
+}
+
+/** Apply a step's reference set-up to the bench ("show me"). `keep`: only add what is missing, leaving the student's cords. */
+export function applyStep(module: string, step: StepDef, keep = false) {
   const s = useBench.getState();
   if (s.moduleId !== module) s.setModule(module);
   const patch: Partial<ReturnType<typeof useBench.getState>> = {};
   if (step.wires) {
     patch.wires = step.wires.map(
-      ([a, b, color, kind]): Wire => ({ id: newId("w"), a, b, color: color ?? "red", kind: kind ?? "wire" }),
+      ([a, b, color, kind]): Wire => ({ id: newId("w"), a, b, color: color ?? "red", kind: kind ?? "wire", by: "app" }),
     );
+    // a cord that is already there stays the student's; with `keep` every other one stays too
+    const had = useBench.getState().wires;
+    patch.wires = patch.wires.map((w) => had.find((x) => same(x, w.a, w.b)) ?? w);
+    if (keep) {
+      const { nodeOf } = buildCircuit(snapshotOf(useBench.getState()));
+      patch.wires = [...had, ...patch.wires.filter((w) => !had.includes(w) && nodeOf(w.a) !== nodeOf(w.b))];
+    }
   }
   if (step.leads) patch.leads = { ...useBench.getState().leads, ...(step.leads as Record<LeadId, string | null>) };
   if (step.knobs) patch.knobs = { ...useBench.getState().knobs, ...step.knobs };
   if (step.dmmMode) patch.dmmMode = step.dmmMode;
   if (step.dmm2Mode) patch.dmm2Mode = step.dmm2Mode;
-  if (step.parts) patch.customParts = stepParts(step);
+  if (step.parts) {
+    const all = stepParts(step),
+      placed = useBench.getState().customParts as CustomPart[];
+    const missing = keep ? missingParts(step, placed, buildCircuit(snapshotOf(useBench.getState())).nodeOf).map((p) => p.pins.join()) : [];
+    patch.customParts = keep ? [...placed.filter((p) => !all.some((q) => q.id === p.id && missing.includes(q.pins.join()))), ...all.filter((p) => missing.includes(p.pins.join()))] : all;
+  }
   if (step.scope) {
     // start from the default screen so nothing is left over from another step or experiment
     const sc = useBench.getState().scope;
@@ -152,6 +197,25 @@ function jackLabel(id: string, module: string): string {
   return l ? l[ar ? 1 : 0] : id;
 }
 
+/** loose parts of the step that do not sit between their points yet (either way round for R, C, L) */
+export function missingParts(step: StepDef, placed: CustomPart[], nodeOf: (id: string) => number) {
+  const ar = useBench.getState().lang === "ar";
+  return (step.parts ?? [])
+    .filter((p) => {
+      const want = p.pins.map(nodeOf);
+      const sym = p.kind === "R" || p.kind === "C" || p.kind === "L";
+      return !placed.some((q) => {
+        if (q.kind !== p.kind || q.gpins.length !== want.length) return false;
+        const got = q.gpins.map(nodeOf);
+        return got.every((n, k) => n === want[k]) || (sym && got[0] === want[1] && got[1] === want[0]);
+      });
+    })
+    .map((p) => {
+      const n = PART_NAMES[p.kind] ?? [p.kind, p.kind];
+      return { kind: p.kind, pins: p.pins, name: `${n[ar ? 1 : 0]} ${p.text ?? ""}`.trim(), names: PIN_NAMES[p.kind]?.[ar ? "ar" : "en"] };
+    });
+}
+
 /** Electrically compare the bench with the step's reference connections. */
 export function checkStep(module: string, step: StepDef): CheckResult {
   const s = useBench.getState();
@@ -160,22 +224,7 @@ export function checkStep(module: string, step: StepDef): CheckResult {
   const built = buildCircuit(snapshotOf(s));
   const missing: string[] = [];
   const pairs: [string, string][] = [];
-  // each loose part of the step must sit between the same points (either way round for R, C, L)
-  const placed = s.customParts as CustomPart[];
-  for (const p of step.parts ?? []) {
-    const want = p.pins.map((x) => built.nodeOf(x));
-    const sym = p.kind === "R" || p.kind === "C" || p.kind === "L";
-    const same = (q: CustomPart) => {
-      if (q.kind !== p.kind || q.gpins.length !== want.length) return false;
-      const got = q.gpins.map((x) => built.nodeOf(x));
-      if (got.every((n, k) => n === want[k])) return true;
-      return sym && got[0] === want[1] && got[1] === want[0];
-    };
-    if (!placed.some(same)) {
-      const n = PART_NAMES[p.kind] ?? [p.kind, p.kind];
-      missing.push(`${n[ar ? 1 : 0]} ${p.text ?? ""}: ${p.pins.map((x) => x.replace(/^m:bb\./, "")).join(" → ")}`.replace(/  +/, " "));
-    }
-  }
+  for (const p of missingParts(step, s.customParts as CustomPart[], built.nodeOf)) missing.push(`${p.name}: ${p.pins.map((x) => x.replace(/^m:bb\./, "")).join(" → ")}`);
   for (const [a, b] of step.wires ?? []) {
     if (built.nodeOf(a) !== built.nodeOf(b)) {
       missing.push(`${jackLabel(a, module)} ↔ ${jackLabel(b, module)}`);

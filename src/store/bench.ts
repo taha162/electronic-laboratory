@@ -215,7 +215,7 @@ interface BenchState extends Snapshot {
   setModule(id: string): void;
   clickJack(jack: string): void;
   cancel(): void;
-  addWire(a: string, b: string, color?: WireColor, kind?: "wire" | "clip"): void;
+  addWire(a: string, b: string, color?: WireColor, kind?: "wire" | "clip", by?: "app"): void;
   removeWire(id: string): void;
   /** paint an existing wire another colour */
   recolorWire(id: string, color: WireColor): void;
@@ -604,12 +604,12 @@ export const useBench = create<BenchState>()(
           set({ pending: null, heldLead: null, selectedWire: null, placing: null, customParts: back });
         }
       },
-      addWire: (a, b, color, kind) =>
+      addWire: (a, b, color, kind, by) =>
         set((s) => {
           if (s.wires.some((w) => (w.a === a && w.b === b) || (w.a === b && w.b === a))) return {};
           return {
             ...hist(s),
-            wires: [...s.wires, { id: newId("w"), a, b, color: color ?? s.wireColor, kind: kind ?? "wire" }],
+            wires: [...s.wires, { id: newId("w"), a, b, color: color ?? s.wireColor, kind: kind ?? "wire", ...(by ? { by } : {}) }],
           };
         }),
       removeWire: (id) => set((s) => ({ ...hist(s), wires: s.wires.filter((w) => w.id !== id), selectedWire: null })),

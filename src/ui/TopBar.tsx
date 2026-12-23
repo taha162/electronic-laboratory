@@ -64,14 +64,20 @@ export function TopBar() {
     ro.observe(el);
     return () => ro.disconnect();
   }, [phone]);
+  const guide = useUi((s) => s.guide);
   const extras = (
     <>
+      {!hunting && (
+        <button className="btn btn-ghost" data-on={guide} aria-pressed={guide} data-tour="guide" title={t("guideTip")} onClick={() => (guide ? useUi.setState({ guide: false, mark: null }) : useUi.getState().setGuide(true))}>
+          <Icon name="target" /> <span className={phone ? "" : "hidden lg:inline"}>{t("guide")}</span>
+        </button>
+      )}
       <button className="btn btn-ghost" data-on={panel === "dmm"} aria-label={`${t("modeBtn")}: ${t(`mode_${mode}`)}`} title={t("modeBtn")} onClick={() => openInstruments("mode")}>
         <Icon name="gauge" /> <span className={phone ? "" : "hidden xl:inline"}>{t(`mode_${mode}`)}</span>
       </button>
       {!hunting && (
         <button className="btn btn-ghost" data-on={panel === "hunt"} title={t("hunt")} onClick={() => st.setPanel("hunt")}>
-          <Icon name="target" /> <span className={phone ? "" : "hidden 2xl:inline"}>{t("hunt")}</span>
+          <Icon name="inspect" /> <span className={phone ? "" : "hidden 2xl:inline"}>{t("hunt")}</span>
         </button>
       )}
       <button className="btn btn-ghost" data-on={sound} title={t("sound")} onClick={() => st.setSound(!sound)}>
@@ -92,7 +98,7 @@ export function TopBar() {
       <div className={`glass pointer-events-auto relative flex shrink-0 items-center rounded-[1.1rem] ${phone ? "gap-0.5 p-1" : "gap-1 p-1.5"}`}>
         {hunting ? (
           <button className={cap} data-on={panel === "hunt"} data-hunt-open onClick={() => st.setPanel("hunt")}>
-            <Icon name="target" /> <span>{phone ? t("s_hunt") : t("hunt")}</span>
+            <Icon name="inspect" /> <span>{phone ? t("s_hunt") : t("hunt")}</span>
           </button>
         ) : (
           <button className={cap} data-on={panel === "experiment"} data-tour="experiments" onClick={() => st.setPanel("experiment")}>

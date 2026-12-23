@@ -1,0 +1,106 @@
+"use client";
+/** What the guide and the tour share: rings on what they point at, and the card that speaks. */
+import { useEffect, useRef, useState } from "react";
+import { useBench } from "@/store/bench";
+import { reducedMotion } from "@/lab/live";
+import { Icon } from "./icons";
+import { useT } from "./i18n";
+import { usePhone } from "./usePhone";
+import { useUi } from "./uiState";
+
+/** rings around elements of the page or the bench; they follow a pan or a zoom, and never take a click */
+export function Spotlight() {
+  const sels = useUi((s) => s.mark?.sels.join("|") ?? "");
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!sels || !box.current) return;
+    const list = sels.split("|");
+    const rings = [...box.current.children] as HTMLElement[];
+    let raf = 0,
+      n = 0;
+    /** a target under a panel or a card gets no ring: it would seem to belong to what lies above it */
+    const under = list.map(() => false);
+    const covered = (e: Element, r: DOMRect) => {
+      const top = document.elementFromPoint((r.left + r.right) / 2, (r.top + r.bottom) / 2)?.closest("aside, [data-coach], [data-analysis-dock]");
+      return !!top && !top.contains(e);
+    };
+    const tick = () => {
+      raf = requestAnimationFrame(tick);
+      const look = n++ % 12 === 0;
+      list.forEach((q, k) => {
+        const ring = rings[k];
+        // of several matches the one that is on the screen
+        const hit = [...document.querySelectorAll(q)].map((e) => [e, e.getBoundingClientRect()] as const).find(([, b]) => b.width > 0 && b.height > 0);
+        if (hit && look) under[k] = covered(...hit);
+        const r = hit?.[1];
+        if (!r || under[k]) return void (ring.style.opacity = "0");
+        const pad = 5,
+          w = Math.max(r.width, 18) + 2 * pad,
+          h = Math.max(r.height, 18) + 2 * pad;
+        ring.style.opacity = "1";
+        ring.style.transform = `translate(${(r.left + r.right - w) / 2}px, ${(r.top + r.bottom - h) / 2}px)`;
+        ring.style.width = `${w}px`;
+        ring.style.height = `${h}px`;
+      });
+    };
+    tick();
+    return () => cancelAnimationFrame(raf);
+  }, [sels]);
+  if (!sels) return null;
+  return (
+    <div ref={box} aria-hidden className="pointer-events-none fixed inset-0 z-[45] overflow-hidden" dir="ltr">
+      {sels.split("|").map((q) => (
+        <div key={q} data-ring={q} className={`absolute left-0 top-0 rounded-2xl border-[3px] border-[#ffb000] shadow-[0_0_0_2px_rgba(255,255,255,0.75),0_0_18px_rgba(255,176,0,0.6)] ${reducedMotion() ? "" : "coach-pulse"}`} style={{ opacity: 0 }} />
+      ))}
+    </div>
+  );
+}
+
+/** the card over the bench: on a phone above the bottom bar, elsewhere at the start side */
+export function CoachCard({ title, sub, name, onClose, closeLabel, children }: { title: string; sub?: string | null; name: string; onClose: () => void; closeLabel: string; children: React.ReactNode }) {
+  const { dir, t } = useT();
+  const { phone, landscape } = usePhone();
+  const drawing = useUi((s) => s.schematic);
+  const panel = useBench((s) => s.panel !== "none");
+  const ref = useRef<HTMLElement>(null);
+  const upright = phone && !landscape;
+  const [small, setSmall] = useState(false);
+  // over a phone's schematic only its headline stays, so that the drawing can be seen
+  useEffect(() => setSmall(upright && drawing), [upright, drawing]);
+  // what else stands above the bottom bar of a phone moves up by the height of this card
+  useEffect(() => {
+    const root = document.documentElement.style;
+    if (!upright || !ref.current) return void root.removeProperty("--coach-h");
+    const el = ref.current;
+    const ro = new ResizeObserver(() => root.setProperty("--coach-h", `${el.offsetHeight + 6}px`));
+    ro.observe(el);
+    return () => (ro.disconnect(), void root.removeProperty("--coach-h"));
+  }, [upright, drawing]);
+  const place = upright
+    ? drawing
+      ? "inset-x-2 top-[4.2rem] max-h-[38dvh]"
+      : "inset-x-2 bottom-[calc(7.3rem+env(safe-area-inset-bottom))] max-h-[46dvh]"
+    : phone
+      ? `${drawing ? "start-[calc(52vw+0.9rem)]" : "start-2"} bottom-[4.3rem] w-[min(23rem,46vw)] max-h-[calc(100dvh-8.5rem)]`
+      : `${drawing ? "start-[calc(max(21rem,min(44rem,46vw))+1.4rem)]" : "start-3"} bottom-[calc(var(--dock-h,4rem)+2.7rem)] w-[23rem] max-h-[60dvh]`;
+  return (
+    <section ref={ref} data-coach={name} aria-label={title} dir={dir} className={`glass sheet-in pointer-events-auto absolute z-[26] flex flex-col rounded-2xl ${place} ${phone && panel ? "hidden" : ""}`}>
+      <header className="flex shrink-0 items-center gap-2 pe-1 ps-3.5 pt-1">
+        <Icon name="target" size={17} className="shrink-0 text-[var(--color-accent)]" />
+        <span className="min-w-0 flex-1 py-1">
+          <span className="block text-[13.5px] font-semibold leading-tight">{title}</span>
+          {sub && <span className="block truncate text-[11px] leading-tight text-[var(--color-mute)]">{sub}</span>}
+        </span>
+        {upright && (
+          <button className="btn btn-ghost icon-btn !rounded-full" aria-expanded={!small} aria-label={t(small ? "expand" : "shrink")} onClick={() => setSmall(!small)}>
+            <Icon name={small ? "up" : "down"} size={16} />
+          </button>
+        )}
+        <button className="btn btn-ghost icon-btn !rounded-full" aria-label={closeLabel} onClick={onClose}>
+          <Icon name="close" size={16} />
+        </button>
+      </header>
+      {!small && <div className="scroll-thin min-h-0 overflow-y-auto px-3.5 pb-3">{children}</div>}
+    </section>
+  );
+}

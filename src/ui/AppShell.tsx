@@ -33,6 +33,10 @@ const SavesPanel = dynamic(loadSaves, { ssr: false });
 const loadHunt = () => import("./HuntPanel").then((m) => m.HuntPanel);
 const HuntPanel = dynamic(loadHunt, { ssr: false });
 
+const loadGuide = () => import("./GuideCard").then((m) => m.GuideCard);
+const GuideCard = dynamic(loadGuide, { ssr: false });
+const Spotlight = dynamic(() => import("./Coach").then((m) => m.Spotlight), { ssr: false });
+
 const LabScene = dynamic(() => import("@/bench2d/Bench2D"), {
   ssr: false,
   loading: () => null,
@@ -45,6 +49,8 @@ export default function AppShell() {
   const lang = useBench((s) => s.lang);
   const panel = useBench((s) => s.panel);
   const moduleId = useBench((s) => s.moduleId);
+  const guide = useUi((s) => s.guide);
+  const marked = useUi((s) => !!s.mark?.sels.length);
   const [hydrated, setHydrated] = useState(false);
   const [intro, setIntro] = useState(true);
   useEffect(() => {
@@ -61,7 +67,7 @@ export default function AppShell() {
     // automation / debugging handle
     const w = window as unknown as { __lab?: Record<string, unknown> };
     w.__lab = { ...(w.__lab ?? {}), bench: useBench, ui: useUi, sim: useSim, live: useLive, heat: useHeat, applyStep, EXPERIMENTS };
-    const later = setTimeout(() => void Promise.all([loadExperiment(), loadSaves(), loadInstruments(), loadHunt()]).catch(() => {}), 1500);
+    const later = setTimeout(() => void Promise.all([loadExperiment(), loadSaves(), loadInstruments(), loadHunt(), loadGuide()]).catch(() => {}), 1500);
     return () => clearTimeout(later);
   }, []);
   return (
@@ -78,6 +84,8 @@ export default function AppShell() {
           <HoverTip />
           <KnobSheet />
           <Toast />
+          {guide && <GuideCard />}
+          {marked && <Spotlight />}
           {panel === "experiment" && <ExperimentPanel />}
           {panel === "scope" && <ScopePanel />}
           {panel === "saves" && <SavesPanel />}
