@@ -21,7 +21,7 @@ test("the catalogue: every table has row-level security, no function is open to 
   // a function that runs with the owner's rights looks names up nowhere but where it says
   assert.equal(sql("select string_agg(p.proname, ', ') from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname in ('public','private') and p.prosecdef and not coalesce(p.proconfig::text like '%search_path=%', false)"), "");
   const inner = sql("select string_agg(p.proname, ',' order by p.proname) from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'private' and has_function_privilege('authenticated', p.oid, 'execute')");
-  assert.equal(inner, "in_course,is_admin,session_role,teaches", "only the predicates of the policies");
+  assert.equal(inner, "course_of,in_course,is_admin,marks,sees,session_role,teaches", "only the predicates of the policies");
   // writing goes through the functions, apart from one's own name and one's own saves
   const writes = sql("select string_agg(distinct table_name || ':' || privilege_type, ',' order by table_name || ':' || privilege_type) from information_schema.role_table_grants where grantee in ('anon','authenticated') and table_schema in ('public','private') and privilege_type <> 'SELECT'");
   assert.equal(writes, "saves:DELETE");
@@ -29,7 +29,7 @@ test("the catalogue: every table has row-level security, no function is open to 
 });
 
 test("a visitor without an account reads and does nothing", async () => {
-  for (const t of ["profiles", "user_roles", "role_log", "courses", "course_codes", "course_members", "saves", "lab_sessions", "session_members", "session_invites"]) no(await call("GET", `/rest/v1/${t}`), t);
+  for (const t of ["profiles", "user_roles", "role_log", "courses", "course_codes", "course_members", "saves", "lab_sessions", "session_members", "session_invites", "assignments", "assignment_drafts", "assignment_versions", "assignment_keys", "assignment_log", "submissions", "grades", "grade_log"]) no(await call("GET", `/rest/v1/${t}`), t);
   for (const f of ["list_staff", "export_my_data"]) no(await call("POST", `/rest/v1/rpc/${f}`, { body: {} }), f);
   no(await call("POST", "/rest/v1/rpc/join_course", { body: { p_code: code } }), "join");
 });

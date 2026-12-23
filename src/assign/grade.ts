@@ -16,10 +16,10 @@ import { SOLVER_VERSION } from "@/sim/version";
 import type { Snapshot } from "@/store/saved";
 import { breaches, type Breach } from "./limits";
 import { sameWork, type Taken, type Used } from "./record";
-import type { Key, Measure, Spec, Task } from "./spec";
+import { byPerson, type Key, type Measure, type Spec, type Task } from "./spec";
 
-/** solves a circuit; null = it has no solution */
-export type Solve = (b: BuiltCircuit, tdiv: number) => Promise<Solved["r"] | null>;
+/** solves a circuit; null = it has no solution, "slow" = there was no time to find out */
+export type Solve = (b: BuiltCircuit, tdiv: number) => Promise<Solved["r"] | "slow" | null>;
 
 /** why a task got its marks */
 export type Why =
@@ -30,6 +30,8 @@ export type Why =
   | { k: "empty" | "nan" | "other" }
   /** no solution; still drifting; the place has no voltage, or the instrument is not connected or on another function */
   | { k: "unsolved" | "drift" | "open" }
+  /** the server had no time to solve it (a person decides); the hand-in cannot be read */
+  | { k: "slow" | "unread" }
   | { k: "same" }
   | { k: "wired"; miss: number; extra: number; parts: number; more: number }
   | { k: "count"; n: number; min: number | null; max: number | null; ok: boolean }
@@ -58,22 +60,28 @@ export interface Handed {
 }
 
 /* ---- reading a solved circuit ---- */
-type Run = { an: Analysis; solved: Solved; drift: boolean } | null;
+type Run = { an: Analysis; solved: Solved; drift: boolean } | "slow" | null;
 const TDIV = [1e-6, 2e-6, 5e-6, 10e-6, 20e-6, 50e-6, 100e-6, 200e-6, 500e-6, 1e-3, 2e-3, 5e-3, 10e-3, 20e-3];
 export async function run(s: Snapshot, when: Measure["when"], solve: Solve): Promise<Run> {
   const c: Changes = {};
   if (when?.f) (c["knob:fg.range"] = fgDialFor(when.f).range), (c["knob:fg.freq"] = fgDialFor(when.f).dial);
   if (when?.vp) c["v:src.adj.vp"] = when.vp;
-  const b = Object.keys(c).length ? buildWhatIf(s, c) : buildCircuit(s);
+  let b: BuiltCircuit;
+  try {
+    b = Object.keys(c).length ? buildWhatIf(s, c) : buildCircuit(s);
+  } catch {
+    return null;
+  }
   // two or three periods of the slowest source, whatever time base the student left the scope at
   const f = b.activeFreqs.length ? Math.min(...b.activeFreqs) : 0;
   const r = await solve(b, f ? (TDIV.find((t) => t * 10 * f >= 2) ?? 20e-3) : 1e-3);
+  if (r === "slow") return r;
   return r?.ok ? { an: new Analysis(b, r), solved: { r, b }, drift: r.settled === false } : null;
 }
 const swing = (x: { mean: number; min: number; max: number; rms: number }, q: Measure["q"]) => (q === "mean" ? x.mean : q === "pp" ? x.max - x.min : Math.sqrt(Math.max(0, x.rms ** 2 - x.mean ** 2)));
 
 /** the quantity in volts or amperes; null = there is nothing to read there */
-export function valueOf(r: NonNullable<Run>, m: Measure): number | null {
+export function valueOf(r: Exclude<Run, null | "slow">, m: Measure): number | null {
   const { an, solved } = r;
   const s = solved.b.snap;
   const w = m.where;
@@ -186,9 +194,11 @@ export async function grade(spec: Spec, key: Key, h: Handed, solve: Solve): Prom
   };
   const judge = async (t: Task): Promise<{ ok: boolean; why: Why }> => {
     const no = (why: Why) => ({ ok: false, why });
+    const slow = no({ k: "slow" });
     switch (t.kind) {
       case "value": {
         const r = await at(h.snap, t.m.when);
+        if (r === "slow") return slow;
         if (!r) return no({ k: "unsolved" });
         if (r.drift) return no({ k: "drift" });
         const got = valueOf(r, t.m);
@@ -203,6 +213,7 @@ export async function grade(spec: Spec, key: Key, h: Handed, solve: Solve): Prom
         if (n === null) return no({ k: "nan" });
         if (!sameWork(x.snap, h.snap)) return no({ k: "other" });
         const r = await at(x.snap);
+        if (r === "slow") return slow;
         if (!r) return no({ k: "unsolved" });
         if (r.drift) return no({ k: "drift" });
         const got = valueOf(r, t.m);
@@ -230,6 +241,7 @@ export async function grade(spec: Spec, key: Key, h: Handed, solve: Solve): Prom
       }
       case "safe": {
         const r = await at(h.snap);
+        if (r === "slow") return slow;
         if (!r) return no({ k: "unsolved" });
         if (r.drift) return no({ k: "drift" });
         // a bench on which nothing runs is not safe, it is empty
@@ -248,9 +260,11 @@ export async function grade(spec: Spec, key: Key, h: Handed, solve: Solve): Prom
   const marks: Mark[] = [];
   for (const t of spec.tasks) {
     const { ok, why } = await judge(t);
-    marks.push({ id: t.id, max: t.points, points: why.k === "person" ? null : ok ? t.points : 0, why });
+    marks.push({ id: t.id, max: t.points, points: why.k === "person" || why.k === "slow" ? null : ok ? t.points : 0, why });
   }
   return { solver: SOLVER_VERSION, circuit: circuitVersion(h.snap), marks, breaches: breaches(spec, h.snap, h.used) };
 }
+/** something that is no hand-in gets no marks; a person can still look at it */
+export const unreadable = (spec: Spec): Graded => ({ solver: SOLVER_VERSION, circuit: "", breaches: [], marks: spec.tasks.map((t) => ({ id: t.id, max: t.points, points: byPerson(t) ? null : 0, why: { k: byPerson(t) ? "person" : "unread" } as Why })) });
 /** what the rules gave; nothing while something was not allowed */
 export const autoPoints = (g: Graded) => (g.breaches.length ? 0 : +g.marks.reduce((n, m) => n + (m.points ?? 0), 0).toFixed(2));

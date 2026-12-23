@@ -30,7 +30,7 @@ export async function call(method: string, path: string, o: { token?: string; bo
   return { status: r.status, body };
 }
 /** what only the owner of the server can do */
-export const sql = (q: string): string => execFileSync("psql", [DB, "-v", "ON_ERROR_STOP=1", "-qAt", "-c", q], { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }).trim();
+export const sql = (q: string): string => execFileSync("psql", [DB, "-v", "ON_ERROR_STOP=1", "-qAt1", "-f", "-"], { input: q, encoding: "utf8", stdio: ["pipe", "pipe", "pipe"] }).trim();
 
 /** the six digits in the newest mail to an address */
 export async function mailCode(email: string): Promise<string> {

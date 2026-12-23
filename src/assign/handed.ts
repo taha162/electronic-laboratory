@@ -21,6 +21,8 @@ export const submissionOf = (save: SavedExperiment, t: TaskRecord): Submission =
 export function readSubmission(x: unknown): Submission | null {
   if (!isObj(x) || (typeof x.format === "number" && x.format > SAVE_VERSION)) return null;
   const save = readSave(x.save, true);
-  return save && { format: SAVE_VERSION, save, answers: readAnswers(x.answers), readings: readTaken(x.readings, readSnapshot), used: readUsed(x.used) };
+  // more than any bench holds: made to keep the server busy
+  if (!save || save.snapshot.customParts.length > 300 || save.snapshot.wires.length > 500) return null;
+  return { format: SAVE_VERSION, save, answers: readAnswers(x.answers), readings: readTaken(x.readings, readSnapshot), used: readUsed(x.used) };
 }
 export const handedOf = (s: Submission): Handed => ({ snap: s.save.snapshot, readings: s.readings, used: s.used });
