@@ -249,7 +249,7 @@ function Sources() {
       <td className="py-2 font-mono">
         <bdi>{!power ? "0 A" : failed || !an ? "----" : `${reading(s.amps, "A")}${s.ac && s.amps > 1e-6 ? " RMS" : ""}`}</bdi>
         <span className="block whitespace-nowrap text-[11px] text-[var(--color-mute)]">
-          <bdi>{SOURCE_LIMITS[s.id] ? `max ${SOURCE_LIMITS[s.id].lim} A` : "50 Ω"}</bdi>
+          <bdi>{SOURCE_LIMITS[s.id] ? `${t("maxOf")} ${SOURCE_LIMITS[s.id].lim} A` : "50 Ω"}</bdi>
         </span>
       </td>
     </tr>

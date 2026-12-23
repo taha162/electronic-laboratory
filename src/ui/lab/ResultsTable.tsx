@@ -115,12 +115,12 @@ export function ResultsTable({ exp, table, rows, circuit, wide }: { exp: string;
                     return (
                       <td key={c} className={`relative border border-[var(--color-edge)] p-0 ${here && at?.[1] === c ? "outline-2 -outline-offset-2 outline-accent-ink" : ""} ${need ? "" : "bg-[var(--color-wash)]"}`}>
                         {mark && (
-                          <span aria-hidden className="pointer-events-none absolute left-0.5 top-0.5 text-[9px] font-semibold leading-none text-[var(--color-mute)]" data-source={sourceKind(sources[r]?.[c] as "h")}>
+                          <span aria-hidden className="pointer-events-none absolute left-0.5 top-0.5 text-[10px] font-semibold leading-none text-[var(--color-mute)]" data-source={sourceKind(sources[r]?.[c] as "h")}>
                             {mark}
                           </span>
                         )}
                         {real && (
-                          <span aria-hidden className="pointer-events-none absolute right-0.5 top-0.5 text-[9px] font-bold leading-none text-warn-ink" data-taken="real">
+                          <span aria-hidden className="pointer-events-none absolute right-0.5 top-0.5 text-[10px] font-bold leading-none text-warn-ink" data-taken="real">
                             R
                           </span>
                         )}

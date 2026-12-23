@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { useBench } from "@/store/bench";
+import { EXPERIMENTS } from "@/lab/experiments";
 import { useLoad } from "./loadProgress";
 import { useUi } from "./uiState";
 import { sfx } from "@/audio/audio";
@@ -16,7 +17,7 @@ const TXT = {
     ar: "منضدة المختبر نفسها على شاشتك: لوحات KL ومصادر التغذية وراسم الإشارة والمقاييس. توصّل دوائر التجارب بالأسلاك وتقيسها وتملأ جداولها كما تفعل في المختبر.",
     en: "The lab bench itself on your screen: the KL boards, supplies, scope and meters. Wire each experiment's circuits, measure them and fill in their tables as you would in the lab.",
   },
-  f1: { ar: "٧ تجارب", en: "7 experiments" },
+  f1: { ar: `${EXPERIMENTS.length} تجارب`, en: `${EXPERIMENTS.length} experiments` },
   f1s: { ar: "بخطواتها وجداولها", en: "steps and tables" },
   f2: { ar: "محاكاة حقيقية", en: "Real simulation" },
   f2s: { ar: "كل قراءة من دائرتك", en: "every reading is computed" },
@@ -140,7 +141,9 @@ export function IntroScreen({ onGone }: { onGone: () => void }) {
             {TXT.uni[L]}
           </span>
           <button
-            className="rounded-full bg-[var(--color-wash)] px-2.5 py-1 text-[11px] font-semibold text-[var(--color-ink)] hover:bg-wash2"
+            lang={L === "ar" ? "en" : "ar"}
+            aria-label={L === "ar" ? "English" : "العربية"}
+            className="tap rounded-full bg-[var(--color-wash)] px-2.5 py-1 text-[11px] font-semibold text-[var(--color-ink)] hover:bg-wash2"
             onClick={() => useBench.getState().setLang(L === "ar" ? "en" : "ar")}
           >
             {L === "ar" ? "EN" : "عربي"}
@@ -164,7 +167,7 @@ export function IntroScreen({ onGone }: { onGone: () => void }) {
               CH1
             </text>
             <text x={W - 6} y={12} textAnchor="end" fill="#58e08e" fontSize="9" fontFamily="var(--font-mono)">
-              {ready ? "READY" : `${pct}%`}
+              {ready ? (L === "ar" ? "جاهز" : "READY") : `${pct}%`}
             </text>
           </svg>
         </div>
@@ -180,7 +183,7 @@ export function IntroScreen({ onGone }: { onGone: () => void }) {
           ).map(([a, b]) => (
             <div key={a.en} className="rounded-xl bg-[var(--color-wash)] px-1 py-2.5">
               <div className="text-[12.5px] font-bold leading-tight">{a[L]}</div>
-              <div className="mt-0.5 text-[10.5px] leading-tight text-[var(--color-mute)]">
+              <div className="mt-0.5 text-[11px] leading-tight text-[var(--color-mute)]">
                 {b[L]}
               </div>
             </div>
@@ -190,7 +193,7 @@ export function IntroScreen({ onGone }: { onGone: () => void }) {
         {/* developer */}
         <div className="mt-4 flex items-center gap-3 border-t border-[var(--color-edge)] pt-3.5">
           <div className="min-w-0 flex-1">
-            <div className="text-[10.5px] font-medium text-[var(--color-mute)]">{TXT.dev[L]}</div>
+            <div className="text-[11px] font-medium text-[var(--color-mute)]">{TXT.dev[L]}</div>
             <div className="text-[15px] font-bold leading-tight">{TXT.name[L]}</div>
             <p className="mt-0.5 text-[11.5px] leading-snug text-[var(--color-mute)]">{TXT.bio[L]}</p>
           </div>
@@ -198,7 +201,7 @@ export function IntroScreen({ onGone }: { onGone: () => void }) {
             href="https://instagram.com/tjd_162"
             target="_blank"
             rel="noopener noreferrer"
-            className="flex shrink-0 items-center gap-1.5 rounded-full bg-[var(--color-wash)] px-3 py-1.5 font-mono text-[12px] font-medium text-[var(--color-ink)] hover:bg-wash2"
+            className="flex shrink-0 items-center gap-1.5 rounded-full bg-[var(--color-wash)] px-3 py-1.5 tap font-mono text-[12px] font-medium text-[var(--color-ink)] hover:bg-wash2"
             dir="ltr"
           >
             <InstagramGlyph />

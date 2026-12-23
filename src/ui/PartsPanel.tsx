@@ -14,7 +14,7 @@ interface Entry {
   kind: PartKind;
   name: { en: string; ar: string };
   values?: { v: number; label: string }[];
-  models?: { m: string; label: string; color?: string }[];
+  models?: { m: string; label: string; name?: "c_red" | "c_green" | "c_yellow"; color?: string }[];
   /** value shown first */
   pick?: number;
 }
@@ -34,7 +34,7 @@ const ENTRIES: Entry[] = [
   { kind: "L", name: { en: "Inductor", ar: "ملف" }, values: [1e-3, 10e-3, 100e-3].map((v) => ({ v, label: `${v * 1e3}mH` })) },
   { kind: "D", name: { en: "Diode", ar: "دايود" }, models: [{ m: "1N4001", label: "1N4001" }, { m: "1N4148", label: "1N4148" }, { m: "1N34A", label: "1N34A Ge" }] },
   { kind: "Z", name: { en: "Zener", ar: "زينر" }, models: [{ m: "1N4733", label: "5.1V" }, { m: "1N4740", label: "10V" }] },
-  { kind: "LED", name: { en: "LED", ar: "ثنائي ضوئي" }, models: [{ m: "LED_RED", label: "red", color: "#ff2a1a" }, { m: "LED_GRN", label: "green", color: "#22ff44" }, { m: "LED_YEL", label: "yellow", color: "#ffd21a" }] },
+  { kind: "LED", name: { en: "LED", ar: "ثنائي ضوئي" }, models: [{ m: "LED_RED", label: "red", name: "c_red", color: "#ff2a1a" }, { m: "LED_GRN", label: "green", name: "c_green", color: "#22ff44" }, { m: "LED_YEL", label: "yellow", name: "c_yellow", color: "#ffd21a" }] },
   { kind: "NPN", name: { en: "NPN", ar: "NPN" }, models: [{ m: "2N3904", label: "2N3904" }, { m: "C1815", label: "C1815" }] },
   { kind: "PNP", name: { en: "PNP", ar: "PNP" }, models: [{ m: "2N3906", label: "2N3906" }] },
   { kind: "NJF", name: { en: "N-JFET", ar: "JFET نوع N" }, models: [{ m: "2SK30", label: "2SK30" }] },
@@ -58,7 +58,7 @@ function PartTile({ e, on, onClick }: { e: Entry; on: boolean; onClick: () => vo
       <span className="flex h-9 w-full items-center justify-center">
         <Schematic fig={symbolOf(e.kind)} className={isTransistor(e.kind) ? "h-9" : "h-6"} />
       </span>
-      <span className="w-full truncate text-center text-[11px] font-medium leading-tight">{e.name[lang]}</span>
+      <span className="w-full text-balance text-center text-[11px] font-medium leading-tight">{e.name[lang]}</span>
     </button>
   );
 }
@@ -102,7 +102,7 @@ export function PartsPanel() {
   const start = () => {
     const v = e.values?.[i];
     const m = e.models?.[i];
-    useBench.getState().startPlacing({ kind: e.kind, value: v?.v, model: m?.m, color: m?.color, text: v?.label ?? m?.label });
+    useBench.getState().startPlacing({ kind: e.kind, value: v?.v, model: m?.m, color: m?.color, text: v?.label ?? (m?.name ? t(m.name) : m?.label) });
   };
 
   return (
@@ -140,7 +140,7 @@ export function PartsPanel() {
           <div className="no-bar -mx-0.5 mb-2.5 flex gap-1 overflow-x-auto px-0.5">
             {opts.map((o, k) => (
               <button key={k} className="value-chip" data-on={k === i} onClick={() => setSel({ ...sel, [kind]: k })}>
-                {o.label}
+                {"name" in o && o.name ? t(o.name) : o.label}
               </button>
             ))}
           </div>

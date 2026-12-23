@@ -7,6 +7,7 @@
 import { createRequire } from "node:module";
 import { execSync, spawn } from "node:child_process";
 import { readFileSync, mkdirSync } from "node:fs";
+import { audit, tour as everywhere } from "./surfaces.mjs";
 
 const require = createRequire(import.meta.url);
 let pw;
@@ -48,9 +49,16 @@ const soon = async (f) => {
   return false;
 };
 
+const SCREEN = {
+  desktop: { viewport: { width: 1440, height: 900 } },
+  phone: { ...devices["iPhone 13"] },
+  side: { ...devices["iPhone 13 landscape"] },
+  small: { ...devices["iPhone SE"] },
+  tablet: { viewport: { width: 820, height: 1106 }, hasTouch: true, isMobile: true },
+};
 /** a page past the intro, with every console problem collected */
 async function open(kind, { enter = true, prepare } = {}) {
-  const ctx = await browser.newContext(kind === "phone" ? { ...devices["iPhone 13"] } : { viewport: { width: 1440, height: 900 } });
+  const ctx = await browser.newContext(SCREEN[kind]);
   const page = await ctx.newPage();
   const problems = [];
   page.on("pageerror", (e) => problems.push(`exception: ${e.message}`));
@@ -1103,6 +1111,294 @@ async function visit() {
 }
 
 /** parts that do not depend on each other; ONLY=hunt,tour runs those alone. `visit` measures time and must run by itself */
+/** names printed on the instruments and boards, symbols and file formats: the same in both languages */
+const PRINTED = new Set(
+  "tjd Vpp RMS KHz MHz block DMM GND BJT JFET MOSFET NPN PNP VCE VCB VBE VDS VGS IDS KL- COM CSV PDF FNIRSI Pro'sKit OFF AMPLITUDE FREQUENCY FUNCTION RANGE SELECT RUN STOP AUTO SET MEASURE CTRL Ctrl Delete Enter Tab Esc Escape V-I Clipper Clamper Vp-p kHz VCC FET IDSS off LED VAC ADJUST POWER DVM MNA SPEAKER LOAD LINE CDS NMOS TTL Instagram JavaScript HOLD LIGHT Home Safari Chrome Share NRMS EXT INT ALT SAVE PIC WAVE CURSOR".split(" "),
+);
+/** every surface in one language on one screen, in both appearances */
+async function surfaces(kind, lang) {
+  const { ctx, page, problems } = await open(kind, { enter: false, prepare: (p) => p.addInitScript(() => localStorage.setItem("mosul-elab-welcomed", "1")) });
+  await ready(page);
+  const found = {};
+  let n = 0;
+  const look = async (name) => {
+    await page.waitForTimeout(90);
+    n++;
+    for (const theme of ["light", "dark"]) {
+      await lab(page, (t) => (document.documentElement.dataset.theme = t), theme);
+      const r = await page.evaluate(audit);
+      if (SHOTS) await page.screenshot({ path: `${SHOTS}/${kind}-${lang}-${theme}-${String(n).padStart(2, "0")}-${name.replace(/\W+/g, "_")}.png` });
+      for (const [what, list] of Object.entries(r)) for (const x of list) if (!(what === "latin" || what === "attrs") || !PRINTED.has(x)) (found[what] ??= new Map()).set(x.replace(/@[-\d,]+/, ""), `${name}/${theme}`);
+    }
+  };
+  await everywhere(page, lang, look);
+  const at = `${kind} ${lang}, ${n} surfaces, light and dark:`;
+  const none = (key, what) => check(!found[key], `${at} ${what}`, [...(found[key] ?? [])].map(([x, w]) => `${x} (${w})`).slice(0, 30));
+  none("contrast", "text stands out from what is behind it (4.5:1, large 3:1)");
+  none("names", "every control has a name");
+  if (lang === "ar") none("latin", "nothing left in English but printed names");
+  else none("arabic", "nothing left in Arabic");
+  none("attrs", "spoken names are in the language of the page");
+  none("tiny", "no text under 11 px");
+  none("cut", "no title cut off, no page wider than the screen");
+  if (kind !== "desktop") none("targets", "everything to press is 44 px or more");
+  check(!problems.length, `${at} no console errors`, problems.slice(0, 5));
+  await ctx.close();
+}
+
+/** the bench without a mouse: one stop for Tab, arrows, Enter, Delete, Escape */
+async function keys(lang) {
+  const { ctx, page, problems } = await open("desktop");
+  await ready(page);
+  await lab(page, (l) => window.__lab.bench.getState().setLang(l), lang);
+  const say = `keyboard ${lang}:`;
+  // every stop of the Tab key is visible and shows where it is
+  const dim = [];
+  let bench = -1;
+  await page.locator("body").press("Tab");
+  for (let k = 0; k < 60 && bench < 0; k++) {
+    const r = await lab(page, () => {
+      const e = document.activeElement;
+      const c = getComputedStyle(e);
+      return { bench: e.matches("[data-bench]"), ok: c.outlineStyle !== "none" && parseFloat(c.outlineWidth) >= 2, what: e.getAttribute("aria-label") || e.textContent.trim().slice(0, 30) };
+    });
+    if (!r.ok) dim.push(r.what);
+    if (r.bench) bench = k;
+    else await page.keyboard.press("Tab");
+  }
+  check(bench >= 0, `${say} Tab reaches the bench`);
+  const ring = () => page.locator("[data-key-ring]").getAttribute("data-key-ring");
+  check(await soon(async () => (await page.locator("[data-key-ring]").count()) === 1), `${say} a ring shows where on the bench the keys work`);
+  /** where the ring and its goal are on the screen */
+  const to = async (key, most = 120) => {
+    const [kind, id] = key.split(" ");
+    const seen = [];
+    for (let k = 0; k < most; k++) {
+      if ((await ring()) === key) return true;
+      // the bench may be on its way to bring the ring into view
+      await page.waitForTimeout(20);
+      const d = await lab(page, ([kind, id]) => {
+        const mid = (e) => ((r) => [(r.left + r.right) / 2, (r.top + r.bottom) / 2])(e.getBoundingClientRect());
+        const a = mid(document.querySelector("[data-key-ring] > span")),
+          b = mid(document.querySelector(`[data-${kind}="${id}"]`));
+        return [b[0] - a[0], b[1] - a[1]];
+      }, [kind, id]);
+      const x = d[0] > 0 ? "ArrowRight" : "ArrowLeft",
+        y = d[1] > 0 ? "ArrowDown" : "ArrowUp";
+      const [first, second] = Math.abs(d[0]) > Math.abs(d[1]) ? [x, y] : [y, x];
+      const was = await ring();
+      await page.keyboard.press(first);
+      if ((await ring()) === was || seen.includes(await ring())) await page.keyboard.press(second);
+      // going round in a circle: a step or two to the side, as a hand would do
+      if (seen.includes(await ring())) for (let n = 0; n <= k % 3; n++) await page.keyboard.press(["ArrowUp", "ArrowLeft", "ArrowDown", "ArrowRight"][(k + n) % 4]);
+      seen.push(was);
+    }
+    return false;
+  };
+  const lost = [];
+  for (const j of ["tr:ps.p12", "m:p.v12", "tr:fg.out", "m:a.d1a", "tr:vr4.c", "m:e.gnd", "tr:dvm.v", "m:d.out", "tr:adj.vp"]) if (!(await to(`jack ${j}`))) lost.push(j);
+  check(!lost.length, `${say} the arrows reach sockets all over the bench`, lost);
+  const wires = () => lab(page, () => window.__lab.bench.getState().wires.map((w) => `${w.a} ${w.b}`));
+  await to("jack tr:ps.p12");
+  await page.keyboard.press("Enter");
+  check((await lab(page, () => window.__lab.bench.getState().pending)) === "tr:ps.p12", `${say} Enter takes a cord`);
+  await to("jack m:p.v12");
+  check(/\+12V/.test(await page.locator("[data-key-said]").textContent()), `${say} the socket is spoken with its printed name`, await page.locator("[data-key-said]").textContent());
+  await page.keyboard.press("Enter");
+  check((await wires()).includes("tr:ps.p12 m:p.v12"), `${say} Enter on another socket plugs it in`, await wires());
+  await page.keyboard.press("Delete");
+  check(!(await wires()).length, `${say} Delete pulls the cord out`);
+  await page.keyboard.press("Control+z");
+  check((await wires()).length === 1, `${say} undo puts it back`);
+  await page.keyboard.press("Enter");
+  await page.keyboard.press("Escape");
+  check((await lab(page, () => window.__lab.bench.getState().pending)) === null, `${say} Escape lets go`);
+  check(await to("lead dmm.v"), `${say} the arrows reach a multimeter lead`, await ring());
+  await page.keyboard.press("Enter");
+  const got = await to("jack m:p.v12");
+  await page.keyboard.press("Enter");
+  check(got && (await lab(page, () => window.__lab.bench.getState().leads["dmm.v"])) === "m:p.v12", `${say} a lead is picked up and plugged in`);
+  check(await to("knob vr2"), `${say} the arrows reach a knob`, await ring());
+  const v0 = await lab(page, () => window.__lab.bench.getState().knobs.vr2 ?? 0.5);
+  await page.keyboard.press("Enter");
+  await page.waitForTimeout(80);
+  for (let k = 0; k < 5; k++) await page.keyboard.press("ArrowRight");
+  check((await lab(page, () => window.__lab.bench.getState().knobs.vr2)) > v0, `${say} Enter opens the knob and the arrows turn it`);
+  await page.keyboard.press("Escape");
+  check(await lab(page, () => document.activeElement.matches("[data-bench]")), `${say} Escape goes back to the bench`);
+  const s0 = await lab(page, () => document.querySelector(".lit").style.transform);
+  await page.keyboard.press("+");
+  await page.waitForTimeout(350);
+  check((await lab(page, () => document.querySelector(".lit").style.transform)) !== s0, `${say} + zooms`);
+  for (let k = 0; k < 40; k++) {
+    await page.keyboard.press("Tab");
+    const r = await lab(page, () => ((e, c) => ({ ok: e === document.body || (c.outlineStyle !== "none" && parseFloat(c.outlineWidth) >= 2), what: e.outerHTML.slice(0, 90) }))(document.activeElement, getComputedStyle(document.activeElement)));
+    if (!r.ok) dim.push(r.what);
+  }
+  check(!dim.length, `${say} every control shows when it has the focus`, dim.slice(0, 6));
+  check(!problems.length, `${say} no console errors`, problems.slice(0, 5));
+  await ctx.close();
+}
+
+/** opened once, the lab opens and works with no connection at all */
+async function offline(kind) {
+  const { ctx, page, problems } = await open(kind);
+  const say = `offline ${kind}:`;
+  await ready(page);
+  const panel = (x) => lab(page, (x) => ((b) => (b.panel !== "none" && b.setPanel(b.panel), x && b.setPanel(x)))(window.__lab.bench.getState()), x);
+  await panel("help");
+  check(await page.locator('[data-offline="ready"]').waitFor({ timeout: 30000 }).then(() => true, () => false), `${say} Help says when the whole lab is stored`);
+  await panel();
+  await lab(page, () => (window.__lab.bench.getState().setExperiment("ex1"), window.__lab.bench.getState().addWire("tr:ps.p12", "m:p.v12"), window.__lab.bench.getState().saveExperiment("kept", false)));
+  await ctx.setOffline(true);
+  check(await soon(() => page.getByRole("status").filter({ hasText: /انقطع الاتصال|No connection/ }).first().isVisible()), `${say} a lost connection is announced`);
+  problems.length = 0;
+  await page.reload({ waitUntil: "load" });
+  await ready(page);
+  check((await lab(page, () => window.__lab.bench.getState().wires.length)) === 1, `${say} it opens again with the work that was on the bench`);
+  await lab(page, () => {
+    const e = window.__lab.EXPERIMENTS.find((x) => x.id === "ex6");
+    window.__lab.applyStep(e.module, e.steps[0]);
+  });
+  await settled(page);
+  const sim = await lab(page, () => ((s) => ({ error: s.error, vpp: s.readings.dmm.text, steps: s.result?.stats.steps }))(window.__lab.sim.getState()));
+  check(!sim.error && sim.steps > 0, `${say} a circuit is simulated`, sim);
+  const shut = [];
+  for (const x of ["experiment", "scope", "saves", "help", "hunt", "dmm"]) {
+    await panel(x);
+    if (!(await page.locator("aside").first().waitFor({ timeout: 4000 }).then(() => true, () => false)) || (await page.locator("[data-part=failed]").count())) shut.push(x);
+  }
+  check(!shut.length, `${say} every panel opens`, shut);
+  await panel("saves");
+  check(await page.locator("aside").getByText("kept").first().isVisible(), `${say} saved work is there`);
+  await panel("help");
+  check(/لا يوجد اتصال|No connection/.test(await page.locator("[data-offline]").textContent()), `${say} Help says that there is no connection now`);
+  // the storing of a page asks for nothing outside, and nothing failed on the way
+  check(!problems.filter((p) => !/ERR_INTERNET_DISCONNECTED/.test(p)).length, `${say} no console errors`, problems.slice(0, 5));
+  await ctx.setOffline(false);
+  check(await soon(() => page.getByRole("status").filter({ hasText: /عاد الاتصال|The connection is back/ }).first().isVisible()), `${say} so is its return`);
+  await ctx.close();
+}
+
+/** a file that does not arrive: the lab says so and asks for it again */
+async function missing() {
+  const part = async (mark, prepare) => {
+    const ctx = await browser.newContext({ ...SCREEN.phone, serviceWorkers: "block" });
+    const page = await ctx.newPage();
+    const state = { cut: true };
+    await page.addInitScript(() => localStorage.setItem("mosul-elab-welcomed", "1"));
+    await page.route("**/_next/static/chunks/**", async (route) => {
+      const r = await route.fetch();
+      if (state.cut && (await r.text()).includes(mark)) return route.abort();
+      return route.fulfill({ response: r });
+    });
+    await prepare?.(page);
+    await page.goto(URL_, { waitUntil: "commit" });
+    return { ctx, page, state };
+  };
+  {
+    const { ctx, page, state } = await part("caseBeige");
+    check(await page.locator("[data-load-failed]").waitFor({ timeout: 20000 }).then(() => true, () => false), "missing: the start screen says that the bench did not arrive");
+    state.cut = false;
+    await page.getByRole("button", { name: /إعادة المحاولة|Try again/ }).click();
+    check(await ready(page).then(() => true, () => false), "missing: Try again brings the bench, without a reload");
+    await ctx.close();
+  }
+  {
+    const { ctx, page, state } = await part("hunt-what", (p) => p.addInitScript(() => sessionStorage.setItem("mosul-elab-entered", "1")));
+    await ready(page);
+    await lab(page, () => window.__lab.bench.getState().addWire("tr:ps.p12", "m:p.v12"));
+    await lab(page, () => window.__lab.bench.getState().setPanel("hunt"));
+    check(await page.locator("[data-part=failed]").waitFor({ timeout: 10000 }).then(() => true, () => false), "missing: a panel that did not arrive says so");
+    check((await lab(page, () => window.__lab.bench.getState().wires.length)) === 1, "missing: the bench goes on behind it");
+    state.cut = false;
+    await page.locator("[data-part=failed] button").click();
+    check(await page.locator("[data-hunt]").first().waitFor({ timeout: 10000 }).then(() => true, () => false), "missing: Try again opens the panel");
+    await ctx.close();
+  }
+  {
+    const { ctx, page } = await part("mosul-elab-bench-v2");
+    check(await page.locator("#lab-slow").waitFor({ state: "visible", timeout: 25000 }).then(() => true, () => false), "missing: the page itself says that its program did not arrive");
+    await ctx.close();
+  }
+}
+
+/** light and dark: follows the device, or the choice; the work on the bench is not touched */
+async function appearance() {
+  const ctx = await browser.newContext({ ...SCREEN.phone, colorScheme: "dark" });
+  const page = await ctx.newPage();
+  await page.addInitScript(() => {
+    localStorage.setItem("mosul-elab-welcomed", "1");
+    sessionStorage.setItem("mosul-elab-entered", "1");
+    requestAnimationFrame(() => (window.__first = document.body && getComputedStyle(document.body).backgroundColor));
+  });
+  await page.goto(URL_);
+  await ready(page);
+  const lum = (c) => c.match(/[\d.]+/g).slice(0, 3).reduce((s, x) => s + +x, 0) / 3;
+  const now = () => lab(page, () => document.documentElement.dataset.theme);
+  const paper = (q) => lab(page, (q) => getComputedStyle(document.querySelector(q)).backgroundColor, q);
+  check((await now()) === "dark" && lum(await paper("body")) < 70, "appearance: a dark device opens a dark lab", await paper("body"));
+  const first = await lab(page, () => window.__first);
+  check(!first || lum(first) < 70 || first === "rgba(0, 0, 0, 0)", "appearance: no light flash before it", first);
+  await lab(page, () => {
+    const { bench, applyStep, EXPERIMENTS } = window.__lab;
+    const e = EXPERIMENTS.find((x) => x.id === "ex3");
+    bench.getState().setExperiment("ex3");
+    applyStep(e.module, e.steps[1]);
+    bench.getState().setKnob("vr2", 0.31);
+    bench.getState().setCell("ex3", Object.keys(bench.getState().results.ex3 ?? { t: 1 })[0], 0, 0, "4.2");
+  });
+  await settled(page);
+  const work = () => lab(page, () => JSON.stringify((({ wires, knobs, leads, results, step, experimentId, scope, power, customParts, labMode, dmmMode, dmm2Mode, saved }) => [wires, knobs, leads, results, step, experimentId, scope, power, customParts, labMode, dmmMode, dmm2Mode, saved])(window.__lab.bench.getState())));
+  const before = await work(),
+    past = await lab(page, () => window.__lab.bench.getState().past.length),
+    version = await lab(page, () => window.__lab.sim.getState().version);
+  await page.emulateMedia({ colorScheme: "light" });
+  check(await soon(async () => (await now()) === "light"), "appearance: it follows the device while it is open");
+  await lab(page, () => window.__lab.bench.getState().setPanel("help"));
+  await page.locator('[data-look="dark"]').click();
+  check((await now()) === "dark", "appearance: a choice in Help goes before the device");
+  await page.waitForTimeout(300);
+  check((await work()) === before && (await lab(page, () => window.__lab.bench.getState().past.length)) === past, "appearance: cords, knobs, readings and results stay as they are");
+  check((await lab(page, () => window.__lab.sim.getState().version)) === version, "appearance: nothing is simulated again");
+  await page.reload();
+  await ready(page);
+  check((await now()) === "dark" && (await work()) === before, "appearance: the choice and the work outlast a reload");
+  await lab(page, () => window.__lab.bench.getState().setExperiment("ex3"));
+  await lab(page, () => (window.__lab.bench.getState().setWork("ex3", () => ({ stage: "report" })), window.__lab.bench.getState().setPanel("experiment")));
+  await page.locator("[data-open-report]").first().click();
+  await page.locator("#lab-report").waitFor();
+  check(lum(await paper("#lab-report .r-page")) > 250, "appearance: the report is white paper in the dark too", await paper("#lab-report .r-page"));
+  await page.emulateMedia({ media: "print", colorScheme: "dark" });
+  check(lum(await lab(page, () => getComputedStyle(document.querySelector("#lab-report .r-page")).color)) < 80, "appearance: and prints black on white");
+  await ctx.close();
+}
+
+/** a finger that scrolls a panel moves the panel only */
+async function still() {
+  const { ctx, page } = await open("phone");
+  await ready(page);
+  await lab(page, () => window.__lab.bench.getState().setPanel("help"));
+  await page.locator("[data-look]").first().waitFor();
+  const cdp = await ctx.newCDPSession(page);
+  const swipe = async (y0, y1) => {
+    const at = (y) => [{ x: 195, y }];
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: at(y0) });
+    for (let k = 1; k <= 8; k++) await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: at(y0 + ((y1 - y0) * k) / 8) });
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+    await page.waitForTimeout(250);
+  };
+  const see = () => lab(page, () => ({ bench: document.querySelector(".lit").style.transform, page: window.scrollY, zoom: visualViewport.scale, panel: document.querySelector("aside .overflow-y-auto").scrollTop }));
+  const a = await see();
+  await swipe(500, 200);
+  const b = await see();
+  check(b.panel > a.panel + 100 && b.bench === a.bench && !b.page, "phone: a swipe on a panel scrolls the panel, not the bench", [a, b]);
+  for (let k = 0; k < 3; k++) await swipe(200, 560);
+  const c = await see();
+  check(c.panel === 0 && c.bench === a.bench && !c.page && c.zoom === 1, "phone: past its end nothing behind it moves", c);
+  await ctx.close();
+}
+
 const PARTS = {
   walk: () => Promise.all([walk("desktop", ["ex1", "ex2", "ex3", "ex7"]), walk("desktop", ["ex4", "ex5", "ex6", "rc"]), walk("phone", ["ex1", "ex2", "ex3", "ex4", "ex5", "ex6", "ex7", "rc"])]),
   hands: () => Promise.all([hands("desktop"), hands("phone"), trouble()]),
@@ -1112,6 +1408,11 @@ const PARTS = {
   hunt: () => Promise.all([hunt("desktop", "en"), hunt("phone", "ar")]),
   guide: () => Promise.all([guide("desktop", "ar"), guide("phone", "ar"), guide("phone", "en")]),
   tour: () => Promise.all([tour("desktop", "en"), tour("desktop", "ar"), tour("phone", "ar")]),
+  desk: () => Promise.all([surfaces("desktop", "ar"), surfaces("desktop", "en")]),
+  touch: () => Promise.all([surfaces("phone", "ar"), surfaces("phone", "en"), surfaces("small", "ar")]),
+  wide: () => Promise.all([surfaces("side", "ar"), surfaces("side", "en"), surfaces("tablet", "ar"), surfaces("tablet", "en")]),
+  keys: () => Promise.all([keys("ar"), keys("en"), still()]),
+  offline: () => Promise.all([offline("desktop"), offline("phone"), missing(), appearance()]),
   visit,
 };
 try {

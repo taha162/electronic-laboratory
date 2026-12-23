@@ -69,7 +69,8 @@ export function ScopePanel() {
     });
 
   return (
-    <div
+    <aside
+      aria-label={t("scopeTitle")}
       className={`glass sheet-in pointer-events-auto absolute z-30 flex max-h-[calc(100dvh-5.2rem)] w-[min(46rem,calc(100vw-1.5rem))] flex-col rounded-2xl ${pos ? "" : "inset-x-0 top-[4.4rem] mx-auto"}`}
       style={pos ? { left: pos.x, top: pos.y } : undefined}
       dir="ltr"
@@ -236,6 +237,6 @@ export function ScopePanel() {
           </div>
         )}
       </div>
-    </div>
+    </aside>
   );
 }

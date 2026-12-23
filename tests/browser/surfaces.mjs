@@ -1,0 +1,152 @@
+/** Every surface of the interface, one after the other, and what an eye, a finger or a screen reader would stumble over there. */
+
+/** runs in the page: visible text that is hard to read, controls that are hard to press or have no name, words in the wrong language */
+export const audit = () => {
+  const cv = (window.__cv ??= Object.assign(document.createElement("canvas"), { width: 1, height: 1 }).getContext("2d", { willReadFrequently: true })), memo = (window.__cm ??= new Map());
+  const rgb = (c) => { if (!memo.has(c)) { cv.clearRect(0, 0, 1, 1); cv.fillStyle = "#000"; cv.fillStyle = c; cv.fillRect(0, 0, 1, 1); const d = cv.getImageData(0, 0, 1, 1).data; memo.set(c, [d[0], d[1], d[2], d[3] / 255]); } return memo.get(c); };
+  const over = (a, b) => [0, 1, 2].map((i) => a[i] * a[3] + b[i] * (1 - a[3])).concat(1);
+  const lum = (c) => { const [r, g, b] = c.map((x) => ((x /= 255), x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4)); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+  const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
+  const ground = (e) => { const stack = []; for (; e; e = e.parentElement) { const s = getComputedStyle(e); const q = getComputedStyle(e, "::before"); if (q.content !== "none" && q.position === "absolute") { const k = rgb(q.backgroundColor); if (k[3] > 0) stack.push(k); if (k[3] > 0.98) break; } const c = rgb(s.backgroundColor); if (c[3] > 0) stack.push(c); if (c[3] > 0.98) break; } let b = rgb(getComputedStyle(document.body).backgroundColor); for (const c of stack.reverse()) b = over(c, b); return b; };
+  const out = { contrast: new Map(), small: new Set(), names: new Set(), targets: new Set(), tiny: new Map(), cut: new Set(), latin: new Set(), arabic: new Set() };
+  const coarse = matchMedia("(pointer: coarse)").matches;
+  const where = (e) => { const r = e.getBoundingClientRect(); return `${(e.closest("[data-coach],aside,[data-analysis-dock],#lab-report,section,button") ?? e).className?.toString().slice(0, 24)}@${Math.round(r.x)},${Math.round(r.y)}`; };
+  const seen = (e, r) => { if (r.width < 1 || r.height < 1 || r.bottom < 0 || r.top > innerHeight || r.right < 0 || r.left > innerWidth) return false; const x = Math.min(Math.max(r.left + r.width / 2, 1), innerWidth - 1), y = Math.min(Math.max(r.top + r.height / 2, 1), innerHeight - 1); const t = document.elementFromPoint(x, y); return !!t && (e.contains(t) || t.contains(e)); };
+  const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  for (let n; (n = w.nextNode()); ) {
+    const txt = n.data.trim(); const e = n.parentElement;
+    if (!txt || !e || e.closest("script,style,noscript,option,[data-live2d],[data-bench-svg]")) continue;
+    const svg = e.closest("svg"); const cs = getComputedStyle(e);
+    if (cs.visibility === "hidden" || cs.display === "none") continue;
+    const rg = document.createRange(); rg.selectNodeContents(n); const r = rg.getBoundingClientRect();
+    if (svg && !e.closest("[data-analysis-dock],.chart,aside,#lab-report")) continue;
+    if (!seen(e, r) && !svg) continue;
+    let op = 1; for (let p = e; p; p = p.parentElement) op *= +getComputedStyle(p).opacity;
+    if (e.closest(":disabled,[aria-disabled=true]")) continue;
+    const bg = ground(svg ? svg.parentElement : e); const c = rgb(svg ? cs.fill : cs.color); const fg = over([c[0], c[1], c[2], c[3] * op], bg);
+    const size = parseFloat(cs.fontSize), big = size >= 24 || (size >= 18.6 && +cs.fontWeight >= 700); const q = ratio(fg, bg);
+    if (q < (big ? 3 : 4.5)) out.contrast.set(`${txt.slice(0, 26)}|${where(e)}`, +q.toFixed(2));
+    if (!svg && size < 10.9 && !e.closest("sub,sup,[aria-hidden=true],.r-page")) out.tiny.set(`${txt.slice(0, 20)}`, size);
+    if (document.documentElement.lang === "ar") { if (!e.closest("[lang=en],.r-page [dir=ltr]")) (txt.match(/[A-Za-z][A-Za-z'-]{2,}/g) ?? []).forEach((x) => out.latin.add(x)); }
+    else if (/[\u0600-\u06ff]/.test(txt) && !e.closest("[lang=ar]")) out.arabic.add(txt.slice(0, 30));
+    if (!svg && cs.textOverflow === "ellipsis" && !e.closest(".sr-only") && e.scrollWidth > e.clientWidth + 1) out.cut.add(txt.slice(0, 40));
+  }
+  for (const e of document.querySelectorAll("button,a[href],input:not([type=file]),select,textarea,summary,[role=button],[tabindex='0']")) {
+    const r = (e.closest("label") ?? e).getBoundingClientRect(); if (!seen(e, r) || getComputedStyle(e).visibility === "hidden") continue;
+    const label = e.getAttribute("aria-label") || (e.getAttribute("aria-labelledby") && "x") || e.title || (e.labels?.length ? e.labels[0].textContent : "") || (e.matches("button,a,summary,[role=button]") ? e.textContent.replace(/[^\p{L}\p{N}]/gu, "") : "");
+    if (!label?.trim()) out.names.add(`${e.tagName} ${e.className?.toString().slice(0, 40)} ${where(e)}`);
+    if (coarse && !e.closest("svg,[data-bench] svg,p") && !e.matches("[data-bench]")) { let W = r.width, H = r.height; if (e.classList.contains("hit-44")) (W += 16), (H += 16); if (W < 43.5 || H < 43.5) out.targets.add(`${(label || "?").trim().slice(0, 24)} ${Math.round(W)}x${Math.round(H)} ${e.tagName}`); }
+  }
+  if (document.documentElement.lang === "ar") for (const e of document.querySelectorAll("[aria-label],[title],[placeholder]")) for (const a of ["aria-label", "title", "placeholder"]) { const v = e.getAttribute(a); if (v && !e.closest("[lang=en]") && !/[\u0600-\u06ff]/.test(v)) (v.match(/[A-Za-z][A-Za-z'-]{2,}/g) ?? []).forEach((x) => (out.attrs ??= new Set()).add(x)); }
+  if (document.documentElement.scrollWidth > innerWidth) out.cut.add("PAGE WIDER THAN SCREEN");
+  return Object.fromEntries(Object.entries(out).map(([k, v]) => [k, v instanceof Map ? [...v].map(([a, b]) => `${a}=${b}`) : [...v]]).filter(([, v]) => v.length));
+};
+
+const calm = "*,*::before,*::after{transition:none!important;animation-duration:0s!important;animation-delay:0s!important}";
+
+/** opens each surface in turn and calls `at(name)` on it */
+export async function tour(p, lang, at) {
+  const lab = (f, a) => p.evaluate(f, a);
+  const wait = (ms) => p.waitForTimeout(ms);
+  await p.addStyleTag({ content: calm });
+  await lab((l) => window.__lab.bench.getState().setLang(l), lang);
+  await wait(200);
+  await at("intro");
+  await p.locator("section button").last().click();
+  await wait(700);
+  await lab(() => {
+    const e = window.__lab.EXPERIMENTS.find((x) => x.id === "ex3");
+    window.__lab.bench.getState().setExperiment("ex3");
+    window.__lab.applyStep(e.steps[2].module ?? e.module, e.steps[2]);
+  });
+  await wait(700);
+  await at("bench");
+  const more = p.locator("[data-more]");
+  if (await more.count()) {
+    await more.click();
+    await at("more");
+    await more.click();
+  }
+  const palette = p.locator("[data-swatch]");
+  if (!(await palette.count())) {
+    const b = p.locator("[data-palette]");
+    await b.click();
+    await at("palette");
+    await b.click();
+  }
+  await lab(() => {
+    const u = window.__lab.ui.getState();
+    u.setSchematic(true);
+    u.setInsight(true);
+    u.setFlow(true);
+  });
+  await wait(700);
+  await at("views");
+  await lab(() => window.__lab.live.getState().select({ kind: "part", id: "m.R7" }));
+  await at("inspector");
+  await lab(() => (window.__lab.live.getState().select(null), window.__lab.ui.setState({ schematicView: "table" })));
+  await at("table");
+  await lab(() => {
+    const u = window.__lab.ui.getState();
+    window.__lab.ui.setState({ schematicView: "drawing" });
+    u.setSchematic(false);
+    u.setInsight(false);
+    u.setFlow(false);
+  });
+  const panel = async (x) => {
+    await lab((x) => {
+      const b = window.__lab.bench.getState();
+      if (b.panel !== "none") b.setPanel(b.panel);
+      if (x !== "none") b.setPanel(x);
+    }, x);
+    await wait(120);
+  };
+  await panel("experiment");
+  await lab(() => window.__lab.bench.getState().setExperiment(null));
+  await at("experiments");
+  await lab(() => {
+    const b = window.__lab.bench.getState();
+    b.setExperiment("ex4");
+    for (let r = 0; r < 6; r++) for (let c = 0; c < 9; c++) b.setCell("ex4", "t42", r, c, (r * 1.7 + c * 0.05).toFixed(2), r % 2 ? "m" : "h");
+    b.setWork("ex4", () => ({ stage: "goal", circuit: null }));
+  });
+  await at("goal");
+  for (const st of ["predict", "build", "measure", "analyze", "explain", "report"]) {
+    await lab((st) => window.__lab.bench.getState().setWork("ex4", () => ({ stage: st, circuit: "out", closed: { out: "skipped" } })), st);
+    await wait(120);
+    await at(st);
+    if (st === "analyze") {
+      await lab(() => document.querySelector(".chart")?.scrollIntoView());
+      await at("chart");
+    }
+  }
+  await p.locator("[data-open-report]").first().click();
+  await p.locator("#lab-report").waitFor();
+  await at("printed report");
+  await p.locator("#lab-report button").first().click();
+  for (const x of ["scope", "saves", "help", "hunt"]) {
+    await panel(x);
+    await at(x);
+  }
+  for (const x of ["meters", "sources", "heat", "mode"]) {
+    await lab((x) => window.__lab.ui.setState({ instTab: x }), x);
+    await panel("dmm");
+    await at(`instruments: ${x}`);
+  }
+  await panel("none");
+  for (const k of ["fg.amp", "fg.func"]) {
+    await lab((k) => window.__lab.ui.getState().setCtrl(k), k);
+    await at(`knob ${k}`);
+  }
+  await lab(() => (window.__lab.ui.getState().setCtrl(null), window.__lab.ui.getState().setGuide(true)));
+  await wait(600);
+  await at("guide");
+  await lab(() => (window.__lab.ui.setState({ guide: false, mark: null }), window.__lab.bench.getState().setModule("breadboard"), window.__lab.ui.setState({ partsOpen: true })));
+  await wait(300);
+  await at("parts");
+  await lab(() => window.__lab.ui.setState({ partsOpen: false }));
+  await panel("hunt");
+  await p.locator("[data-hunt]").first().click();
+  await wait(500);
+  await at("a challenge");
+}

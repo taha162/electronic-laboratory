@@ -100,7 +100,7 @@ export function CoachCard({ title, sub, name, onClose, closeLabel, stay, childre
         <Icon name="target" size={17} className="shrink-0 text-accent-ink" />
         <span className="min-w-0 flex-1 py-1">
           <span className="block text-[13.5px] font-semibold leading-tight">{title}</span>
-          {sub && <span className="block truncate text-[11px] leading-tight text-[var(--color-mute)]">{sub}</span>}
+          {sub && <span className="block text-[11px] leading-tight text-[var(--color-mute)]">{sub}</span>}
         </span>
         {upright && (
           <button className="btn btn-ghost icon-btn !rounded-full" aria-expanded={!small} aria-label={t(small ? "expand" : "shrink")} onClick={() => setSmall(!small)}>

@@ -2,7 +2,7 @@
 /** The readings of whatever is selected on the bench or in the schematic, and the path between two selections. */
 import { useBench } from "@/store/bench";
 import type { Analysis, Combo, Net, PartInfo, Path, Stats, Target } from "@/lab/analysis";
-import { jackLabel } from "@/lab/experimentActions";
+import { jackLabel, leadName } from "@/lab/experimentActions";
 import { useLive } from "@/lab/live";
 import { CURRENT_COLOR } from "@/lab/scale";
 import { useSim } from "@/lab/simController";
@@ -55,7 +55,6 @@ export function nameOf(tg: Target, an: Analysis | null, lang: "en" | "ar", t: (k
   if (n?.state === "ground") return "GND";
   return n ? n.name : jackLabel(tg.jack, mod);
 }
-const leadName = (l: string) => ({ "osc.ch1": "CH1", "osc.ch2": "CH2", "osc.ch1g": "CH1 ⏚", "osc.ch2g": "CH2 ⏚", "dmm.v": "DMM 1 V/Ω", "dmm.com": "DMM 1 COM", "dmm2.v": "DMM 2 V/Ω", "dmm2.com": "DMM 2 COM" })[l] ?? l;
 const ends = (j: string, mod: string) => ltr(j.includes(":") ? jackLabel(j, mod) : leadName(j));
 
 /** a small trace of one period with the instant shown marked on it */
@@ -94,7 +93,7 @@ function Rows({ rows, an }: { rows: Row[]; an: Analysis }) {
         {rows.map((r) => (
           <div key={r.name} className="rounded-lg bg-[var(--color-wash)] px-2.5 py-1.5">
             <dt className="text-[11px] text-[var(--color-mute)]">
-              <bdi>{r.name}</bdi> {r.dir && <span className="text-[10px]">{r.dir}</span>}
+              <bdi>{r.name}</bdi> {r.dir && <span className="text-[11px]">{r.dir}</span>}
             </dt>
             <dd className="font-mono text-[15px] font-semibold" dir="ltr">
               {r.s ? reading(r.s.mean, r.unit) : t("floating")}
@@ -127,7 +126,7 @@ function Rows({ rows, an }: { rows: Row[]; an: Analysis }) {
           ) : (
             <>
               {r.wave && <Trace w={r.wave} color={r.unit === "V" ? "var(--s1)" : CURRENT_COLOR} phase={q === "inst" ? phase : null} />}
-              <dl className="mt-1 grid grid-cols-[repeat(auto-fit,minmax(8.2rem,1fr))] gap-x-3 gap-y-1 text-[10.5px] text-[var(--color-mute)]">
+              <dl className="mt-1 grid grid-cols-[repeat(auto-fit,minmax(8.2rem,1fr))] gap-x-3 gap-y-1 text-[11px] text-[var(--color-mute)]">
                 {(
                   [
                     [t("q_rms"), reading(r.s.rms, r.unit), head("rms")],

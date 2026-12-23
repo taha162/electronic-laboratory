@@ -36,7 +36,7 @@ function Quantity({ an }: { an: Analysis | null }) {
     <>
       <div role="radiogroup" aria-label={t("quantity")} className="flex shrink-0 rounded-[0.7rem] bg-[var(--color-wash)] p-0.5">
         {(["rms", "mean", "inst"] as const).map((k) => (
-          <button key={k} role="radio" aria-checked={q === k} className="btn !min-h-[1.9rem] !px-2.5 !text-[12px]" data-on={q === k} onClick={() => L.setQuantity(k)}>
+          <button key={k} role="radio" aria-checked={q === k} className="btn slim" data-on={q === k} onClick={() => L.setQuantity(k)}>
             {t(`q_${k}`)}
           </button>
         ))}
@@ -89,7 +89,7 @@ function Legends({ an, notes }: { an: Analysis | null; notes: boolean }) {
       <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5">
         {xray && (
           <>
-            <span className="flex items-center gap-1.5 font-mono text-[10.5px] text-[var(--color-ink)]" dir="ltr">
+            <span className="flex items-center gap-1.5 font-mono text-[11px] text-[var(--color-ink)]" dir="ltr">
               {rms ? "0" : `−${max}`}
               <span className="inline-block h-2.5 w-20 rounded-full" style={{ background: `linear-gradient(90deg, ${stops.join(",")})` }} />
               {rms ? "" : "+"}

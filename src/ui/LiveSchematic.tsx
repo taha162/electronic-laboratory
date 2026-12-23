@@ -292,7 +292,7 @@ export const Sheet = memo(function Sheet({ g, letters, plain }: { g: Drawing; le
               x={s.at[0] * U + (s.lp === "e" ? 6 : s.lp === "w" ? -6 : 0)}
               y={s.at[1] * U + (s.lp === "n" ? -6 : s.lp === "s" ? 11.5 : 2.6)}
               fontSize={7.5}
-              fill={s.faint ? "var(--draw-faint)" : "var(--draw-note)"}
+              fill={s.faint ? "var(--color-mute)" : "var(--draw-note)"}
               textAnchor={s.lp === "e" ? "start" : s.lp === "w" ? "end" : "middle"}
             >
               {s.label}
@@ -472,7 +472,7 @@ export function Live({ g, an, show, words }: { g: Drawing; an: Analysis | null; 
         const info = p.id ? an?.parts.get(p.id) : null;
         const s = info ? partLine(p, info, an!, show, words) : null;
         return (
-          <g key={i} color={p.faint ? FAINT : INK} {...HALO}>
+          <g key={i} color={p.faint ? "var(--color-mute)" : INK} {...HALO}>
             <Names p={p} line2={s?.text} color2={s?.color} />
           </g>
         );

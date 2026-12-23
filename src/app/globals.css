@@ -326,7 +326,7 @@ body {
   padding: 0 0.3rem;
   border-radius: 999px;
   font-family: var(--font-mono);
-  font-size: 0.68rem;
+  font-size: 0.6875rem;
   font-weight: 600;
   background: var(--color-wash);
   color: var(--color-mute);
@@ -353,13 +353,24 @@ body {
   cursor: default;
   opacity: 0.4;
 }
-.btn:focus-visible,
+button:focus-visible,
 select:focus-visible,
 textarea:focus-visible,
 summary:focus-visible,
+a:focus-visible,
+[tabindex]:focus-visible,
+.seg:focus-visible,
 input:focus-visible {
   outline: 2px solid var(--accent-ink);
   outline-offset: 2px;
+}
+/* the bench is one stop for the Tab key */
+[data-bench]:focus-visible {
+  outline: 3px solid #ffb000;
+  outline-offset: -3px;
+}
+[data-theme="dark"] .bench-dim {
+  background: rgb(12 16 22 / 0.16);
 }
 .btn-ghost:not([data-on="true"]) {
   background: transparent;
@@ -375,7 +386,7 @@ input:focus-visible {
   min-height: 2.75rem;
   min-width: 3rem;
   padding: 0.3rem 0.4rem;
-  font-size: 0.62rem;
+  font-size: 0.6875rem;
   color: var(--ink2);
   background: transparent;
 }
@@ -399,6 +410,11 @@ input:focus-visible {
 .seg[data-on="true"] {
   background: var(--inv);
   color: var(--on-inv);
+}
+.btn.slim {
+  min-height: 1.9rem;
+  padding-inline: 0.65rem;
+  font-size: 0.75rem;
 }
 .icon-btn {
   justify-content: center;
@@ -437,6 +453,12 @@ input:focus-visible {
     z-index: -1;
     border-radius: 999px;
     background: var(--inv);
+  }
+  .btn.slim,
+  .pill,
+  .tap {
+    min-height: 44px;
+    min-width: 44px;
   }
   .hit-44::after {
     content: "";

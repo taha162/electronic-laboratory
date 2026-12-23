@@ -106,8 +106,8 @@ export function Goal({ exp, circuits, open }: { exp: ExperimentDef; circuits: Ci
               </span>
               <span className="flex flex-1 flex-col p-2">
                 <span className="text-[12.5px] font-medium leading-snug">{c.title[lang]}</span>
-                {c.note && <span className="mt-0.5 text-[10.5px] leading-snug text-[var(--color-mute)]">{c.note[lang]}</span>}
-                <span className="mt-auto flex flex-wrap items-center gap-x-1.5 pt-1.5 text-[10.5px] font-medium text-accent-ink">
+                {c.note && <span className="mt-0.5 text-[11px] leading-snug text-[var(--color-mute)]">{c.note[lang]}</span>}
+                <span className="mt-auto flex flex-wrap items-center gap-x-1.5 pt-1.5 text-[11px] font-medium text-accent-ink">
                   {stepCount(c.idx.length, ar)}
                   <span className={`flex items-center gap-0.5 ${ok ? "text-ok-ink" : "text-[var(--color-mute)]"}`} data-progress={ok ? "done" : p.have || p.wave ? "part" : "none"}>
                     {ok && <Icon name="check" size={13} />}
@@ -436,7 +436,7 @@ const LOOK = {
 export const Verdict = ({ kind }: { kind: keyof typeof LOOK }) => {
   const { w } = useW();
   return (
-    <span className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[10.5px] font-medium ${LOOK[kind].cls}`} data-verdict={kind}>
+    <span className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium ${LOOK[kind].cls}`} data-verdict={kind}>
       <Icon name={LOOK[kind].icon} size={12} /> {w(kind)}
     </span>
   );
