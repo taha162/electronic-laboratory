@@ -3,7 +3,7 @@
  * into an MNA circuit for the solver.
  */
 import { DIV_X } from "@/scope/renderScope";
-import type { Circuit, Element, ProbeSpec, Waveform } from "@/sim/types";
+import type { Circuit, Element, ProbeSpec, SimRequest, Waveform } from "@/sim/types";
 import { BJTS, DIODES, FETS, JFET_GATE, OPAMPS, opampMacro } from "@/sim/models";
 import type { CustomPart, PartDef } from "./types";
 import { TRAINER_JACKS, VR_VALUES, adjVoltage, fgAmplitudeVpp, fgFrequency } from "./trainer";
@@ -569,6 +569,11 @@ export function buildCircuit(s: Snapshot): BuiltCircuit {
   const tieOf = (id: string) => ties.get(nodeOf(id)) ?? null;
   return { snap: s, circuit, probes: pr, nodeOf, nodeIndex, tieOf, activeFreqs, ledIds, hasReactive, tau, open, key, mode };
 }
+
+/** a run longer than this is given up (ms) */
+export const MAX_MS = 12_000;
+/** what the solver is asked for a circuit; the bench and every "what if" ask in the same way */
+export const requestFor = (b: BuiltCircuit, tdiv: number, seq: number): SimRequest => ({ seq, circuit: b.circuit, probes: b.probes, ...planTiming(b, tdiv), maxPoints: 8000, maxMs: MAX_MS, detail: true });
 
 /** choose settle / capture windows and steps for the transient run */
 export function planTiming(b: BuiltCircuit, tdiv: number): { tStop: number; tCapture: number; dtMax: number; dtSettle: number; period?: number; settleMin?: number; wavePeriod?: number } {

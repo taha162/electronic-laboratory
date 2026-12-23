@@ -26,6 +26,8 @@ export interface DiodeModel {
   bv?: number;
   /** current at breakdown knee (A) */
   ibv?: number;
+  /** behaviour with temperature (temperature.ts); absent = not modelled. The solver itself never reads it */
+  heat?: { eg: number; xti: number; /** change of bv, 1/K */ tbv?: number };
 }
 
 export interface BjtModel {
@@ -37,6 +39,8 @@ export interface BjtModel {
   nr: number;
   /** forward Early voltage (V) */
   vaf: number;
+  /** behaviour with temperature (temperature.ts); absent = not modelled. The solver itself never reads it */
+  heat?: { eg: number; xti: number; /** exponent of the gain */ xtb: number };
 }
 
 /** square-law field-effect transistor (Shichman–Hodges) */
