@@ -179,6 +179,29 @@ async function hunt(kind, lang) {
   await go("[data-hunt-leave]");
   const own = () => lab(page, () => { const s = window.__lab.bench.getState(); return [s.wires.length, s.stash, s.hidden ?? null, window.__lab.ui.getState().veil]; });
   check(await soon(async () => JSON.stringify(await own()) === "[1,null,null,false]"), `${tag}: the student's own bench is back`, await own());
+  // the solution on request, for every challenge, and its place on the bench
+  if (kind === "desktop") {
+    const bad = [];
+    await lab(page, () => window.__lab.bench.getState().panel !== "hunt" && window.__lab.bench.getState().setPanel("hunt"));
+    await page.waitForSelector("[data-hunt]");
+    const ids = await page.locator("[data-hunt]").evaluateAll((l) => l.map((e) => e.dataset.hunt));
+    for (const id of ids) {
+      await go(`[data-hunt="${id}"]`);
+      await go('[data-hunt-tab="result"]');
+      await page.locator("[data-hunt-page] button").filter({ hasText: /Show the solution|solution/ }).first().click();
+      await go("[data-reveal]");
+      await page.waitForSelector("[data-cause]");
+      const total = await lab(page, () => Number(document.querySelector("[data-score]")?.dataset.score ?? 0));
+      await go("[data-point]");
+      const seen = await soon(() => lab(page, () => (!!document.querySelector("[data-analysis-dock]") && !!window.__lab.live.getState().sel) || [...document.querySelectorAll("[data-ring]")].some((e) => e.style.opacity === "1")));
+      if (!seen || total > 20) bad.push([id, seen, total]);
+      await lab(page, () => (window.__lab.ui.getState().setSchematic(false), window.__lab.bench.getState().panel !== "hunt" && window.__lab.bench.getState().setPanel("hunt")));
+      await go("[data-hunt-leave]");
+      await lab(page, () => window.__lab.bench.getState().panel !== "hunt" && window.__lab.bench.getState().setPanel("hunt"));
+      await page.waitForSelector("[data-hunt]");
+    }
+    check(ids.length >= 6 && !bad.length, `${tag}: all ${ids.length} show their solution and its place on request, without marks`, bad);
+  }
   check(!problems.length, `${tag}: no console errors`, problems.slice(0, 5));
   await ctx.close();
 }
@@ -1079,29 +1102,22 @@ async function visit() {
   await ctx.close();
 }
 
-const LEARN = {
+/** parts that do not depend on each other; ONLY=hunt,tour runs those alone. `visit` measures time and must run by itself */
+const PARTS = {
+  walk: () => Promise.all([walk("desktop", ["ex1", "ex2", "ex3", "ex7"]), walk("desktop", ["ex4", "ex5", "ex6", "rc"]), walk("phone", ["ex1", "ex2", "ex3", "ex4", "ex5", "ex6", "ex7", "rc"])]),
+  hands: () => Promise.all([hands("desktop"), hands("phone"), trouble()]),
+  views: () => Promise.all([views("desktop", "en"), views("phone", "ar"), calm()]),
+  instruments: () => Promise.all([instruments("desktop", "en"), instruments("phone", "ar")]),
+  workspace: () => Promise.all([workspace("desktop", "en"), workspace("phone", "ar"), workspace("phone", "en")]),
   hunt: () => Promise.all([hunt("desktop", "en"), hunt("phone", "ar")]),
   guide: () => Promise.all([guide("desktop", "ar"), guide("phone", "ar"), guide("phone", "en")]),
   tour: () => Promise.all([tour("desktop", "en"), tour("desktop", "ar"), tour("phone", "ar")]),
-};
-const learn = async () => {
-  for (const part of Object.values(LEARN)) await part();
+  visit,
 };
 try {
-  if (process.env.ONLY === "workspace") await Promise.all([workspace("desktop", "en"), workspace("phone", "ar"), workspace("phone", "en")]);
-  else if (process.env.ONLY === "visit") await visit();
-  else if (process.env.ONLY === "learn") await learn();
-  else if (LEARN[process.env.ONLY]) await LEARN[process.env.ONLY]();
-  else if (process.env.ONLY === "instruments") await Promise.all([instruments("desktop", "en"), instruments("phone", "ar")]);
-  else {
-    await Promise.all([walk("desktop", ["ex1", "ex2", "ex3", "ex7"]), walk("desktop", ["ex4", "ex5", "ex6", "rc"]), walk("phone", ["ex1", "ex2", "ex3", "ex4", "ex5", "ex6", "ex7", "rc"])]);
-    await Promise.all([hands("desktop"), hands("phone"), trouble()]);
-    await Promise.all([views("desktop", "en"), views("phone", "ar"), calm()]);
-    await Promise.all([instruments("desktop", "en"), instruments("phone", "ar")]);
-    await Promise.all([workspace("desktop", "en"), workspace("phone", "ar"), workspace("phone", "en")]);
-    await learn();
-    await visit(); // alone, it measures time
-  }
+  const chosen = process.env.ONLY?.split(",") ?? Object.keys(PARTS);
+  for (const p of chosen) if (!PARTS[p]) throw new Error(`no part "${p}"; there are ${Object.keys(PARTS).join(", ")}`);
+  for (const p of chosen) await PARTS[p]();
 } catch (e) {
   failed++;
   console.log("FAIL the suite stopped:", e);
