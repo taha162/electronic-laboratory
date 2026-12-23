@@ -31,6 +31,7 @@ const InstrumentsPanel = part(() => import("./InstrumentsPanel").then((m) => m.I
 const ExperimentPanel = part(() => import("./ExperimentPanel").then((m) => m.ExperimentPanel), "panel");
 const SavesPanel = part(() => import("./SavesPanel").then((m) => m.SavesPanel), "panel");
 const HuntPanel = part(() => import("./HuntPanel").then((m) => m.HuntPanel), "panel");
+const MicroPanel = part(() => import("./micro/MicroPanel").then((m) => m.MicroPanel), "panel");
 const GuideCard = part(() => import("./GuideCard").then((m) => m.GuideCard));
 const Spotlight = part(() => import("./Coach").then((m) => m.Spotlight));
 const TourCard = part(() => import("./TourCard").then((m) => m.TourCard));
@@ -70,7 +71,7 @@ export default function AppShell() {
     // automation / debugging handle
     const w = window as unknown as { __lab?: Record<string, unknown> };
     w.__lab = { ...(w.__lab ?? {}), bench: useBench, ui: useUi, sim: useSim, live: useLive, heat: useHeat, applyStep, EXPERIMENTS };
-    const later = setTimeout(() => void Promise.all([ExperimentPanel, SavesPanel, InstrumentsPanel, HuntPanel, GuideCard].map((p) => p.get())).catch(() => {}), 1500);
+    const later = setTimeout(() => void Promise.all([ExperimentPanel, SavesPanel, InstrumentsPanel, HuntPanel, MicroPanel, GuideCard].map((p) => p.get())).catch(() => {}), 1500);
     return () => clearTimeout(later);
   }, []);
   return (
@@ -96,8 +97,9 @@ export default function AppShell() {
           {panel === "saves" && <SavesPanel />}
           {panel === "help" && <HelpPanel />}
           {panel === "hunt" && <HuntPanel />}
+          {panel === "micro" && <MicroPanel />}
           {panel === "dmm" && <InstrumentsPanel />}
-          {(panel === "parts" || moduleId === "breadboard") && panel !== "experiment" && panel !== "saves" && panel !== "help" && panel !== "scope" && panel !== "dmm" && panel !== "hunt" && <PartsPanel />}
+          {(panel === "parts" || moduleId === "breadboard") && panel !== "experiment" && panel !== "saves" && panel !== "help" && panel !== "scope" && panel !== "dmm" && panel !== "hunt" && panel !== "micro" && <PartsPanel />}
         </>
       )}
       {intro && <IntroScreen onGone={() => (setIntro(false), offerTour())} />}

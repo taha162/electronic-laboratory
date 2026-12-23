@@ -89,7 +89,7 @@ export interface SavedExperiment {
   auto?: boolean;
 }
 
-export type PanelId = "none" | "scope" | "dmm" | "experiment" | "saves" | "parts" | "help" | "hunt";
+export type PanelId = "none" | "scope" | "dmm" | "experiment" | "saves" | "parts" | "help" | "hunt" | "micro";
 
 export interface Placing {
   kind: PartKind;

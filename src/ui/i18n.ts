@@ -4,6 +4,9 @@ import { useBench, type Lang } from "@/store/bench";
 const D = {
   appTitle: { en: "Electronic Circuits Laboratory", ar: "مختبر الدوائر الإلكترونية" },
   smellsHot: { en: "Something on the board smells hot. Switch the power off if you are not sure.", ar: "رائحة سخونة من اللوحة. أطفئ التغذية إن لم تكن متأكدًا." },
+  micro: { en: "Physics Microscope", ar: "المجهر الفيزيائي" },
+  s_micro: { en: "Microscope", ar: "المجهر" },
+  microOpen: { en: "See what happens inside", ar: "شاهد ما يحدث داخلها" },
   hunt: { en: "Fault Hunt", ar: "تحدّي الأعطال" },
   s_hunt: { en: "Fault Hunt", ar: "التحدي" },
   expand: { en: "Show the whole card", ar: "اعرض البطاقة كاملة" },

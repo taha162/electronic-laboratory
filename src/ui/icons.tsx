@@ -89,6 +89,12 @@ const P: Record<string, ReactNode> = {
       <path d="M7.2 6.6a7.2 7.2 0 1 0 9.6 0" />
     </>
   ),
+  micro: (
+    <>
+      <path d="M9.2 3.6l3.6-1 2.3 8.4-3.6 1zM12.6 12.3l.5 1.9" />
+      <path d="M14.6 6.6a6.6 6.6 0 0 1 2.2 11.9M5 21h14M7 17.2h6.4" />
+    </>
+  ),
   close: <path d="M6.5 6.5l11 11M17.5 6.5l-11 11" />,
   // views: camera
   camera: (

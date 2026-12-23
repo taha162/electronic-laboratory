@@ -5,7 +5,7 @@
 import { circuitAt, T_NOMINAL, T_RANGE } from "@/sim/temperature";
 import type { Element } from "@/sim/types";
 import type { Snapshot } from "@/store/bench";
-import type { Analysis, PartInfo } from "./analysis";
+import { Analysis, type PartInfo } from "./analysis";
 import { buildCircuit, type BuiltCircuit } from "./netlist";
 import type { L10n } from "./experiments";
 import { solveBeside } from "./simOnce";
@@ -125,3 +125,12 @@ export function liveChanges(dials: Dial[], changes: Changes): Changes {
 
 /** solve the bench with these changes, beside the bench; null = no solution, or a newer question came */
 export const solveWhatIf = (s: Snapshot, changes: Changes) => solveBeside(`${JSON.stringify(s)}|${JSON.stringify(Object.entries(changes).sort())}`, () => buildWhatIf(s, changes), "what-if");
+
+/** the same, read as an analysis: the views of the bench and of the hypothesis are made in one way */
+export async function analyseWhatIf(s: Snapshot, changes: Changes): Promise<Analysis | null> {
+  const y = await solveWhatIf(s, changes);
+  return y && new Analysis(y.b, y.r);
+}
+
+/** the step used to find out what matters most: 10 % up, a knob by a tenth of its way, 10 °C */
+export const nudge = (d: Dial): number => (d.key === "temp" ? d.now + 10 : d.unit === "%" ? (d.now <= 0.9 ? d.now + 0.1 : d.now - 0.1) : d.now * 1.1);

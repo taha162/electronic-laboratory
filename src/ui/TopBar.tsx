@@ -7,6 +7,7 @@ import { useT } from "./i18n";
 import { openInstruments, useUi } from "./uiState";
 import { usePhone } from "./usePhone";
 import { useTheme } from "./theme";
+import { closeMicro, openMicro } from "./micro/store";
 
 /** the lab's mark: a sine on a screen, the same trace the scope shows */
 export function LabMark({ size = 26 }: { size?: number }) {
@@ -73,6 +74,11 @@ export function TopBar() {
       {!hunting && (
         <button className="btn btn-ghost" data-on={guide} aria-pressed={guide} data-tour="guide" aria-label={t("guide")} title={t("guideTip")} onClick={() => (guide ? useUi.setState({ guide: false, mark: null }) : useUi.getState().setGuide(true))}>
           <Icon name="target" /> <span className={phone ? "" : "hidden lg:inline"}>{t("guide")}</span>
+        </button>
+      )}
+      {!hunting && (
+        <button className="btn btn-ghost" data-micro data-on={panel === "micro"} aria-label={t("micro")} title={t("micro")} onClick={() => (panel === "micro" ? closeMicro() : openMicro())}>
+          <Icon name="micro" /> <span className={phone ? "" : "hidden 2xl:inline"}>{phone ? t("micro") : t("s_micro")}</span>
         </button>
       )}
       <button className="btn btn-ghost" data-on={panel === "dmm"} aria-label={`${t("modeBtn")}: ${t(`mode_${mode}`)}`} title={t("modeBtn")} onClick={() => openInstruments("mode")}>
