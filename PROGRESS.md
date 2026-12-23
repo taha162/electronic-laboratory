@@ -35,10 +35,10 @@ An independent usability audit of commit `14f7bfc` listed 26 faults of the inter
 | 3 Check wiring in Arabic | done |
 | 4 "wired by Show me" in the report | done |
 | 5 one Undo after Show me | done |
-| 6 the panel leaves the bench in view | open |
-| 7 the readouts stay beside the panel | open |
-| 8 wiring on a phone | open |
-| 9 the panel on a phone | open |
+| 6 the panel leaves the bench in view | done |
+| 7 the readouts stay beside the panel | done |
+| 8 wiring on a phone | done |
+| 9 the panel on a phone | done |
 | 10 steps as checklists | open |
 | 11 one bench per experiment | open |
 | 12 four stages | open |
@@ -64,6 +64,14 @@ An independent usability audit of commit `14f7bfc` listed 26 faults of the inter
 - **Rows.** `src/lab/rowFit.ts` knows what the rows (and in Tables 4.2 and 7.1 the columns) stand for. A reading further from the row than half the way to its neighbour is asked about; sizes are compared, because the sheets write the voltages of a PNP and of a gate either way round. A table whose rows stand for nothing asks nothing.
 - **Report.** `work.shown` is gone; the cords kept with a reading say who laid them: all, some or none by Show me. Older files keep opening, their list of steps is ignored.
 - **Undo.** A change that sets dials, controls or the scope as well keeps them in its history entry. Undoing a cord still leaves the controls as they stand.
+
+### Phase 2: the bench stays visible
+
+- **Room beside a page.** `insets()` in `Viewport.tsx` measures whatever stands at the side, above and below, and the bench is framed again when one of them opens, closes or changes size (`Surroundings` in `Bench2D.tsx`). A whole bench stays whole; a bench that was zoomed keeps its scale and its middle. While wiring and measuring the page is 360 px wide.
+- **Readouts.** They become a line beside the page. The browser check asks for all 58 steps at 1280×720, 1366×768, 1440×900 and 1920×1080 whether a page or readout lies over a needed socket or lead.
+- **Phone, wiring.** The page is a strip with the connection of the moment, Back, Next and Expand, made from the step's own data (`src/lab/checklist.ts`). It moves to the next open line by itself, and the bench goes to its first socket, at least 24 px wide. The half sheet shows the step before the diagram; held sideways, the strip leaves all of the bench in view.
+- **Phone, taps.** When a finger comes down almost equally near to two sockets a list asks which one is meant; sockets that the board itself joins count as one. The picked socket is named, with Cancel. A second tap at once still zooms in. Hints speak of Esc only where there is a keyboard.
+
 
 # V2
 

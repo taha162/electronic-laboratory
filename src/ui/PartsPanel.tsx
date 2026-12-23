@@ -113,7 +113,7 @@ export function PartsPanel() {
       className={`glass pointer-events-auto absolute z-20 flex flex-col sheet-in ${
         phone
           ? "inset-x-0 bottom-0 max-h-[62vh] rounded-t-[1.4rem] pb-[max(0.75rem,env(safe-area-inset-bottom))]"
-          : "start-3 top-[4.6rem] max-h-[calc(100vh-11rem)] w-[19rem] rounded-[1.25rem]"
+          : "start-3 top-[calc(var(--read-h,0px)+4.6rem)] max-h-[calc(100vh-11rem)] w-[19rem] rounded-[1.25rem]"
       }`}
     >
       {phone && <div className="mx-auto mt-2 h-1 w-10 rounded-full bg-[var(--color-edge)]" />}

@@ -125,13 +125,13 @@ function Challenge({ hunt }: { hunt: Hunt }) {
   const tab = useHunt((s) => s.tab),
     over = useHunt((s) => s.over),
     n = useHunt((s) => s.work.readings.length);
-  const low = useUi((s) => s.low);
+  const low = useUi((s) => s.sheet === "half");
   const { phone, landscape } = usePhone();
   const [ask, setAsk] = useState(false);
   // rings of an earlier look at the cause
   useEffect(() => useUi.setState({ mark: null }), []);
   // measuring and repairing need the bench in view
-  useEffect(() => useUi.setState({ low: tab === "evidence" || tab === "repair" }), [tab]);
+  useEffect(() => useUi.setState({ sheet: tab === "evidence" || tab === "repair" ? "half" : "full" }), [tab]);
   const upright = phone && !landscape;
   const bar = (
     <nav aria-label={h("tabs")} className="flex shrink-0 border-b border-[var(--color-edge)] px-1">
@@ -156,7 +156,7 @@ function Challenge({ hunt }: { hunt: Hunt }) {
             {h("leave")}
           </button>
           {upright && (
-            <button className="btn btn-ghost icon-btn !rounded-full" aria-label={h(low ? "expand" : "shrink")} aria-pressed={low} onClick={() => useUi.setState({ low: !low })}>
+            <button className="btn btn-ghost icon-btn !rounded-full" aria-label={h(low ? "expand" : "shrink")} aria-pressed={low} onClick={() => useUi.setState({ sheet: low ? "full" : "half" })}>
               <Icon name={low ? "up" : "down"} />
             </button>
           )}

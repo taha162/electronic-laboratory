@@ -36,19 +36,48 @@ function usePortrait() {
 function DockedView({ L }: { L: ReturnType<typeof makeLayout> }) {
   const api = useView();
   useEffect(() => {
-    let before: ReturnType<typeof api.get> | null = null;
+    let before: ReturnType<typeof api.get> | "whole" | null = null;
     return useUi.subscribe((s, p) => {
       if (s.schematic === p.schematic) return;
-      if (s.schematic) before = api.get();
+      if (s.schematic) before = api.whole() ? "whole" : api.get();
       // once the panel has taken its place
       requestAnimationFrame(() =>
         requestAnimationFrame(() => {
           if (useUi.getState().schematic) api.frame(viewRect(isPhoneScreen() || window.innerWidth < 1280 ? "module" : "trainer", getModule(useBench.getState().moduleId), L));
+          else if (before === "whole") api.frame(viewRect("seat", getModule(useBench.getState().moduleId), L));
           else if (before) api.goto(before);
         }),
       );
     });
   }, [api, L]);
+  return null;
+}
+
+/** Pages, readouts and strips that open, close or change their size beside the bench: it moves into the room they leave. */
+function Surroundings() {
+  const api = useView();
+  useEffect(() => {
+    const main = document.querySelector("main");
+    if (!main) return;
+    let raf = 0;
+    const later = () => {
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(() => api.surround());
+    };
+    const sizes = new ResizeObserver(later);
+    const watch = () => {
+      sizes.disconnect();
+      main.querySelectorAll("aside[data-side], [data-strip], [data-readings]").forEach((e) => sizes.observe(e));
+      later();
+    };
+    const seen = new MutationObserver(watch);
+    seen.observe(main, { childList: true });
+    // the bars say how high they stand in the root's style (--top-h, --dock-h, --read-h)
+    const bars = new MutationObserver(later);
+    bars.observe(document.documentElement, { attributes: true, attributeFilter: ["style", "dir"] });
+    watch();
+    return () => (cancelAnimationFrame(raf), sizes.disconnect(), seen.disconnect(), bars.disconnect());
+  }, [api]);
   return null;
 }
 
@@ -58,6 +87,11 @@ function ViewCommands({ L }: { L: ReturnType<typeof makeLayout> }) {
   useEffect(
     () =>
       useUi.subscribe((s, p) => {
+        // drawn first: another board may just have come in
+        if (s.follow && s.follow !== p.follow) {
+          const f = s.follow;
+          requestAnimationFrame(() => api.follow(f.at, f.focus, f.zoom));
+        }
         if (!s.viewCmd || s.viewCmd === p.viewCmd) return;
         const mod = getModule(useBench.getState().moduleId);
         if (!s.viewCmd.name.startsWith("@")) return api.frame(viewRect(s.viewCmd.name, mod, L));
@@ -126,7 +160,7 @@ export default function Bench2D() {
   const home = useMemo(() => viewRect("seat", mod, L), [mod, L]);
   if (!prints) return null;
   return (
-    <Viewport world={{ W: L.W, H: L.H }} home={home} overlay={<Keys2D />}>
+    <Viewport world={{ W: L.W, H: L.H }} home={home} core={L.trainer} overlay={<Keys2D />}>
       <svg width={L.W} height={L.H} viewBox={`0 0 ${L.W} ${L.H}`} className="absolute left-0 top-0" style={{ overflow: "visible" }}>
         <Defs />
         <Trainer2D L={L} />
@@ -141,6 +175,7 @@ export default function Bench2D() {
       <ScopeScreen L={L} />
       <ViewCommands L={L} />
       <DockedView L={L} />
+      <Surroundings />
       <KeyboardShortcuts />
     </Viewport>
   );

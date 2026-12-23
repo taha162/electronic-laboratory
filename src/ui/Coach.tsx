@@ -64,6 +64,9 @@ export function CoachCard({ title, sub, name, onClose, closeLabel, stay, childre
   const parts = useUi((s) => s.partsOpen);
   // the tray of parts is a sheet too, on the board that has one
   const panel = useBench((s) => s.panel !== "none" || (s.moduleId === "breadboard" && parts));
+  // an experiment that is being wired leaves the bench free: the card takes the place of its strip
+  const stripped = useUi((s) => s.sheet === "strip");
+  const strip = useBench((s) => s.panel === "experiment") && stripped;
   /** its time base stands at the right in both languages */
   const scope = useBench((s) => s.panel === "scope");
   const ref = useRef<HTMLElement>(null);
@@ -95,7 +98,7 @@ export function CoachCard({ title, sub, name, onClose, closeLabel, stay, childre
       ? `${drawing ? "start-[calc(52vw+0.9rem)]" : lift && dir === "rtl" ? "end-2" : "start-2"} bottom-[4.3rem] w-[min(23rem,46vw)] max-h-[calc(100dvh-8.5rem)]`
       : `${drawing ? "start-[calc(max(21rem,min(44rem,46vw))+1.4rem)]" : "start-3"} bottom-[calc(var(--dock-h,4rem)+2.7rem)] w-[23rem] max-h-[60dvh]`;
   return (
-    <section ref={ref} data-coach={name} aria-label={title} dir={dir} className={`glass sheet-in pointer-events-auto absolute z-[26] flex flex-col rounded-2xl ${place} ${stay && !phone ? "!z-40" : ""} ${phone && panel && !stay ? "hidden" : ""}`}>
+    <section ref={ref} data-coach={name} aria-label={title} dir={dir} className={`glass sheet-in pointer-events-auto absolute z-[26] flex flex-col rounded-2xl ${place} ${stay && !phone ? "!z-40" : ""} ${phone && panel && !stay && !strip ? "hidden" : ""}`}>
       <header className="flex shrink-0 items-center gap-2 pe-1 ps-3.5 pt-1">
         <Icon name="target" size={17} className="shrink-0 text-accent-ink" />
         <span className="min-w-0 flex-1 py-1">

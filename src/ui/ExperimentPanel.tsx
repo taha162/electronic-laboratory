@@ -19,6 +19,7 @@ import { useUi } from "./uiState";
 import { usePhone } from "./usePhone";
 import { useCtx, useWork } from "./lab/hooks";
 import { Analyze, Build, Explain, Finish, Goal, Measure, Predict, type Circuit } from "./lab/stages";
+import { Strip } from "./lab/Strip";
 import { useW, type WKey } from "./lab/words";
 
 const ReportView = dynamic(() => import("./lab/ReportView").then((m) => m.ReportView), { ssr: false });
@@ -92,6 +93,9 @@ function Experiments() {
   );
 }
 
+// for the tests: which steps belong together
+if (typeof window !== "undefined") Object.assign(((window as unknown as { __lab?: object }).__lab ??= {}), { circuitsOf });
+
 function openCircuit(id: string, c: Circuit, to?: Stage) {
   st().setWork(id, () => ({ circuit: c.id, ...(to ? { stage: to } : {}) }));
   if (!c.idx.includes(st().step) && c.idx.length) st().setStep(c.idx[0]);
@@ -138,7 +142,9 @@ function Workspace({ id }: { id: string }) {
   const work = useWork(id);
   // the ticks may follow a moment after the value that is being typed
   const x = useDeferredValue(useCtx(id));
-  const low = useUi((s) => s.low);
+  const sheet = useUi((s) => s.sheet);
+  const low = sheet === "half";
+  const guide = useUi((s) => s.guide);
   const [report, setReport] = useState(false);
   const stage = work.stage;
   const at = Math.max(0, circuits.findIndex((c) => c.id === work.circuit));
@@ -155,8 +161,8 @@ function Workspace({ id }: { id: string }) {
   const showReport = useCallback(() => void (theoryToo() && setReport(true)), []);
   // the pressed stage is marked at once; its page follows, however much there is to calculate
   const page = useDeferredValue(stage);
-  // measuring needs the bench in view: on an upright phone the panel then stands low
-  useEffect(() => useUi.setState({ low: stage === "measure" }), [stage]);
+  // on a phone the bench must stay in view: while wiring the page is one strip, while measuring the lower half
+  useEffect(() => useUi.setState({ sheet: stage === "build" ? "strip" : stage === "measure" ? "half" : "full" }), [stage]);
   /** a stage is ticked when nothing of it is left */
   const left = useMemo(() => openItems(exp, x), [exp, x]);
   const complete: Partial<Record<Stage, boolean>> = {
@@ -175,6 +181,16 @@ function Workspace({ id }: { id: string }) {
     </nav>
   );
   const upright = phone && !landscape;
+  // with the guide's card open its remark takes the place of the strip
+  if (phone && sheet === "strip" && stage === "build" && !report) return guide ? null : <Strip id={id} step={cur} toTable={() => goStage(id, "measure")} />;
+  /** one size up or down; on its side a phone has room for the strip or the whole page only */
+  const sizes = stage === "build" ? (["strip", "half", "full"] as const) : (["half", "full"] as const);
+  const size = (to: (typeof sizes)[number], icon: "up" | "down") => (
+    <button key={to} className="btn btn-ghost icon-btn !rounded-full" data-size={to} aria-label={w(icon === "up" ? "expand" : "shrink")} onClick={() => useUi.setState({ sheet: to })}>
+      <Icon name={icon} />
+    </button>
+  );
+  const nth = sizes.indexOf(sheet as "half");
   return (
     <>
       <Panel
@@ -183,11 +199,15 @@ function Workspace({ id }: { id: string }) {
         scrollKey={`${id}/${page}/${own ? circuit.id : ""}`}
         bar={bar}
         low={upright && low}
+        slim={stage === "build" || stage === "measure"}
         actions={
-          upright && (
-            <button className="btn btn-ghost icon-btn !rounded-full" aria-label={w(low ? "expand" : "shrink")} aria-pressed={low} onClick={() => useUi.setState({ low: !low })}>
-              <Icon name={low ? "up" : "down"} />
-            </button>
+          upright ? (
+            <>
+              {sizes[nth - 1] && size(sizes[nth - 1], "down")}
+              {sizes[nth + 1] && size(sizes[nth + 1], "up")}
+            </>
+          ) : (
+            phone && stage === "build" && size("strip", "down")
           )
         }
       >

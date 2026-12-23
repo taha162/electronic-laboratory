@@ -18,6 +18,7 @@ import { iso } from "../iso";
 import { Schematic } from "../Schematic";
 import { useT } from "../i18n";
 import { useUi } from "../uiState";
+import { usePhone } from "../usePhone";
 import { Chart } from "./Chart";
 import { Eq, Law, Rich, Used } from "./Eq";
 import { refText, useCtx, useWork, withU } from "./hooks";
@@ -234,6 +235,8 @@ export function Build({ exp, circuit, cur, next }: { exp: ExperimentDef; circuit
   /** what it changed, and the bench it left: the note goes with the next change of the wiring */
   const [did, setDid] = useState<(Shown & { wired: unknown }) | null>(null);
   const wired = useBench((s) => s.wires);
+  const { phone, landscape } = usePhone();
+  const half = useUi((s) => s.sheet === "half") && phone && !landscape;
   useEffect(() => (setCheck(null), setExpect(false), setOwn(null), setDid(null)), [cur, exp.id]);
   const step = exp.steps[cur],
     eff = effectiveStep(exp, cur),
@@ -254,8 +257,9 @@ export function Build({ exp, circuit, cur, next }: { exp: ExperimentDef; circuit
   };
   const fresh = !work.closed[circuit.id] && predictionsOf(exp, circuit.id).length > 0 && !seen(exp.id, circuit.id);
   return (
-    <div>
-      <div className="mb-3 rounded-xl border border-[var(--color-edge)] bg-card p-2">
+    <div className="flex flex-col">
+      {/* in the lower half of a phone the step comes before its drawing */}
+      <div className={`mb-3 rounded-xl border border-[var(--color-edge)] bg-card p-2 ${half ? "order-last mt-3" : ""}`}>
         <Schematic fig={circuit.draw} className="mx-auto max-h-64 w-full" title={circuit.title[lang]} />
       </div>
       {fresh && (
@@ -275,7 +279,7 @@ export function Build({ exp, circuit, cur, next }: { exp: ExperimentDef; circuit
       )}
       <StepPicker circuit={circuit} cur={cur} go={go} />
       <div className="rounded-xl border border-[var(--color-edge)] bg-card p-3 shadow-[0_1px_2px_rgba(20,30,40,0.05)]">
-        <div className="mb-1.5 text-sm font-semibold">
+        <div className="mb-1.5 text-sm font-semibold" data-step-title>
           {t("step")} {pos + 1}: {step.title[lang]}
         </div>
         <p className="text-[13px] leading-relaxed">{step.text[lang]}</p>

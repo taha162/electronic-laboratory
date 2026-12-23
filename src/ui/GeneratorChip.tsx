@@ -7,7 +7,8 @@ import { adjVoltage } from "@/lab/trainer";
 import { fmtEng } from "@/sim/measure";
 import { AdjustSlider, GeneratorForm } from "./GeneratorForm";
 import { useT } from "./i18n";
-import { useUi } from "./uiState";
+import { usePhone } from "./usePhone";
+import { besideBench, useUi } from "./uiState";
 
 const WAVES = ["sine", "triangle", "square"] as const;
 
@@ -20,9 +21,15 @@ export function GeneratorChip() {
   const power = useBench((s) => s.power);
   const [open, setOpen] = useState(false);
   const fg = fgSettings(knobs);
-  // always at the left; in English that is where the schematic is docked
+  const side = useBench((s) => besideBench(s.panel));
+  const strip = useUi((s) => s.sheet === "strip");
+  const { phone } = usePhone();
+  const picking = useBench((s) => !!(s.pending || s.heldLead));
+  // beside the strip of a phone on its side there is no room for it; while a socket is picked its line stands here
+  if (picking || (phone && strip && side)) return null;
+  // always at the left; in English that is where the schematic is docked, in Arabic where a page opens
   return (
-    <div className="pointer-events-auto absolute start-3 bottom-[calc(var(--dock-h,4rem)+0.8rem)] z-10 hidden md:block" dir="ltr" style={docked && lang === "en" ? { insetInlineStart: "calc(min(44rem, 46vw) + 1.5rem)", bottom: "calc(var(--dock-h, 4rem) + 2.4rem)" } : undefined}>
+    <div className="pointer-events-auto absolute start-3 bottom-[calc(var(--dock-h,4rem)+0.8rem)] z-10 hidden md:block" dir="ltr" style={docked && lang === "en" ? { insetInlineStart: "calc(min(44rem, 46vw) + 1.5rem)", bottom: "calc(var(--dock-h, 4rem) + 2.4rem)" } : side && lang === "ar" ? { insetInlineStart: "calc(var(--side-w, 0rem) + 0.5rem)" } : undefined}>
       <button className="lcd pill flex items-center gap-2 rounded-lg px-2.5 py-1.5 font-mono text-[11px]" aria-expanded={open} onClick={() => setOpen(!open)}>
         <span className="font-sans text-[11px] text-[#9aa3aa]">FG</span>
         <Icon name={WAVES[Math.round(knobs["fg.func"] ?? 0)]} size={16} />

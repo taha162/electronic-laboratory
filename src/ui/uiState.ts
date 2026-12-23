@@ -1,6 +1,6 @@
 "use client";
 import { create } from "zustand";
-import { useBench } from "@/store/bench";
+import { useBench, type PanelId } from "@/store/bench";
 
 export type InstTab = "meters" | "sources" | "heat" | "mode";
 
@@ -27,8 +27,12 @@ interface UiState {
   guide: boolean;
   /** what the guide or the tour points at: elements by selector, and two points of the bench to join */
   mark: { sels: string[]; pair: [string, string] | null; ghost: boolean } | null;
-  /** on an upright phone the experiment's panel leaves the upper half of the bench in view */
-  low: boolean;
+  /** a place on the bench to bring into view: elements by selector, the one that is needed now, and whether to go close to it */
+  follow: { at: string[]; focus: number; zoom: boolean; t: number } | null;
+  /** how much of a phone's screen the open page takes: all of it, the lower half, or (an experiment while wiring) one strip */
+  sheet: "strip" | "half" | "full";
+  /** a tap that could have meant several sockets: the student says which */
+  choose: { x: number; y: number; ids: string[]; /** a second tap at once was meant to zoom in */ again?: () => void } | null;
   /** the free breadboard's parts drawer is open; it stands where the analysis dock does, so opening a view closes it */
   partsOpen: boolean;
   /** a Fault Hunt is on: no view, alert or explanation may name what is wrong */
@@ -59,7 +63,9 @@ export const useUi = create<UiState>((set) => ({
   inspect: false,
   guide: false,
   mark: null,
-  low: false,
+  follow: null,
+  sheet: "full",
+  choose: null,
   partsOpen: true,
   instTab: "meters",
   veil: useBench.getState().stash?.by === "hunt",
@@ -74,6 +80,9 @@ export const useUi = create<UiState>((set) => ({
   setGuide: (guide) => set((s) => (s.veil && guide ? {} : { guide })),
   setPartsOpen: (partsOpen) => set({ partsOpen }),
 }));
+
+/** pages that stand beside the bench (the scope's floats over it, the parts drawer is on the other side) */
+export const besideBench = (p: PanelId) => p !== "none" && p !== "scope" && p !== "parts";
 
 /** open the instruments panel at one of its pages */
 export function openInstruments(instTab: InstTab) {

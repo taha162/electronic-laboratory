@@ -105,7 +105,7 @@ export function ShareBar() {
   if (!now) return null;
   const others = now.people.filter((p) => here.includes(p.id) && !isMe(p.id));
   return (
-    <div ref={box} data-share-bar data-waiting={unsent} className={`glass sheet-in absolute rounded-2xl ${asks && panel !== "share" ? "z-[25]" : "z-10"} px-2 py-1 ${phone ? (landscape ? "end-2 top-[5.9rem] w-[min(21rem,48vw)]" : "inset-x-2 top-[6.2rem]") : "inset-x-3 top-[calc(var(--top-h,4.4rem)+0.2rem)] mx-auto max-w-md"} ${panel !== "none" && !phone ? "md:end-[31rem] md:max-xl:hidden" : ""}`}>
+    <div ref={box} data-share-bar data-waiting={unsent} className={`glass sheet-in absolute rounded-2xl ${asks && panel !== "share" ? "z-[25]" : "z-10"} px-2 py-1 ${phone ? (landscape ? "end-2 top-[5.9rem] w-[min(21rem,48vw)]" : "inset-x-2 top-[6.2rem]") : "inset-x-3 top-[calc(var(--top-h,4.4rem)+var(--read-h,0px)+0.2rem)] mx-auto max-w-md"} ${panel !== "none" && !phone ? "md:end-[var(--side-w,0rem)] md:max-xl:hidden" : ""}`}>
       <button className="tap flex min-h-11 w-full items-center gap-2 text-start" data-share-open aria-label={w("openPanel")} onClick={() => useBench.getState().setPanel("share")}>
         <span className="min-w-0 flex-1">
           <span className="flex items-center gap-2 text-[12.5px]">
