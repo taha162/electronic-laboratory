@@ -250,6 +250,7 @@ export function AccountPanel() {
     course = useCloud((s) => s.course),
     said = useCloud((s) => s.said),
     result = useCloud((s) => s.result?.id),
+    view = useCloud((s) => s.view),
     me = useCloud((s) => s.me);
   const bar = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -272,7 +273,7 @@ export function AccountPanel() {
     <Panel
       title={w("title")}
       onClose={() => useBench.getState().setPanel("none")}
-      scrollKey={`${who}.${door}.${tab}.${course}.${result}`}
+      scrollKey={`${who}.${door}.${tab}.${course}.${result}.${view}`}
       bar={
         who === "in" && (
           <div ref={bar} role="tablist" aria-label={w("tabs")} className="flex gap-1 border-b border-[var(--color-edge)] px-3 py-1.5" onKeyDown={move}>

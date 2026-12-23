@@ -58,6 +58,8 @@ export interface Change {
 }
 export type Tab = "work" | "courses" | "me" | "roles";
 export type Door = "in" | "up" | "code" | "forgot" | "reset";
+/** the class itself; its assignments; the overview */
+export type View = "class" | "tasks" | "overview";
 type Said = { ok: boolean; k: Word; v?: Record<string, string | number> };
 
 interface CloudState {
@@ -74,6 +76,8 @@ interface CloudState {
   ids: Record<string, string>;
   courses: Course[] | null;
   course: string | null;
+  /** the page of a course its instructors are on */
+  view: View;
   code: { code: string; open: boolean } | null;
   people: Member[] | null;
   /** a student's assignments of the open course, and the hand-in that is looked at */
@@ -86,7 +90,7 @@ interface CloudState {
   said: Said | null;
 }
 const NOBODY = { me: null, saves: null, ids: {}, courses: null, course: null, code: null, people: null, mine: null, result: null, staff: null, log: null, busy: null };
-export const useCloud = create<CloudState>()(() => ({ who: "asking", door: "in", mail: "", stay: false, tab: "work", link: "", said: null, ...NOBODY }));
+export const useCloud = create<CloudState>()(() => ({ who: "asking", door: "in", mail: "", stay: false, tab: "work", link: "", view: "class", said: null, ...NOBODY }));
 const get = useCloud.getState;
 const set = useCloud.setState;
 
