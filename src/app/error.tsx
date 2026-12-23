@@ -23,7 +23,7 @@ export default function LabError({ error, reset }: { error: Error; reset: () => 
   };
   return (
     <main role="alert" className="fixed inset-0 overflow-auto p-6">
-      <div className="mx-auto mt-[12vh] flex max-w-md flex-col gap-4 text-sm leading-relaxed">
+      <div className="glass mx-auto mt-[12vh] flex max-w-md flex-col gap-4 rounded-2xl p-5 text-sm leading-relaxed">
         <h1 className="text-lg font-semibold">تعذر تشغيل المختبر</h1>
         <p>حدث خطأ أثناء تحميل المختبر أو تشغيله. أعد المحاولة، وإذا تكرر الخطأ أفرغ الطاولة؛ أعمالك المحفوظة ونتائج الجداول تبقى كما هي.</p>
         <p dir="ltr" lang="en">

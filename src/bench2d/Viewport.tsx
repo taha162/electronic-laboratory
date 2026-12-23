@@ -5,6 +5,7 @@ import { useBench } from "@/store/bench";
 import { sfx } from "@/audio/audio";
 import { useUi } from "@/ui/uiState";
 import { useLive } from "@/lab/live";
+import { useT } from "@/ui/i18n";
 import { benchPick } from "./Live2D";
 import type { P, Rect } from "./geometry";
 
@@ -25,6 +26,11 @@ export interface ViewApi {
   /** the view as it is, and back to it */
   get(): V;
   goto(v: V): void;
+  /** where a point of the bench is on the screen */
+  toScreen(p: P): P;
+  /** move the bench only if this point is under a bar or off the screen */
+  reveal(p: P): void;
+  zoom(f: number, p?: P): void;
 }
 const ViewCtx = createContext<ViewApi | null>(null);
 export const useView = () => useContext(ViewCtx)!;
@@ -626,6 +632,7 @@ class ViewCtl {
  * drag is swallowed.
  */
 export function Viewport({ world, home, children, overlay }: { world: { W: number; H: number }; home: Rect; children: ReactNode; overlay?: ReactNode }) {
+  const { t } = useT();
   const box = useRef<HTMLDivElement>(null);
   const inner = useRef<HTMLDivElement>(null);
   const [ctl] = useState(() => new ViewCtl());
@@ -645,6 +652,26 @@ export function Viewport({ world, home, children, overlay }: { world: { W: numbe
     scale: () => ctl.v.s,
     get: () => ({ ...ctl.v }),
     goto: (v) => ctl.animateTo(ctl.inside(v)),
+    toScreen: ([x, y]) => {
+      const { left, top } = ctl.origin();
+      return [left + ctl.v.x + x * ctl.v.s, top + ctl.v.y + y * ctl.v.s];
+    },
+    reveal: ([x, y]) => {
+      const a = ctl.area(),
+        { s } = ctl.v;
+      const m = Math.min(56, a.w / 5, a.h / 5);
+      const px = ctl.v.x + x * s,
+        py = ctl.v.y + y * s;
+      const dx = px < a.x + m ? a.x + m - px : px > a.x + a.w - m ? a.x + a.w - m - px : 0,
+        dy = py < a.y + m ? a.y + m - py : py > a.y + a.h - m ? a.y + a.h - m - py : 0;
+      if (dx || dy) ctl.animateTo(ctl.inside({ s, x: ctl.v.x + dx, y: ctl.v.y + dy }), 160);
+    },
+    zoom: (f, p) => {
+      const a = ctl.area();
+      const at = p ? [ctl.v.x + p[0] * ctl.v.s, ctl.v.y + p[1] * ctl.v.s] : [a.x + a.w / 2, a.y + a.h / 2];
+      const { left, top } = ctl.origin();
+      ctl.zoomAt(at[0] + left, at[1] + top, f, true);
+    },
   }));
 
   // start on the home view (again when the layout turns between portrait and landscape)
@@ -693,8 +720,13 @@ export function Viewport({ world, home, children, overlay }: { world: { W: numbe
     <ViewCtx.Provider value={api}>
       <div
         ref={box}
+        data-bench
+        tabIndex={0}
+        role="application"
+        aria-label={t("benchKeys")}
+        aria-describedby="bench-how"
         className="absolute inset-0 overflow-hidden"
-        style={{ touchAction: "none", background: "radial-gradient(ellipse at 40% 35%, #f1f0ec 0%, #dedcd6 70%, #cfccc5 100%)" }}
+        style={{ touchAction: "none", background: "radial-gradient(ellipse at 40% 35%, var(--table-a) 0%, var(--table-b) 70%, var(--table-c) 100%)" }}
         onPointerDown={(e) => ctl.down(e)}
         onPointerMove={(e) => {
           usePointer.getState().set(ctl.toWorld(e.clientX, e.clientY));
@@ -718,9 +750,14 @@ export function Viewport({ world, home, children, overlay }: { world: { W: numbe
         }}
         onContextMenu={(e) => e.preventDefault()}
       >
-        <div ref={inner} className="absolute left-0 top-0 origin-top-left" style={{ width: world.W, height: world.H, willChange: "transform" }}>
+        <div ref={inner} className="lit absolute left-0 top-0 origin-top-left" style={{ width: world.W, height: world.H, willChange: "transform" }}>
           {children}
         </div>
+        {/* in the dark the white bench is dimmed a little, all of it alike, so nothing on it changes its colour against the rest */}
+        <div aria-hidden className="bench-dim pointer-events-none absolute inset-0" />
+        <p id="bench-how" className="sr-only">
+          {t("benchHow")}
+        </p>
         {overlay}
       </div>
     </ViewCtx.Provider>

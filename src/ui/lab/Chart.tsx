@@ -8,12 +8,15 @@ import { saveFile } from "../download";
 import { Icon } from "../icons";
 import { useW } from "./words";
 
-const SLOTS = ["#257de0", "#f47230"];
-/** one hue from light to dark for an ordered family */
-const RAMP = ["#0a2c5c", "#0e3d7e", "#15509f", "#1c63bd", "#257de0", "#4a94e8", "#6fabef", "#8fbef4"];
-const INK = "#141b24",
-  MUTE = "#5d6776",
-  GRID = "#e7e9ed";
+// every colour has a step for each theme (globals.css), checked against its own surface
+const SLOTS = ["var(--s1)", "var(--s2)"];
+/** one hue for an ordered family, the first member with the most contrast */
+const RAMP = [1, 2, 3, 4, 5, 6, 7, 8].map((k) => `var(--r${k})`);
+const INK = "var(--color-ink)",
+  MUTE = "var(--color-mute)",
+  GRID = "var(--grid)",
+  AXIS = "var(--axis)",
+  PAPER = "var(--card)";
 const FONT = 11;
 
 interface Scale {
@@ -194,7 +197,7 @@ export function Chart({ c, width }: { c: ChartModel; width?: number }) {
         viewBox={`0 0 ${W} ${H}`}
         width={W}
         height={H}
-        className="block max-w-full rounded-lg bg-white focus-visible:outline-2 focus-visible:outline-[var(--color-accent)]"
+        className="block max-w-full rounded-lg bg-card focus-visible:outline-2 focus-visible:outline-accent-ink"
         style={{ touchAction: "pan-y", height: "auto" }}
         role="img"
         aria-label={`${t(c.title)}. ${points.length} ${w("measured")}. ${still ? "" : w("chartKeys")}`}
@@ -211,7 +214,7 @@ export function Chart({ c, width }: { c: ChartModel; width?: number }) {
         </defs>
         {X.ticks.map((v) => (
           <g key={v}>
-            <path d={`M${X.to(v)} ${m.t}V${H - m.b}`} stroke={v === 0 && !g.useLog ? "#aeb5bf" : GRID} />
+            <path d={`M${X.to(v)} ${m.t}V${H - m.b}`} stroke={v === 0 && !g.useLog ? AXIS : GRID} />
             <text x={X.to(v)} y={H - m.b + 15} fontSize={FONT} fill={MUTE} textAnchor="middle">
               {tick(v)}
             </text>
@@ -219,7 +222,7 @@ export function Chart({ c, width }: { c: ChartModel; width?: number }) {
         ))}
         {Y?.ticks.map((v) => (
           <g key={v}>
-            <path d={`M${m.l} ${Y.to(v)}H${W - m.r}`} stroke={v === 0 ? "#aeb5bf" : GRID} />
+            <path d={`M${m.l} ${Y.to(v)}H${W - m.r}`} stroke={v === 0 ? AXIS : GRID} />
             <text x={m.l - 6} y={Y.to(v) + 3.8} fontSize={FONT} fill={MUTE} textAnchor="end">
               {tick(v)}
             </text>
@@ -243,7 +246,7 @@ export function Chart({ c, width }: { c: ChartModel; width?: number }) {
                   {t(n)}
                 </text>
                 <path d={`M${m.l} ${y + 25}H${W - m.r}`} stroke={GRID} />
-                {[0, 1].map((k) => ((q) => q.length > 1 && <path key={k} d={`M${Math.min(...q)} ${y + 25}H${Math.max(...q)}`} stroke="#aeb5bf" strokeWidth={2} />)(v.filter((z) => z.slot === k).map((z) => z.x)))}
+                {[0, 1].map((k) => ((q) => q.length > 1 && <path key={k} d={`M${Math.min(...q)} ${y + 25}H${Math.max(...q)}`} stroke={AXIS} strokeWidth={2} />)(v.filter((z) => z.slot === k).map((z) => z.x)))}
               </g>
             );
           })}
@@ -251,12 +254,12 @@ export function Chart({ c, width }: { c: ChartModel; width?: number }) {
           {c.levels?.map((q) => (
             <g key={q.name.en}>
               <path d={`M${m.l} ${Y!.to(q.y)}H${W - m.r}`} stroke={MUTE} strokeWidth={1.5} strokeDasharray="5 4" />
-              <text x={W - m.r - 4} y={Y!.to(q.y) - 4} fontSize={10} fill={MUTE} textAnchor="end" stroke="#fff" strokeWidth={3} paintOrder="stroke" style={{ unicodeBidi: "plaintext" }}>
+              <text x={W - m.r - 4} y={Y!.to(q.y) - 4} fontSize={10} fill={MUTE} textAnchor="end" stroke={PAPER} strokeWidth={3} paintOrder="stroke" style={{ unicodeBidi: "plaintext" }}>
                 {t(q.name)}
               </text>
             </g>
           ))}
-          {!g.dots && c.series.filter((s) => s.kind === "theory").map((s) => (s.pts.length === 1 ? <circle key={s.id} cx={xOf(s, s.pts[0])} cy={yOf(s.pts[0])} r={5} fill="#fff" stroke={colour(s)} strokeWidth={2} /> : <path key={s.id} d={path(s, s.pts)} fill="none" stroke={colour(s)} strokeWidth={1.8} strokeDasharray="5 4" strokeLinejoin="round" opacity={c.family ? 0.75 : 1} />))}
+          {!g.dots && c.series.filter((s) => s.kind === "theory").map((s) => (s.pts.length === 1 ? <circle key={s.id} cx={xOf(s, s.pts[0])} cy={yOf(s.pts[0])} r={5} fill={PAPER} stroke={colour(s)} strokeWidth={2} /> : <path key={s.id} d={path(s, s.pts)} fill="none" stroke={colour(s)} strokeWidth={1.8} strokeDasharray="5 4" strokeLinejoin="round" opacity={c.family ? 0.75 : 1} />))}
           {!g.dots && c.series.filter((s) => s.kind === "measured" && s.join).flatMap((s) => runs(s).map((r, i) => r.length > 1 && <path key={`${s.id}${i}`} d={path(s, r)} fill="none" stroke={colour(s)} strokeWidth={dense(s) ? 2 : 1.4} strokeLinejoin="round" />))}
           {!g.dots && c.series.filter((s) => s.kind === "measured" && !s.join && dense(s)).map((s) => <path key={s.id} d={path(s, s.pts)} fill="none" stroke={colour(s)} strokeWidth={2} strokeLinejoin="round" />)}
         </g>
@@ -265,7 +268,7 @@ export function Chart({ c, width }: { c: ChartModel; width?: number }) {
             s.kind === "theory" ? (
               <circle key={`${s.id}${i}`} cx={xOf(s, p)} cy={yOf(p)} r={6.6} fill="none" stroke={colour(s)} strokeWidth={2} />
             ) : (
-              <circle key={`${s.id}${i}`} cx={xOf(s, p)} cy={yOf(p)} r={c.family ? 3.4 : 4.2} fill={colour(s)} stroke="#fff" strokeWidth={c.family ? 1 : 1.5} data-point={s.id} />
+              <circle key={`${s.id}${i}`} cx={xOf(s, p)} cy={yOf(p)} r={c.family ? 3.4 : 4.2} fill={colour(s)} stroke={PAPER} strokeWidth={c.family ? 1 : 1.5} data-point={s.id} />
             ),
           ),
         )}
@@ -305,7 +308,7 @@ export function Chart({ c, width }: { c: ChartModel; width?: number }) {
       {!still && (
         <div className="mt-1 flex flex-wrap items-start gap-2">
           <details className="min-w-0 flex-1 text-[11px]">
-            <summary className="flex min-h-[44px] cursor-pointer items-center font-medium text-[var(--color-accent)]">{w("asTable")}</summary>
+            <summary className="flex min-h-[44px] cursor-pointer items-center font-medium text-accent-ink">{w("asTable")}</summary>
             <div className="scroll-thin max-h-56 overflow-auto">
               <table className="w-full border-collapse font-mono" dir="ltr">
                 <thead>

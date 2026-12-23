@@ -35,7 +35,7 @@ function CellTools({ exp, table, at, filled }: { exp: string; table: TableDef; a
       {fits.map(({ q, text }) => (
         <button
           key={q.name}
-          className="chip hover:bg-[#e3e6e1] disabled:opacity-50"
+          className="chip hover:bg-wash2 disabled:opacity-50"
           disabled={!ready}
           onMouseDown={keep}
           onClick={() => takeReading(exp, table.id, r, c, q) && filled()}
@@ -44,12 +44,12 @@ function CellTools({ exp, table, at, filled }: { exp: string; table: TableDef; a
         </button>
       ))}
       {calc && (
-        <button className="chip hover:bg-[#e3e6e1]" onMouseDown={keep} onClick={() => (useBench.getState().setCell(exp, table.id, r, c, calc.text, "c"), filled())}>
+        <button className="chip hover:bg-wash2" onMouseDown={keep} onClick={() => (useBench.getState().setCell(exp, table.id, r, c, calc.text, "c"), filled())}>
           <span className="text-[var(--color-mute)]">ƒ {w("calc")}</span> <bdi dir="ltr">{calc.text}</bdi>
         </button>
       )}
       {ref?.v !== undefined && (
-        <button className="chip hover:bg-[#e3e6e1]" onMouseDown={keep} onClick={() => (useBench.getState().setCell(exp, table.id, r, c, num(ref.v!), "th"), filled())}>
+        <button className="chip hover:bg-wash2" onMouseDown={keep} onClick={() => (useBench.getState().setCell(exp, table.id, r, c, num(ref.v!), "th"), filled())}>
           <span className="text-[var(--color-mute)]">T {w("fromTheory")}</span> <bdi dir="ltr">{num(ref.v)}</bdi>
         </button>
       )}
@@ -113,21 +113,21 @@ export function ResultsTable({ exp, table, rows, circuit, wide }: { exp: string;
                     const mark = markOf(r, c);
                     const need = required(table.id, r, c, circuit);
                     return (
-                      <td key={c} className={`relative border border-[var(--color-edge)] p-0 ${here && at?.[1] === c ? "outline-2 -outline-offset-2 outline-[var(--color-accent)]" : ""} ${need ? "" : "bg-[var(--color-wash)]"}`}>
+                      <td key={c} className={`relative border border-[var(--color-edge)] p-0 ${here && at?.[1] === c ? "outline-2 -outline-offset-2 outline-accent-ink" : ""} ${need ? "" : "bg-[var(--color-wash)]"}`}>
                         {mark && (
-                          <span aria-hidden className="pointer-events-none absolute left-0.5 top-0.5 text-[9px] font-semibold leading-none text-[var(--color-mute)]" data-source={sourceKind(sources[r]?.[c] as "h")}>
+                          <span aria-hidden className="pointer-events-none absolute left-0.5 top-0.5 text-[10px] font-semibold leading-none text-[var(--color-mute)]" data-source={sourceKind(sources[r]?.[c] as "h")}>
                             {mark}
                           </span>
                         )}
                         {real && (
-                          <span aria-hidden className="pointer-events-none absolute right-0.5 top-0.5 text-[9px] font-bold leading-none text-[#8a4a00]" data-taken="real">
+                          <span aria-hidden className="pointer-events-none absolute right-0.5 top-0.5 text-[10px] font-bold leading-none text-warn-ink" data-taken="real">
                             R
                           </span>
                         )}
                         <input
                           data-cell={`${r},${c}`}
                           aria-label={[rowName(table, r, ar), head(c), !need && w("optional"), mark && w(mark === "✎" ? "byHand" : mark === "ƒ" ? "byCalc" : "byTheory"), real && w("byReal")].filter(Boolean).join(" · ")}
-                          className="w-full min-w-[3.4rem] !rounded-none !border-0 !bg-transparent text-center font-mono focus:!bg-[rgba(28,95,212,0.1)]"
+                          className="w-full min-w-[3.4rem] !rounded-none !border-0 !bg-transparent text-center font-mono focus:!bg-[var(--color-accent)]/12"
                           value={data[r]?.[c] ?? ""}
                           autoComplete="off"
                           onFocus={() => setAt([r, c])}
@@ -139,7 +139,7 @@ export function ResultsTable({ exp, table, rows, circuit, wide }: { exp: string;
                 </tr>,
                 here && (
                   <tr key={`${r}t`}>
-                    <td colSpan={table.cols.length + 1} className="border border-[var(--color-edge)] bg-[#f7f9fd] px-1">
+                    <td colSpan={table.cols.length + 1} className="border border-[var(--color-edge)] bg-[var(--color-wash)] px-1">
                       <div className="sticky left-0 w-[min(27rem,calc(100vw-4.4rem))]">
                         <CellTools exp={exp} table={table} at={at} filled={advance} />
                       </div>
@@ -158,7 +158,7 @@ export function ResultsTable({ exp, table, rows, circuit, wide }: { exp: string;
           {marks.has("T") && <span>T {w("byTheory")}</span>}
           {anyReal && (
             <span>
-              <b className="text-[#8a4a00]">R</b> {w("byReal")}
+              <b className="text-warn-ink">R</b> {w("byReal")}
             </span>
           )}
           <span>{w("plain")}</span>

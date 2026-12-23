@@ -44,7 +44,7 @@ const W = {
   s_next: { en: "Next", ar: "التالي" },
   s_start: { en: "First", ar: "أولًا" },
 } as const;
-const TONE = { stop: "bg-[var(--color-bad)]/10 text-[#a92a1e]", wrong: "bg-[#f0a020]/15 text-[#8a4a00]", missing: "bg-[var(--color-accent)]/10 text-[var(--color-accent)]", set: "bg-[var(--color-accent)]/10 text-[var(--color-accent)]", read: "bg-[#f0a020]/15 text-[#8a4a00]", next: "bg-[var(--color-ok)]/10 text-[#0d6b39]", start: "bg-[var(--color-wash)] text-[var(--color-ink)]" } as const;
+const TONE = { stop: "bg-[var(--color-bad)]/10 text-bad-ink", wrong: "bg-warn/15 text-warn-ink", missing: "bg-[var(--color-accent)]/10 text-accent-ink", set: "bg-[var(--color-accent)]/10 text-accent-ink", read: "bg-warn/15 text-warn-ink", next: "bg-[var(--color-ok)]/10 text-ok-ink", start: "bg-[var(--color-wash)] text-[var(--color-ink)]" } as const;
 
 /** "show me where" is of no use when the place is off the screen or under a card */
 function reveal(ids: string[]) {

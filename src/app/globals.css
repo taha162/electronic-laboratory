@@ -1,33 +1,186 @@
 @import "tailwindcss";
 
 @theme {
-  /* light chrome that sits on the bench like paper; the readouts are dark instrument displays */
-  --color-panel: #ffffff;
-  --color-panel-solid: #ffffff;
-  --color-edge: rgb(23 32 42 / 0.09);
-  --color-ink: #141b24;
-  --color-mute: #667080;
-  --color-wash: #f2f3f1;
-  --color-accent: #1f63e0;
   --color-lcd: #14181b;
   --color-lamp: #2fbf71;
-  --color-cyan: #0a8fc0;
-  --color-ch1: #f7e521;
-  --color-ok: #138a4a;
-  --color-bad: #d33a2c;
   --font-sans: var(--font-readex), system-ui, sans-serif;
   --font-mono: var(--font-plex-mono), ui-monospace, "SF Mono", Menlo, monospace;
 }
-
-:root {
-  color-scheme: light;
+/* declared here so that Tailwind knows the names (bg-card, text-ok-ink ...); the values follow below */
+@theme inline {
+  --color-card: var(--card);
+  --color-raised: var(--raised);
+  --color-wash2: var(--wash2);
+  --color-ink2: var(--ink2);
+  --color-inv: var(--inv);
+  --color-on-inv: var(--on-inv);
+  --color-accent-ink: var(--accent-ink);
+  --color-ok-ink: var(--ok-ink);
+  --color-bad-ink: var(--bad-ink);
+  --color-danger: var(--danger);
+  --color-warn: var(--warn);
+  --color-warn-ink: var(--warn-ink);
+  --color-warn-wash: var(--warn-wash);
+  --color-hot: var(--hot);
+  --color-lead: var(--lead);
 }
+
+/*
+ * The two presentations. `.lit` keeps the light one whatever the theme: the bench and its labels are
+ * a real thing under the lab's lamps, and a report is a sheet of paper.
+ */
+:root,
+.lit {
+  color-scheme: light;
+  /* light chrome that sits on the bench like paper; the readouts are dark instrument displays */
+  --color-panel: #ffffff;
+  --color-edge: rgb(23 32 42 / 0.12);
+  --color-ink: #141b24;
+  --color-mute: #596372;
+  --color-wash: #f2f3f1;
+  --color-accent: #1f63e0;
+  --color-ok: #138a4a;
+  --color-bad: #c73023;
+  --card: #ffffff;
+  --raised: #ffffff;
+  --wash2: #e6e8e4;
+  --ink2: #3d4650;
+  --inv: #141b24;
+  --on-inv: #ffffff;
+  --accent-ink: #1a56c4;
+  --ok-ink: #0d6b39;
+  --bad-ink: #a92a1e;
+  --danger: #a92a1e;
+  --warn: #f0a020;
+  --warn-ink: #8a4a00;
+  --warn-wash: #fff3dc;
+  --hot: #c2500f;
+  --lead: #c81e1e;
+  /* the table under the instruments, and the page behind the start screen */
+  --table-a: #f1f0ec;
+  --table-b: #dedcd6;
+  --table-c: #cfccc5;
+  /* technical drawings and plots */
+  --paper: #ffffff;
+  --paper-dot: #e3e7ec;
+  --draw: #1a1f27;
+  --draw-faint: #b4bbc5;
+  --draw-note: #59626f;
+  --draw-lead: #5b6472;
+  --draw-ch1: #7a6000;
+  --draw-ch1-bg: #fff7c2;
+  --draw-ch2: #0a6489;
+  --draw-ch2-bg: #d9f1fb;
+  --cord-red: #c8161a;
+  --cord-black: #151515;
+  --cord-yellow: #b08f00;
+  --cord-blue: #1d4fd0;
+  --cord-green: #178a3c;
+  --cord-white: #8f8b7f;
+  --cord-greenyellow: #7d9a12;
+  --v-ground: #1f7a4d;
+  --v-float: #7b8592;
+  --v-zero: #858d99;
+  --v-pos-lo: #d67a60;
+  --v-pos-hi: #be180c;
+  --v-neg-lo: #7096e0;
+  --v-neg-hi: #1238be;
+  --v-mag-lo: #a98fdc;
+  --v-mag-hi: #541aa0;
+  --i-flow: #c2410c;
+  --s1: #257de0;
+  --s2: #e8641c;
+  --r1: #0a2c5c;
+  --r2: #0e3d7e;
+  --r3: #15509f;
+  --r4: #1c63bd;
+  --r5: #257de0;
+  --r6: #4a94e8;
+  --r7: #6fabef;
+  --r8: #8fbef4;
+  --grid: #e7e9ed;
+  --axis: #aeb5bf;
+  --shadow: 20 30 40;
+  --swatch-rim: rgb(0 0 0 / 0.25);
+}
+/* the lab in the evening: graphite sheets, light drawing ink, the same instruments */
+[data-theme="dark"] {
+  color-scheme: dark;
+  --color-panel: #1b2026;
+  --color-edge: rgb(222 232 245 / 0.15);
+  --color-ink: #e9edf1;
+  --color-mute: #a4afbb;
+  --color-wash: #2a3139;
+  --color-accent: #2c6ae0;
+  --color-ok: #2fae6b;
+  --color-bad: #ff8375;
+  --card: #232930;
+  --raised: #3a434d;
+  --wash2: #374049;
+  --ink2: #c6ced7;
+  --inv: #e9edf1;
+  --on-inv: #14191f;
+  --accent-ink: #8db6ff;
+  --ok-ink: #74d9a5;
+  --bad-ink: #ffa196;
+  --danger: #b8372a;
+  --warn: #e0982a;
+  --warn-ink: #f4c57c;
+  --warn-wash: #3d321f;
+  --hot: #ff9a5c;
+  --lead: #ff6b60;
+  --table-a: #30353b;
+  --table-b: #22262b;
+  --table-c: #181b1f;
+  --paper: #1f252c;
+  --paper-dot: #343c46;
+  --draw: #e3e8ed;
+  --draw-faint: #57616d;
+  --draw-note: #a9b3bf;
+  --draw-lead: #9aa6b4;
+  --draw-ch1: #f7e98a;
+  --draw-ch1-bg: #453d12;
+  --draw-ch2: #9fe0f7;
+  --draw-ch2-bg: #123f50;
+  --cord-red: #f2605c;
+  --cord-black: #8793a1;
+  --cord-yellow: #e8c414;
+  --cord-blue: #6d9bff;
+  --cord-green: #3fb768;
+  --cord-white: #f4f1e8;
+  --cord-greenyellow: #b6d63a;
+  --v-ground: #45c587;
+  --v-float: #8d98a5;
+  --v-zero: #a3adb9;
+  --v-pos-lo: #c98877;
+  --v-pos-hi: #ff6a55;
+  --v-neg-lo: #7f9ccf;
+  --v-neg-hi: #5c9dff;
+  --v-mag-lo: #a494c9;
+  --v-mag-hi: #c08bff;
+  --i-flow: #ff9450;
+  --s1: #4a8fe8;
+  --s2: #e8743c;
+  --r1: #cfe2fb;
+  --r2: #b0d0f8;
+  --r3: #92bdf4;
+  --r4: #75aaef;
+  --r5: #5b98e8;
+  --r6: #4a86d6;
+  --r7: #4078c4;
+  --r8: #3a6cb0;
+  --grid: #343d47;
+  --axis: #6b7683;
+  --shadow: 0 0 0;
+  --swatch-rim: rgb(255 255 255 / 0.4);
+}
+
 html,
 body {
   height: 100%;
   margin: 0;
   overflow: hidden;
-  background: radial-gradient(120% 90% at 50% 0%, #eceae5 0%, #dedbd4 100%);
+  background: var(--table-b);
   color: var(--color-ink);
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
@@ -44,9 +197,9 @@ body {
   color: var(--color-ink);
   border: 1px solid var(--color-edge);
   box-shadow:
-    0 1px 1px rgb(20 30 40 / 0.04),
-    0 4px 10px rgb(20 30 40 / 0.06),
-    0 16px 36px -12px rgb(20 30 40 / 0.18);
+    0 1px 1px rgb(var(--shadow) / 0.05),
+    0 4px 10px rgb(var(--shadow) / 0.08),
+    0 16px 36px -12px rgb(var(--shadow) / 0.2);
 }
 
 /* sheets and drawers ease in instead of popping */
@@ -97,7 +250,7 @@ body {
   cursor: pointer;
 }
 .btn:hover {
-  background: #e8eae6;
+  background: var(--wash2);
 }
 .btn:active {
   transform: scale(0.96);
@@ -136,13 +289,13 @@ body {
     transform 0.1s ease;
 }
 .part-tile:hover {
-  background: #eaece8;
+  background: var(--wash2);
 }
 .part-tile:active {
   transform: scale(0.96);
 }
 .part-tile[data-on="true"] {
-  background: #fff;
+  background: var(--card);
   border-color: var(--color-accent);
   box-shadow: 0 4px 14px -6px rgb(31 99 224 / 0.45);
 }
@@ -152,7 +305,7 @@ body {
   border-radius: 999px;
   font-family: var(--font-mono);
   font-size: 0.75rem;
-  background: #fff;
+  background: var(--card);
   border: 1px solid var(--color-edge);
   color: var(--color-ink);
   cursor: pointer;
@@ -161,9 +314,9 @@ body {
     color 0.15s ease;
 }
 .value-chip[data-on="true"] {
-  background: var(--color-ink);
-  border-color: var(--color-ink);
-  color: #fff;
+  background: var(--inv);
+  border-color: var(--inv);
+  color: var(--on-inv);
 }
 .leg-dot {
   display: inline-grid;
@@ -173,14 +326,14 @@ body {
   padding: 0 0.3rem;
   border-radius: 999px;
   font-family: var(--font-mono);
-  font-size: 0.68rem;
+  font-size: 0.6875rem;
   font-weight: 600;
   background: var(--color-wash);
   color: var(--color-mute);
 }
 .leg-dot[data-state="done"] {
-  background: rgb(19 138 74 / 0.14);
-  color: var(--color-ok);
+  background: color-mix(in srgb, var(--color-ok) 16%, transparent);
+  color: var(--ok-ink);
 }
 .leg-dot[data-state="now"] {
   background: var(--color-accent);
@@ -200,13 +353,24 @@ body {
   cursor: default;
   opacity: 0.4;
 }
-.btn:focus-visible,
+button:focus-visible,
 select:focus-visible,
 textarea:focus-visible,
 summary:focus-visible,
+a:focus-visible,
+[tabindex]:focus-visible,
+.seg:focus-visible,
 input:focus-visible {
-  outline: 2px solid var(--color-accent);
+  outline: 2px solid var(--accent-ink);
   outline-offset: 2px;
+}
+/* the bench is one stop for the Tab key */
+[data-bench]:focus-visible {
+  outline: 3px solid #ffb000;
+  outline-offset: -3px;
+}
+[data-theme="dark"] .bench-dim {
+  background: rgb(12 16 22 / 0.16);
 }
 .btn-ghost:not([data-on="true"]) {
   background: transparent;
@@ -222,13 +386,13 @@ input:focus-visible {
   min-height: 2.75rem;
   min-width: 3rem;
   padding: 0.3rem 0.4rem;
-  font-size: 0.62rem;
-  color: #3d4650;
+  font-size: 0.6875rem;
+  color: var(--ink2);
   background: transparent;
 }
 .key-cap[data-on="true"] {
-  background: rgb(28 95 212 / 0.1);
-  color: var(--color-accent);
+  background: color-mix(in srgb, var(--color-accent) 14%, transparent);
+  color: var(--accent-ink);
 }
 /* view chips: a quiet segmented row */
 .seg {
@@ -239,13 +403,18 @@ input:focus-visible {
   border-radius: 999px;
   font-size: 0.75rem;
   font-weight: 500;
-  color: #3d4650;
+  color: var(--ink2);
   white-space: nowrap;
   transition: background-color 0.12s, color 0.12s;
 }
 .seg[data-on="true"] {
-  background: var(--color-ink);
-  color: #fff;
+  background: var(--inv);
+  color: var(--on-inv);
+}
+.btn.slim {
+  min-height: 1.9rem;
+  padding-inline: 0.65rem;
+  font-size: 0.75rem;
 }
 .icon-btn {
   justify-content: center;
@@ -283,7 +452,13 @@ input:focus-visible {
     inset: 7px 0;
     z-index: -1;
     border-radius: 999px;
-    background: var(--color-ink);
+    background: var(--inv);
+  }
+  .btn.slim,
+  .pill,
+  .tap {
+    min-height: 44px;
+    min-width: 44px;
   }
   .hit-44::after {
     content: "";
@@ -302,7 +477,7 @@ input:focus-visible {
   border: 1px solid #000;
   box-shadow:
     inset 0 1px 0 rgb(255 255 255 / 0.06),
-    0 4px 14px rgb(20 30 40 / 0.18);
+    0 4px 14px rgb(var(--shadow) / 0.2);
 }
 .chip {
   font-family: var(--font-mono);
@@ -344,7 +519,7 @@ textarea {
   cursor: pointer;
 }
 .stage[aria-current="step"] {
-  color: var(--color-accent);
+  color: var(--accent-ink);
   font-weight: 700;
 }
 .stage[aria-current="step"]::after {
@@ -354,10 +529,10 @@ textarea {
   bottom: -1px;
   height: 3px;
   border-radius: 3px 3px 0 0;
-  background: var(--color-accent);
+  background: var(--accent-ink);
 }
 .stage:focus-visible {
-  outline: 2px solid var(--color-accent);
+  outline: 2px solid var(--accent-ink);
   outline-offset: -3px;
 }
 .sec {
@@ -404,7 +579,7 @@ summary::-webkit-details-marker {
   height: 6px;
 }
 .scroll-thin::-webkit-scrollbar-thumb {
-  background: rgb(0 0 0 / 0.16);
+  background: color-mix(in srgb, var(--color-mute) 45%, transparent);
   border-radius: 3px;
 }
 .no-bar {
@@ -425,7 +600,36 @@ select {
   font-size: 0.8rem;
 }
 select option {
-  background: #fff;
+  background: var(--card);
+  color: var(--color-ink);
+}
+
+.loadbar {
+  animation: loadbar 1.3s ease-in-out infinite;
+}
+/* what the page itself can say when its program is missing */
+#lab-slow:not([hidden]),
+.lab-note {
+  position: fixed;
+  inset-inline: 0.75rem;
+  bottom: 0.75rem;
+  z-index: 90;
+  max-width: 34rem;
+  margin-inline: auto;
+  padding: 0.9rem 1rem;
+  border: 1px solid var(--color-edge);
+  border-radius: 1rem;
+  background: var(--warn-wash);
+  color: var(--color-ink);
+  font-size: 0.85rem;
+  line-height: 1.7;
+}
+#lab-slow a {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  font-weight: 600;
+  text-decoration: underline;
 }
 
 @keyframes loadbar {

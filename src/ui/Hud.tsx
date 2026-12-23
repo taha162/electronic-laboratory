@@ -48,7 +48,7 @@ export function HoverTip() {
   return (
     <div className="glass pointer-events-none fixed z-50 rounded-md px-2 py-1 font-mono text-[11px]" style={{ left: pos.x + 14, top: pos.y + 14 }} dir="ltr">
       {label}
-      {volt && <div className="text-[var(--color-accent)]">{volt}</div>}
+      {volt && <div className="text-accent-ink">{volt}</div>}
     </div>
   );
 }
@@ -68,10 +68,15 @@ export function StatusHint() {
   // on a desktop the dock stacks this line above itself, however many rows it needs
   return (
     <div className={`pointer-events-none flex flex-col items-center gap-1.5 ${phone ? `absolute inset-x-0 ${landscape ? "bottom-[4.2rem]" : "bottom-[calc(7.4rem+var(--coach-h,0px))]"}` : "mb-1.5"}`}>
-      {hint && <div className="max-w-[92vw] rounded-full bg-[var(--color-ink)] px-4 py-1.5 text-center text-xs text-white shadow-lg">{hint}</div>}
-      <div className={`items-center gap-2 text-[10px] text-[var(--color-mute)] ${phone ? "hidden" : "flex"}`} dir="ltr">
+      {hint && <div className="max-w-[92vw] rounded-full bg-inv px-4 py-1.5 text-center text-xs text-on-inv shadow-lg">{hint}</div>}
+      <div className={`items-center gap-2 text-[11px] text-[var(--color-mute)] ${phone ? "hidden" : "hidden lg:flex"}`} dir="ltr">
         <span className="inline-block h-1.5 w-1.5 rounded-full" style={{ background: err ? "var(--color-bad)" : busy ? "#d9a21b" : "var(--color-lamp)" }} />
-        {err ? t(`simFail_${err}`) : busy ? t("simBusy") : stats ? `MNA ${stats.unknowns}×${stats.unknowns} · ${stats.steps} ${t("simSteps")} · ${stats.ms.toFixed(0)} ms` : ""}
+        {err ? t(`simFail_${err}`) : busy ? t("simBusy") : stats ? (
+          // each piece in its own direction, or the Arabic word pulls the next number to itself
+          <>
+            <bdi>{`MNA ${stats.unknowns}×${stats.unknowns}`}</bdi>·<bdi data-steps>{`${stats.steps} ${t("simSteps")}`}</bdi>·<bdi>{`${stats.ms.toFixed(0)} ms`}</bdi>
+          </>
+        ) : null}
       </div>
     </div>
   );
@@ -100,10 +105,10 @@ export function Readings() {
     return (
       <div className={`pointer-events-none absolute flex ${landscape ? `top-[3.9rem] ${lang === "ar" ? "left-2" : "right-2"}` : "inset-x-0 top-[4.1rem] justify-center"}`} dir="ltr">
         <button data-readings aria-label={t("instruments")} className="lcd hit-44 pointer-events-auto relative flex max-w-[96vw] items-center gap-2.5 whitespace-nowrap rounded-full px-3.5 py-1.5 font-mono text-[11px]" onClick={() => openInstruments("meters")}>
-          {real && <span className="font-sans text-[10px] font-bold text-[#ffb84a]">REAL</span>}
+          {real && <span className="font-sans text-[11px] font-bold text-[#ffb84a]">{t("mode_real")}</span>}
           {meters.map((m, i) => (
             <span key={i}>
-              <span className="text-[#8b949b]">{i ? "②" : "①"}</span>
+              <span className="text-[#9aa3aa]">{i ? "②" : "①"}</span>
               {m}
             </span>
           ))}
@@ -118,7 +123,7 @@ export function Readings() {
         </button>
       </div>
     );
-  const pill = "lcd pointer-events-auto flex items-center gap-2 rounded-lg px-2.5 py-1.5";
+  const pill = "lcd pill pointer-events-auto flex items-center gap-2 rounded-lg px-2.5 py-1.5";
   return (
     <div className={`pointer-events-none absolute top-[var(--top-h,4.4rem)] hidden flex-col gap-1.5 md:flex ${lang === "ar" ? "left-3 items-start" : "right-3 items-end"}`} dir="ltr">
       {real && (
@@ -128,14 +133,14 @@ export function Readings() {
       )}
       {meters.map((m, i) => (
         <button key={i} className={pill} onClick={() => openInstruments("meters")}>
-          <span className="text-[10px] text-[#8b949b]">
+          <span className="text-[11px] text-[#9aa3aa]">
             {t("dmm")} {i + 1}
           </span>
           <span className="font-mono text-sm font-semibold">{m}</span>
         </button>
       ))}
       <div className={pill}>
-        <span className="text-[10px] text-[#8b949b]">{t("dvm")}</span>
+        <span className="text-[11px] text-[#9aa3aa]">{t("dvm")}</span>
         <span className="font-mono text-sm font-semibold text-[#ff5a3c]">{dvm}</span>
       </div>
       {[0, 1].map((i) =>
@@ -145,8 +150,14 @@ export function Readings() {
               CH{i + 1}
             </span>
             <span>{ch[i] ? fmtEng(ch[i]!.vpp, "Vpp") : "----"}</span>
-            <span className="text-[#8b949b]">{ch[i] && ch[i]!.freq > 0 ? fmtEng(ch[i]!.freq, "Hz") : ""}</span>
-            <span className="text-[#8b949b]">{ch[i] ? `avg ${fmtEng(ch[i]!.mean, "V")}` : ""}</span>
+            <span className="text-[#9aa3aa]">{ch[i] && ch[i]!.freq > 0 ? fmtEng(ch[i]!.freq, "Hz") : ""}</span>
+            {/* two pieces, each in its own direction */}
+            {ch[i] && (
+              <span className="hidden gap-1 text-[#9aa3aa] lg:flex">
+                <bdi>{t("avgOf")}</bdi>
+                <bdi>{fmtEng(ch[i]!.mean, "V")}</bdi>
+              </span>
+            )}
           </button>
         ) : null,
       )}

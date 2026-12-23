@@ -36,7 +36,7 @@ function Quantity({ an }: { an: Analysis | null }) {
     <>
       <div role="radiogroup" aria-label={t("quantity")} className="flex shrink-0 rounded-[0.7rem] bg-[var(--color-wash)] p-0.5">
         {(["rms", "mean", "inst"] as const).map((k) => (
-          <button key={k} role="radio" aria-checked={q === k} className="btn !min-h-[1.9rem] !px-2.5 !text-[12px]" data-on={q === k} onClick={() => L.setQuantity(k)}>
+          <button key={k} role="radio" aria-checked={q === k} className="btn slim" data-on={q === k} onClick={() => L.setQuantity(k)}>
             {t(`q_${k}`)}
           </button>
         ))}
@@ -89,7 +89,7 @@ function Legends({ an, notes }: { an: Analysis | null; notes: boolean }) {
       <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5">
         {xray && (
           <>
-            <span className="flex items-center gap-1.5 font-mono text-[10.5px] text-[var(--color-ink)]" dir="ltr">
+            <span className="flex items-center gap-1.5 font-mono text-[11px] text-[var(--color-ink)]" dir="ltr">
               {rms ? "0" : `−${max}`}
               <span className="inline-block h-2.5 w-20 rounded-full" style={{ background: `linear-gradient(90deg, ${stops.join(",")})` }} />
               {rms ? "" : "+"}
@@ -131,7 +131,7 @@ function Tables({ an }: { an: Analysis | null }) {
   const row = "cursor-pointer border-t border-[var(--color-edge)] hover:bg-[var(--color-wash)]";
   const cell = "w-full min-h-[2.1rem] text-start [@media(pointer:coarse)]:min-h-[44px]";
   return (
-    <div className="scroll-thin min-h-0 flex-1 overflow-y-auto bg-white px-3 pb-14 text-[12.5px]" data-analysis-table>
+    <div className="scroll-thin min-h-0 flex-1 overflow-y-auto bg-card px-3 pb-14 text-[12.5px]" data-analysis-table>
       <table className="w-full">
         <caption className="pb-1 pt-2 text-start text-[12px] font-bold">{t("nodes")}</caption>
         <thead className="text-[11px] text-[var(--color-mute)]">
@@ -148,7 +148,7 @@ function Tables({ an }: { an: Analysis | null }) {
             const jack = n.jacks[0];
             const on = sel?.kind === "net" && an.netOf(sel.jack)?.id === n.id;
             return (
-              <tr key={n.id} className={row} data-on={on} style={on ? { background: "#fff3d1" } : undefined} onClick={() => useLive.getState().select({ kind: "net", jack })}>
+              <tr key={n.id} className={row} data-on={on} style={on ? { background: "var(--warn-wash)" } : undefined} onClick={() => useLive.getState().select({ kind: "net", jack })}>
                 <td>
                   <button className={cell} aria-pressed={on}>
                     <span aria-hidden className="me-2 inline-block h-2.5 w-2.5 rounded-full align-[-1px]" style={v === null ? { border: `2px dashed ${FLOAT_COLOR}` } : { background: netColor(n, v, max, q, an.period > 0) }} />
@@ -183,7 +183,7 @@ function Tables({ an }: { an: Analysis | null }) {
             const [a, b] = [an.nets.get(p.pins[0].net)!.name, an.nets.get(p.pins[p.pins.length - 1].net)!.name];
             const fwd = i >= 0 !== source;
             return (
-              <tr key={p.id} className={row} style={on ? { background: "#fff3d1" } : undefined} onClick={() => useLive.getState().select({ kind: "part", id: p.id })}>
+              <tr key={p.id} className={row} style={on ? { background: "var(--warn-wash)" } : undefined} onClick={() => useLive.getState().select({ kind: "part", id: p.id })}>
                 <td>
                   <button className={cell} aria-pressed={on}>
                     <bdi className="font-semibold">{p.label}</bdi> <bdi className="text-[11px] text-[var(--color-mute)]">{p.value}</bdi>
@@ -299,11 +299,11 @@ export function AnalysisDock() {
   const tab = "btn shrink-0 border border-[var(--color-edge)] !px-2.5 !text-[12px]";
   const tabs = (
     <>
-      <button className={tab} style={{ background: "rgb(255 255 255 / 0.92)" }} onClick={() => useUi.setState({ schematicView: view === "table" ? "drawing" : "table" })}>
+      <button className={tab} style={{ background: "color-mix(in srgb, var(--raised) 94%, transparent)" }} onClick={() => useUi.setState({ schematicView: view === "table" ? "drawing" : "table" })}>
         {t(view === "table" ? "drawing" : "table")}
       </button>
       {!breadboard && view === "drawing" && (
-        <button className={tab} style={all ? undefined : { background: "rgb(255 255 255 / 0.92)" }} aria-pressed={all} data-on={all} title={t("allBlocksTip")} onClick={() => setAll(!all)}>
+        <button className={tab} style={all ? undefined : { background: "color-mix(in srgb, var(--raised) 94%, transparent)" }} aria-pressed={all} data-on={all} title={t("allBlocksTip")} onClick={() => setAll(!all)}>
           {t("allBlocks")}
         </button>
       )}
@@ -329,7 +329,7 @@ export function AnalysisDock() {
           {end}
         </div>
       )}
-      {inspect && <p className="shrink-0 bg-[var(--color-ink)] px-3 py-1.5 text-[11.5px] text-white">{t("inspectOn")}</p>}
+      {inspect && <p className="shrink-0 bg-inv px-3 py-1.5 text-[11.5px] text-on-inv">{t("inspectOn")}</p>}
       <Legends an={an} notes={notes || wide} />
       {open && (nothing || !power) && <p className="shrink-0 border-t border-[var(--color-edge)] px-3 py-1.5 text-[11.5px] text-[var(--color-mute)]">{nothing ? t(breadboard ? "emptyBoard" : "nothingWired") : t("powerOff")}</p>}
       {open ? (
@@ -339,12 +339,12 @@ export function AnalysisDock() {
               {view === "drawing" ? <SchematicView an={an} path={path} all={all} /> : <Tables an={an} />}
               <div className="absolute bottom-1.5 start-1.5 flex gap-1">{tabs}</div>
               {view === "drawing" && !used && !nothing && (
-                <p className="pointer-events-none absolute inset-x-0 bottom-[3.4rem] mx-auto w-fit max-w-[90%] rounded-full bg-[var(--color-ink)]/85 px-3 py-1 text-center text-[11px] text-white">{t("tapToInspect")}</p>
+                <p className="pointer-events-none absolute inset-x-0 bottom-[3.4rem] mx-auto w-fit max-w-[90%] rounded-full bg-inv px-3 py-1 text-center text-[11px] text-on-inv">{t("tapToInspect")}</p>
               )}
             </div>
           </div>
           {/* its height does not follow its contents: the drawing above would move under the finger */}
-          {inspector && <div className={`flex min-h-0 shrink-0 flex-col bg-white ${phone && landscape ? "w-[46%] border-s border-[var(--color-edge)]" : "h-[44%]"}`}>{inspector}</div>}
+          {inspector && <div className={`flex min-h-0 shrink-0 flex-col bg-card ${phone && landscape ? "w-[46%] border-s border-[var(--color-edge)]" : "h-[44%]"}`}>{inspector}</div>}
         </div>
       ) : (
         inspector && <div className="flex min-h-0 flex-col">{inspector}</div>

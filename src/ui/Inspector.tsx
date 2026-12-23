@@ -2,7 +2,7 @@
 /** The readings of whatever is selected on the bench or in the schematic, and the path between two selections. */
 import { useBench } from "@/store/bench";
 import type { Analysis, Combo, Net, PartInfo, Path, Stats, Target } from "@/lab/analysis";
-import { jackLabel } from "@/lab/experimentActions";
+import { jackLabel, leadName } from "@/lab/experimentActions";
 import { useLive } from "@/lab/live";
 import { CURRENT_COLOR } from "@/lab/scale";
 import { useSim } from "@/lab/simController";
@@ -55,7 +55,6 @@ export function nameOf(tg: Target, an: Analysis | null, lang: "en" | "ar", t: (k
   if (n?.state === "ground") return "GND";
   return n ? n.name : jackLabel(tg.jack, mod);
 }
-const leadName = (l: string) => ({ "osc.ch1": "CH1", "osc.ch2": "CH2", "osc.ch1g": "CH1 ⏚", "osc.ch2g": "CH2 ⏚", "dmm.v": "DMM 1 V/Ω", "dmm.com": "DMM 1 COM", "dmm2.v": "DMM 2 V/Ω", "dmm2.com": "DMM 2 COM" })[l] ?? l;
 const ends = (j: string, mod: string) => ltr(j.includes(":") ? jackLabel(j, mod) : leadName(j));
 
 /** a small trace of one period with the instant shown marked on it */
@@ -69,9 +68,9 @@ function Trace({ w, color, phase }: { w: Float64Array; color: string; phase: num
   for (let i = 0; i <= w.length; i += 2) d += `${i ? "L" : "M"}${((i / w.length) * 120).toFixed(1)} ${Y(w[i % w.length]).toFixed(1)}`;
   return (
     <svg viewBox="0 0 120 32" className="h-8 w-full" preserveAspectRatio="none" aria-hidden direction="ltr">
-      {lo < 0 && hi > 0 && <path d={`M0 ${Y(0)}H120`} stroke="#c9ced6" strokeWidth={0.6} />}
+      {lo < 0 && hi > 0 && <path d={`M0 ${Y(0)}H120`} stroke="var(--axis)" strokeWidth={0.6} />}
       <path d={d} fill="none" stroke={color} strokeWidth={1.4} vectorEffect="non-scaling-stroke" />
-      {phase !== null && <path d={`M${phase * 120} 0V32`} stroke="#141b24" strokeWidth={1} vectorEffect="non-scaling-stroke" />}
+      {phase !== null && <path d={`M${phase * 120} 0V32`} stroke="var(--draw)" strokeWidth={1} vectorEffect="non-scaling-stroke" />}
     </svg>
   );
 }
@@ -94,7 +93,7 @@ function Rows({ rows, an }: { rows: Row[]; an: Analysis }) {
         {rows.map((r) => (
           <div key={r.name} className="rounded-lg bg-[var(--color-wash)] px-2.5 py-1.5">
             <dt className="text-[11px] text-[var(--color-mute)]">
-              <bdi>{r.name}</bdi> {r.dir && <span className="text-[10px]">{r.dir}</span>}
+              <bdi>{r.name}</bdi> {r.dir && <span className="text-[11px]">{r.dir}</span>}
             </dt>
             <dd className="font-mono text-[15px] font-semibold" dir="ltr">
               {r.s ? reading(r.s.mean, r.unit) : t("floating")}
@@ -126,8 +125,8 @@ function Rows({ rows, an }: { rows: Row[]; an: Analysis }) {
             <div className="text-[13px]">{t("floating")}</div>
           ) : (
             <>
-              {r.wave && <Trace w={r.wave} color={r.unit === "V" ? "#1f63e0" : CURRENT_COLOR} phase={q === "inst" ? phase : null} />}
-              <dl className="mt-1 grid grid-cols-[repeat(auto-fit,minmax(8.2rem,1fr))] gap-x-3 gap-y-1 text-[10.5px] text-[var(--color-mute)]">
+              {r.wave && <Trace w={r.wave} color={r.unit === "V" ? "var(--s1)" : CURRENT_COLOR} phase={q === "inst" ? phase : null} />}
+              <dl className="mt-1 grid grid-cols-[repeat(auto-fit,minmax(8.2rem,1fr))] gap-x-3 gap-y-1 text-[11px] text-[var(--color-mute)]">
                 {(
                   [
                     [t("q_rms"), reading(r.s.rms, r.unit), head("rms")],
@@ -331,7 +330,7 @@ export function Inspector({ an, path }: { an: Analysis | null; path: Path | null
   const net = sel.kind === "net" ? an?.netOf(sel.jack) : null;
   const title = (x: Target) => <bdi>{nameOf(x, an, lang, t)}</bdi>;
   return (
-    <div data-inspector role="region" aria-label={t("inspect")} className="scroll-thin max-h-full overflow-y-auto border-t border-[var(--color-edge)] bg-white px-3 pb-3 pt-1.5">
+    <div data-inspector role="region" aria-label={t("inspect")} className="scroll-thin max-h-full overflow-y-auto border-t border-[var(--color-edge)] bg-card px-3 pb-3 pt-1.5">
       <header className="mb-1 flex flex-wrap items-center gap-x-1.5">
         <h3 className="min-w-0 flex-[1_1_7rem] truncate text-[14px] font-bold">
           {sel.kind === "net" && net?.state !== "ground" && <span className="font-normal text-[var(--color-mute)]">{t("point")} </span>}
@@ -346,7 +345,7 @@ export function Inspector({ an, path }: { an: Analysis | null; path: Path | null
         </button>
       </header>
       {picking ? (
-        <p className="rounded-lg bg-[var(--color-ink)] px-3 py-2 text-[12.5px] text-white" role="status">
+        <p className="rounded-lg bg-inv px-3 py-2 text-[12.5px] text-on-inv" role="status">
           {t("pathPick")}
         </p>
       ) : !an ? (

@@ -13,6 +13,7 @@ import { Defs, Trainer2D } from "./Trainer2D";
 import { Module2D } from "./Module2D";
 import { Dmm2D, Scope2D, ScopeScreen } from "./Instruments2D";
 import { Cords2D } from "./Cords2D";
+import { Keys2D } from "./Keys2D";
 import { Live2D } from "./Live2D";
 
 function usePortrait() {
@@ -121,7 +122,7 @@ export default function Bench2D() {
   const home = useMemo(() => viewRect("seat", mod, L), [mod, L]);
   if (!prints) return null;
   return (
-    <Viewport world={{ W: L.W, H: L.H }} home={home}>
+    <Viewport world={{ W: L.W, H: L.H }} home={home} overlay={<Keys2D />}>
       <svg width={L.W} height={L.H} viewBox={`0 0 ${L.W} ${L.H}`} className="absolute left-0 top-0" style={{ overflow: "visible" }}>
         <Defs />
         <Trainer2D L={L} />

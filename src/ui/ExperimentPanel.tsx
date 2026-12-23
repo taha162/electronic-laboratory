@@ -54,20 +54,20 @@ function Experiments() {
           return (
             <button
               key={e.id}
-              className="group flex items-start gap-3 rounded-xl border border-[var(--color-edge)] bg-white p-3 text-start transition-colors hover:border-[var(--color-accent)]/40 hover:bg-[var(--color-wash)] focus-visible:outline-2 focus-visible:outline-[var(--color-accent)]"
+              className="group flex items-start gap-3 rounded-xl border border-[var(--color-edge)] bg-card p-3 text-start transition-colors hover:border-[var(--color-accent)]/40 hover:bg-[var(--color-wash)] focus-visible:outline-2 focus-visible:outline-accent-ink"
               onClick={() => {
                 st().setExperiment(e.id);
                 if (st().moduleId !== e.module) st().setModule(e.module);
               }}
             >
-              <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-[var(--color-ink)] font-mono text-sm font-semibold text-white">{e.no}</span>
+              <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-inv font-mono text-sm font-semibold text-on-inv">{e.no}</span>
               <span className="min-w-0 flex-1">
                 <span className="block text-sm font-medium">{e.title[lang]}</span>
                 <span className="mt-0.5 block text-[11px] text-[var(--color-mute)]">
                   {getModule(e.module).code} · {e.objective[lang]}
                 </span>
                 {(any || work[e.id]?.finishedAt) && (
-                  <span className="mt-1.5 flex items-center gap-1.5 text-[11px] font-medium text-[var(--color-accent)]" data-exp-progress={e.id}>
+                  <span className="mt-1.5 flex items-center gap-1.5 text-[11px] font-medium text-accent-ink" data-exp-progress={e.id}>
                     <span aria-hidden className="h-1.5 w-20 overflow-hidden rounded-full bg-[var(--color-wash)]">
                       <span className="block h-full bg-[var(--color-accent)]" style={{ width: `${(100 * n) / cs.length}%` }} />
                     </span>
@@ -78,8 +78,8 @@ function Experiments() {
             </button>
           );
         })}
-        <button className="mt-1 flex items-start gap-3 rounded-xl border border-[var(--color-edge)] bg-[var(--color-wash)] p-3 text-start transition-colors hover:border-[var(--color-accent)]/40 focus-visible:outline-2 focus-visible:outline-[var(--color-accent)]" data-open-hunt onClick={() => st().setPanel("hunt")}>
-          <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-[var(--color-ink)] text-white">
+        <button className="mt-1 flex items-start gap-3 rounded-xl border border-[var(--color-edge)] bg-[var(--color-wash)] p-3 text-start transition-colors hover:border-[var(--color-accent)]/40 focus-visible:outline-2 focus-visible:outline-accent-ink" data-open-hunt onClick={() => st().setPanel("hunt")}>
+          <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-inv text-on-inv">
             <Icon name="target" size={18} />
           </span>
           <span className="min-w-0 flex-1">

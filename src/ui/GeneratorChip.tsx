@@ -23,12 +23,12 @@ export function GeneratorChip() {
   // always at the left; in English that is where the schematic is docked
   return (
     <div className="pointer-events-auto absolute start-3 bottom-[calc(var(--dock-h,4rem)+0.8rem)] z-10 hidden md:block" dir="ltr" style={docked && lang === "en" ? { insetInlineStart: "calc(min(44rem, 46vw) + 1.5rem)", bottom: "calc(var(--dock-h, 4rem) + 2.4rem)" } : undefined}>
-      <button className="lcd flex items-center gap-2 rounded-lg px-2.5 py-1.5 font-mono text-[11px]" aria-expanded={open} onClick={() => setOpen(!open)}>
-        <span className="font-sans text-[10px] text-[#8b949b]">FG</span>
+      <button className="lcd pill flex items-center gap-2 rounded-lg px-2.5 py-1.5 font-mono text-[11px]" aria-expanded={open} onClick={() => setOpen(!open)}>
+        <span className="font-sans text-[11px] text-[#9aa3aa]">FG</span>
         <Icon name={WAVES[Math.round(knobs["fg.func"] ?? 0)]} size={16} />
         <span>{fmtEng(fg.freq, "Hz")}</span>
         <span>{fg.vpp.toFixed(fg.vpp < 1 ? 3 : 2)} Vpp</span>
-        <span className="text-[#8b949b]">· ±{adjVoltage(knobs["adj.v"] ?? 0).toFixed(1)} V</span>
+        <span className="text-[#9aa3aa]">· ±{adjVoltage(knobs["adj.v"] ?? 0).toFixed(1)} V</span>
         {!power && <span className="text-[#ff6a5c]">OFF</span>}
       </button>
       {open && (

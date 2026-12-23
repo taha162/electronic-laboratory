@@ -168,8 +168,8 @@ export function SchematicView({ an, path, all }: { an: Analysis | null; path: Pa
         data-schematic
         role="img"
         aria-label={t("schematicTip")}
-        className="absolute inset-0 cursor-grab overflow-hidden bg-white active:cursor-grabbing"
-        style={{ touchAction: "none", backgroundImage: "radial-gradient(#e3e7ec 1px, transparent 1px)", backgroundSize: "20px 20px" }}
+        className="absolute inset-0 cursor-grab overflow-hidden bg-[var(--paper)] active:cursor-grabbing"
+        style={{ touchAction: "none", backgroundImage: "radial-gradient(var(--paper-dot) 1px, transparent 1px)", backgroundSize: "20px 20px" }}
         onPointerDown={down}
         onPointerMove={move}
         onPointerUp={(e) => up(e, true)}
@@ -191,7 +191,7 @@ export function SchematicView({ an, path, all }: { an: Analysis | null; path: Pa
             ["plus", "zoomIn", () => zoom(1.35)],
           ] as const
         ).map(([icon, label, run]) => (
-          <button key={icon} className="btn icon-btn border [@media(pointer:coarse)]:min-w-[44px] border-[var(--color-edge)] !bg-white/90" aria-label={t(label)} title={t(label)} onClick={run}>
+          <button key={icon} className="btn icon-btn border [@media(pointer:coarse)]:min-w-[44px] border-[var(--color-edge)] !bg-raised/90" aria-label={t(label)} title={t(label)} onClick={run}>
             <Icon name={icon} size={16} />
           </button>
         ))}

@@ -124,6 +124,11 @@ const PIN_NAMES: Record<string, { en: string[]; ar: string[] }> = {
   POT: { en: ["A", "B", "C"], ar: ["A", "B", "C"] },
 };
 
+const ROW_NAMES: Record<string, string> = { v12: "+12V", m12: "−12V", v5: "+5V", m5: "−5V", vp: "V+", vm: "V−", gnd: "GND" };
+
+/** a lead of an instrument as it is marked there */
+export const leadName = (l: string) => ({ "osc.ch1": "CH1", "osc.ch2": "CH2", "osc.ch1g": "CH1 ⏚", "osc.ch2g": "CH2 ⏚", "dmm.v": "DMM 1 V/Ω", "dmm.com": "DMM 1 COM", "dmm2.v": "DMM 2 V/Ω", "dmm2.com": "DMM 2 COM" })[l] ?? l;
+
 /** a socket described the way a student reads it on the board, in the app's language */
 function jackLabel(id: string, module: string): string {
   const ar = useBench.getState().lang === "ar";
@@ -153,7 +158,19 @@ function jackLabel(id: string, module: string): string {
     const m = getModule(module);
     const local = id.slice(2);
     const j = m.jacks.find((x) => x.id === local);
-    const blk = local.split(".")[0];
+    const [blk, pin] = local.split(".");
+    // the free board: its strips are numbered along the top, and lettered a to j
+    if (blk === "bb") {
+      const hole = /^([a-j])(\d+)$/.exec(pin);
+      if (hole) return ar ? `العمود ${hole[2]} · الثقب ${hole[1]}` : `column ${hole[2]} · hole ${hole[1]}`;
+      const rail = /^([tb])([pn])(\d*)$/.exec(pin);
+      if (rail) {
+        const s = rail[2] === "p" ? "+" : "−";
+        return (ar ? `خط ${s} ${rail[1] === "t" ? "العلوي" : "السفلي"}` : `${rail[1] === "t" ? "top" : "bottom"} ${s} rail`) + (rail[3] ? ` · ${rail[3]}` : "");
+      }
+    }
+    // the row of supply sockets has no letter of its own on the board
+    if (blk === "p") return `${ar ? "صف التغذية" : "supply row"} · ${ROW_NAMES[pin] ?? j?.label ?? pin}`;
     let what = j?.label;
     if (!what) {
       // an unlabelled socket: name the part it belongs to, or the part it sits beside
