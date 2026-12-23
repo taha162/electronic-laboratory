@@ -29,9 +29,8 @@ import type {
   FetModel,
 } from "./types";
 import { opampMacro } from "./models";
+import { bjtEval, diodeEval, fetEval, GMIN, sexp, VT } from "./devices";
 
-const VT = 0.025852; // thermal voltage @ 27C
-const GMIN = 1e-12;
 const NODE_GMIN = 1e-10; // 10 GΩ from every node to ground (insulation leakage): keeps floating nets solvable
 const CAP_GMIN = 1e-12; // a capacitor's leakage in the DC operating point
 const L_DC = 1e3; // an inductor's conductance in the DC operating point (S)
@@ -87,64 +86,6 @@ function pnjlim(vnew: number, vold: number, vt: number, vcrit: number): number {
     }
   }
   return vnew;
-}
-
-/** limited exponential to avoid overflow */
-function sexp(x: number): number {
-  if (x > 80) return Math.exp(80) * (1 + (x - 80));
-  return Math.exp(x);
-}
-
-interface DiodeEval {
-  i: number;
-  g: number;
-}
-
-function diodeEval(v: number, m: DiodeModel): DiodeEval {
-  const nvt = m.n * VT;
-  const e = sexp(v / nvt);
-  let i = m.is * (e - 1) + GMIN * v;
-  let g = (m.is * e) / nvt + GMIN;
-  if (m.bv && m.bv > 0) {
-    const ibv = m.ibv ?? 1e-3;
-    const nbv = VT; // sharp knee
-    const eb = sexp(-(v + m.bv) / nbv);
-    i -= ibv * eb;
-    g += (ibv * eb) / nbv;
-  }
-  return { i, g };
-}
-
-interface FetEval {
-  /** current into the drain (polarity frame) */
-  id: number;
-  /** dId/dVd, dId/dVg, dId/dVs (polarity frame) */
-  gd: number;
-  gg: number;
-  gs: number;
-}
-
-/** square law in the forward frame (vds >= 0): current and gm, gds */
-function fetSq(m: FetModel, vgs: number, vds: number) {
-  const vov = vgs - m.vto;
-  if (vov <= 0) return { i: 0, gm: 0, gds: 0 };
-  const cl = 1 + m.lambda * vds;
-  if (vds < vov) {
-    const q = vds * (2 * vov - vds);
-    return { i: m.beta * q * cl, gm: 2 * m.beta * vds * cl, gds: m.beta * (2 * vov - 2 * vds) * cl + m.beta * q * m.lambda };
-  }
-  return { i: m.beta * vov * vov * cl, gm: 2 * m.beta * vov * cl, gds: m.beta * vov * vov * m.lambda };
-}
-
-/** channel current with drain and source swapping roles when vds < 0 */
-function fetEval(m: FetModel, vgs: number, vds: number): FetEval {
-  if (vds >= 0) {
-    const r = fetSq(m, vgs, vds);
-    return { id: r.i + GMIN * vds, gd: r.gds + GMIN, gg: r.gm, gs: -(r.gm + r.gds) - GMIN };
-  }
-  // reversed: the drain terminal acts as source
-  const r = fetSq(m, vgs - vds, -vds);
-  return { id: -r.i + GMIN * vds, gd: r.gm + r.gds + GMIN, gg: -r.gm, gs: -r.gds - GMIN };
 }
 
 /** Dense LU solve with partial pivoting, in place. Returns false if singular. */
@@ -865,13 +806,11 @@ export class MnaSolver {
   /** terminal currents into the collector and base */
   private bjt(e: Extract<Element, { t: "Q" }>) {
     const x = this.x,
-      m = e.m,
-      s = m.polarity;
+      s = e.m.polarity;
     const vbe = s * (this.nv(x, e.b) - this.nv(x, e.e)),
       vbc = s * (this.nv(x, e.b) - this.nv(x, e.c));
-    const If = m.is * (sexp(vbe / (m.nf * VT)) - 1),
-      Ir = m.is * (sexp(vbc / (m.nr * VT)) - 1);
-    return { ic: s * ((If - Ir) * Math.max(1 - vbc / m.vaf, 0.05) - Ir / m.br), ib: s * (If / m.bf + Ir / m.br), vbe, vbc };
+    const { ic, ib } = bjtEval(e.m, vbe, vbc);
+    return { ic: s * ic, ib: s * ib, vbe, vbc };
   }
 
   nodeVoltage(i: number) {

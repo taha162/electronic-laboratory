@@ -661,3 +661,40 @@ select option {
     animation-iteration-count: 1 !important;
   }
 }
+
+/* the Physics Microscope */
+.micro-hatch {
+  background: repeating-linear-gradient(135deg, var(--card) 0 7px, var(--color-wash) 7px 9px);
+}
+@keyframes carriers {
+  to {
+    transform: translateX(var(--step));
+  }
+}
+@keyframes carriers-up {
+  to {
+    transform: translateY(-34px);
+  }
+}
+.carriers {
+  animation: carriers 2s linear infinite;
+}
+.carriers-up {
+  animation: carriers-up 2s linear infinite;
+}
+@keyframes photons {
+  0% {
+    opacity: 0.2;
+    transform: translateY(5px);
+  }
+  50% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0.2;
+    transform: translateY(-5px);
+  }
+}
+.photons {
+  animation: photons 1.6s ease-in-out infinite;
+}

@@ -3,6 +3,7 @@ import { create } from "zustand";
 import { persist, type PersistStorage, type StorageValue } from "zustand/middleware";
 import type { CustomPart, DmmId, HiddenFault, LeadId, PartKind, Wire, WireColor } from "@/lab/types";
 import type { LabMode } from "@/lab/realism";
+import { modelFits } from "@/sim/models";
 import { TRAINER_KNOBS } from "@/lab/trainer";
 import { MODULE_BY_ID, MODULE_KNOB_DEFAULTS, getModule } from "@/lab/modules";
 import { EXPERIMENT_BY_ID } from "@/lab/experiments";
@@ -88,7 +89,7 @@ export interface SavedExperiment {
   auto?: boolean;
 }
 
-export type PanelId = "none" | "scope" | "dmm" | "experiment" | "saves" | "parts" | "help" | "hunt";
+export type PanelId = "none" | "scope" | "dmm" | "experiment" | "saves" | "parts" | "help" | "hunt" | "micro";
 
 export interface Placing {
   kind: PartKind;
@@ -304,17 +305,30 @@ const readModes = (x: unknown): CellModes => readTables(x);
 
 const readSources = (x: unknown): CellSources => Object.fromEntries(Object.entries(readTables(x)).map(([k, t]) => [k, t.map((r) => r.map(readSource))]));
 
+const CORD_COLORS: WireColor[] = ["red", "black", "blue", "yellow", "green", "white", "greenyellow"];
+/** every cord and part goes by a name of its own: a missing or repeated one is replaced */
+function ownIds<T extends { id: string }>(xs: T[]): T[] {
+  const seen = new Set<string>();
+  return xs.map((x) => {
+    const id = typeof x.id === "string" && x.id && !seen.has(x.id) ? x.id : newId("i");
+    seen.add(id);
+    return id === x.id ? x : { ...x, id };
+  });
+}
+
 /** a bench read from outside: null unless it is usable */
 function readSnapshot(x: unknown): Snapshot | null {
   if (!isObj(x)) return null;
   const s = x as unknown as Snapshot;
   const pins = (p: unknown) => isObj(p) && typeof p.kind === "string" && p.kind in PIN_COUNT && Array.isArray(p.gpins) && p.gpins.length === PIN_COUNT[p.kind as PartKind] && p.gpins.every((g) => typeof g === "string");
+  // a model the simulator does not know, or a value that is no component's, would stop it later
+  const known = (p: CustomPart) => modelFits(p.kind, p.model) && (p.value === undefined || (Number.isFinite(p.value) && p.value > 0 && p.value <= 1e12));
   if (typeof s.moduleId !== "string" || !MODULE_BY_ID[s.moduleId]) return null;
   if (!Array.isArray(s.wires) || !s.wires.every((w) => isObj(w) && typeof w.a === "string" && typeof w.b === "string")) return null;
   if (!isObj(s.leads) || !isObj(s.knobs) || !Object.values(s.knobs).every((v) => Number.isFinite(v))) return null;
-  if (s.customParts !== undefined && !(Array.isArray(s.customParts) && s.customParts.every(pins))) return null;
+  if (s.customParts !== undefined && !(Array.isArray(s.customParts) && s.customParts.every(pins) && s.customParts.every(known))) return null;
   if (s.scope !== undefined && !(isObj(s.scope) && Array.isArray(s.scope.ch) && s.scope.ch.length === 2 && isObj(s.scope.trig) && s.scope.tdiv > 0)) return null;
-  return sanitizeSnapshot({ ...s, hidden: undefined, customParts: s.customParts ?? [], scope: s.scope ?? DEFAULT_SCOPE, power: s.power !== false, dmmMode: s.dmmMode ?? "dcv", damaged: Array.isArray(s.damaged) ? s.damaged : [], fuses: readFuses(s.fuses), labMode: s.labMode === "real" ? "real" : "teach" });
+  return sanitizeSnapshot({ ...s, wires: ownIds(s.wires).map((w) => ({ ...w, color: CORD_COLORS.includes(w.color) ? w.color : "black", kind: w.kind === "clip" ? "clip" : "wire" })), hidden: undefined, customParts: ownIds(s.customParts ?? []), scope: s.scope ?? DEFAULT_SCOPE, power: s.power !== false, dmmMode: s.dmmMode ?? "dcv", damaged: Array.isArray(s.damaged) ? s.damaged : [], fuses: readFuses(s.fuses), labMode: s.labMode === "real" ? "real" : "teach" });
 }
 
 /** a saved experiment read from outside (an imported file, browser storage): null unless it is usable */

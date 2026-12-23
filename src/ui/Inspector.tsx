@@ -11,32 +11,9 @@ import { useHeat } from "@/lab/heat";
 import { heatOf, levelOf } from "@/lab/thermal";
 import { TOLERANCE, spreadOf } from "@/lab/realism";
 import { useT, type TKey } from "./i18n";
+import { KINDS } from "./kinds";
 import { Icon } from "./icons";
-
-const KINDS: Record<string, { en: string; ar: string }> = {
-  R: { en: "Resistor", ar: "مقاومة" },
-  RV: { en: "Variable resistor", ar: "مقاومة متغيرة" },
-  POT: { en: "Potentiometer", ar: "مقاومة متغيرة (بوتنشوميتر)" },
-  VR: { en: "Potentiometer", ar: "مقاومة متغيرة (بوتنشوميتر)" },
-  C: { en: "Capacitor", ar: "متسعة" },
-  CP: { en: "Electrolytic capacitor", ar: "متسعة كيميائية" },
-  L: { en: "Inductor", ar: "ملف" },
-  D: { en: "Diode", ar: "دايود" },
-  Z: { en: "Zener diode", ar: "دايود زينر" },
-  LED: { en: "LED", ar: "ثنائي ضوئي" },
-  NPN: { en: "NPN transistor", ar: "ترانزستور NPN" },
-  PNP: { en: "PNP transistor", ar: "ترانزستور PNP" },
-  NJF: { en: "N-channel JFET", ar: "ترانزستور JFET قناة N" },
-  NMOS: { en: "N-channel MOSFET", ar: "ترانزستور MOSFET قناة N" },
-  FG: { en: "Function generator", ar: "مولد الدوال" },
-  DC: { en: "DC supply", ar: "مصدر مستمر" },
-  AC: { en: "Transformer winding", ar: "ملف المحول" },
-  SPK: { en: "Loudspeaker", ar: "السماعة" },
-  VM: { en: "Voltmeter", ar: "فولتميتر" },
-  AMM: { en: "Ammeter", ar: "أميتر" },
-  OHM: { en: "Multimeter (test source)", ar: "ملتيميتر (مصدر فحص)" },
-  SCOPE: { en: "Oscilloscope input", ar: "مدخل الراسم" },
-};
+import { openMicro } from "./micro/store";
 
 /** Latin names and numbers keep their order inside Arabic text */
 export const ltr = (s: string) => `\u2066${s}\u2069`;
@@ -233,6 +210,11 @@ function PartCard({ p, an }: { p: PartInfo; an: Analysis }) {
             </p>
           ))}
       <HeatLine p={p} />
+      {(p.onBoard || p.kind === "VR") && (
+        <button className="btn mt-2 w-full justify-center" data-open-micro onClick={() => openMicro(p.id)}>
+          <Icon name="micro" size={17} /> {t("microOpen")}
+        </button>
+      )}
       {p.onBoard && <p className="mt-2 text-[11px] text-[var(--color-mute)]">{t("howMeasurePart")}</p>}
     </>
   );

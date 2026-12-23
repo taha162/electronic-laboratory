@@ -1,9 +1,9 @@
 "use client";
 import { create } from "zustand";
 import { useEffect } from "react";
-import type { SimFailure, SimRequest, SimResult } from "@/sim/types";
+import type { SimFailure, SimResult } from "@/sim/types";
 import { measure, type Measurement } from "@/sim/measure";
-import { buildCircuit, planTiming, SOURCE_LIMITS, type BuiltCircuit } from "./netlist";
+import { buildCircuit, planTiming, requestFor, SOURCE_LIMITS, type BuiltCircuit } from "./netlist";
 import { useBench, snapshotOf, type DmmMode, type Snapshot } from "@/store/bench";
 import { getModule } from "./modules";
 import type { PartDef } from "./types";
@@ -244,8 +244,6 @@ let worker: Worker | null = null;
 let seq = 0;
 let lastKey = "";
 const pendingBuilt: Map<number, BuiltCircuit> = new Map();
-/** a computation longer than this is given up (ms) */
-const MAX_MS = 12_000;
 /** supplies in current limit at the last solution, to announce each overload once */
 let limited = new Set<string>();
 /** parts above their rating at the last solution, to announce each once */
@@ -255,19 +253,11 @@ function request(force = false) {
   const st = useBench.getState();
   const built = buildCircuit(snapshotOf(st));
   const timing = planTiming(built, st.scope.tdiv);
-  // the names of the cords too: the views find each cord's current by its name
-  const key = built.key + "|" + st.wires.map((w) => w.id).join() + "|" + JSON.stringify(timing);
+  // the names of the cords and of the tray's parts too: the views find each one's current by its name
+  const key = built.key + "|" + [...st.wires, ...st.customParts].map((x) => x.id).join() + "|" + JSON.stringify(timing);
   if (key === lastKey && !force) return;
   lastKey = key;
-  const req: SimRequest = {
-    seq: ++seq,
-    circuit: built.circuit,
-    probes: built.probes,
-    ...timing,
-    maxPoints: 8000,
-    maxMs: MAX_MS,
-    detail: true,
-  };
+  const req = requestFor(built, st.scope.tdiv, ++seq);
   pendingBuilt.set(req.seq, built);
   useSim.setState({ busy: true });
   worker?.postMessage(req);

@@ -3,7 +3,7 @@
  * into an MNA circuit for the solver.
  */
 import { DIV_X } from "@/scope/renderScope";
-import type { Circuit, Element, ProbeSpec, Waveform } from "@/sim/types";
+import type { BjtModel, Circuit, DiodeModel, Element, FetModel, ProbeSpec, SimRequest, Waveform } from "@/sim/types";
 import { BJTS, DIODES, FETS, JFET_GATE, OPAMPS, opampMacro } from "@/sim/models";
 import type { CustomPart, PartDef } from "./types";
 import { TRAINER_JACKS, VR_VALUES, adjVoltage, fgAmplitudeVpp, fgFrequency } from "./trainer";
@@ -439,8 +439,7 @@ export function buildCircuit(s: Snapshot): BuiltCircuit {
       case "D":
       case "Z":
       case "LED": {
-        const m = DIODES[p.model ?? (p.kind === "LED" ? "LED_RED" : p.kind === "Z" ? "1N4740" : "1N4148")];
-        els.push({ t: "D", id: gid, a: n[0], k: n[1], m: m.bv && dev !== 1 ? { ...m, bv: m.bv * dev } : m });
+        els.push({ t: "D", id: gid, a: n[0], k: n[1], m: diodeModel(p, dev) });
         if (p.kind === "LED") {
           ledIds.push(gid);
           probes.push({ id: `led:${gid}`, kind: "i", el: gid });
@@ -449,15 +448,14 @@ export function buildCircuit(s: Snapshot): BuiltCircuit {
       }
       case "NPN":
       case "PNP": {
-        const m = BJTS[p.model ?? (p.kind === "NPN" ? "2N3904" : "2N3906")];
-        els.push({ t: "Q", id: gid, c: n[0], b: n[1], e: n[2], m: dev !== 1 ? { ...m, bf: m.bf * dev } : m });
+        els.push({ t: "Q", id: gid, c: n[0], b: n[1], e: n[2], m: bjtModel(p, dev) });
         break;
       }
       case "NJF":
       case "NMOS": {
         // pins: [D, G, S]
-        const m = FETS[p.model ?? (p.kind === "NJF" ? "2SK30" : "NMOS")];
-        els.push({ t: "F", id: gid, d: n[0], g: n[1], s: n[2], m: dev !== 1 ? { ...m, beta: m.beta * dev } : m });
+        const m = fetModel(p, dev);
+        els.push({ t: "F", id: gid, d: n[0], g: n[1], s: n[2], m });
         if (m.jfet) {
           // gate–channel junctions (anode on the gate for an N channel)
           const [a, b] = m.polarity === 1 ? [n[1], n[2]] : [n[2], n[1]];
@@ -568,6 +566,25 @@ export function buildCircuit(s: Snapshot): BuiltCircuit {
   };
   const tieOf = (id: string) => ties.get(nodeOf(id)) ?? null;
   return { snap: s, circuit, probes: pr, nodeOf, nodeIndex, tieOf, activeFreqs, ledIds, hasReactive, tau, open, key, mode };
+}
+
+/** a run longer than this is given up (ms) */
+export const MAX_MS = 12_000;
+/** what the solver is asked for a circuit; the bench and every "what if" ask in the same way */
+export const requestFor = (b: BuiltCircuit, tdiv: number, seq: number): SimRequest => ({ seq, circuit: b.circuit, probes: b.probes, ...planTiming(b, tdiv), maxPoints: 8000, maxMs: MAX_MS, detail: true });
+
+/** the model of a semiconductor part, off its print by `dev` as in Real Lab mode (1 = as printed) */
+export function diodeModel(p: Pick<PartDef, "kind" | "model">, dev = 1): DiodeModel {
+  const m = DIODES[p.model ?? (p.kind === "LED" ? "LED_RED" : p.kind === "Z" ? "1N4740" : "1N4148")];
+  return m.bv && dev !== 1 ? { ...m, bv: m.bv * dev } : m;
+}
+export function bjtModel(p: Pick<PartDef, "kind" | "model">, dev = 1): BjtModel {
+  const m = BJTS[p.model ?? (p.kind === "NPN" ? "2N3904" : "2N3906")];
+  return dev !== 1 ? { ...m, bf: m.bf * dev } : m;
+}
+export function fetModel(p: Pick<PartDef, "kind" | "model">, dev = 1): FetModel {
+  const m = FETS[p.model ?? (p.kind === "NJF" ? "2SK30" : "NMOS")];
+  return dev !== 1 ? { ...m, beta: m.beta * dev } : m;
 }
 
 /** choose settle / capture windows and steps for the transient run */

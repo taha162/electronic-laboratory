@@ -7,6 +7,7 @@
 import { useEffect, useState } from "react";
 import { useBench } from "@/store/bench";
 import type { Analysis } from "@/lab/analysis";
+import { circuitVersion } from "@/lab/circuitVersion";
 import { SLOW_PERIOD, scaleMax, sameTarget, useAnalysis, useLive, usePath } from "@/lab/live";
 import { CURRENT_COLOR, FLOAT_COLOR, GROUND_COLOR, netColor, voltColor } from "@/lab/scale";
 import { useSim } from "@/lab/simController";
@@ -311,7 +312,7 @@ export function AnalysisDock() {
   );
   const inspector = sel && <Inspector an={an} path={path} />;
   return (
-    <section data-analysis-dock aria-label={t("analysis")} dir={dir} className={`glass pointer-events-auto absolute z-10 flex flex-col overflow-hidden rounded-[1.1rem] ${place}`}>
+    <section data-analysis-dock data-circuit={an ? circuitVersion(an.built.snap) : ""} aria-label={t("analysis")} dir={dir} className={`glass pointer-events-auto absolute z-10 flex flex-col overflow-hidden rounded-[1.1rem] ${place}`}>
       {upright || (open && !phone) ? (
         <>
           <div className="no-bar flex shrink-0 items-center gap-1 overflow-x-auto p-1.5">

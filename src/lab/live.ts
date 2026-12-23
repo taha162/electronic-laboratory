@@ -9,6 +9,7 @@ import { create } from "zustand";
 import { useBench, type Snapshot } from "@/store/bench";
 import { useUi } from "@/ui/uiState";
 import { Analysis, type Path, type Quantity, type Target } from "./analysis";
+import { circuitVersion } from "./circuitVersion";
 import { niceMax } from "./scale";
 import { useSim } from "./simController";
 
@@ -105,6 +106,9 @@ export function currentAnalysis(): Analysis | null {
   const an = analysisNow();
   return an && wiringKey(an.built.snap) === wiringKey(useBench.getState()) ? an : null;
 }
+/** whether a reading was computed for exactly the circuit now on the bench, its knobs included */
+export const isFresh = (an: Analysis): boolean => !useSim.getState().error && circuitVersion(an.built.snap) === circuitVersion(useBench.getState());
+
 /**
  * A value the views redraw from, taken up just after the next painted frame: the knob or the cord in
  * hand answers first, the drawings follow. Several changes within a frame count as one.

@@ -55,6 +55,7 @@ The KL-23001, KL-23002 and KL-23003 boards are laid out from photographs of the 
 * **Live schematic** – the circuit that is *really wired*, drawn beside the bench: a fixed layout per board with your cords on it. It follows every cord, part and board change. Tap a point, component or cord in it to read it; it is marked on the bench too. With *Inspect* on, a tap on the bench reads instead of wiring. *Path to…* shows how two places are joined electrically, or that they are not.
 * **Voltage X-ray** – every point coloured by its voltage against ground, with its number and a legend. Ground is green, a floating point is grey and dashed and has no value.
 * **Current** – conventional current in every cord, printed line and component, with direction, size and number; open parts are named as open. For AC circuits choose RMS, DC mean or a slowed-down instant. *Table* lists the same values.
+* **Physics Microscope** – opens a component of your circuit at three levels: the idea in plain words; the equations with this circuit's numbers, its characteristic and operating point; and a drawing of the inside that follows the state. Calculated values, derived values, illustrations and what the simulator does not represent look different from each other. *What if…* solves the same circuit with another supply, value, gain or temperature beside the bench and never changes it.
 * **Fault Hunt** – 11 benches with one hidden fault each: 8 in the circuit, 3 in the way it is measured. Measure freely, record evidence, name the cause, repair it. The marks count the whole way, not only the answer. Your own bench waits aside.
 * **Guide me** – looks at the circuit that is really wired, says what is wrong, missing or worth reading, and shows more each time you ask: a thought, the place, then the way of the cord. *Show me* wires a whole step, asks before it touches your own cords, and marks the ones it laid with dashes. Ctrl+Z / Ctrl+Y undo / redo the wiring.
 * **Tour** – about two minutes on a practice circuit, offered once and always there under Help.
@@ -69,6 +70,8 @@ src/sim/            MNA circuit solver (pure TypeScript, runs in a Web Worker)
   solver.ts         Newton-Raphson + SPICE-style junction limiting, trapezoidal/BE companion
                     models, DC operating point with gmin/source stepping, two-stage op-amp
                     macromodel (GBW 1 MHz, slew 0.5 V/µs), per-node and per-part power statistics
+  devices.ts        the device equations, shared by the solver and the microscope
+  temperature.ts    diodes and transistors at another temperature, for hypothetical runs only
   models.ts         1N4001/1N4148/1N34A/Zener/LED, 2N3904/C1815/2N2904/2N3906, 2SK30A/N-MOSFET, uA741
   measure.ts        DSO-style measurements
 src/lab/
@@ -78,6 +81,9 @@ src/lab/
                     independent sub-circuits so only what you wired is solved
   analysis.ts       reads a solution: nets, currents of parts and cords, floating circuits, paths
   schematicLayout.ts, liveSchematic.ts   fixed layout per board; the student's wiring drawn on it
+  circuitVersion.ts one name per electrical circuit; tells current values from old ones
+  microscope.ts, microWords.ts   operating state, equations and characteristic of one component; its texts
+  whatIf.ts, simOnce.ts   a hypothetical circuit, solved in a second worker beside the bench
   live.ts           what the views share: selection, quantity, clock of the slowed-down view
   simController.ts  schedules simulations, derives meter readings
   realism.ts        Teaching / Real Lab: the table of effects, tolerances, scope limits
@@ -97,7 +103,8 @@ src/bench2d/        the 2D bench: layout in mm, pan / pinch / double-tap viewpor
                     sockets / knobs / meters, module board, scope, two multimeters, cords, guide, overlay of voltages and currents
 scripts/offline.mjs, sw.template.js   write public/sw.js after each build: the list of files kept on the device
 src/audio/          Web Audio foley, ambience and the simulated loudspeaker
-src/ui/             floating UI (Arabic RTL / English); lab/ holds the stages, charts and report
+src/ui/             floating UI (Arabic RTL / English); lab/ holds the stages, charts and report,
+                    micro/ the Physics Microscope
 ```
 
 Adding a module or experiment only needs data: describe the board in `src/lab/modules/` (socket coordinates, printed traces, parts with models) — the printed artwork, sockets and netlist are generated from it — and add steps to `src/lab/experiments.ts`.
