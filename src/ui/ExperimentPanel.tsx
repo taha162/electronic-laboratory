@@ -20,8 +20,8 @@ function Panel({ children, onClose, title, scrollKey }: { children: React.ReactN
     body.current?.scrollTo({ top: 0 });
   }, [scrollKey]);
   return (
-    <aside className="glass sheet-in pointer-events-auto absolute end-3 top-[4.4rem] bottom-[7.9rem] sm:bottom-[5.2rem] z-20 flex w-[min(30rem,calc(100vw-1.5rem))] flex-col rounded-[1.25rem]">
-      <header className="flex items-center justify-between gap-2 border-b border-[var(--color-edge)] py-2.5 pe-2.5 ps-4">
+    <aside className="glass sheet-in pointer-events-auto absolute end-3 top-[var(--top-h,4.4rem)] bottom-[7.9rem] sm:bottom-[calc(var(--dock-h,4.4rem)+0.8rem)] z-20 [@media(max-height:519px)]:top-2 [@media(max-height:519px)]:bottom-2 [@media(max-height:519px)]:z-30 flex w-[min(30rem,calc(100vw-1.5rem))] flex-col rounded-[1.25rem]">
+      <header className="flex items-center justify-between gap-2 border-b border-[var(--color-edge)] py-2.5 pe-2.5 ps-4 [@media(max-height:519px)]:py-0.5">
         <h2 className="silk truncate">{title}</h2>
         <button className="btn btn-ghost icon-btn !rounded-full" onClick={onClose} aria-label={t("close")}>
           <Icon name="close" />
@@ -131,6 +131,9 @@ const EMPTY_TABLE: string[][] = [];
 function ResultsTable({ expId, table }: { expId: string; table: TableDef }) {
   const { lang, t } = useT();
   const data = useBench((s) => s.results[expId]?.[table.id] ?? EMPTY_TABLE);
+  // each value keeps the mode it was recorded in, whatever the mode is now
+  const modes = useBench((s) => s.resultModes[expId]?.[table.id] ?? EMPTY_TABLE);
+  const anyReal = data.some((r, ri) => r?.some((v, ci) => v && modes[ri]?.[ci] === "r"));
   const [focus, setFocus] = useState<[number, number] | null>(null);
   const [showPlot, setShowPlot] = useState(false);
   const chips = useReadingChips();
@@ -160,9 +163,14 @@ function ResultsTable({ expId, table }: { expId: string; table: TableDef }) {
               <tr key={ri}>
                 <td className="border border-[var(--color-edge)] bg-[var(--color-wash)] px-1.5 py-1 whitespace-nowrap">{(lang === "ar" && table.rowsAr?.[ri]) || r}</td>
                 {table.cols.map((c, ci) => (
-                  <td key={ci} className="border border-[var(--color-edge)] p-0">
+                  <td key={ci} className="relative border border-[var(--color-edge)] p-0" title={data[ri]?.[ci] && modes[ri]?.[ci] ? t(modes[ri][ci] === "r" ? "takenIn" : "takenInT") : undefined}>
+                    {data[ri]?.[ci] && modes[ri]?.[ci] === "r" && (
+                      <span aria-hidden className="pointer-events-none absolute end-0.5 top-0 text-[8.5px] font-bold leading-none text-[#a85a00]" data-taken="real">
+                        R
+                      </span>
+                    )}
                     <input
-                      aria-label={`${(lang === "ar" && table.rowsAr?.[ri]) || r} · ${(lang === "ar" && table.colsAr?.[ci]) || c}`}
+                      aria-label={`${data[ri]?.[ci] && modes[ri]?.[ci] === "r" ? `${t("takenIn")} · ` : ""}${(lang === "ar" && table.rowsAr?.[ri]) || r} · ${(lang === "ar" && table.colsAr?.[ci]) || c}`}
                       className="w-full min-w-[3.4rem] !rounded-none !border-0 !bg-transparent text-center font-mono focus:!bg-[rgba(28,95,212,0.1)]"
                       value={data[ri]?.[ci] ?? ""}
                       onFocus={() => setFocus([ri, ci])}
@@ -175,6 +183,11 @@ function ResultsTable({ expId, table }: { expId: string; table: TableDef }) {
           </tbody>
         </table>
       </div>
+      {anyReal && (
+        <p className="mt-1 text-[11px] text-[var(--color-mute)]">
+          <b className="text-[#a85a00]">R</b> = {t("takenIn")}
+        </p>
+      )}
       {focus && (
         <div className="mt-1.5 flex flex-wrap gap-1" title={t("capture")}>
           {chips.map((c) => (

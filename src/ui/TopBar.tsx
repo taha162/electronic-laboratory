@@ -1,10 +1,10 @@
 "use client";
 import { Icon } from "./icons";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useBench } from "@/store/bench";
 import { EXPERIMENT_BY_ID } from "@/lab/experiments";
 import { useT } from "./i18n";
-import { useUi } from "./uiState";
+import { openInstruments, useUi } from "./uiState";
 import { usePhone } from "./usePhone";
 
 /** the lab's mark: a sine on a screen, the same trace the scope shows */
@@ -48,8 +48,22 @@ export function TopBar() {
   const [more, setMore] = useState(false);
   const { phone, landscape } = usePhone();
   const cap = phone ? "btn key-cap" : "btn btn-ghost";
+  const mode = useBench((s) => s.labMode ?? "teach");
+  // on a tablet the bar takes two rows; what hangs below it asks for its height
+  const bar = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const root = document.documentElement.style;
+    if (phone || !bar.current) return void root.removeProperty("--top-h");
+    const el = bar.current;
+    const ro = new ResizeObserver(() => root.setProperty("--top-h", `${el.offsetHeight - 2}px`));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [phone]);
   const extras = (
     <>
+      <button className="btn btn-ghost" data-on={panel === "dmm"} aria-label={`${t("modeBtn")}: ${t(`mode_${mode}`)}`} title={t("modeBtn")} onClick={() => openInstruments("mode")}>
+        <Icon name="gauge" /> <span className={phone ? "" : "hidden xl:inline"}>{t(`mode_${mode}`)}</span>
+      </button>
       <button className="btn btn-ghost" data-on={sound} title={t("sound")} onClick={() => st.setSound(!sound)}>
         <Icon name={sound ? "soundOn" : "soundOff"} /> {phone && <span>{t("sound")}</span>}
       </button>
@@ -62,7 +76,7 @@ export function TopBar() {
     </>
   );
   return (
-    <div className={`pointer-events-none absolute inset-x-0 top-0 flex items-start justify-between ${phone ? "gap-1.5 p-2" : "flex-wrap gap-2 p-3"}`}>
+    <div ref={bar} className={`pointer-events-none absolute inset-x-0 top-0 flex items-start justify-between ${phone ? "gap-1.5 p-2" : "flex-wrap gap-2 p-3"}`}>
       {/* on a phone on its side the schematic takes this place */}
       {phone && landscape && schematic ? <span /> : <Nameplate compact={phone} />}
       <div className={`glass pointer-events-auto relative flex shrink-0 items-center rounded-[1.1rem] ${phone ? "gap-0.5 p-1" : "gap-1 p-1.5"}`}>

@@ -208,7 +208,7 @@ async function hands(kind) {
 
   // every panel is on the screen, and its close button works
   for (const lang of ["ar", "en"])
-    for (const p of ["experiment", "scope", "saves", "help"]) {
+    for (const p of ["experiment", "scope", "saves", "help", "dmm"]) {
       await lab(page, ([l, p]) => {
         const b = window.__lab.bench.getState();
         b.setLang(l);
@@ -243,7 +243,7 @@ async function hands(kind) {
 
   // main controls are big enough for a finger
   if (kind === "phone") {
-    for (const p of ["none", "experiment", "scope", "saves", "help"]) {
+    for (const p of ["none", "experiment", "scope", "saves", "help", "dmm"]) {
       await lab(page, (p) => {
         const b = window.__lab.bench.getState();
         b.setPanel("none");
@@ -435,6 +435,146 @@ async function views(kind, lang) {
   await ctx.close();
 }
 
+/** the instruments panel, the lab modes, heat, the fuse, and what the oscilloscope says when it has nothing to measure */
+async function instruments(kind, lang) {
+  const { ctx, page, problems } = await open(kind);
+  const say = `${kind}/${lang}`;
+  const T = (en, ar) => (lang === "en" ? en : ar);
+  await ready(page);
+  const fresh = (mod) => lab(page, ([l, mod]) => {
+    const b = window.__lab.bench.getState();
+    b.setLang(l), b.setPanel("none"), b.clearWires(), b.setModule(mod), b.setLabMode("teach");
+    for (const k of ["dmm.v", "dmm.com"]) b.attachLead(k, null);
+    window.__lab.ui.getState().setPartsOpen(false);
+  }, [lang, mod]);
+  const tab = (en, ar) => page.getByRole("tab", { name: T(en, ar), exact: true }).click();
+  const remarks = () => page.locator('[data-meter="dmm"] [data-remark]').evaluateAll((e) => e.map((x) => x.dataset.remark));
+  const until = (f, a) => page.waitForFunction(f, a, { timeout: 15000 }).then(() => true, () => false);
+
+  // a reading is tapped: the panel opens at the meters
+  await fresh("kl23001");
+  await settled(page);
+  await page.locator("button.lcd").filter({ hasText: /①|1/ }).first().click();
+  await page.locator('[data-meter="dmm"]').waitFor();
+  check((await remarks()).join() === "noLeads", `${say}: a tapped reading opens the panel, which says that the leads hang free`, await remarks());
+
+  // an ammeter across a supply: explained, the supply limits, the fuse blows, a new one is put in
+  await page.locator('[data-meter="dmm"]').getByRole("radio", { name: T("DC current", "تيار مستمر") }).click();
+  await lab(page, () => {
+    const b = window.__lab.bench.getState();
+    b.attachLead("dmm.v", "tr:ps.p12"), b.attachLead("dmm.com", "tr:ps.gnd");
+  });
+  const told = await until(() => document.querySelector('[data-remark="shortsSource"], [data-remark="fuse"]'));
+  check(told, `${say}: an ammeter across a supply is explained`);
+  check(await until(() => window.__lab.bench.getState().fuses.includes("dmm")), `${say}: and its fuse blows`);
+  await until(() => document.querySelector('[data-remark="fuse"]'));
+  check((await lab(page, () => window.__lab.sim.getState().readings.dmm.text)) === "0.0" && (await remarks()).includes("fuse"), `${say}: then it reads nothing, and says why`, await remarks());
+  await lab(page, () => window.__lab.bench.getState().attachLead("dmm.v", null));
+  await page.getByRole("button", { name: T("Replace the fuse", "استبدل الفيوز") }).click();
+  check((await lab(page, () => window.__lab.bench.getState().fuses.length)) === 0, `${say}: the fuse is replaced`);
+
+  // a short circuit: the pill leads to the source, whose state is the calculated one
+  await lab(page, () => (window.__lab.bench.getState().setPanel("none"), window.__lab.bench.getState().addWire("tr:ps.p5", "tr:ps.gnd")));
+  await page.locator('[data-alert="overload"]').click();
+  await until(() => document.querySelector('[data-source="src.ps.p5"]')?.dataset.state === "limit");
+  const src = await lab(page, () => [...document.querySelectorAll("[data-source]")].map((r) => [r.dataset.source, r.dataset.state, r.textContent]));
+  check(src.filter((x) => x[1] === "limit").map((x) => x[0]).join() === "src.ps.p5" && /1\.00 A/.test(src.find((x) => x[0] === "src.ps.p5")[2]), `${say}: only the shorted supply is in current limit, at 1 A`, src);
+  await lab(page, () => window.__lab.bench.getState().clearWires());
+
+  // the generator set in numbers
+  await page.locator('aside input[type="number"]').first().fill("2500");
+  await page.getByRole("button", { name: T("Set exactly", "ضبط دقيق") }).last().click();
+  await page.waitForTimeout(150);
+  const hz = await page.locator('aside input[type="number"]').first().inputValue();
+  check(Math.abs(+hz - 2500) < 5, `${say}: the generator takes an exact frequency`, hz);
+
+  // Real Lab: the wiring and the recorded result stay, the reading gets its limit
+  await lab(page, () => {
+    const b = window.__lab.bench.getState();
+    b.setExperiment("ex1"), b.setCell("ex1", window.__lab.EXPERIMENTS[0].tables[0].id, 0, 0, "0.5");
+    b.setDmmMode("dcv"), b.attachLead("dmm.v", "tr:ps.p12"), b.attachLead("dmm.com", "tr:ps.gnd");
+  });
+  await settled(page);
+  await tab("Mode", "الوضع");
+  const kept = () => lab(page, () => { const b = window.__lab.bench.getState(); return JSON.stringify([b.wires, b.leads, b.knobs, b.results]); });
+  const before = await kept();
+  await page.locator('[data-mode="real"]').click();
+  await settled(page);
+  check((await kept()) === before, `${say}: changing the mode leaves wiring, settings and results alone`);
+  check((await page.locator("[data-effects] > li").count()) >= 12, `${say}: the table of effects is there`);
+  await tab("Meters", "القياس");
+  await until(() => document.querySelector('[data-meter="dmm"] [data-limit]'));
+  const real = await lab(page, () => { const r = window.__lab.sim.getState().readings.dmm; return { v: r.value, exact: r.exact, lim: r.limit.abs }; });
+  check(real.v !== 12 && Math.abs(real.v - real.exact) <= real.lim && Math.abs(real.exact - 12) <= 0.24, `${say}: 12 V is read within the supply's and the meter's limits`, real);
+  check((await page.locator("[data-remarks]").count()) === 0, `${say}: explanations wait to be asked for`);
+  await page.locator('[data-meter="dmm"]').getByRole("button", { name: T("Explain this reading", "اشرح هذه القراءة") }).click();
+  check((await page.locator("[data-remarks]").count()) === 1, `${say}: and come when asked`);
+  await lab(page, () => {
+    const b = window.__lab.bench.getState();
+    b.setCell("ex1", window.__lab.EXPERIMENTS[0].tables[0].id, 0, 1, "0.6");
+    b.setPanel("experiment");
+  });
+  await page.locator("[data-card]").first().click();
+  check((await page.locator('[data-taken="real"]').count()) === 1, `${say}: of two results only the one taken in Real Lab mode is marked`, await page.locator('[data-taken="real"]').count());
+
+  // the oscilloscope with nothing to measure, and with a level that is never reached
+  await lab(page, () => {
+    const b = window.__lab.bench.getState();
+    b.setLabMode("teach"), b.setPanel("none");
+    const e = window.__lab.EXPERIMENTS.find((x) => x.id === "ex2");
+    window.__lab.applyStep(e.module, e.steps[2]);
+    b.attachLead("osc.ch2", null);
+    b.setPanel("scope");
+  });
+  await settled(page);
+  const notes = () => page.locator("[data-scope-notes]").textContent({ timeout: 3000 }).catch(() => "");
+  check(/CH2/.test(await notes()) && !/CH1/.test(await notes()), `${say}: the scope says that CH2 is not connected`, await notes());
+  await lab(page, () => window.__lab.bench.getState().setScope((s) => ({ ...s, trig: { ...s.trig, src: 0, mode: "normal", level: 19 } })));
+  await page.waitForTimeout(200);
+  check(/trigger|القدح/.test(await notes()), `${say}: and that it waits for a trigger`, await notes());
+  await page.getByRole("combobox", { name: /CH1: (Probe|المجس)/ }).selectOption("10");
+  await settled(page);
+  check((await lab(page, () => window.__lab.sim.getState().built.circuit.elements.find((e) => e.id === "osc.r1").r)) === 1e7, `${say}: a 10X probe is a 10 MΩ load`);
+
+  // a part far above its rating: it warms up, is announced, fails, and is replaced
+  await fresh("breadboard");
+  await lab(page, () => {
+    const L = window.__lab;
+    L.bench.setState({ customParts: [{ id: "R9", kind: "R", value: 100, label: "R9", pins: ["bb.b5", "bb.b12"], gpins: ["m:bb.b5", "m:bb.b12"] }] });
+    L.bench.getState().addWire("tr:ps.p12", "m:bb.a5"), L.bench.getState().addWire("m:bb.a12", "tr:ps.gnd");
+  });
+  check(await until(() => document.querySelector('[data-alert="hot"]')), `${say}: an overloaded resistor is announced`);
+  check(/×5/.test(await page.locator('[data-alert="hot"]').textContent().catch(() => "")), `${say}: with the speed of the thermal time`);
+  await page.locator('[data-alert="hot"]').click({ timeout: 3000 }).catch(() => {});
+  check(await until(() => document.querySelector('[data-heat="u.R9"][data-level="failed"]')), `${say}: it fails, as the heat page shows`);
+  await page.locator('[data-heat="u.R9"]').getByRole("button").click();
+  await lab(page, () => window.__lab.bench.getState().setPower(false));
+  await page.waitForTimeout(400);
+  const now = await lab(page, () => ({ damaged: window.__lab.bench.getState().damaged, h: window.__lab.heat.getState().h["u.R9"] ?? 0 }));
+  check(!now.damaged.length && now.h < 0.7, `${say}: a new part is whole and cool`, now);
+  await lab(page, () => window.__lab.bench.getState().setPower(true));
+
+  // every page of the panel fits, with names, large controls and real numbers
+  for (const t of ["meters", "sources", "heat", "mode"]) {
+    await lab(page, (t) => (window.__lab.ui.setState({ instTab: t }), window.__lab.bench.getState().panel !== "dmm" && window.__lab.bench.getState().setPanel("dmm")), t);
+    await page.waitForTimeout(350);
+    const s = await lab(page, () => {
+      const a = document.querySelector("aside"), r = a.getBoundingClientRect(), body = a.querySelector(".overflow-y-auto");
+      const c = [...a.querySelectorAll("button, input, select")];
+      return {
+        out: r.left < -1 || r.right > innerWidth + 1 || r.bottom > innerHeight + 1 || body.scrollWidth > body.clientWidth + 1,
+        nan: /NaN|undefined|Infinity/.test(a.textContent),
+        unnamed: c.filter((e) => e.tagName === "BUTTON" && !(e.getAttribute("aria-label") || e.textContent.trim())).length,
+        small: c.filter((e) => { const q = (e.closest("label") ?? e).getBoundingClientRect(); return q.height < 43.5 || q.width < 40; }).map((e) => e.getAttribute("aria-label") || e.textContent || e.type),
+      };
+    });
+    check(!s.out && !s.nan && !s.unnamed && (kind !== "phone" || !s.small.length), `${say}: the ${t} page fits, with named controls`, s);
+    if (SHOTS) await page.screenshot({ path: `${SHOTS}/inst-${t}-${kind}-${lang}.png` });
+  }
+  check(!problems.length, `${say}: no console errors with the instruments`, problems.slice(0, 5));
+  await ctx.close();
+}
+
 /** someone who asked for less motion, on a phone on its side */
 async function calm() {
   const { ctx, page, problems } = await open("phone", { prepare: async (p) => (await p.emulateMedia({ reducedMotion: "reduce" }), p.setViewportSize({ width: 750, height: 342 })) });
@@ -520,10 +660,14 @@ async function visit() {
 }
 
 try {
-  await Promise.all([walk("desktop", ["ex1", "ex2", "ex3", "ex7"]), walk("desktop", ["ex4", "ex5", "ex6", "rc"]), walk("phone", ["ex1", "ex2", "ex3", "ex4", "ex5", "ex6", "ex7", "rc"])]);
-  await Promise.all([hands("desktop"), hands("phone"), trouble()]);
-  await Promise.all([views("desktop", "en"), views("phone", "ar"), calm()]);
-  await visit(); // alone, it measures time
+  if (process.env.ONLY === "instruments") await Promise.all([instruments("desktop", "en"), instruments("phone", "ar")]);
+  else {
+    await Promise.all([walk("desktop", ["ex1", "ex2", "ex3", "ex7"]), walk("desktop", ["ex4", "ex5", "ex6", "rc"]), walk("phone", ["ex1", "ex2", "ex3", "ex4", "ex5", "ex6", "ex7", "rc"])]);
+    await Promise.all([hands("desktop"), hands("phone"), trouble()]);
+    await Promise.all([views("desktop", "en"), views("phone", "ar"), calm()]);
+    await Promise.all([instruments("desktop", "en"), instruments("phone", "ar")]);
+    await visit(); // alone, it measures time
+  }
 } catch (e) {
   failed++;
   console.log("FAIL the suite stopped:", e);

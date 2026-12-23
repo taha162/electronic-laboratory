@@ -25,6 +25,71 @@ The schematic, the X-ray, the current view, the tables and the inspector do not 
 * **Values belong to the wiring they were computed for.** After a change they are hidden until the new solution is there.
 * **The schematic** (`src/lab/schematicLayout.ts`, `liveSchematic.ts`) has a fixed layout per board, taken from the board's own print. The student's cords are drawn on it from the netlist.
 
+## Teaching and Real Lab modes
+
+The circuit's physics is the same in both. Real Lab adds what makes one real bench differ from the nominal one. This table is `EFFECTS` in `src/lab/realism.ts`; the app shows it under *Instruments → Mode*.
+
+| Effect | Teaching | Real Lab | Figures |
+| --- | --- | --- | --- |
+| Meter loading | on: 10 MΩ multimeter, 1 MΩ scope (10 MΩ at 10X) | as in Teaching | published |
+| Ammeter burden voltage | on: 4.7 Ω in the mA range | as in Teaching | assumed |
+| Multimeter fuse, 400 mA | on: it can blow | as in Teaching | partly published |
+| Source output impedance and current limit | on: generator 50 Ω, supplies limit their current | as in Teaching | partly published |
+| Meter accuracy | exact value | a fixed error inside each meter's limits | partly published |
+| Meter resolution | on: 4000 counts, automatic range | as in Teaching | published |
+| What the AC ranges measure | true RMS of the AC part | rectified average × 1.11: right for a sine only | assumed |
+| Component tolerances | off: printed values | on: R ±5 %, C ±10 % (electrolytic ±20 %), transistors ±30 % gain… | assumed |
+| Source and dial accuracy | off: exactly as set | on: supplies ±2 %, generator and mains ±3 % | assumed |
+| Oscilloscope noise | off | on: about 0.13 division peak to peak | assumed |
+| Oscilloscope resolution and range | unlimited; a signal beyond the screen is reported | 8 bits over the screen's 8 divisions; beyond it the signal is cut off | assumed |
+| Oscilloscope voltage accuracy | exact | a fixed error within ±2 % | published |
+| Bandwidth and probe capacitance | off | 5 MHz and 100 pF at 1X, 100 MHz and 15 pF at 10X | partly published |
+| Sampling rate | not limiting: up to 8000 computed points per record | the same: aliasing is not modelled | model |
+| Thermal time | 5 times faster than real | real speed (×1) | assumed |
+| Explanations of the readings | shown, with what an ideal meter would read | hidden until asked for; the reading's uncertainty is shown | model |
+
+* Every deviation is fixed by the part's name, not drawn anew: the same part is off by the same amount every time, by at most 0.8 of its tolerance. It is an example of a real bench, not a measurement of the university's.
+* Changing the mode changes live readings only. Wiring, settings and recorded results stay. Every recorded value keeps the mode it was taken in; those from Real Lab are marked *R*. Results from before the modes existed have no mark.
+* A saved experiment restores its own mode.
+* The accepted readings of the 58 steps (`tests/baseline/accepted.json`) are Teaching values.
+
+## Instruments
+
+**Multimeters** (`src/lab/dmm.ts`)
+
+* Ranges, 3999 counts, accuracy of DC voltage, AC voltage and DC current, more than 10 MΩ and the 400 mA fast fuse are from the [MT-1232 manual](https://www.manualslib.com/manual/1199781/Pro-S-Kit-Mt-1232.html?page=8). Accuracy of AC current, resistance and diode test is assumed.
+* The fuse carries 400 mA for ever and opens above 640 mA, sooner the larger the current. This curve is assumed. Voltage, resistance and diode test do not need the fuse.
+* The explanations (`src/lab/advice.ts`) are derived from the solved circuit: what the meter is connected to, what flows through it, whether the circuit is live. *An ideal meter would read* is a second solution without the meter's own resistance; it is given for DC only.
+
+**Oscilloscope** (`src/scope/renderScope.ts`)
+
+* Bandwidth, 1 MΩ, ±2 % and the probe figures are from [FNIRSI](https://www.fnirsi.com/products/1013d). Independent reviews found [less bandwidth](https://www.cnx-software.com/2022/11/16/fnirsi-1013d-teardown-and-mini-review-a-portable-oscilloscope-based-on-allwinner-cpu-anlogic-fgpa/). At the generator's 100 kHz neither figure matters.
+* The trigger looks at the signal before the noise is added.
+* In normal and single mode nothing is shown until the signal crosses the level. A channel without a probe has no measurement (`----`), which is not 0 V.
+* The real instrument has AC and DC coupling. GND is kept as a teaching aid.
+
+**Sources**
+
+* The generator's 50 Ω is printed on the panel. Its offset is always zero: the trainer has no offset control.
+* *Current limit* is shown only while the solver has the source in current limit.
+
+## Heat
+
+`src/lab/thermal.ts` gives each part one number, its temperature rise as a share of the rise at rated power: `h' = (P / Prated − h) / τ`. P is the mean power from the solution.
+
+| Level | h | Meaning |
+| --- | --- | --- |
+| normal | below 0.7 | – |
+| elevated | 0.7 to 1 | near its rating |
+| excessive | above 1 | above its rating |
+| failed | 2.5 | the part opens until it is replaced |
+
+* A part under 2.5 times its rating therefore never fails in this model. A real one would age.
+* **Assumed:** every time constant (8 to 40 s), the failure threshold and the ratings without a source in `heatOf`.
+* **Published:** 1N4001 ([Vishay](https://www.vishay.com/docs/88503/1n4001.pdf)), 1N4148 ([Vishay](https://www.vishay.com/docs/81857/1n4148.pdf)), 2N3904 ([onsemi](https://www.onsemi.com/pdf/datasheet/2n3904-d.pdf)), ¼ W resistor ([Yageo CFR-25](https://yageogroup.com/content/datasheet/asset/file/YAGEO-CFR_DATASHEET)). Only parts with a published figure get an estimated temperature.
+* Thermal time runs 5 times faster in Teaching mode. The factor is on the screen.
+* Heat does not change the electrical behaviour until the part fails.
+
 ## Tolerances checked by the tests
 
 | What | Reference | Limit |
@@ -63,12 +128,14 @@ No published figure was found for these. They are plausible values, not specific
 | Ohm and diode test sources | 0.6 V / 1 kΩ and 3 V / 2.2 kΩ | same |
 | Leak from the scope's common to earth | 1 MΩ | same |
 | Load ratings of the KL-23002 | R7 1 W, R8 5 W | `src/lab/modules/others.ts` |
-| Ratings of the other parts | by kind (resistor ¼ W, 1N4001 1.5 W, …) | `ratingOf`, `src/lab/simController.ts` |
-| Burn-out | after 2.5 s above 2.5 × the rating | same |
+| Ratings without a source, thermal time constants, failure at 2.5 × the rated rise | see *Heat* | `src/lab/thermal.ts` |
+| Tolerances of parts and sources | see the mode table | `src/lab/realism.ts` |
+| Scope noise, 8 bits, probe capacitance | 0.018 div RMS, 256 levels, 100 pF / 15 pF | same |
+| Fuse curve | holds 400 mA, opens above 640 mA | `src/lab/thermal.ts` |
 
 ## Deliberate simplifications
 
-* Temperature is fixed at 27 °C. Parts heat up only for the purpose of the overload warning.
+* The device equations use a fixed 27 °C. Heat decides when a part fails, not how it conducts.
 * No junction capacitance, charge storage or series resistance. High-frequency roll-off of transistors is therefore missing; only the circuit's own capacitors shape the response.
 * Ordinary diodes and the base-emitter junction do not break down in reverse. In the voltage multiplier the diodes come close to the 1N4001's 50 V limit.
 * The Zeners' dynamic resistance is about 1 Ω where a real 1N4740A has about 7 Ω, so regulation looks slightly better than on the bench.
@@ -79,4 +146,6 @@ No published figure was found for these. They are plausible values, not specific
 * A meter with a lead in the air reads zero (Ω and diode test: OL). Real high-impedance meters may drift.
 * The oscilloscope's AC coupling is ideal: it removes exactly the mean.
 * The contacts of relay K1 (NO, COM, NC) are not modelled: they appear in the schematic as unconnected sockets. Q1 of the KL-23001 and Q4, R18 and S1 of the KL-23003 are printed only and are left out of it.
-* The noise on the scope's trace is decoration. Measurements use the computed signal.
+* The scope's sampling rate is not modelled: no aliasing.
+* The meter's 400 mV range has more than 40 MΩ in reality; the model uses 10 MΩ. The 10 A socket is not modelled separately.
+* The supplies themselves do not heat up.

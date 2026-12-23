@@ -229,7 +229,9 @@ export class Analysis {
       this.part("src.ac2", "AC", "9V~", "", ["tr:ac.ct", "tr:ac.b"], { names: ["0V", "9V"] });
     }
     for (const n of [1, 2, 3, 4]) this.part(`vr${n}`, "VR", `VR${n}`, `${VR_LABELS[`vr${n}`]} · ${Math.round((k[`vr${n}`] ?? 0.5) * 100)}%`, ["a", "b", "c"].map((x) => `tr:vr${n}.${x}`));
-    const two = (id: string, kind: AnyKind, label: string, a: string, b: string, el = id) => this.part(id, kind, label, "", [a, b], { into: [[[el, 1]], [[el, -1]]] });
+    // `el2`: a second branch beside the first (the capacitance of a scope input in Real Lab mode)
+    const two = (id: string, kind: AnyKind, label: string, a: string, b: string, el = id, el2?: string) =>
+      this.part(id, kind, label, "", [a, b], { into: el2 ? [[[el, 1], [el2, 1]], [[el, -1], [el2, -1]]] : [[[el, 1]], [[el, -1]]] });
     two("spk", "SPK", "Speaker", "tr:spk.p", "tr:spk.n");
     two("dvm.v", "VM", "DVM", "tr:dvm.v", "tr:dvm.com", "dvm.r");
     two("dvm.a", "AMM", "DVM", "tr:dvm.a", "tr:dvm.com", "dvm.am");
@@ -240,8 +242,8 @@ export class Analysis {
     two("m4", "AMM", "AC mA", "tr:m4.p", "tr:m4.n", "m4.am");
     two("m4.1a", "AMM", "AC 1A", "tr:m4.p1a", "tr:m4.n", "m4.am1");
     // the scope's inputs: 1 MΩ to its own common
-    if (s.leads["osc.ch1"]) two("ch1", "SCOPE", "CH1", "osc.ch1", "osc.ch1g", "osc.r1");
-    if (s.leads["osc.ch2"]) two("ch2", "SCOPE", "CH2", "osc.ch2", "osc.ch2g", "osc.r2");
+    if (s.leads["osc.ch1"]) two("ch1", "SCOPE", "CH1", "osc.ch1", "osc.ch1g", "osc.r1", "osc.c1");
+    if (s.leads["osc.ch2"]) two("ch2", "SCOPE", "CH2", "osc.ch2", "osc.ch2g", "osc.r2", "osc.c2");
     if (this.built.nodeOf("osc.ch1g") !== 0) this.part("osc.leak", "R", "scope", "1MΩ", ["osc.ch1g", "earth"]);
     for (const [id, mode] of [["dmm", s.dmmMode], ["dmm2", s.dmm2Mode ?? "dca"]] as const) {
       if (mode === "off") continue;
@@ -310,6 +312,7 @@ export class Analysis {
 
   private partState(p: PartInfo): PartState {
     if ((this.built.snap.damaged ?? []).includes(p.id)) return "burnt";
+    if (p.kind === "AMM" && (this.built.snap.fuses as string[] | undefined)?.includes(p.id)) return "burnt"; // its fuse
     if (p.pins.length > 1 && p.pins.every((q) => q.net === p.pins[0].net)) return "short";
     const known = p.pins.some((q) => q.into.some(([b]) => this.branch.has(b)));
     if (known) return p.pins.some((q) => Math.max(this.current(q.into).rms, Math.abs(this.current(q.into).mean)) >= NO_CURRENT) ? "active" : "idle";

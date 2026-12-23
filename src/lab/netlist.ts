@@ -8,6 +8,8 @@ import { BJTS, DIODES, FETS, JFET_GATE, OPAMPS, opampMacro } from "@/sim/models"
 import type { CustomPart, PartDef } from "./types";
 import { TRAINER_JACKS, VR_VALUES, adjVoltage, fgAmplitudeVpp, fgFrequency } from "./trainer";
 import { getModule } from "./modules";
+import { DMM_INPUT, DMM_SHUNT } from "./dmm";
+import { deviation, SCOPE_LIMITS, sourceFactor, type LabMode } from "./realism";
 import type { DmmMode, Snapshot } from "@/store/bench";
 
 export const AC_FREQ = 50; // mains frequency (Iraq)
@@ -27,6 +29,8 @@ export const SOURCE_LIMITS: Record<string, { lim: number; name: string }> = {
   "src.ac2": { lim: 1, name: "9V AC" },
 };
 export const AC_VRMS = 9;
+/** output resistances (Ω): 50 Ω is printed on the generator, the others are ASSUMED */
+export const SOURCE_RS = { fg: 50, dc: 0.05, ac: 0.8 };
 
 class UnionFind {
   parent = new Map<string, string>();
@@ -73,6 +77,8 @@ export interface BuiltCircuit {
    * follows and `plus` the source voltages in between. null = floating: nothing sets its potential.
    */
   tieOf: (id: string) => Tie | null;
+  /** Teaching or Real Lab: decides tolerances and the scope's input capacitance */
+  mode: LabMode;
   /** instruments with a lead that reaches no part of the live circuit: they measure nothing */
   open: Set<string>;
   /** signature used to skip identical re-simulations */
@@ -259,6 +265,7 @@ export function fgSettings(knobs: Record<string, number>) {
 
 export function buildCircuit(s: Snapshot): BuiltCircuit {
   const damaged = new Set(s.damaged ?? []);
+  const mode: LabMode = s.labMode ?? "teach";
   const mod = getModule(s.moduleId);
   const uf = new UnionFind();
   uf.add(EARTH);
@@ -326,10 +333,16 @@ export function buildCircuit(s: Snapshot): BuiltCircuit {
   // ---------------- trainer sources ----------------
   if (s.power) {
     const fg = fgWaveform(k);
-    els.push({ t: "V", id: "src.fg", a: T("fg.out"), b: 0, w: fg, rs: 50 });
+    // what the dials really give (exactly their marks in Teaching mode)
+    if (fg.kind !== "dc") {
+      fg.amp *= sourceFactor(mode, "fg.amp", "fg.amp");
+      fg.freq *= sourceFactor(mode, "fg.freq", "fg.freq");
+    }
+    els.push({ t: "V", id: "src.fg", a: T("fg.out"), b: 0, w: fg, rs: SOURCE_RS.fg });
     if (degree.get("tr:fg.out") && fg.kind !== "dc") activeFreqs.push(fg.freq);
-    const dc = (id: string, v: number) => {
-      els.push({ t: "V", id: `src.${id}`, a: T(id), b: 0, w: { kind: "dc", v }, rs: 0.05, ilim: SOURCE_LIMITS[`src.${id}`]?.lim });
+    const dc = (id: string, nominal: number) => {
+      const v = nominal * sourceFactor(mode, id.startsWith("adj") ? "adj" : "ps", id);
+      els.push({ t: "V", id: `src.${id}`, a: T(id), b: 0, w: { kind: "dc", v }, rs: SOURCE_RS.dc, ilim: SOURCE_LIMITS[`src.${id}`]?.lim });
       probes.push({ id: `src:src.${id}`, kind: "i", el: `src.${id}` });
     };
     dc("ps.p5", 5);
@@ -339,16 +352,16 @@ export function buildCircuit(s: Snapshot): BuiltCircuit {
     const va = adjVoltage(k["adj.v"] ?? 0);
     dc("adj.vp", va);
     dc("adj.vm", -va);
-    const acAmp = AC_VRMS * Math.SQRT2;
-    els.push({ t: "V", id: "src.ac1", a: T("ac.a"), b: T("ac.ct"), w: { kind: "sine", amp: acAmp, freq: AC_FREQ, offset: 0 }, rs: 0.8, ilim: SOURCE_LIMITS["src.ac1"].lim });
-    els.push({ t: "V", id: "src.ac2", a: T("ac.ct"), b: T("ac.b"), w: { kind: "sine", amp: acAmp, freq: AC_FREQ, offset: 0 }, rs: 0.8, ilim: SOURCE_LIMITS["src.ac2"].lim });
+    const acAmp = AC_VRMS * Math.SQRT2 * sourceFactor(mode, "ac", "ac");
+    els.push({ t: "V", id: "src.ac1", a: T("ac.a"), b: T("ac.ct"), w: { kind: "sine", amp: acAmp, freq: AC_FREQ, offset: 0 }, rs: SOURCE_RS.ac, ilim: SOURCE_LIMITS["src.ac1"].lim });
+    els.push({ t: "V", id: "src.ac2", a: T("ac.ct"), b: T("ac.b"), w: { kind: "sine", amp: acAmp, freq: AC_FREQ, offset: 0 }, rs: SOURCE_RS.ac, ilim: SOURCE_LIMITS["src.ac2"].lim });
     probes.push({ id: "src:src.ac1", kind: "i", el: "src.ac1" }, { id: "src:src.ac2", kind: "i", el: "src.ac2" });
     if (degree.get("tr:ac.a") || degree.get("tr:ac.b")) activeFreqs.push(AC_FREQ);
   }
   // potentiometers VR1..VR4 (wiper position 0 => at A)
   for (const vr of ["vr1", "vr2", "vr3", "vr4"]) {
     const pos = Math.min(Math.max(k[vr] ?? 0.5, 0), 1);
-    const R = VR_VALUES[vr];
+    const R = VR_VALUES[vr] * deviation(mode, "KL-21001", vr, { kind: "POT" });
     els.push({ t: "R", id: `${vr}.ab`, a: T(`${vr}.a`), b: T(`${vr}.b`), r: Math.max(pos * R, 0.5) });
     els.push({ t: "R", id: `${vr}.bc`, a: T(`${vr}.b`), b: T(`${vr}.c`), r: Math.max((1 - pos) * R, 0.5) });
   }
@@ -384,18 +397,20 @@ export function buildCircuit(s: Snapshot): BuiltCircuit {
     if (damaged.has(gid)) return; // burnt-out part = open circuit
     if (p.deco || p.kind === "SW" || p.kind === "EXT") return; // printed only / open push button / patched from the trainer
     const n = p.pins.map((pin) => pinNode(pin, prefix));
+    // this very part against its print (1 in Teaching mode)
+    const dev = deviation(mode, mod.id, gid, p);
     switch (p.kind) {
       case "R":
-        els.push({ t: "R", id: gid, a: n[0], b: n[1], r: p.value ?? 1000 });
+        els.push({ t: "R", id: gid, a: n[0], b: n[1], r: (p.value ?? 1000) * dev });
         break;
       case "RV": {
         const pos = k[p.knob ?? ""] ?? 0.5;
-        els.push({ t: "R", id: gid, a: n[0], b: n[1], r: (p.min ?? 0) + pos * (p.value ?? 1e4) + 1 });
+        els.push({ t: "R", id: gid, a: n[0], b: n[1], r: ((p.min ?? 0) + pos * (p.value ?? 1e4)) * dev + 1 });
         break;
       }
       case "POT": {
         const pos = Math.min(Math.max(k[p.knob ?? ""] ?? 0.5, 0), 1);
-        const R = p.value ?? 1e3;
+        const R = (p.value ?? 1e3) * dev;
         els.push({ t: "R", id: `${gid}.ab`, a: n[0], b: n[1], r: Math.max(pos * R, 0.5) });
         els.push({ t: "R", id: `${gid}.bc`, a: n[1], b: n[2], r: Math.max((1 - pos) * R, 0.5) });
         break;
@@ -403,13 +418,13 @@ export function buildCircuit(s: Snapshot): BuiltCircuit {
       case "C":
       case "CP":
         hasReactive = true;
-        els.push({ t: "C", id: gid, a: n[0], b: n[1], c: p.value ?? 1e-6 });
+        els.push({ t: "C", id: gid, a: n[0], b: n[1], c: (p.value ?? 1e-6) * dev });
         break;
       case "L": {
         hasReactive = true;
         // winding resistance ~ 3 ohm per mH (min 1 ohm)
         const mid = internal();
-        const L = p.value ?? 10e-3;
+        const L = (p.value ?? 10e-3) * dev;
         els.push({ t: "R", id: `${gid}.rw`, a: n[0], b: mid, r: Math.max(1, L * 3e3) });
         els.push({ t: "L", id: gid, a: mid, b: n[1], l: L });
         break;
@@ -418,7 +433,7 @@ export function buildCircuit(s: Snapshot): BuiltCircuit {
       case "Z":
       case "LED": {
         const m = DIODES[p.model ?? (p.kind === "LED" ? "LED_RED" : p.kind === "Z" ? "1N4740" : "1N4148")];
-        els.push({ t: "D", id: gid, a: n[0], k: n[1], m });
+        els.push({ t: "D", id: gid, a: n[0], k: n[1], m: m.bv && dev !== 1 ? { ...m, bv: m.bv * dev } : m });
         if (p.kind === "LED") {
           ledIds.push(gid);
           probes.push({ id: `led:${gid}`, kind: "i", el: gid });
@@ -428,14 +443,14 @@ export function buildCircuit(s: Snapshot): BuiltCircuit {
       case "NPN":
       case "PNP": {
         const m = BJTS[p.model ?? (p.kind === "NPN" ? "2N3904" : "2N3906")];
-        els.push({ t: "Q", id: gid, c: n[0], b: n[1], e: n[2], m });
+        els.push({ t: "Q", id: gid, c: n[0], b: n[1], e: n[2], m: dev !== 1 ? { ...m, bf: m.bf * dev } : m });
         break;
       }
       case "NJF":
       case "NMOS": {
         // pins: [D, G, S]
         const m = FETS[p.model ?? (p.kind === "NJF" ? "2SK30" : "NMOS")];
-        els.push({ t: "F", id: gid, d: n[0], g: n[1], s: n[2], m });
+        els.push({ t: "F", id: gid, d: n[0], g: n[1], s: n[2], m: dev !== 1 ? { ...m, beta: m.beta * dev } : m });
         if (m.jfet) {
           // gate–channel junctions (anode on the gate for an N channel)
           const [a, b] = m.polarity === 1 ? [n[1], n[2]] : [n[2], n[1]];
@@ -461,7 +476,7 @@ export function buildCircuit(s: Snapshot): BuiltCircuit {
   for (const p of s.customParts as CustomPart[]) addPart({ ...p, pins: p.gpins }, "", `u.${p.id}`);
 
   // ---------------- instruments ----------------
-  // 1 MΩ inputs, measured against the scope's common (the ground clips)
+  // 1 MΩ inputs (10 MΩ behind a 10X probe), measured against the scope's common (the ground clips)
   const scopeCommon = nodeOf("osc.ch1g");
   // The floating battery scope still couples weakly to earth (through a USB charger's
   // Y-capacitor, a few MΩ at 50 Hz; 1 MΩ is used here). This also keeps a circuit that
@@ -473,7 +488,9 @@ export function buildCircuit(s: Snapshot): BuiltCircuit {
       probes.push({ id, kind: "v", a: scopeCommon, b: scopeCommon });
       continue;
     }
-    els.push({ t: "R", id: `osc.r${id.slice(2)}`, a: nodeOf(lead), b: scopeCommon, r: 1e6 });
+    const probe = SCOPE_LIMITS.probe[s.scope?.ch[+id.slice(2) - 1]?.probe ?? 1];
+    els.push({ t: "R", id: `osc.r${id.slice(2)}`, a: nodeOf(lead), b: scopeCommon, r: probe.r });
+    if (mode === "real" && activeFreqs.length) els.push({ t: "C", id: `osc.c${id.slice(2)}`, a: nodeOf(lead), b: scopeCommon, c: probe.c });
     probes.push({ id, kind: "v", a: nodeOf(lead), b: scopeCommon });
   }
 
@@ -484,12 +501,17 @@ export function buildCircuit(s: Snapshot): BuiltCircuit {
     switch (mode) {
       case "dcv":
       case "acv":
-        els.push({ t: "R", id: `${p}.r`, a: dv, b: dc, r: 10e6 });
+        els.push({ t: "R", id: `${p}.r`, a: dv, b: dc, r: DMM_INPUT });
         probes.push({ id: p, kind: "v", a: dv, b: dc });
         break;
       case "dca":
       case "aca":
-        els.push({ t: "AM", id: `${p}.am`, a: dv, b: dc, r: 4.7 }); // mA-range shunt (burden)
+        // a blown fuse leaves the mA socket open; volts, ohms and diode test do not pass through it
+        if (s.fuses?.includes(p)) {
+          probes.push({ id: p, kind: "v", a: dc, b: dc });
+          break;
+        }
+        els.push({ t: "AM", id: `${p}.am`, a: dv, b: dc, r: DMM_SHUNT }); // mA-range shunt (burden)
         probes.push({ id: p, kind: "i", el: `${p}.am` });
         break;
       case "ohm":
@@ -515,6 +537,8 @@ export function buildCircuit(s: Snapshot): BuiltCircuit {
   for (const p of s.customParts as CustomPart[]) for (const g of p.gpins) userNodes.add(nodeOf(g));
   const { circuit, probes: pr, tau, reactive, map, open, ties } = prune({ nodeCount: next, elements: els }, probes, userNodes);
   hasReactive = reactive;
+  // a scope probe hanging free is as open as one on a dead socket
+  for (const id of ["ch1", "ch2"] as const) if (!s.leads[`osc.${id}`]) open.add(id);
   const key = JSON.stringify([
     s.moduleId,
     s.wires.map((w) => [w.a, w.b]),
@@ -525,6 +549,9 @@ export function buildCircuit(s: Snapshot): BuiltCircuit {
     s.dmm2Mode,
     s.customParts.map((p) => [p.kind, p.value, p.model, p.gpins]),
     [...damaged],
+    s.fuses,
+    mode,
+    s.scope?.ch.map((c) => c.probe),
   ]);
   const nodeIndex = (id: string) => {
     const n0 = nodeOf(id);
@@ -532,7 +559,7 @@ export function buildCircuit(s: Snapshot): BuiltCircuit {
     return map.get(n0) ?? -1;
   };
   const tieOf = (id: string) => ties.get(nodeOf(id)) ?? null;
-  return { snap: s, circuit, probes: pr, nodeOf, nodeIndex, tieOf, activeFreqs, ledIds, hasReactive, tau, open, key };
+  return { snap: s, circuit, probes: pr, nodeOf, nodeIndex, tieOf, activeFreqs, ledIds, hasReactive, tau, open, key, mode };
 }
 
 /** choose settle / capture windows and steps for the transient run */

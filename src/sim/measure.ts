@@ -8,6 +8,8 @@ export interface Measurement {
   rms: number;
   /** RMS of AC component only */
   acRms: number;
+  /** mean of |v − mean|: what an average-responding AC meter rectifies */
+  acAvg: number;
   freq: number; // Hz, 0 if not periodic
   period: number; // s
 }
@@ -16,7 +18,7 @@ export function measure(t: ArrayLike<number>, v: ArrayLike<number>): Measurement
   const n = Math.min(t.length, v.length);
   if (n < 2) {
     const x = n ? v[0] : 0;
-    return { max: x, min: x, vpp: 0, mean: x, rms: Math.abs(x), acRms: 0, freq: 0, period: 0 };
+    return { max: x, min: x, vpp: 0, mean: x, rms: Math.abs(x), acRms: 0, acAvg: 0, freq: 0, period: 0 };
   }
   let max = -Infinity,
     min = Infinity;
@@ -70,7 +72,9 @@ export function measure(t: ArrayLike<number>, v: ArrayLike<number>): Measurement
   const mean = T > 0 ? s / T : v[0];
   const rms = T > 0 ? Math.sqrt(Math.max(s2 / T, 0)) : Math.abs(v[0]);
   const acRms = Math.sqrt(Math.max(rms * rms - mean * mean, 0));
-  return { max, min, vpp, mean, rms, acRms, freq, period };
+  let a = 0;
+  for (let i = i0 + 1; i <= i1; i++) a += 0.5 * (Math.abs(v[i] - mean) + Math.abs(v[i - 1] - mean)) * (t[i] - t[i - 1]);
+  return { max, min, vpp, mean, rms, acRms, acAvg: T > 0 ? a / T : 0, freq, period };
 }
 
 /** Engineering formatting, e.g. 1.00KHz, 500uS, 10.0V */

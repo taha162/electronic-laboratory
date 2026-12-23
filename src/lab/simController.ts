@@ -8,21 +8,36 @@ import { useBench, snapshotOf, type DmmMode } from "@/store/bench";
 import { getModule } from "./modules";
 import type { PartDef } from "./types";
 import { updateSpeaker } from "@/audio/audio";
+import { AC_BAND, fixed, formatDmm, limitOf, withError } from "./dmm";
+import { scatter } from "./realism";
+import { heatOf } from "./thermal";
+import { NO_LOADS, runHeat, type Load, type Loads } from "./heat";
+
+export { fixed, formatDmm };
 
 export interface Stress {
   id: string; // global element id (m.R1 / u.U123)
   label: string;
   power: number;
   rating: number;
-  /** "heat" = above rating, "burn" = destroyed */
-  level: "warm" | "hot";
 }
 
 export interface DmmReading {
   text: string;
   unit: string;
+  /** the value behind the display: with the meter's own error in Real Lab mode */
   value: number | null;
   mode: DmmMode;
+  /** what the circuit really gives the meter, without its error */
+  exact?: number | null;
+  /** accuracy limit of this reading (V, mA, Ω); null when the maker gives none for it */
+  limit?: { abs: number; pct: number; digits: number; spec: boolean } | null;
+  /** frequency of an AC reading (Hz) */
+  freq?: number;
+  /** true RMS of the AC part (V or A), beside what an average-responding meter makes of it */
+  trueAc?: number;
+  /** a lead reaches no part of the live circuit */
+  open?: boolean;
 }
 
 export interface Readings {
@@ -33,7 +48,10 @@ export interface Readings {
   led: Record<string, number>;
   /** supplies currently in current limit */
   overload: string[];
+  /** parts dissipating more than their rating */
   stress: Stress[];
+  /** what every part and fuse has to carry now */
+  loads: Loads;
 }
 
 interface SimState {
@@ -59,6 +77,7 @@ export const NO_READINGS: Readings = {
   led: {},
   overload: [],
   stress: [],
+  loads: NO_LOADS,
 };
 
 const EMPTY_READINGS: Readings = {
@@ -69,6 +88,7 @@ const EMPTY_READINGS: Readings = {
   led: {},
   overload: [],
   stress: [],
+  loads: NO_LOADS,
 };
 
 export const useSim = create<SimState>(() => ({
@@ -83,14 +103,8 @@ export const useSim = create<SimState>(() => ({
 }));
 
 /* ---------------------------------------------------------------- */
-/* Multimeter display: 4000-count auto-ranging like the real DMM     */
+/* Panel meter display (the multimeters are in dmm.ts)               */
 /* ---------------------------------------------------------------- */
-/** toFixed without a minus sign in front of a zero */
-export function fixed(v: number, dec: number): string {
-  const s = v.toFixed(dec);
-  return /^-0(\.0*)?$/.test(s) ? s.slice(1) : s;
-}
-
 /**
  * What the KL-DVM-6005A shows with its FUNC (V / mA) and RANGE switches as they stand.
  * text is null beyond the range (the meter shows a lone 1), "" when the trainer is off.
@@ -104,86 +118,6 @@ export function readDvm(r: Readings, knobs: Record<string, number>, power: boole
   if (!Number.isFinite(value)) return { text: "--", unit, value };
   if (Math.abs(value) >= (fine ? 9.995 : 99.95)) return { text: null, unit, value };
   return { text: fixed(value, fine ? 2 : 1), unit, value };
-}
-
-export function formatDmm(mode: DmmMode, value: number | null): { text: string; unit: string } {
-  if (mode === "off") return { text: "", unit: "" };
-  if (value === null || !Number.isFinite(value)) {
-    const unit = mode === "ohm" ? "MΩ" : mode === "diode" ? "V" : mode === "dca" || mode === "aca" ? "mA" : "V";
-    return { text: "OL", unit };
-  }
-  const counts = 3999;
-  const pick = (v: number, ranges: [number, number, string][]) => {
-    // ranges: [full scale, decimals, unit]; v already in base units of the first range's unit system
-    for (const [fs, dec, unit] of ranges) if (Math.abs(v) <= fs * (counts / 4000)) return { fs, dec, unit };
-    return null;
-  };
-  switch (mode) {
-    case "dcv":
-    case "acv": {
-      const r = pick(value, [
-        [0.4, 1, "mV"],
-        [4, 3, "V"],
-        [40, 2, "V"],
-        [400, 1, "V"],
-        [1000, 0, "V"],
-      ]);
-      if (!r) return { text: "OL", unit: "V" };
-      const v = r.unit === "mV" ? value * 1000 : value;
-      return { text: fixed(v, r.dec), unit: r.unit };
-    }
-    case "dca":
-    case "aca": {
-      // value in mA; the MT-1232 auto-ranges 400 µA / 4000 µA / 40 mA / 400 mA
-      const r = pick(value, [
-        [0.4, 1, "µA"],
-        [4, 0, "µA"],
-        [40, 2, "mA"],
-        [400, 1, "mA"],
-      ]);
-      if (!r) return { text: "OL", unit: "mA" };
-      return r.unit === "µA" ? { text: fixed(value * 1000, r.dec), unit: "µA" } : { text: fixed(value, r.dec), unit: "mA" };
-    }
-    case "ohm": {
-      if (value > 40e6) return { text: "OL", unit: "MΩ" };
-      if (value < 400) return { text: value.toFixed(1), unit: "Ω" };
-      if (value < 4e3) return { text: (value / 1e3).toFixed(3), unit: "kΩ" };
-      if (value < 40e3) return { text: (value / 1e3).toFixed(2), unit: "kΩ" };
-      if (value < 400e3) return { text: (value / 1e3).toFixed(1), unit: "kΩ" };
-      if (value < 4e6) return { text: (value / 1e6).toFixed(3), unit: "MΩ" };
-      return { text: (value / 1e6).toFixed(2), unit: "MΩ" };
-    }
-    case "diode":
-      return value > 2.0 ? { text: "OL", unit: "V" } : { text: fixed(value, 3), unit: "V" };
-  }
-}
-
-/* ---------------------------------------------------------------- */
-/* component ratings (W) for overheating / burn-out. ASSUMED: usual   */
-/* catalogue values for each kind of part; the boards print none.     */
-/* ---------------------------------------------------------------- */
-function ratingOf(p: PartDef): number {
-  if (p.watts) return p.watts;
-  switch (p.kind) {
-    case "R":
-    case "RV":
-    case "POT":
-      return 0.25;
-    case "LED":
-      return 0.075; // ~30 mA x 2.2 V
-    case "Z":
-      return 1;
-    case "D":
-      return p.model === "1N4001" ? 1.5 : p.model === "1N34A" ? 0.08 : 0.5;
-    case "NPN":
-    case "PNP":
-      return 0.6;
-    case "NJF":
-    case "NMOS":
-      return 0.4;
-    default:
-      return Infinity;
-  }
 }
 
 /** parts of the inserted module + custom parts, by global element id */
@@ -204,8 +138,13 @@ function partIndex() {
 
 export function computeReadings(res: SimResult, b: BuiltCircuit): Readings {
   const st = useBench.getState();
+  const real = b.mode === "real";
+  /** the fixed error of a panel meter in Real Lab mode (fraction, ASSUMED limits) */
+  const off = (id: string, tol: number) => (real ? 1 + tol * scatter(`KL-21001/${id}`) : 1);
   const m = (id: string) => (res.data[id] ? measure(res.t, res.data[id]) : null);
-  const dmmReading = (p: "dmm" | "dmm2", mode: DmmMode) => {
+  /** AC part of a signal: true RMS, or in Real Lab mode the rectified average scaled for a sine */
+  const ac = (p: string, d: Measurement | null) => (!d ? 0 : real ? avgResp(p) : d.acRms);
+  const dmmReading = (p: "dmm" | "dmm2", mode: DmmMode): DmmReading => {
     const d = m(p);
     let value: number | null = 0;
     switch (mode) {
@@ -220,13 +159,13 @@ export function computeReadings(res: SimResult, b: BuiltCircuit): Readings {
         value = d?.mean ?? 0;
         break;
       case "acv":
-        value = d?.acRms ?? 0; // true-RMS meter
+        value = ac(p, d);
         break;
       case "dca":
         value = (d?.mean ?? 0) * 1000;
         break;
       case "aca":
-        value = (d?.acRms ?? 0) * 1000;
+        value = ac(p, d) * 1000;
         break;
       case "ohm": {
         const v = d?.mean ?? 0;
@@ -236,20 +175,20 @@ export function computeReadings(res: SimResult, b: BuiltCircuit): Readings {
         break;
       }
     }
-    return { ...formatDmm(mode, value), value, mode };
+    const open = b.open.has(p);
+    const exact = value;
+    if (real && !open && !(st.fuses ?? []).includes(p)) value = withError(p, mode, value);
+    const isAc = mode === "acv" || mode === "aca";
+    const freq = isAc ? (d?.freq ?? 0) : undefined;
+    // the maker states the AC accuracy for 50 to 200 Hz only
+    const covered = !isAc || !freq || (freq >= AC_BAND[0] * 0.95 && freq <= AC_BAND[1] * 1.05);
+    return { ...formatDmm(mode, value), value, mode, exact, limit: covered ? limitOf(mode, value) : null, freq, open, ...(isAc ? { trueAc: d?.acRms ?? 0 } : {}) };
   };
   const led: Record<string, number> = {};
   for (const id of b.ledIds) led[id] = m(`led:${id}`)?.mean ?? 0;
 
   // moving-coil AC meters are average-responding, calibrated for sine (x1.111)
-  const avgResp = (id: string) => {
-    const v = res.data[id];
-    if (!v || v.length < 2) return 0;
-    const mean = m(id)?.mean ?? 0;
-    let s = 0;
-    for (let i = 0; i < v.length; i++) s += Math.abs(v[i] - mean);
-    return (1.1107 * s) / v.length;
-  };
+  const avgResp = (id: string) => 1.1107 * (m(id)?.acAvg ?? 0);
 
   // supplies in current limit
   const overload: string[] = [];
@@ -267,30 +206,36 @@ export function computeReadings(res: SimResult, b: BuiltCircuit): Readings {
   for (const [id, pw] of Object.entries(res.power)) {
     const part = parts.get(id);
     if (!part) continue;
-    const key = id.replace(/\.(ab|bc)$/, "");
+    const key = id.replace(/\.(ab|bc|gs|gd)$/, "");
     const cur = agg.get(key);
     agg.set(key, { p: part, power: (cur?.power ?? 0) + pw });
   }
   const stress: Stress[] = [];
+  const loads: Record<string, Load> = {};
   for (const [id, { p, power }] of agg) {
-    const rating = ratingOf(p);
-    if (power > rating) stress.push({ id, label: p.label ?? p.id, power, rating, level: power > 2.5 * rating ? "hot" : "warm" });
+    const heat = heatOf(p);
+    if (!heat) continue;
+    loads[id] = { id, label: p.label ?? p.id, power: Math.max(power, 0), rating: heat.rating, tau: heat.tau };
+    if (power > heat.rating) stress.push({ id, label: p.label ?? p.id, power, rating: heat.rating });
   }
+  const amps = (p: "dmm" | "dmm2", mode: DmmMode) => (mode === "dca" || mode === "aca" ? (m(p)?.rms ?? 0) : 0);
 
   return {
     dmm: dmmReading("dmm", st.dmmMode),
     dmm2: dmmReading("dmm2", st.dmm2Mode ?? "dca"),
-    dvm: { v: m("dvm.v")?.mean ?? 0, a: (m("dvm.a")?.mean ?? 0) * 1000 },
+    // panel meters: ±0.5 % for the digital one and ±2.5 % for the moving coils in Real Lab mode, ASSUMED
+    dvm: { v: (m("dvm.v")?.mean ?? 0) * off("dvm.v", 0.005), a: (m("dvm.a")?.mean ?? 0) * 1000 * off("dvm.a", 0.01) },
     // needle position in scale units: the 1 A sockets use the same 0..100 scale (x10 mA)
     meters: {
-      m1: m("m1")?.mean ?? 0,
-      m2: (m("m2")?.mean ?? 0) * 1000 + (m("m2.1a")?.mean ?? 0) * 100,
-      m3: avgResp("m3"),
-      m4: avgResp("m4") * 1000 + avgResp("m4.1a") * 100,
+      m1: (m("m1")?.mean ?? 0) * off("m1", 0.025),
+      m2: ((m("m2")?.mean ?? 0) * 1000 + (m("m2.1a")?.mean ?? 0) * 100) * off("m2", 0.025),
+      m3: avgResp("m3") * off("m3", 0.025),
+      m4: (avgResp("m4") * 1000 + avgResp("m4.1a") * 100) * off("m4", 0.025),
     },
     led,
     overload,
     stress,
+    loads: { parts: loads, fuse: { dmm: amps("dmm", st.dmmMode), dmm2: amps("dmm2", st.dmm2Mode ?? "dca") } },
   };
 }
 
@@ -302,8 +247,8 @@ const pendingBuilt: Map<number, BuiltCircuit> = new Map();
 const MAX_MS = 12_000;
 /** supplies in current limit at the last solution, to announce each overload once */
 let limited = new Set<string>();
-/** time each part has been far above its rating (ms); burning out after 2.5 s above 2.5× is ASSUMED */
-const hotSince = new Map<string, number>();
+/** parts above their rating at the last solution, to announce each once */
+let stressed = new Set<string>();
 
 function request(force = false) {
   const st = useBench.getState();
@@ -327,23 +272,18 @@ function request(force = false) {
   worker?.postMessage(req);
 }
 
-function handleStress(readings: Readings) {
-  const now = performance.now();
+/** say once that a part has gone above its rating; heat.ts decides whether and when it fails */
+function announceStress(readings: Readings) {
   const st = useBench.getState();
-  const hotIds = new Set(readings.stress.filter((s) => s.level === "hot").map((s) => s.id));
-  for (const id of [...hotSince.keys()]) if (!hotIds.has(id)) hotSince.delete(id);
-  for (const s of readings.stress) {
-    if (s.level !== "hot" || (st.damaged ?? []).includes(s.id)) continue;
-    const t0 = hotSince.get(s.id);
-    if (t0 === undefined) {
-      hotSince.set(s.id, now);
-      st.notify(st.lang === "ar" ? `⚠ ${s.label} يسخن بشدة (${s.power.toFixed(2)} W > ${s.rating} W)` : `⚠ ${s.label} is overheating (${s.power.toFixed(2)} W > ${s.rating} W)`);
-    } else if (now - t0 > 2500 && !(st.damaged ?? []).includes(s.id)) {
-      st.damage(s.id);
-      hotSince.delete(s.id);
-      st.notify(st.lang === "ar" ? `💥 احترق ${s.label}! استبدل القطعة لمتابعة العمل` : `💥 ${s.label} burnt out! Replace it to continue`);
-    }
-  }
+  const fresh = readings.stress.filter((s) => !stressed.has(s.id));
+  stressed = new Set(readings.stress.map((s) => s.id));
+  if (!fresh.length) return;
+  const s = fresh.reduce((a, b) => (b.power / b.rating > a.power / a.rating ? b : a));
+  st.notify(
+    st.lang === "ar"
+      ? `⚠ \u2066${s.label}\u2069 يسخن: قدرته \u2066${s.power.toFixed(2)} W\u2069 والمقررة \u2066${s.rating} W\u2069`
+      : `⚠ ${s.label} is heating up: ${s.power.toFixed(2)} W in a ${s.rating} W part`,
+  );
 }
 
 let retry: () => void = () => {};
@@ -354,11 +294,16 @@ export const retrySimulation = () => retry();
 export function useSimulationDriver() {
   useEffect(() => {
     let alive = true;
+    // parts keep heating and cooling even if nothing changes on the bench
+    const heat = runHeat(() => {
+      const s = useSim.getState();
+      return { loads: s.readings.loads, known: s.error === null };
+    });
     /** no valid solution: every instrument goes blank instead of keeping its last reading */
     const failed = (code: SimFailure, detail: string | undefined, busy: boolean) => {
       console.warn("simulation failed:", code, detail);
       limited = new Set();
-      hotSince.clear();
+      stressed = new Set();
       updateSpeaker(null, null, 0);
       useSim.setState({ result: null, built: null, ch: [null, null], readings: NO_READINGS, busy, error: code, unsettled: false, version: useSim.getState().version + 1 });
     };
@@ -391,7 +336,8 @@ export function useSimulationDriver() {
         unsettled: res.settled === false,
         version: useSim.getState().version + 1,
       });
-      handleStress(readings);
+      announceStress(readings);
+      heat.wake();
       // the trainer's loudspeaker plays the simulated voltage across its terminals
       const spk = res.data.spk;
       if (spk) {
@@ -434,16 +380,11 @@ export function useSimulationDriver() {
     lastKey = "";
     request();
     const unsub = useBench.subscribe(schedule);
-    // components keep heating while overloaded even if nothing changes on the bench
-    const heat = setInterval(() => {
-      const r = useSim.getState().readings;
-      if (r.stress.some((s) => s.level === "hot")) handleStress(r);
-    }, 700);
     return () => {
       alive = false;
       retry = () => {};
       unsub();
-      clearInterval(heat);
+      heat.stop();
       worker?.terminate();
       worker = null;
     };

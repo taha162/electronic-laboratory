@@ -2,9 +2,10 @@
 import { Icon } from "./icons";
 import { useScopeCanvas } from "@/scope/useScopeCanvas";
 import { useRef,  useState } from "react";
-import { useBench, SEQ_TDIV, SEQ_VDIV, type ScopeSettings } from "@/store/bench";
+import { useBench, SEQ_TDIV, vdivSteps, type ScopeSettings } from "@/store/bench";
 import { SCREEN_H, SCREEN_W } from "@/scope/renderScope";
-import { autoSet, saveScreenshot, saveWaveCsv, screenTouch, useScopeUi } from "@/scope/scopeState";
+import { autoSet, getFrame, saveScreenshot, saveWaveCsv, screenTouch, useScopeUi } from "@/scope/scopeState";
+import { useSim } from "@/lab/simController";
 import { useT } from "./i18n";
 
 function stepSeq(seq: number[], v: number, d: number) {
@@ -15,6 +16,33 @@ function stepSeq(seq: number[], v: number, d: number) {
 }
 const fmtV = (v: number) => (v >= 1 ? `${v} V` : `${Math.round(v * 1000)} mV`);
 const fmtT = (v: number) => (v >= 1e-3 ? `${+(v * 1e3).toFixed(3)} ms` : `${+(v * 1e6).toFixed(3)} µs`);
+
+/** what keeps the screen from being a measurement: no probe, no trigger, a signal beyond the screen */
+function ScopeNotes() {
+  const { t, dir } = useT();
+  const s = useBench((x) => x.scope);
+  useSim((x) => x.version);
+  const failed = useSim((x) => x.error);
+  const real = useBench((x) => x.labMode === "real");
+  if (failed) return null;
+  const f = getFrame();
+  const notes: string[] = [];
+  if (f.waiting) notes.push(t("scopeWaiting"));
+  ([0, 1] as const).forEach((i) => {
+    if (!s.ch[i].on) return;
+    if (!f.connected[i]) notes.push(`\u2066CH${i + 1}\u2069: ${t("scopeNoProbe")}`);
+    else if (f.clip[i]) notes.push(`\u2066CH${i + 1}\u2069: ${t(real ? "scopeClipReal" : "scopeClip")}`);
+  });
+  if (s.ch.some((c) => c.on && c.probe === 10)) notes.push(t("scopeProbe10"));
+  if (!notes.length) return null;
+  return (
+    <ul className="mt-2 flex flex-col gap-1 rounded-lg bg-[var(--color-wash)] px-3 py-2 text-[12px] leading-relaxed" dir={dir} data-scope-notes>
+      {notes.map((n) => (
+        <li key={n}>{n}</li>
+      ))}
+    </ul>
+  );
+}
 
 export function ScopePanel() {
   const { t } = useT();
@@ -71,6 +99,7 @@ export function ScopePanel() {
             />
           </div>
         </div>
+        <ScopeNotes />
         <div className="mt-3 grid grid-cols-1 gap-3 text-xs sm:grid-cols-3">
           {([0, 1] as const).map((i) => (
             <div key={i} className="rounded-xl border border-[var(--color-edge)] p-2">
@@ -83,14 +112,28 @@ export function ScopePanel() {
                   <option>AC</option>
                   <option>GND</option>
                 </select>
+                <select
+                  aria-label={`CH${i + 1}: ${t("probe")}`}
+                  title={t("scopeProbe10")}
+                  value={s.ch[i].probe}
+                  onChange={(e) => {
+                    // the same volts per division stays chosen if the other setting has it
+                    const probe = +e.target.value as 1 | 10;
+                    const steps = vdivSteps(probe);
+                    ch(i, { probe, vdiv: Math.min(Math.max(s.ch[i].vdiv, steps[0]), steps[steps.length - 1]) });
+                  }}
+                >
+                  <option value={1}>1X</option>
+                  <option value={10}>10X</option>
+                </select>
               </div>
               <div className="flex items-center justify-between gap-1">
                 <span className="text-[var(--color-mute)]">{t("vdiv")}</span>
-                <button className="btn icon-btn" aria-label={`CH${i + 1} ${t("vdiv")} −`} onClick={() => ch(i, { vdiv: stepSeq(SEQ_VDIV, s.ch[i].vdiv, -1) })}>
+                <button className="btn icon-btn" aria-label={`CH${i + 1} ${t("vdiv")} −`} onClick={() => ch(i, { vdiv: stepSeq(vdivSteps(s.ch[i].probe), s.ch[i].vdiv, -1) })}>
                   <Icon name="minus" size={16} />
                 </button>
                 <span className="w-16 text-center font-mono">{fmtV(s.ch[i].vdiv)}</span>
-                <button className="btn icon-btn" aria-label={`CH${i + 1} ${t("vdiv")} +`} onClick={() => ch(i, { vdiv: stepSeq(SEQ_VDIV, s.ch[i].vdiv, 1) })}>
+                <button className="btn icon-btn" aria-label={`CH${i + 1} ${t("vdiv")} +`} onClick={() => ch(i, { vdiv: stepSeq(vdivSteps(s.ch[i].probe), s.ch[i].vdiv, 1) })}>
                   <Icon name="plus" size={16} />
                 </button>
               </div>
