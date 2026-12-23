@@ -163,7 +163,7 @@ The accepted readings of the 58 steps are unchanged.
 | `test:sim`, `test:boards` | all pass |
 | Browser, build without a backend | 719 / 719 |
 | `test:cloud`: rights, limits, forged and repeated hand-ins, late work, retention | 30 / 30 (11 new) |
-| `test:cloud:browser`: accounts | 82 / 82; the course of an assignment on phone and desktop, two instructors at one draft, 176 views checked for contrast, size, names and language: 113 / 113 |
+| `test:cloud:browser`: accounts | 82 / 82; the course of an assignment on phone and desktop, two instructors at one draft, 176 views checked for contrast, size, names and language: 112 / 112 |
 | Sixty students handing in in the same moment, each sent twice | all taken once and marked; half within 0.65 s, the last after 0.7 s, on this computer |
 | First load | 267 kB (+5 kB; +11 kB since V2 began, limit +30 kB). The instructor's pages are a separate file |
 | CPU slowed 4×, 90th percentile | knob 32–57 ms, cord 45–91 ms (limit 100 ms) |
