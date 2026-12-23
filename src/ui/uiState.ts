@@ -23,12 +23,16 @@ interface UiState {
   schematicView: "drawing" | "table";
   /** a tap on the bench reads the socket or component instead of wiring */
   inspect: boolean;
-  /** highlight the sockets of the next missing connection of the current step */
+  /** the guide's card is open */
   guide: boolean;
+  /** what the guide or the tour points at: elements by selector, and two points of the bench to join */
+  mark: { sels: string[]; pair: [string, string] | null; ghost: boolean } | null;
   /** on an upright phone the experiment's panel leaves the upper half of the bench in view */
   low: boolean;
   /** the free breadboard's parts drawer is open; it stands where the analysis dock does, so opening a view closes it */
   partsOpen: boolean;
+  /** a Fault Hunt is on: no view, alert or explanation may name what is wrong */
+  veil: boolean;
   /** page of the instruments panel */
   instTab: InstTab;
   setHover(h: UiState["hover"]): void;
@@ -42,6 +46,7 @@ interface UiState {
   setGuide(v: boolean): void;
   setPartsOpen(v: boolean): void;
 }
+/** while a fault is hidden (`veil`) nothing opens a view that would show it */
 export const useUi = create<UiState>((set) => ({
   hover: null,
   ctrl: null,
@@ -52,19 +57,21 @@ export const useUi = create<UiState>((set) => ({
   schematic: false,
   schematicView: "drawing",
   inspect: false,
-  guide: true,
+  guide: false,
+  mark: null,
   low: false,
   partsOpen: true,
   instTab: "meters",
+  veil: useBench.getState().stash?.by === "hunt",
   setHover: (hover) => set({ hover }),
   setCtrl: (ctrl) => set({ ctrl }),
   view: (name) => set({ viewCmd: { name, t: Date.now() } }),
   setReady: (ready) => set({ ready }),
-  setInsight: (insight) => set((s) => ({ insight, inspect: s.inspect && (insight || s.flow || s.schematic), partsOpen: s.partsOpen && !insight })),
-  setFlow: (flow) => set((s) => ({ flow, inspect: s.inspect && (flow || s.insight || s.schematic), partsOpen: s.partsOpen && !flow })),
-  setSchematic: (schematic) => set((s) => ({ schematic, inspect: s.inspect && (schematic || s.insight || s.flow), partsOpen: s.partsOpen && !schematic })),
-  setInspect: (inspect) => set({ inspect }),
-  setGuide: (guide) => set({ guide }),
+  setInsight: (insight) => set((s) => (s.veil && insight ? {} : { insight, inspect: s.inspect && (insight || s.flow || s.schematic), partsOpen: s.partsOpen && !insight })),
+  setFlow: (flow) => set((s) => (s.veil && flow ? {} : { flow, inspect: s.inspect && (flow || s.insight || s.schematic), partsOpen: s.partsOpen && !flow })),
+  setSchematic: (schematic) => set((s) => (s.veil && schematic ? {} : { schematic, inspect: s.inspect && (schematic || s.insight || s.flow), partsOpen: s.partsOpen && !schematic })),
+  setInspect: (inspect) => set((s) => (s.veil && inspect ? {} : { inspect })),
+  setGuide: (guide) => set((s) => (s.veil && guide ? {} : { guide })),
   setPartsOpen: (partsOpen) => set({ partsOpen }),
 }));
 

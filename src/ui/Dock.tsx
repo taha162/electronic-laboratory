@@ -19,6 +19,7 @@ export function Dock() {
   const power = useBench((s) => s.power);
   const moduleId = useBench((s) => s.moduleId);
   const nWires = useBench((s) => s.wires.length);
+  const borrowed = useBench((s) => !!s.stash);
   const canUndo = useBench((s) => s.past.length > 0);
   const canRedo = useBench((s) => s.future.length > 0);
   const st = useBench.getState();
@@ -74,7 +75,7 @@ export function Dock() {
           </div>
         )}
         <div className={`flex items-center gap-0.5 ${landscape ? (docked ? "min-w-0 flex-1" : "shrink-0") : ""}`}>
-          <button className="btn key-cap" data-on={power} onClick={() => st.setPower(!power)} aria-label={t("power")}>
+          <button className="btn key-cap" data-power data-on={power} onClick={() => st.setPower(!power)} aria-label={t("power")}>
             <Icon name="power" size={18} style={{ color: power ? "var(--color-bad)" : undefined }} />
             {t("power")}
           </button>
@@ -90,7 +91,7 @@ export function Dock() {
             <Icon name="clear" size={18} />
             {t("s_clear")} {nWires}
           </button>
-          <select value={moduleId} onChange={(e) => st.setModule(e.target.value)} className={`ms-1 !h-11 !text-[12px] ${landscape && !docked ? "w-40" : "min-w-0 flex-1"}`} title={t("module")}>
+          <select data-board disabled={borrowed} value={moduleId} onChange={(e) => st.setModule(e.target.value)} className={`ms-1 !h-11 !text-[12px] ${landscape && !docked ? "w-40" : "min-w-0 flex-1"}`} title={t("module")}>
             {MODULES.map((m) => (
               <option key={m.id} value={m.id}>
                 {m.name[lang]}
@@ -119,11 +120,11 @@ export function Dock() {
         <button className="btn btn-ghost" disabled={!nWires} onClick={() => st.clearWires()} title={t("clearAll")}>
           <Icon name="clear" /> {nWires}
         </button>
-        <button className="btn" data-on={power} onClick={() => st.setPower(!power)}>
+        <button className="btn" data-power data-on={power} onClick={() => st.setPower(!power)}>
           <Icon name="power" size={16} />
           {t("power")}
         </button>
-        <select value={moduleId} onChange={(e) => st.setModule(e.target.value)} className="max-w-[12rem]" title={t("module")}>
+        <select data-board disabled={borrowed} value={moduleId} onChange={(e) => st.setModule(e.target.value)} className="max-w-[12rem]" title={t("module")}>
           {MODULES.map((m) => (
             <option key={m.id} value={m.id}>
               {m.name[lang]}

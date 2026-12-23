@@ -22,6 +22,7 @@ function Nameplate({ compact }: { compact: boolean }) {
   const { t, lang } = useT();
   const expId = useBench((s) => s.experimentId);
   const step = useBench((s) => s.step);
+  const hunting = useBench((s) => s.stash?.by === "hunt");
   const exp = expId ? EXPERIMENT_BY_ID[expId] : null;
   return (
     <div className={`glass pointer-events-auto flex min-w-0 shrink items-center rounded-[1.1rem] ${compact ? "gap-2 py-1.5 pe-3 ps-1.5" : "gap-2.5 py-1.5 pe-4 ps-1.5"}`}>
@@ -30,7 +31,7 @@ function Nameplate({ compact }: { compact: boolean }) {
         <div className={`truncate font-semibold ${compact ? "text-[12.5px]" : "text-[13.5px]"}`}>{compact ? (lang === "ar" ? "مختبر الدوائر" : "Circuits Lab") : t("appTitle")}</div>
         {!compact && (
           <div className="truncate text-[11px] text-[var(--color-mute)]">
-            {exp ? `${lang === "ar" ? "التجربة" : "Exp."} ${exp.no} · ${exp.title[lang]} · ${t("step")} ${step + 1}/${exp.steps.length}` : t("appSub")}
+            {hunting ? t("hunt") : exp ? `${lang === "ar" ? "التجربة" : "Exp."} ${exp.no} · ${exp.title[lang]} · ${t("step")} ${step + 1}/${exp.steps.length}` : t("appSub")}
           </div>
         )}
       </div>
@@ -45,6 +46,10 @@ export function TopBar() {
   const insight = useUi((s) => s.insight);
   const schematic = useUi((s) => s.schematic);
   const st = useBench.getState();
+  const hunting = useBench((s) => s.stash?.by === "hunt");
+  const veil = useUi((s) => s.veil);
+  /** a view that would give the fault of a challenge away stays shut until the challenge is over */
+  const view = (open: () => void) => () => (veil ? st.notify(t("huntVeil")) : open());
   const [more, setMore] = useState(false);
   const { phone, landscape } = usePhone();
   const cap = phone ? "btn key-cap" : "btn btn-ghost";
@@ -59,11 +64,22 @@ export function TopBar() {
     ro.observe(el);
     return () => ro.disconnect();
   }, [phone]);
+  const guide = useUi((s) => s.guide);
   const extras = (
     <>
+      {!hunting && (
+        <button className="btn btn-ghost" data-on={guide} aria-pressed={guide} data-tour="guide" title={t("guideTip")} onClick={() => (guide ? useUi.setState({ guide: false, mark: null }) : useUi.getState().setGuide(true))}>
+          <Icon name="target" /> <span className={phone ? "" : "hidden lg:inline"}>{t("guide")}</span>
+        </button>
+      )}
       <button className="btn btn-ghost" data-on={panel === "dmm"} aria-label={`${t("modeBtn")}: ${t(`mode_${mode}`)}`} title={t("modeBtn")} onClick={() => openInstruments("mode")}>
         <Icon name="gauge" /> <span className={phone ? "" : "hidden xl:inline"}>{t(`mode_${mode}`)}</span>
       </button>
+      {!hunting && (
+        <button className="btn btn-ghost" data-on={panel === "hunt"} title={t("hunt")} onClick={() => st.setPanel("hunt")}>
+          <Icon name="inspect" /> <span className={phone ? "" : "hidden 2xl:inline"}>{t("hunt")}</span>
+        </button>
+      )}
       <button className="btn btn-ghost" data-on={sound} title={t("sound")} onClick={() => st.setSound(!sound)}>
         <Icon name={sound ? "soundOn" : "soundOff"} /> {phone && <span>{t("sound")}</span>}
       </button>
@@ -80,16 +96,22 @@ export function TopBar() {
       {/* on a phone on its side the schematic takes this place */}
       {phone && landscape && schematic ? <span /> : <Nameplate compact={phone} />}
       <div className={`glass pointer-events-auto relative flex shrink-0 items-center rounded-[1.1rem] ${phone ? "gap-0.5 p-1" : "gap-1 p-1.5"}`}>
-        <button className={cap} data-on={panel === "experiment"} onClick={() => st.setPanel("experiment")}>
-          <Icon name="flask" /> <span>{t("experiments")}</span>
-        </button>
-        <button className={cap} data-on={panel === "saves"} onClick={() => st.setPanel("saves")}>
+        {hunting ? (
+          <button className={cap} data-on={panel === "hunt"} data-hunt-open onClick={() => st.setPanel("hunt")}>
+            <Icon name="inspect" /> <span>{phone ? t("s_hunt") : t("hunt")}</span>
+          </button>
+        ) : (
+          <button className={cap} data-on={panel === "experiment"} data-tour="experiments" onClick={() => st.setPanel("experiment")}>
+            <Icon name="flask" /> <span>{t("experiments")}</span>
+          </button>
+        )}
+        <button className={cap} data-on={panel === "saves"} data-tour="saves" onClick={() => st.setPanel("saves")}>
           <Icon name="saves" /> <span>{phone ? t("s_saves") : t("saves")}</span>
         </button>
-        <button className={cap} data-on={schematic} aria-pressed={schematic} title={t("schematicTip")} onClick={() => useUi.getState().setSchematic(!schematic)}>
+        <button className={cap} data-on={schematic} aria-pressed={schematic} title={t("schematicTip")} aria-disabled={veil || undefined} style={veil ? { opacity: 0.45 } : undefined} onClick={view(() => useUi.getState().setSchematic(!schematic))}>
           <Icon name="schematic" /> <span className={phone ? "" : "hidden lg:inline"}>{phone ? t("s_schematic") : t("schematic")}</span>
         </button>
-        <button className={cap} data-on={insight} aria-pressed={insight} title={t("insightTip")} onClick={() => useUi.getState().setInsight(!insight)}>
+        <button className={cap} data-tour="xray" data-on={insight} aria-pressed={insight} title={t("insightTip")} aria-disabled={veil || undefined} style={veil ? { opacity: 0.45 } : undefined} onClick={view(() => useUi.getState().setInsight(!insight))}>
           <Icon name="xray" /> <span className={phone ? "" : "hidden lg:inline"}>{phone ? t("s_xray") : t("insight")}</span>
         </button>
         {!phone && (

@@ -12,6 +12,7 @@ import { ctxOf } from "@/lab/theory";
 import { STAGES, type Stage } from "@/lab/work";
 import { saveFile } from "./download";
 import { Icon } from "./icons";
+import { HuntBusy } from "./HuntBusy";
 import { Panel } from "./Panel";
 import { useT } from "./i18n";
 import { useUi } from "./uiState";
@@ -31,6 +32,8 @@ export function reportOf(id: string) {
 
 export function ExperimentPanel() {
   const id = useBench((s) => s.experimentId);
+  const { t } = useT();
+  if (useBench((s) => s.stash?.by === "hunt")) return <HuntBusy title={t("experiments")} />;
   return id && EXPERIMENT_BY_ID[id] ? <Workspace key={id} id={id} /> : <Experiments />;
 }
 
@@ -75,6 +78,15 @@ function Experiments() {
             </button>
           );
         })}
+        <button className="mt-1 flex items-start gap-3 rounded-xl border border-[var(--color-edge)] bg-[var(--color-wash)] p-3 text-start transition-colors hover:border-[var(--color-accent)]/40 focus-visible:outline-2 focus-visible:outline-[var(--color-accent)]" data-open-hunt onClick={() => st().setPanel("hunt")}>
+          <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-[var(--color-ink)] text-white">
+            <Icon name="target" size={18} />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block text-sm font-medium">{t("hunt")}</span>
+            <span className="mt-0.5 block text-[11px] text-[var(--color-mute)]">{t("huntSub")}</span>
+          </span>
+        </button>
       </div>
     </Panel>
   );

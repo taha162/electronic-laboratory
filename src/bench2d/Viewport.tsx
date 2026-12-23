@@ -18,7 +18,7 @@ export const useSnap = create<{ id: string | null; set(id: string | null): void 
 export const gesture = { pinching: false };
 
 export interface ViewApi {
-  frame(r: Rect, animate?: boolean): void;
+  frame(r: Rect, animate?: boolean, clearOfCard?: boolean): void;
   toWorld(clientX: number, clientY: number): P;
   /** current scale (screen px per mm) */
   scale(): number;
@@ -29,15 +29,27 @@ export interface ViewApi {
 const ViewCtx = createContext<ViewApi | null>(null);
 export const useView = () => useContext(ViewCtx)!;
 
+/** a marked place is framed clear of the card at its side, and stays so until another view is chosen: else the next tap would settle it back under the card */
+let besideCard = false;
 /** room taken by the top bar / dock so framed views stay clear of them */
 function insets() {
   const i = bars();
+  // the card of the guide or the tour over a phone's bench
+  const g = typeof window !== "undefined" && (besideCard || Math.min(window.innerWidth, window.innerHeight) < 520) && document.querySelector("[data-coach]")?.getBoundingClientRect();
+  if (g && g.height && window.innerWidth >= 520) {
+    if ((g.left + g.right) / 2 < window.innerWidth / 2) i.left = Math.max(i.left, g.right + 8);
+    else i.right = Math.max(i.right, window.innerWidth - g.left + 8);
+  } else if (g && g.height) {
+    if (g.top > window.innerHeight / 3) i.bottom = Math.max(i.bottom, window.innerHeight - g.top + 6);
+    else i.top = Math.max(i.top, g.bottom + 6);
+  }
   if (typeof window === "undefined" || !useUi.getState().schematic) return i;
   // the schematic is docked over one side (or the lower part) of the bench
   const d = document.querySelector("[data-analysis-dock]")?.getBoundingClientRect();
   if (!d || !d.width) return i;
   const w = window.innerWidth,
     h = window.innerHeight;
+  if (besideCard && g) return i; // the card stands beyond the schematic
   if (d.width > w * 0.8) return { ...i, bottom: Math.max(i.bottom, h - d.top + 6) };
   return (d.left + d.right) / 2 < w / 2 ? { ...i, left: Math.max(i.left, d.right + 8) } : { ...i, right: Math.max(i.right, w - d.left + 8) };
 }
@@ -620,7 +632,8 @@ export function Viewport({ world, home, children, overlay }: { world: { W: numbe
   ctl.world = world;
   ctl.home = home;
   const [api] = useState<ViewApi>(() => ({
-    frame: (r, animate = true) => {
+    frame: (r, animate = true, clearOfCard = false) => {
+      besideCard = clearOfCard;
       const to = ctl.target(r);
       if (animate) ctl.animateTo(to);
       else {

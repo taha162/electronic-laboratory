@@ -18,10 +18,11 @@ npm run dev        # http://localhost:3000
 npm run build && npm start
 
 npx tsc --noEmit         # type check
-npm test                 # all regression suites (about a minute)
+npm test                 # all regression suites (about two minutes)
 npm run test:sim         # quick solver checks against textbook results
 npm run test:boards      # printed traces against the module data
-npm run test:browser     # the production build in Chromium, desktop and phone (needs Playwright)
+npm run test:browser     # the production build in Chromium, desktop and phone (needs Playwright);
+                         # ONLY=hunt,guide,tour runs those parts alone
 npm run baseline         # record new accepted step results, after explaining a change in PROGRESS.md
 ```
 
@@ -53,7 +54,9 @@ The KL-23001, KL-23002 and KL-23003 boards are laid out from photographs of the 
 * **Live schematic** – the circuit that is *really wired*, drawn beside the bench: a fixed layout per board with your cords on it. It follows every cord, part and board change. Tap a point, component or cord in it to read it; it is marked on the bench too. With *Inspect* on, a tap on the bench reads instead of wiring. *Path to…* shows how two places are joined electrically, or that they are not.
 * **Voltage X-ray** – every point coloured by its voltage against ground, with its number and a legend. Ground is green, a floating point is grey and dashed and has no value.
 * **Current** – conventional current in every cord, printed line and component, with direction, size and number; open parts are named as open. For AC circuits choose RMS, DC mean or a slowed-down instant. *Table* lists the same values.
-* **Guide and undo** – *Guide me* puts a pulsing ring and arrow on the exact sockets of the next connection with a ghost cord; Ctrl+Z / Ctrl+Y undo/redo the wiring.
+* **Fault Hunt** – 11 benches with one hidden fault each: 8 in the circuit, 3 in the way it is measured. Measure freely, record evidence, name the cause, repair it. The marks count the whole way, not only the answer. Your own bench waits aside.
+* **Guide me** – looks at the circuit that is really wired, says what is wrong, missing or worth reading, and shows more each time you ask: a thought, the place, then the way of the cord. *Show me* wires a whole step, asks before it touches your own cords, and marks the ones it laid with dashes. Ctrl+Z / Ctrl+Y undo / redo the wiring.
+* **Tour** – about two minutes on a practice circuit, offered once and always there under Help.
 
 ## Architecture
 
@@ -79,6 +82,8 @@ src/lab/
   experiments.ts    experiment steps, reference wiring, result tables
   study.ts          purpose, theory texts, predictions, guided questions of each experiment
   theory.ts, evaluate.ts   formula, tolerance and verdict for every cell; derived quantities; progress
+  hunts.ts, hunt.ts, huntStore.ts   the challenges, how they are judged, the one in progress
+  guide.ts, adviseScope.ts, guideStore.ts   the next useful remark about the bench
   charts.ts, report.ts     plot data and the report as data; CSV
   results.ts, work.ts      units and origin of a value; predictions, wirings, waveforms, answers
 src/scope/          FNIRSI screen renderer, trigger/acquisition, AUTO SET

@@ -11,6 +11,8 @@ import { getModule } from "../src/lab/modules";
 import { runSimulation } from "../src/sim/solver";
 import { computeReadings } from "../src/lab/simController";
 import { simulate } from "./lib/bench";
+import { foundBench, HUNTS } from "../src/lab/hunts";
+import { difference, ownWork } from "../src/lab/experimentActions";
 
 const initial = useBench.getState();
 const st = () => useBench.getState();
@@ -155,6 +157,63 @@ test("export and import round trip; foreign and damaged files are refused, not s
   // wires to sockets that do not exist are dropped, the rest is kept
   const stale = readSave({ ...good, snapshot: { ...good.snapshot, wires: [...good.snapshot.wires, { id: "z", a: "m:zz.9", b: "tr:ps.p12", color: "red", kind: "wire" }] } })!;
   assert.equal(stale.snapshot.wires.length, good.snapshot.wires.length);
+});
+
+test("a borrowed bench: the student's own comes back whole, and nothing of the hidden fault reaches a save", async () => {
+  const e = EXPERIMENTS.find((x) => x.id === "ex3")!;
+  st().setExperiment("ex3");
+  st().setStep(2);
+  applyStep(e.module, effectiveStep(e, 2));
+  st().setCell("ex3", e.tables[0].id, 0, 0, "1.5");
+  st().saveExperiment("before");
+  const own = JSON.stringify(snapshotOf(st())),
+    saves = JSON.stringify(st().saves),
+    results = JSON.stringify(st().results);
+  const h = HUNTS.find((x) => foundBench(x).hidden?.length)!;
+  st().borrowBench("hunt", foundBench(h));
+  assert.ok(st().hidden?.length);
+  assert.equal(st().saveExperiment("cheat"), false, "a challenge cannot be saved as own work");
+  assert.equal(st().loadSave(st().saves[0].id), false, "nor a save opened over it");
+  st().setModule("breadboard");
+  assert.equal(st().moduleId, foundBench(h).moduleId, "nor its board changed");
+  // a reload in the middle
+  const stored = storage.mem.get("mosul-elab-bench-v2")!;
+  useBench.setState({ ...initial }, true);
+  storage.mem.set("mosul-elab-bench-v2", stored);
+  await useBench.persist.rehydrate();
+  assert.equal(st().stash?.by, "hunt");
+  assert.ok(st().hidden?.length);
+  st().returnBench();
+  assert.equal(JSON.stringify(snapshotOf(st())), own);
+  assert.deepEqual([st().experimentId, st().step, st().stash, st().hidden], ["ex3", 2, null, undefined]);
+  assert.deepEqual(JSON.parse(JSON.stringify(st().saves)), JSON.parse(saves));
+  assert.equal(JSON.stringify(st().results), results);
+  assert.ok(!JSON.stringify(st().saves).includes("hidden"));
+});
+
+test("Show me: tells its cords from the student's, keeps or replaces them as asked, and one undo takes all back", () => {
+  const e = EXPERIMENTS.find((x) => x.id === "ex3")!,
+    s = effectiveStep(e, 0);
+  st().setModule(e.module);
+  st().addWire("tr:ac.a", "m:c.tp1"); // right, laid by hand
+  st().addWire("tr:ps.p5", "tr:vr1.a"); // the student's own idea
+  assert.deepEqual(ownWork(e.module, s), { wires: 1, parts: 0 });
+  const before = snapshotOf(st());
+  applyStep(e.module, s, true);
+  assert.equal(checkStep(e.module, s).ok, true, "keeping the student's cords, the step is complete");
+  assert.ok(st().wires.some((w) => w.a === "tr:ps.p5" && !w.by));
+  assert.ok(st().wires.some((w) => w.a === "tr:ac.a" && w.b === "m:c.tp1" && !w.by), "a right cord stays the student's");
+  const d = difference(before, snapshotOf(st()));
+  assert.equal(d.removed, 0);
+  assert.equal(d.added, st().wires.filter((w) => w.by === "app").length);
+  st().saveExperiment("marks");
+  assert.deepEqual(readSave(JSON.parse(JSON.stringify(st().saves[0])))!.snapshot.wires.map((w) => w.by), st().wires.map((w) => w.by), "who laid a cord is kept in a save");
+  st().undo();
+  assert.deepEqual(st().wires, before.wires);
+  assert.deepEqual(st().leads, before.leads);
+  applyStep(e.module, s);
+  assert.ok(!st().wires.some((w) => w.a === "tr:ps.p5"));
+  assert.deepEqual(ownWork(e.module, s), { wires: 0, parts: 0 }, "asked again it has nothing to ask about");
 });
 
 test("everything survives a reload through browser storage", async () => {

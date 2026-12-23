@@ -60,6 +60,16 @@ body {
     transform: none;
   }
 }
+@keyframes coach-pulse {
+  50% {
+    box-shadow:
+      0 0 0 2px rgba(255, 255, 255, 0.75),
+      0 0 4px rgba(255, 176, 0, 0.35);
+  }
+}
+.coach-pulse {
+  animation: coach-pulse 1.4s ease-in-out infinite;
+}
 .sheet-in {
   animation: sheet-in 0.22s cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }

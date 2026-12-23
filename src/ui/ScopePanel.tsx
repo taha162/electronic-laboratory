@@ -6,7 +6,9 @@ import { useBench, SEQ_TDIV, vdivSteps, type ScopeSettings } from "@/store/bench
 import { SCREEN_H, SCREEN_W } from "@/scope/renderScope";
 import { autoSet, getFrame, saveScreenshot, saveWaveCsv, screenTouch, useScopeUi } from "@/scope/scopeState";
 import { useSim } from "@/lab/simController";
+import { adviseScope } from "@/lab/adviseScope";
 import { useT } from "./i18n";
+import { useUi } from "./uiState";
 
 function stepSeq(seq: number[], v: number, d: number) {
   let i = seq.findIndex((x) => Math.abs(x - v) < v * 1e-6);
@@ -24,6 +26,7 @@ function ScopeNotes() {
   useSim((x) => x.version);
   const failed = useSim((x) => x.error);
   const real = useBench((x) => x.labMode === "real");
+  const veil = useUi((x) => x.veil);
   if (failed) return null;
   const f = getFrame();
   const notes: string[] = [];
@@ -33,6 +36,9 @@ function ScopeNotes() {
     if (!f.connected[i]) notes.push(`\u2066CH${i + 1}\u2069: ${t("scopeNoProbe")}`);
     else if (f.clip[i]) notes.push(`\u2066CH${i + 1}\u2069: ${t(real ? "scopeClipReal" : "scopeClip")}`);
   });
+  // in a challenge the student finds out alone what a setting does to the picture
+  const res = useSim.getState().result;
+  if (res && !veil) for (const r of adviseScope(f, s, res)) if (!/^(clip|trig)/.test(r.id)) notes.push(dir === "rtl" ? r.ar : r.en);
   if (s.ch.some((c) => c.on && c.probe === 10)) notes.push(t("scopeProbe10"));
   if (!notes.length) return null;
   return (
@@ -144,7 +150,7 @@ export function ScopePanel() {
             </div>
           ))}
           <div className="rounded-xl border border-[var(--color-edge)] p-2">
-            <div className="flex items-center justify-between gap-1">
+            <div data-tdiv className="flex items-center justify-between gap-1">
               <span className="text-[var(--color-mute)]">{t("tdiv")}</span>
               <button className="btn icon-btn" aria-label={`${t("tdiv")} −`} onClick={() => set((x) => ({ ...x, tdiv: stepSeq(SEQ_TDIV, x.tdiv, -1) }))}>
                 <Icon name="minus" size={16} />

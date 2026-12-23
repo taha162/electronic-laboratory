@@ -19,6 +19,8 @@ function enabled() {
 export function audioContext(): AudioContext | null {
   if (typeof window === "undefined") return null;
   if (!ctx) {
+    // a browser allows sound only after the first touch or key; before it nothing plays anyway
+    if (navigator.userActivation && !navigator.userActivation.hasBeenActive) return null;
     const AC = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
     if (!AC) return null;
     ctx = new AC();

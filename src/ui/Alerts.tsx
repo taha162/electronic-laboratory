@@ -21,14 +21,15 @@ export function Alerts() {
   const fuses = useBench((s) => s.fuses ?? []);
   const speed = useBench((s) => THERMAL_SPEED[s.labMode ?? "teach"]);
   const { h, label } = useHeat();
+  const veil = useUi((s) => s.veil);
   const panel = useBench((s) => s.panel !== "none");
   const drawing = useUi((s) => s.schematic);
   const error = useSim((s) => s.error);
   const unsettled = useSim((s) => s.unsettled);
   // parts above their rating now, or still hot from before; burnt ones have their own line
   const hot = [...new Set([...stress.map((q) => q.id), ...Object.keys(h).filter((id) => h[id] >= ELEVATED)])].filter((id) => !damaged.includes(id));
-  if (!error && !unsettled && !overload.length && !hot.length && !damaged.length && !fuses.length) return null;
-  const names = [...new Set(overload.map((id) => SOURCE_LIMITS[id]?.name ?? id))];
+  const names = veil ? [] : [...new Set(overload.map((id) => SOURCE_LIMITS[id]?.name ?? id))];
+  if (!error && !unsettled && !names.length && !hot.length && !damaged.length && !fuses.length) return null;
   return (
     // on a wide screen the lines stand in what an open panel (end) and the schematic (start) leave free
     <div
@@ -64,7 +65,12 @@ export function Alerts() {
           </span>
         </button>
       )}
-      {hot.length > 0 && (
+      {hot.length > 0 && veil && (
+        <div role="status" className={`${pill} text-[#8f4a00]`} data-alert="hot">
+          <Icon name="flame" size={16} className="shrink-0 text-[#e0661b]" /> {t("smellsHot")}
+        </div>
+      )}
+      {hot.length > 0 && !veil && (
         <button className={`${pill} text-[#8f4a00]`} data-alert="hot" onClick={() => openInstruments("heat")}>
           <Icon name="flame" size={16} className="shrink-0 text-[#e0661b]" />
           <span className="text-start">
@@ -89,9 +95,12 @@ export function Alerts() {
       {damaged.length > 0 && (
         <div className={pill}>
           <Icon name="burst" size={16} className="me-1 align-[-3px] text-[var(--color-bad)]" />{t("burnt")}: <span dir="ltr">{damaged.map((d) => d.replace(/^[mu]\./, "")).join(", ")}</span>
-          <button className="btn min-h-11 shrink-0 !rounded-full" onClick={() => useBench.getState().repairAll()}>
-            {t("replace")}
-          </button>
+          {/* in a challenge parts are replaced on its own page, one by one */}
+          {!veil && (
+            <button className="btn min-h-11 shrink-0 !rounded-full" onClick={() => useBench.getState().repairAll()}>
+              {t("replace")}
+            </button>
+          )}
         </div>
       )}
     </div>

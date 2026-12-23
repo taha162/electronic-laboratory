@@ -4,13 +4,14 @@ import { useEffect } from "react";
 import type { SimFailure, SimRequest, SimResult } from "@/sim/types";
 import { measure, type Measurement } from "@/sim/measure";
 import { buildCircuit, planTiming, SOURCE_LIMITS, type BuiltCircuit } from "./netlist";
-import { useBench, snapshotOf, type DmmMode } from "@/store/bench";
+import { useBench, snapshotOf, type DmmMode, type Snapshot } from "@/store/bench";
 import { getModule } from "./modules";
 import type { PartDef } from "./types";
 import { updateSpeaker } from "@/audio/audio";
 import { AC_BAND, fixed, formatDmm, limitOf, withError } from "./dmm";
 import { scatter } from "./realism";
 import { heatOf } from "./thermal";
+import { useUi } from "@/ui/uiState";
 import { NO_LOADS, runHeat, type Load, type Loads } from "./heat";
 
 export { fixed, formatDmm };
@@ -121,8 +122,7 @@ export function readDvm(r: Readings, knobs: Record<string, number>, power: boole
 }
 
 /** parts of the inserted module + custom parts, by global element id */
-function partIndex() {
-  const st = useBench.getState();
+function partIndex(st: Snapshot) {
   const mod = getModule(st.moduleId);
   const idx = new Map<string, PartDef>();
   for (const p of mod.parts) {
@@ -137,7 +137,8 @@ function partIndex() {
 }
 
 export function computeReadings(res: SimResult, b: BuiltCircuit): Readings {
-  const st = useBench.getState();
+  // the bench the solution belongs to, which may already differ from the one on the table
+  const st = b.snap;
   const real = b.mode === "real";
   /** the fixed error of a panel meter in Real Lab mode (fraction, ASSUMED limits) */
   const off = (id: string, tol: number) => (real ? 1 + tol * scatter(`KL-21001/${id}`) : 1);
@@ -201,7 +202,7 @@ export function computeReadings(res: SimResult, b: BuiltCircuit): Readings {
   }
 
   // overheating components
-  const parts = partIndex();
+  const parts = partIndex(st);
   const agg = new Map<string, { p: PartDef; power: number }>();
   for (const [id, pw] of Object.entries(res.power)) {
     const part = parts.get(id);
@@ -277,7 +278,8 @@ function announceStress(readings: Readings) {
   const st = useBench.getState();
   const fresh = readings.stress.filter((s) => !stressed.has(s.id));
   stressed = new Set(readings.stress.map((s) => s.id));
-  if (!fresh.length) return;
+  // during a challenge the alert line only says that something is hot
+  if (!fresh.length || useUi.getState().veil) return;
   const s = fresh.reduce((a, b) => (b.power / b.rating > a.power / a.rating ? b : a));
   st.notify(
     st.lang === "ar"
@@ -317,7 +319,7 @@ export function useSimulationDriver() {
       // announce a supply that has just gone into current limit
       const newly = readings.overload.filter((id) => !limited.has(id));
       limited = new Set(readings.overload);
-      if (newly.length) {
+      if (newly.length && !useUi.getState().veil) {
         const st = useBench.getState();
         const names = [...new Set(newly.map((id) => SOURCE_LIMITS[id].name))].join(", ");
         st.notify(st.lang === "ar" ? `⚡ قصر/حمل زائد على مصدر \u2066${names}\u2069 — دخل المصدر حالة تحديد التيار` : `⚡ Overload on the ${names} supply — current limit engaged`);

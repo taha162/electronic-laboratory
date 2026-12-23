@@ -5,7 +5,8 @@ import { getModule } from "@/lab/modules";
 import { useUi } from "@/ui/uiState";
 import { isPhoneScreen } from "@/ui/usePhone";
 import { useLoad } from "@/ui/loadProgress";
-import { makeLayout, viewRect } from "./geometry";
+import type { LeadId } from "@/lab/types";
+import { jackWorld, makeLayout, viewRect, type P } from "./geometry";
 import { preparePrints } from "./prints";
 import { Viewport, useView } from "./Viewport";
 import { Defs, Trainer2D } from "./Trainer2D";
@@ -53,7 +54,20 @@ function ViewCommands({ L }: { L: ReturnType<typeof makeLayout> }) {
   useEffect(
     () =>
       useUi.subscribe((s, p) => {
-        if (s.viewCmd && s.viewCmd !== p.viewCmd) api.frame(viewRect(s.viewCmd.name, getModule(useBench.getState().moduleId), L));
+        if (!s.viewCmd || s.viewCmd === p.viewCmd) return;
+        const mod = getModule(useBench.getState().moduleId);
+        if (!s.viewCmd.name.startsWith("@")) return api.frame(viewRect(s.viewCmd.name, mod, L));
+        // "@id,id": these points of the bench, with some of what is around them
+        const leads = useBench.getState().leads;
+        const at = s.viewCmd.name.slice(1).split(",").flatMap((id): P[] => {
+          const jack = id.includes(":") ? id : leads[id as LeadId];
+          const q = jack ? jackWorld(jack, mod, L) : L.park[id as LeadId];
+          return q ? [q] : [];
+        });
+        if (!at.length) return;
+        const xs = at.map((q) => q[0]),
+          ys = at.map((q) => q[1]);
+        api.frame({ x: Math.min(...xs) - 60, y: Math.min(...ys) - 45, w: Math.max(...xs) - Math.min(...xs) + 120, h: Math.max(...ys) - Math.min(...ys) + 90 }, true, true);
       }),
     [api, L],
   );

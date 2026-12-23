@@ -1,7 +1,7 @@
 "use client";
 import { create } from "zustand";
 import { persist, type PersistStorage, type StorageValue } from "zustand/middleware";
-import type { CustomPart, DmmId, LeadId, PartKind, Wire, WireColor } from "@/lab/types";
+import type { CustomPart, DmmId, HiddenFault, LeadId, PartKind, Wire, WireColor } from "@/lab/types";
 import type { LabMode } from "@/lab/realism";
 import { TRAINER_KNOBS } from "@/lab/trainer";
 import { MODULE_BY_ID, MODULE_KNOB_DEFAULTS, getModule } from "@/lab/modules";
@@ -57,6 +57,8 @@ export interface Snapshot {
   fuses?: DmmId[];
   /** Teaching or Real Lab (absent in saves from before phase 3: Teaching) */
   labMode?: LabMode;
+  /** faults put in by a Fault Hunt; never part of saved work */
+  hidden?: HiddenFault[];
 }
 
 /** per result table, the mode each filled cell was taken in: "t", "r", or empty when unknown */
@@ -86,7 +88,7 @@ export interface SavedExperiment {
   auto?: boolean;
 }
 
-export type PanelId = "none" | "scope" | "dmm" | "experiment" | "saves" | "parts" | "help";
+export type PanelId = "none" | "scope" | "dmm" | "experiment" | "saves" | "parts" | "help" | "hunt";
 
 export interface Placing {
   kind: PartKind;
@@ -156,7 +158,18 @@ export const DEFAULT_DEVICES: Record<"osc" | "dmm", DevicePose> = {
 let uid = 0;
 export const newId = (p: string) => `${p}${Date.now().toString(36)}${(uid++).toString(36)}`;
 
-interface BenchState extends Snapshot {
+/** the student's own bench while a challenge or the tour has the table */
+export interface Stash {
+  by: "hunt" | "tour";
+  snap: Snapshot;
+  experimentId: string | null;
+  step: number;
+}
+
+const HANDS_FREE = { pending: null, heldLead: null, selectedWire: null, placing: null };
+
+export interface BenchState extends Snapshot {
+  stash: Stash | null;
   lang: Lang;
   wireColor: WireColor;
   pending: string | null; // jack where a new wire starts
@@ -202,7 +215,7 @@ interface BenchState extends Snapshot {
   setModule(id: string): void;
   clickJack(jack: string): void;
   cancel(): void;
-  addWire(a: string, b: string, color?: WireColor, kind?: "wire" | "clip"): void;
+  addWire(a: string, b: string, color?: WireColor, kind?: "wire" | "clip", by?: "app"): void;
   removeWire(id: string): void;
   /** paint an existing wire another colour */
   recolorWire(id: string, color: WireColor): void;
@@ -243,6 +256,10 @@ interface BenchState extends Snapshot {
   setShowHints(v: boolean): void;
   notify(text: string): void;
   resetBench(): void;
+  /** put another bench on the table; the student's own is kept aside until `returnBench` */
+  borrowBench(by: Stash["by"], snap: Snapshot): void;
+  /** the student's own bench as it was left */
+  returnBench(): void;
 }
 
 export interface HistoryEntry {
@@ -297,7 +314,7 @@ function readSnapshot(x: unknown): Snapshot | null {
   if (!isObj(s.leads) || !isObj(s.knobs) || !Object.values(s.knobs).every((v) => Number.isFinite(v))) return null;
   if (s.customParts !== undefined && !(Array.isArray(s.customParts) && s.customParts.every(pins))) return null;
   if (s.scope !== undefined && !(isObj(s.scope) && Array.isArray(s.scope.ch) && s.scope.ch.length === 2 && isObj(s.scope.trig) && s.scope.tdiv > 0)) return null;
-  return sanitizeSnapshot({ ...s, customParts: s.customParts ?? [], scope: s.scope ?? DEFAULT_SCOPE, power: s.power !== false, dmmMode: s.dmmMode ?? "dcv", damaged: Array.isArray(s.damaged) ? s.damaged : [], fuses: readFuses(s.fuses), labMode: s.labMode === "real" ? "real" : "teach" });
+  return sanitizeSnapshot({ ...s, hidden: undefined, customParts: s.customParts ?? [], scope: s.scope ?? DEFAULT_SCOPE, power: s.power !== false, dmmMode: s.dmmMode ?? "dcv", damaged: Array.isArray(s.damaged) ? s.damaged : [], fuses: readFuses(s.fuses), labMode: s.labMode === "real" ? "real" : "teach" });
 }
 
 /** a saved experiment read from outside (an imported file, browser storage): null unless it is usable */
@@ -445,6 +462,7 @@ export const useBench = create<BenchState>()(
       damaged: [],
       fuses: [],
       labMode: "teach",
+      stash: null,
 
       lang: "ar",
       wireColor: "red",
@@ -508,7 +526,7 @@ export const useBench = create<BenchState>()(
       setKnob: (id, v) => set((s) => ({ knobs: { ...s.knobs, [id]: v } })),
       setPower: (power) => set({ power }),
       setModule: (id) =>
-        set((s) => ({
+        set((s) => (s.stash ? {} : {
           ...(s.moduleId !== id ? hist(s) : {}),
           moduleId: id,
           wires: s.wires.filter((w) => !w.a.startsWith("m:") && !w.b.startsWith("m:")),
@@ -586,12 +604,12 @@ export const useBench = create<BenchState>()(
           set({ pending: null, heldLead: null, selectedWire: null, placing: null, customParts: back });
         }
       },
-      addWire: (a, b, color, kind) =>
+      addWire: (a, b, color, kind, by) =>
         set((s) => {
           if (s.wires.some((w) => (w.a === a && w.b === b) || (w.a === b && w.b === a))) return {};
           return {
             ...hist(s),
-            wires: [...s.wires, { id: newId("w"), a, b, color: color ?? s.wireColor, kind: kind ?? "wire" }],
+            wires: [...s.wires, { id: newId("w"), a, b, color: color ?? s.wireColor, kind: kind ?? "wire", ...(by ? { by } : {}) }],
           };
         }),
       removeWire: (id) => set((s) => ({ ...hist(s), wires: s.wires.filter((w) => w.id !== id), selectedWire: null })),
@@ -687,6 +705,8 @@ export const useBench = create<BenchState>()(
         }),
       removeCustomPart: (id) => set((s) => ({ ...hist(s), customParts: s.customParts.filter((p) => p.id !== id) })),
       saveExperiment: (name, auto = false) => {
+        // what is on the table is not the student's work
+        if (get().stash) return false;
         set((s) => {
           let copies = auto ? 1 : 0;
           const older = s.saves.filter((x) => !x.auto || ++copies <= AUTO_MAX);
@@ -695,6 +715,7 @@ export const useBench = create<BenchState>()(
         return flushStorage();
       },
       loadSave: (id, backupName) => {
+        if (get().stash) return false;
         const sv = get().saves.find((x) => x.id === id);
         const snap = sv && sanitizeSnapshot(sv.snapshot);
         if (!sv || !snap) return false;
@@ -740,6 +761,18 @@ export const useBench = create<BenchState>()(
       setQuality: (quality) => set({ quality }),
       setShowHints: (showHints) => set({ showHints }),
       notify: (text) => set({ toast: { text, t: Date.now() } }),
+      borrowBench: (by, snap) =>
+        set((s) => ({
+          stash: s.stash ? { ...s.stash, by } : { by, snap: snapshotOf(s), experimentId: s.experimentId, step: s.step },
+          hidden: undefined,
+          ...snap,
+          experimentId: null,
+          step: 0,
+          past: [],
+          future: [],
+          ...HANDS_FREE,
+        })),
+      returnBench: () => set((s) => (s.stash ? { hidden: undefined, ...s.stash.snap, experimentId: s.stash.experimentId, step: s.stash.step, stash: null, past: [], future: [], ...HANDS_FREE } : {})),
       resetBench: () =>
         set((s) => ({
           ...hist(s),
@@ -814,6 +847,8 @@ export const useBench = create<BenchState>()(
         damaged: s.damaged,
         fuses: s.fuses,
         labMode: s.labMode,
+        hidden: s.hidden,
+        stash: s.stash,
         lang: s.lang,
         devices: s.devices,
         experimentId: s.experimentId,
@@ -830,6 +865,8 @@ export const useBench = create<BenchState>()(
       }),
       merge: (persisted, current) => {
         const p = (persisted ?? {}) as Partial<BenchState>;
+        const own = isObj(p.stash) ? readSnapshot(p.stash.snap) : null;
+        const stash: Stash | null = own && p.stash ? { ...p.stash, snap: own } : null;
         return {
           ...current,
           ...p,
@@ -839,6 +876,9 @@ export const useBench = create<BenchState>()(
           leads: { ...DEFAULT_LEADS, ...(p.leads ?? {}) },
           fuses: readFuses(p.fuses),
           labMode: p.labMode === "real" ? "real" : "teach",
+          stash,
+          // only a borrowed bench can have hidden faults
+          hidden: stash && Array.isArray(p.hidden) ? p.hidden : undefined,
           results: isObj(p.results) ? Object.fromEntries(Object.entries(p.results).map(([k, t]) => [k, readTables(t)])) : {},
           resultModes: isObj(p.resultModes) ? Object.fromEntries(Object.entries(p.resultModes).map(([k, t]) => [k, readModes(t)])) : {},
           resultSources: isObj(p.resultSources) ? Object.fromEntries(Object.entries(p.resultSources).map(([k, t]) => [k, readSources(t)])) : {},
@@ -864,5 +904,6 @@ export function snapshotOf(s: Snapshot): Snapshot {
     damaged: s.damaged ?? [],
     fuses: s.fuses ?? [],
     labMode: s.labMode ?? "teach",
+    ...(s.hidden?.length ? { hidden: s.hidden } : {}),
   };
 }

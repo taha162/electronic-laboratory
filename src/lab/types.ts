@@ -146,6 +146,17 @@ export interface Wire {
   b: string;
   color: WireColor;
   kind: "wire" | "clip";
+  /** laid by the app ("Show me", or the guide), not by the student */
+  by?: "app";
+}
+
+/**
+ * A fault that nothing on the bench shows (Fault Hunt). `el` is a part ("m.R1") or a cord ("w.<id>");
+ * a cord can only be broken inside. The simulator treats it as what it is; the views do not name it.
+ */
+export interface HiddenFault {
+  el: string;
+  what: "open" | "short" | "reversed";
 }
 
 /** instrument lead terminals that can be attached to a jack */
