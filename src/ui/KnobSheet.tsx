@@ -3,6 +3,7 @@ import { useBench } from "@/store/bench";
 import { useUi } from "./uiState";
 import { TRAINER_KNOBS, VR_LABELS, VR_VALUES, adjVoltage, fgAmplitudeVpp, fgFrequency } from "@/lab/trainer";
 import { fmtEng } from "@/sim/measure";
+import { useEffect, useRef } from "react";
 import { Icon } from "./icons";
 import { useT } from "./i18n";
 import { usePhone } from "./usePhone";
@@ -18,11 +19,20 @@ export function KnobSheet() {
   const knobs = useBench((s) => s.knobs);
   const { t } = useT();
   const { phone, landscape } = usePhone();
+  const box = useRef<HTMLDivElement>(null);
+  // opened from the keyboard: the control has the focus, and gives it back to the bench
+  useEffect(() => {
+    if (id && document.activeElement?.matches("[data-bench]:focus-visible")) box.current?.querySelector<HTMLElement>("input,[data-on]")?.focus();
+  }, [id]);
   if (!id) return null;
   const v = knobs[id] ?? 0;
   const def = TRAINER_KNOBS.find((k) => k.id === id);
   const set = (x: number) => useBench.getState().setKnob(id, x);
-  const close = () => useUi.getState().setCtrl(null);
+  const close = () => {
+    const back = box.current?.querySelector(":focus-visible");
+    useUi.getState().setCtrl(null);
+    if (back) document.querySelector<HTMLElement>("[data-bench]")?.focus();
+  };
 
   let title = def?.label || id;
   let reading = `${Math.round(v * 100)} %`;
@@ -42,7 +52,7 @@ export function KnobSheet() {
   const pos = phone ? (landscape ? "bottom-[4.4rem] end-2 w-[22rem]" : "inset-x-2 bottom-[7.6rem]") : "inset-x-0 mx-auto bottom-24 w-[26rem]";
 
   return (
-    <div className={`glass sheet-in pointer-events-auto absolute z-30 rounded-2xl p-3 ${pos}`} dir="ltr">
+    <div ref={box} role="group" aria-label={title} onKeyDown={(e) => e.key === "Escape" && close()} className={`glass sheet-in pointer-events-auto absolute z-30 rounded-2xl p-3 ${pos}`} dir="ltr">
       <div className="mb-2 flex items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <Icon name="knob" size={18} className="text-accent-ink" />
@@ -56,7 +66,7 @@ export function KnobSheet() {
       {detents ? (
         <div className="grid gap-1.5" style={{ gridTemplateColumns: `repeat(${detents}, minmax(0, 1fr))` }}>
           {Array.from({ length: detents }).map((_, i) => (
-            <button key={i} className="btn justify-center !py-2.5 font-mono" data-on={Math.round(v) === i} onClick={() => set(i)}>
+            <button key={i} aria-label={`${title} ${def?.marks?.[i] ?? i}`} aria-pressed={Math.round(v) === i} className="btn justify-center !py-2.5 font-mono" data-on={Math.round(v) === i} onClick={() => set(i)}>
               {id === "fg.func" ? <Icon name={WAVE_ICONS[i]} size={20} /> : (def?.marks?.[i] ?? i)}
             </button>
           ))}
@@ -72,6 +82,7 @@ export function KnobSheet() {
             max={1}
             step={0.001}
             aria-label={title}
+            aria-valuetext={reading}
             value={v}
             onChange={(e) => set(+e.target.value)}
             className="h-8 flex-1 accent-[var(--color-accent)]"

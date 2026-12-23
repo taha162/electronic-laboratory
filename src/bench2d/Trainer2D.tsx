@@ -20,7 +20,9 @@ const deg = (r: number) => (r * 180) / Math.PI;
 /* ---------------------------------------------------------------- */
 export function hoverProps(id: string, label: string) {
   return {
-    onPointerEnter: () => useUi.getState().setHover({ id, label }),
+    "data-name": label,
+    // a finger has no hover: its label would stay behind after the tap
+    onPointerEnter: (e: { pointerType: string }) => e.pointerType !== "touch" && useUi.getState().setHover({ id, label }),
     onPointerLeave: () => {
       if (useUi.getState().hover?.id === id) useUi.getState().setHover(null);
     },

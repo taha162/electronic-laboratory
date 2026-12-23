@@ -191,6 +191,7 @@ export function Dmm2D({ L, which, label }: { L: Layout; which: DmmId; label: str
           <g
             key={b.label}
             data-hit
+            data-of={which}
             className="cursor-pointer"
             onClick={(e) => {
               e.stopPropagation();
