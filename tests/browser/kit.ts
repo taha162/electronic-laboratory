@@ -5,7 +5,7 @@ import { API, graderKey, KEY, PASSWORD } from "../cloud/lib";
 
 const { chromium, devices } = require(`${execSync("npm root -g").toString().trim()}/playwright`);
 // each file has a port of its own, so that they can run side by side
-const PORT = /assign/.test(process.argv[1]) ? 3125 : 3124;
+const PORT = /assign/.test(process.argv[1]) ? 3125 : /share/.test(process.argv[1]) ? 3126 : 3124;
 export const HOME = `http://localhost:${PORT}/`;
 const env = { ...process.env, LAB_DIST: ".next-cloud", NEXT_PUBLIC_SUPABASE_URL: API, NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: KEY, LAB_GRADER_KEY: graderKey() };
 if (!process.env.KEEP_BUILD) execSync("npx next build", { env, stdio: ["ignore", "ignore", "inherit"] });

@@ -1,6 +1,8 @@
 "use client";
 /** Whether the introduction is running, and whether it was ever offered. The steps themselves load with their card. */
 import { create } from "zustand";
+import { useBench } from "@/store/bench";
+import { t } from "./i18n";
 
 /** set once the tour was offered, taken or finished: it never opens by itself again */
 const SEEN = "mosul-elab-welcomed";
@@ -26,6 +28,8 @@ export function offerTour() {
   useTour.setState({ offer: true });
 }
 export function startTour() {
+  const s = useBench.getState();
+  if (s.stash?.by === "shared") return s.notify(t(s.lang, "sharedBusy"));
   setWelcomed();
   useTour.setState({ on: true });
 }

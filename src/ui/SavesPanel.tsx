@@ -48,6 +48,15 @@ export function SavesPanel() {
         <p className="text-[13.5px] leading-relaxed">{t(by === "tour" ? "tourSaves" : "reviewBusy")}</p>
       </Panel>
     );
+  if (by === "shared")
+    return (
+      <Panel title={t("saves")} onClose={() => useBench.getState().setPanel("none")}>
+        <p className="text-[13.5px] leading-relaxed">{t("sharedSaves")}</p>
+        <button className="btn btn-primary mt-3 min-h-11" onClick={() => useBench.getState().setPanel("share")}>
+          {t("share")}
+        </button>
+      </Panel>
+    );
   return by === "hunt" ? <HuntBusy title={t("saves")} /> : <Saves />;
 }
 

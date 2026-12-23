@@ -704,3 +704,17 @@ select option {
 .photons {
   animation: photons 1.6s ease-in-out infinite;
 }
+
+/* what somebody else has just changed on a shared bench stands out, then fades */
+.share-mark {
+  animation: share-mark 6s ease-in forwards;
+}
+@keyframes share-mark {
+  0%,
+  70% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}

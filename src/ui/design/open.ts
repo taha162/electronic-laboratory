@@ -7,7 +7,7 @@ let back: PanelId = "none";
 export function openDesign() {
   const st = useBench.getState();
   // a challenge or the tour has the table
-  if (st.stash) return st.notify(t(st.lang, st.stash.by === "tour" ? "tourSaves" : "designNotNow"));
+  if (st.stash) return st.notify(t(st.lang, st.stash.by === "tour" ? "tourSaves" : st.stash.by === "shared" ? "sharedBusy" : "designNotNow"));
   if (!st.may({ k: "design" }) || !st.may({ k: "board" })) return;
   if (st.panel === "design") return;
   back = st.panel === "experiment" ? "experiment" : "none";

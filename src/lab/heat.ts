@@ -57,11 +57,14 @@ export function advanceHeat(loads: Loads, seconds: number, known = true): boolea
   publish();
   for (const id of failed) {
     st.damage(id);
+    // on a shared bench somebody who only watches burns nothing
+    if (!useBench.getState().damaged?.includes(id)) continue;
     const n = names.get(id) ?? id;
     st.notify(st.lang === "ar" ? `💥 احترق \u2066${n}\u2069: تجاوز قدرته المقررة بكثير، وأصبح دائرة مفتوحة` : `💥 ${n} burnt out: far beyond its power rating. It is now an open circuit`);
   }
   for (const w of blown) {
     st.blowFuse(w);
+    if (!useBench.getState().fuses?.includes(w)) continue;
     fuseHeat[w] = 0;
     const k = w === "dmm" ? 1 : 2;
     const mA = Math.round(loads.fuse[w] * 1000);

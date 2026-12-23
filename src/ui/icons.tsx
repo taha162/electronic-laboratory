@@ -30,6 +30,16 @@ const P: Record<string, ReactNode> = {
       <circle cx="18.5" cy="13.5" r="1.1" fill="currentColor" stroke="none" />
     </>
   ),
+  // a shared bench: two people and the cord between them
+  share: (
+    <>
+      <circle cx="6.5" cy="8" r="3" />
+      <circle cx="17.5" cy="8" r="3" />
+      <path d="M2.5 18.5c.3-3 1.8-4.6 4-4.6 3.8 0 2.4 4.6 5.5 4.6s1.7-4.6 5.5-4.6c2.2 0 3.7 1.6 4 4.6" />
+    </>
+  ),
+  // a comment
+  note: <path d="M4 5.5h16V16h-8.5L7 19.8V16H4z" />,
   // the account: a person behind a desk
   account: (
     <>

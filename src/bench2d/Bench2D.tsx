@@ -15,6 +15,9 @@ import { Dmm2D, Scope2D, ScopeScreen } from "./Instruments2D";
 import { Cords2D } from "./Cords2D";
 import { Keys2D } from "./Keys2D";
 import { Live2D } from "./Live2D";
+import { part } from "@/ui/part";
+
+const ShareLayer = part(() => import("@/ui/share/ShareLayer").then((m) => m.ShareLayer));
 
 function usePortrait() {
   const [p, setP] = useState(() => typeof window !== "undefined" && window.innerHeight > window.innerWidth * 1.05);
@@ -103,6 +106,7 @@ export default function Bench2D() {
   const portrait = usePortrait();
   const L = useMemo(() => makeLayout(portrait), [portrait]);
   const moduleId = useBench((s) => s.moduleId);
+  const shared = useBench((s) => s.stash?.by === "shared");
   const mod = getModule(moduleId);
   const [prints, setPrints] = useState(false);
   useEffect(() => {
@@ -133,6 +137,7 @@ export default function Bench2D() {
         <Cords2D L={L} mod={mod} />
       </svg>
       <Live2D L={L} mod={mod} />
+      {shared && <ShareLayer L={L} mod={mod} />}
       <ScopeScreen L={L} />
       <ViewCommands L={L} />
       <DockedView L={L} />
