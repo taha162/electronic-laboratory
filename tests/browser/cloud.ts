@@ -7,7 +7,7 @@ import { execSync, spawn, type ChildProcess } from "node:child_process";
 import { mkdirSync } from "node:fs";
 import { API, KEY, mailCode, PASSWORD, person, sql, uuid } from "../cloud/lib";
 // @ts-expect-error plain JavaScript
-import { audit } from "./surfaces.mjs";
+import { audit, PRINTED } from "./surfaces.mjs";
 
 const { chromium, devices } = require(`${execSync("npm root -g").toString().trim()}/playwright`);
 const PORT = 3124,
@@ -312,9 +312,9 @@ async function look(kind: string, lang: string) {
       await d.page.evaluate((t: string) => ((document.documentElement.dataset.theme = t), new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))), theme);
       const x = await d.page.evaluate(audit);
       n++;
-      // names of keys, and what people typed: names, titles, addresses, codes
-      const typed = `Enter Delete Escape nobody example Electronics Student Admin Person ${p.email} ${m.email} ${code} ${code.slice(0, 4)}-${code.slice(4)}`;
-      x.latin = x.latin?.filter((y: string) => !typed.includes(y));
+      // what people typed: names, titles, addresses, codes
+      const typed = `nobody example Electronics Student Admin Person ${p.email} ${m.email} ${code} ${code.slice(0, 4)}-${code.slice(4)}`;
+      x.latin = x.latin?.filter((y: string) => !typed.includes(y) && !PRINTED.has(y));
       for (const k of ["contrast", "targets", "names", "cut", "tiny", "arabic", "latin", "attrs", "small"]) if (x[k]?.length) bad.push([name, theme, k, x[k].slice(0, 5)]);
       if (SHOTS) await d.page.screenshot({ path: `${SHOTS}/${kind}-${lang}-${name}-${theme}.png` });
     }
@@ -358,6 +358,10 @@ async function look(kind: string, lang: string) {
   await d.act("find");
   await d.page.locator("[data-found]").waitFor();
   await at("roles");
+  // what Help says about data that leaves the device
+  await d.page.evaluate(() => (window as any).__lab.bench.getState().setPanel("help"));
+  await d.page.waitForFunction((x: string) => document.body.innerText.includes(x), lang === "ar" ? "احفظ في حسابي" : "Keep in my account");
+  await at("help");
   check(!bad.length, `${kind}/${lang} look: ${n} views, readable, large enough, named, in one language`, bad);
   await d.ctx.close();
 }

@@ -111,7 +111,7 @@ export const W = {
   roleNote: l("Only an administrator can change a role.", "لا يغيّر الدور إلا المدير."),
   nameFirst: l("Enter your name first; your instructor needs it to know you.", "اكتب اسمك أولًا، فأستاذك يحتاج إليه ليعرفك."),
   mine: l("What is stored about you", "ما هو مخزن عنك"),
-  mineNote: l("Name, e-mail, student number, group, your courses and the experiments you kept in the account. Nothing else.", "الاسم والبريد والرقم الجامعي والمجموعة ومقرراتك والتجارب التي حفظتها في الحساب. لا شيء غير ذلك."),
+  mineNote: l("Name, e-mail, student number, role, your courses and groups, and the experiments you kept in the account. The sign-in service also notes when and from which network address you signed in. Your instructors see your name, e-mail, number and group, not your experiments.", "الاسم والبريد والرقم الجامعي والدور ومقرراتك ومجموعاتك والتجارب التي حفظتها في الحساب. وتسجّل خدمة الدخول أيضًا وقت دخولك وعنوان الشبكة الذي دخلت منه. يرى مدرّسوك اسمك وبريدك ورقمك ومجموعتك، لا تجاربك."),
   export: l("Download my data", "نزّل بياناتي"),
   del: l("Delete my account", "احذف حسابي"),
   delSure: l("The account, the work kept in it and your places in courses will be deleted after seven days. Until then you can take this back. Work on this device stays.", "سيُحذف الحساب والأعمال المحفوظة فيه وأماكنك في المقررات بعد سبعة أيام، ويمكنك التراجع قبلها. تبقى الأعمال الموجودة على هذا الجهاز."),

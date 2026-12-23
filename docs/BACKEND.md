@@ -1,0 +1,87 @@
+# The backend: accounts, courses, saved work
+
+The lab needs no backend. Without the two variables below there is no account button and nothing leaves the device. With them the button *Account* appears; the bench works the same, also while the backend is down.
+
+It is a [Supabase](https://supabase.com) project: a PostgreSQL database with sign-in and an API in front of it. The whole of it is in `supabase/migrations`; nothing is clicked together by hand except the settings listed here.
+
+## Setting it up (once, by the owner)
+
+Do these in order. **Never write a password, a secret key or a connection string into a chat, an issue or a file of the repository.** The lab does not need a secret key.
+
+1. **Project.** Create an account at supabase.com and a new project on the free plan. Region: *Central EU (Frankfurt)* is the nearest one usually offered for Iraq. Keep the database password in a password manager.
+2. **Database.** Dashboard → SQL Editor → New query. Paste the whole of [`supabase/migrations/20261223120000_identity_courses_storage.sql`](../supabase/migrations/20261223120000_identity_courses_storage.sql) and press Run. Later files are run once each, in the order of their names. On a computer the same is `npx supabase login`, `npx supabase link`, `npx supabase db push`; use one way or the other, not both.
+3. **Mail.** Authentication → Emails → SMTP settings. The built-in sender delivers only to members of the project and only a few mails an hour, so students would get no code. Enter an SMTP service there (for example Brevo; its free plan is enough for a course) with a sender address you own.
+4. **Mail texts.** Authentication → Emails → Templates. For *Confirm signup* and *Reset password* set the subject to `{{ .Token }} – مختبر الدوائر الإلكترونية · Electronics Lab` and paste [`confirmation.html`](../supabase/templates/confirmation.html) and [`recovery.html`](../supabase/templates/recovery.html). The lab asks for the six digits; the default texts send a link and do not work here.
+5. **Sign-in settings.** Authentication → Sign In / Providers → Email: *Confirm email* on, minimum password length 8, OTP length 6, OTP expiry 3600 s.
+6. **Limits.** Authentication → Rate limits. A class sits behind one network address, so the defaults for one address are too low: sign-ups and sign-ins 100 per 5 minutes, token verifications 100 per 5 minutes, token refreshes 300 per 5 minutes, mails 100 per hour (not more than the SMTP service allows).
+7. **Site URL.** Authentication → URL Configuration: `https://eleclab.vercel.app`.
+8. **Variables.** Dashboard → Settings → API Keys. In Vercel → Project → Settings → Environment Variables, for Production and Preview:
+
+   | Name | Value | Secret |
+   | --- | --- | --- |
+   | `NEXT_PUBLIC_SUPABASE_URL` | the project URL, `https://….supabase.co` | no |
+   | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | the *publishable* key, `sb_publishable_…` | no |
+
+   They are read when the lab is built: redeploy afterwards. Never enter the `sb_secret_…` key under a name that begins with `NEXT_PUBLIC_`.
+9. **First administrator.** Create your account in the lab and confirm it with the code. Then in the SQL editor: `select private.make_first_admin('your address');` It works once. Further administrators and all instructors are named in the lab under *Account → Roles*; everybody else is a student.
+
+**Check:** sign up with a second address, sign in on another device, keep an experiment, open it there. Sign in as administrator, name an instructor, create a course, join it with the code.
+
+### Limits of the free plan
+
+As reported by several sites in 2026 and **not confirmed on Supabase's own page from here** (look at [supabase.com/pricing](https://supabase.com/pricing)): 500 MB database, 5 GB traffic a month, 50,000 active people a month, 200 connections and 2 million messages for live collaboration, two projects, no automatic backups, and **a project that nobody uses for seven days is paused** until the owner starts it again in the dashboard. During holidays the account page then says that the server does not answer. 60 students with 100 kept experiments of 20 kB each would need about 120 MB.
+
+## What is stored, and for how long
+
+| What | Who sees it | How long |
+| --- | --- | --- |
+| Name, e-mail, student number (optional) | the person; instructors of their courses; administrators by searching the exact address | until the account is deleted |
+| Scrambled password, times and network address of sign-ins | the sign-in service only | until the account is deleted; logs as long as Supabase keeps them |
+| Role, and who changed it, when and why | the person: the role; administrators: all | the log stays; a deleted person's name disappears from it |
+| Courses, groups | members: the course and their own place; instructors: everybody in it | 12 months after the course is finished, or until an instructor deletes it |
+| Experiments kept in the account | the owner only | until deleted by the owner or with the account |
+| Shared benches and invitations | their members | 90 days after their end |
+
+An account is deleted seven days after its owner asks for it and can be kept until then. `private.purge()` does all of this every night (`pg_cron`, 01:17 UTC). The numbers stand in one place, `private.keep`. *Download my data* gives a person everything the first four rows and their experiments hold about them.
+
+## Who may do what
+
+Every table refuses everything that no policy allows. Changes that involve more than one's own row go through functions that check the caller again. The interface hides what is not allowed, but that is convenience: `tests/cloud` calls the API directly, as somebody would who does not use the interface.
+
+- A new account is a student. Nobody can change their own role; the last administrator cannot be removed.
+- An instructor may create courses, and sees and changes only courses they teach. The right ends with the role, also on a page left open.
+- A course code has eight characters and can be closed or renewed. Ten wrong ones in ten minutes stop the guessing. Removing somebody renews it.
+- An invitation to a shared bench is a random link valid for 24 hours unless the owner chose otherwise; only a fingerprint of it is stored. (The benches themselves come with V2 Stage 5.)
+
+**Signing in.** The password goes from the browser to Supabase and never through the lab's server. The long-lived half of the sign-in is exchanged at once by `/api/session` and stands only in a cookie that scripts cannot read, bound to the lab's address, sent only by the lab's own pages. The page holds a token of one hour, in memory. *Stay signed in* keeps the cookie for 30 days, otherwise it ends with the browser. A new password signs out all other devices; their one-hour tokens run out by themselves.
+
+**Repeated requests** do no harm: courses and kept experiments carry an id made on the device, and the same id again changes nothing or the same row.
+
+## Backup and restore
+
+The free plan makes no backups. Make one before every migration and at least once a month while a course runs, on a computer with Node and PostgreSQL 17 tools:
+
+```bash
+export SUPABASE_DB_URL='…'                 # Dashboard → Connect → Session pooler; only in this terminal
+npm run backup -- save    copy-2026-12-23.sql
+npm run backup -- restore copy-2026-12-23.sql   # only into an empty project, after the migrations
+```
+
+The file holds personal data and scrambled passwords. Keep it encrypted, not in the repository, and delete copies after 30 days: a person's request for deletion does not reach them. Accounts deleted since the copy come back with it and have to be deleted again.
+
+A restore goes into a **new** project: steps 1 to 7 above, `restore`, then step 8 with the new address. People keep their passwords and sign in again. The whole way is tested on the local copy by `npm run test:cloud:restore`: every row of every table is compared, then people sign in.
+
+## Working on it locally
+
+Needs Docker. Nothing here touches a real project; the tests refuse any address that is not this computer.
+
+```bash
+npx supabase start                 # database, sign-in, a mailbox at http://127.0.0.1:54324
+npx supabase db reset --local      # empty, and built anew from the migrations
+npm run test:cloud                 # permissions, limits, retention: by calling the API
+npm run test:cloud:browser         # accounts, courses and roles in Chromium (builds into .next-cloud)
+npm run test:cloud:restore         # backup and restore; empties the local database
+cp .env.example .env.local         # then the publishable key that `npx supabase status` shows, and npm run dev
+```
+
+A migration that has been run on the real project is never edited; a change is a new file.
