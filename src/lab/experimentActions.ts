@@ -4,8 +4,21 @@ import { refusal } from "@/assign/rules";
 import type { CustomPart, LeadId, Wire } from "./types";
 import type { StepDef } from "./experiments";
 import { buildCircuit } from "./netlist";
+import { useSim } from "./simController";
 import { getModule } from "./modules";
 import { TRAINER_JACKS } from "./trainer";
+
+/**
+ * What the RANGE switch of the DC VOLTAGE meter should stand on for what it measures now, null when it is right:
+ * at one decimal a diode's curve is a vertical line, and from 10 V up the x.xx range shows nothing.
+ */
+export function dvmRange(step: StepDef, knobs: Record<string, number>, volts: number): "x.xx" | "xx.x" | null {
+  if (!step.wires?.some((w) => w.includes("tr:dvm.v"))) return null;
+  const fine = (knobs["dvm.rng"] ?? 0) > 0.5,
+    fits = Math.abs(volts) < 9.995;
+  if (!fine && fits && step.knobs?.["dvm.rng"] === 1) return "x.xx";
+  return fine && Math.abs(volts) >= 9.995 ? "xx.x" : null;
+}
 
 const same = (w: { a: string; b: string }, a: string, b: string) => (w.a === a && w.b === b) || (w.a === b && w.b === a);
 /** cords and loose parts of the student's own that "Show me" would take off the table */
@@ -86,7 +99,7 @@ export function applyStep(module: string, step: StepDef, keep = false) {
     };
   }
   // the reference set-up is made with working parts
-  useBench.getState().applySnapshot({ ...patch, power: true, damaged: [], fuses: [] });
+  useBench.getState().applySnapshot({ ...patch, power: true, damaged: [], fuses: [] }, s);
 }
 
 /** the loose parts of a step as bench parts */
@@ -241,9 +254,10 @@ export function checkStep(module: string, step: StepDef): CheckResult {
   const ar = s.lang === "ar";
   if (s.moduleId !== module) return { ok: false, missing: [`${ar ? "اللوحة" : "module"} ${getModule(module).code}`], pairs: [] };
   const built = buildCircuit(snapshotOf(s));
+  const to = ar ? "←" : "→";
   const missing: string[] = [];
   const pairs: [string, string][] = [];
-  for (const p of missingParts(step, s.customParts as CustomPart[], built.nodeOf)) missing.push(`${p.name}: ${p.pins.map((x) => x.replace(/^m:bb\./, "")).join(" → ")}`);
+  for (const p of missingParts(step, s.customParts as CustomPart[], built.nodeOf)) missing.push(`${p.name}: ${p.pins.map((x) => x.replace(/^m:bb\./, "")).join(` ${to} `)}`);
   for (const [a, b] of step.wires ?? []) {
     if (built.nodeOf(a) !== built.nodeOf(b)) {
       missing.push(`${jackLabel(a, module)} ↔ ${jackLabel(b, module)}`);
@@ -253,7 +267,7 @@ export function checkStep(module: string, step: StepDef): CheckResult {
   for (const [lead, jack] of Object.entries(step.leads ?? {})) {
     if (!jack) continue;
     if (built.nodeOf(lead) !== built.nodeOf(jack)) {
-      missing.push(`${jackLabel(lead, module)} → ${jackLabel(jack, module)}`);
+      missing.push(`${jackLabel(lead, module)} ${to} ${jackLabel(jack, module)}`);
       pairs.push([lead, jack]);
     }
   }
@@ -268,6 +282,8 @@ export function checkStep(module: string, step: StepDef): CheckResult {
   for (const f of s.fuses ?? []) if (["dca", "aca"].includes((f === "dmm" ? s.dmmMode : s.dmm2Mode) ?? "dca")) missing.push(ar ? `فيوز الملتيميتر ${f === "dmm" ? 1 : 2} محترق: استبدله` : `the fuse of multimeter ${f === "dmm" ? 1 : 2} has blown: replace it`);
   if (step.dmmMode && s.dmmMode !== step.dmmMode) missing.push(`${ar ? "وظيفة الملتيميتر 1" : "multimeter 1 function"}: ${step.dmmMode.toUpperCase()}`);
   if (step.dmm2Mode && (s.dmm2Mode ?? "dca") !== step.dmm2Mode) missing.push(`${ar ? "وظيفة الملتيميتر 2" : "multimeter 2 function"}: ${step.dmm2Mode.toUpperCase()}`);
+  const range = dvmRange(step, s.knobs, useSim.getState().readings.dvm.v);
+  if (range) missing.push(ar ? `مفتاح RANGE في مقياس الفولتية الرقمي: ${range}` : `RANGE switch of the DC VOLTAGE meter: ${range}`);
   return { ok: missing.length === 0, missing, pairs };
 }
 

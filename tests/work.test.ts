@@ -126,7 +126,7 @@ test("bad files are refused with a reason and change nothing", () => {
   const hurt = readSave({ ...good, results: { t12: [["1", 2, { a: 1 }, null], "x"], b: 7 }, resultSources: { t12: [["zz", "i"]] }, work: { stage: 4, answers: { q: 3, r: "ok" }, waves: { "1": { dt: 0 }, "2": { dt: 1, ch: [["a"], null] } }, setups: { x: { snap: { moduleId: "gone" } } }, shown: ["a", 2, -1] } })!;
   assert.deepEqual(hurt.results, { t12: [["1", "2", "", ""], []] });
   assert.deepEqual(hurt.resultSources, { t12: [["", "i"]] });
-  assert.deepEqual(hurt.work, { ...EMPTY_WORK, answers: { r: "ok" }, shown: [2] });
+  assert.deepEqual(hurt.work, { ...EMPTY_WORK, answers: { r: "ok" } });
   assert.equal(readCells("no"), null);
   assert.deepEqual(readWork(null, () => null), EMPTY_WORK);
 });

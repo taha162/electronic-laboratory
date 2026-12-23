@@ -1395,6 +1395,19 @@ function rewire(base: StepDef, swaps: [string, string, W | null][], add: W[] = [
 
 export const EXPERIMENT_BY_ID = Object.fromEntries(EXPERIMENTS.map((e) => [e.id, e]));
 
+/** the DC VOLTAGE meter of the trainer: its RANGE switch in every step that connects it, in the settings and in words */
+for (const exp of EXPERIMENTS)
+  exp.steps.forEach((s, i) => {
+    if (!effectiveStep(exp, i).wires?.some((w) => w.includes("tr:dvm.v"))) return;
+    // the Zener's breakdown is above the 9.99 V range
+    const wide = s.title.en.includes("(CR3) reverse");
+    s.knobs = { ...s.knobs, "dvm.rng": wide ? 0 : 1 };
+    s.text = {
+      en: `${s.text.en} ${wide ? "RANGE switch of the DC VOLTAGE meter: xx.x." : "RANGE switch of the DC VOLTAGE meter: x.xx (xx.x from 10 V up)."}`,
+      ar: `${s.text.ar} ${wide ? "مفتاح RANGE في مقياس الفولتية الرقمي على xx.x." : "مفتاح RANGE في مقياس الفولتية الرقمي على x.xx (وعلى xx.x من 10V فما فوق)."}`,
+    };
+  });
+
 /**
  * The full set-up of step `idx`: steps only list what changes from the step before, so
  * knobs, leads, meter functions and scope settings are gathered from the first step on,

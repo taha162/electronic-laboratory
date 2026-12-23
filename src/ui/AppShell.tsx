@@ -5,7 +5,7 @@ import { useBench } from "@/store/bench";
 import { useSimulationDriver, useSim } from "@/lab/simController";
 import { useUi } from "./uiState";
 import { applyStep } from "@/lab/experimentActions";
-import { EXPERIMENTS } from "@/lab/experiments";
+import { effectiveStep, EXPERIMENTS } from "@/lab/experiments";
 import { offerTour, useTour } from "./tourStore";
 import { TopBar } from "./TopBar";
 import { Dock } from "./Dock";
@@ -113,7 +113,7 @@ export default function AppShell() {
     if (CLOUD && location.hash.startsWith("#bench=")) useBench.setState({ panel: "share" });
     // automation / debugging handle
     const w = window as unknown as { __lab?: Record<string, unknown> };
-    w.__lab = { ...(w.__lab ?? {}), bench: useBench, ui: useUi, sim: useSim, live: useLive, heat: useHeat, applyStep, EXPERIMENTS, circuit: () => circuitVersion(useBench.getState()) };
+    w.__lab = { ...(w.__lab ?? {}), bench: useBench, ui: useUi, sim: useSim, live: useLive, heat: useHeat, applyStep, effectiveStep, EXPERIMENTS, circuit: () => circuitVersion(useBench.getState()) };
     const later = setTimeout(() => void Promise.all([ExperimentPanel, SavesPanel, InstrumentsPanel, HuntPanel, MicroPanel, DesignPanel, GuideCard, ...(CLOUD || useBench.getState().task ? [AccountPanel, TaskPanel] : []), ...(CLOUD ? [SharePanel] : [])].map((p) => p.get())).catch(() => {}), 1500);
     return () => clearTimeout(later);
   }, []);

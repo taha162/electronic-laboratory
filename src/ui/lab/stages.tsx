@@ -14,6 +14,7 @@ import { partsOf, pid, predictionsOf, STUDY } from "@/lab/study";
 import { ctxOf, plainEq, REASONS, unitOf } from "@/lab/theory";
 import type { Stage, Work } from "@/lab/work";
 import { Icon } from "../icons";
+import { iso } from "../iso";
 import { Schematic } from "../Schematic";
 import { useT } from "../i18n";
 import { useUi } from "../uiState";
@@ -250,7 +251,6 @@ export function Build({ exp, circuit, cur, next }: { exp: ExperimentDef; circuit
     setCheck(null);
     setOwn(null);
     setDid({ ...difference(before, st()), wired: st().wires });
-    if (wires) st().setWork(exp.id, (k) => ({ shown: [...new Set([...k.shown, cur])] }));
   };
   const fresh = !work.closed[circuit.id] && predictionsOf(exp, circuit.id).length > 0 && !seen(exp.id, circuit.id);
   return (
@@ -336,7 +336,7 @@ export function Build({ exp, circuit, cur, next }: { exp: ExperimentDef; circuit
             </button>
           </div>
         )}
-        {work.shown.includes(cur) && <p className="mt-1.5 text-[11px] text-[var(--color-mute)]">{w("autowireNote")}</p>}
+        {wired.some((x) => x.by === "app") && <p className="mt-1.5 text-[11px] text-[var(--color-mute)]">{w("autowireNote")}</p>}
         {check && (
           <div role="status" className={`mt-2 rounded-lg p-2 text-xs ${check.ok ? "bg-[var(--color-ok)]/10 text-ok-ink" : "bg-[var(--color-bad)]/10 text-bad-ink"}`}>
             {check.ok ? (
@@ -344,9 +344,9 @@ export function Build({ exp, circuit, cur, next }: { exp: ExperimentDef; circuit
             ) : (
               <>
                 <b>{t("missing")}:</b>
-                <ul className="mt-1 list-disc ps-4" dir="ltr">
+                <ul className="mt-1 list-disc ps-4" data-missing>
                   {check.missing.map((m) => (
-                    <li key={m}>{m}</li>
+                    <li key={m}>{lang === "ar" ? iso(m) : m}</li>
                   ))}
                 </ul>
               </>
@@ -504,6 +504,11 @@ function Line({ name, value, unit, ref_, verdict, err }: { name: string; value: 
             </span>
           )}
         </span>
+        {verdict?.kind === "unresolved" && ref_.why[0] === "range" && (
+          <span className="mt-1 block text-[11.5px] text-warn-ink" data-use-range>
+            {w("useFine")}
+          </span>
+        )}
       </summary>
       <div className="pb-2.5">
         <Facts row={{ ref: ref_, err, unit }} />

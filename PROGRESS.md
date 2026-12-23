@@ -1,6 +1,6 @@
 # Progress
 
-Current stage: **V2 Stage 6 – Integration and quality.** All six stages are implemented and tested against a real Supabase on this computer; **not yet connected to a hosted project**, which only the owner can create ([docs/BACKEND.md](docs/BACKEND.md)). Until then the live site has no account button and no shared bench, and works as before. The owner allowed merging and going on from stage to stage on 2026-12-23.
+Current work: [the interface audit](#interface-audit-december-2026). Before it: **V2 Stage 6 – Integration and quality.** All six stages are implemented and tested against a real Supabase on this computer; **not yet connected to a hosted project**, which only the owner can create ([docs/BACKEND.md](docs/BACKEND.md)). Until then the live site has no account button and no shared bench, and works as before. The owner allowed merging and going on from stage to stage on 2026-12-23.
 
 The first mission (P1 to P6) is finished, merged and on the live site. Its history follows below the V2 part.
 
@@ -23,6 +23,47 @@ The first mission (P1 to P6) is finished, merged and on the live site. Its histo
 | P6 offline, visual pass, final accessibility | done, merged (PR #27, 2026-12-23), checked on the live site |
 
 The conditions of section 33 of the first mission are reviewed one by one under [Acceptance criteria](#acceptance-criteria-section-33).
+
+# Interface audit (December 2026)
+
+An independent usability audit of commit `14f7bfc` listed 26 faults of the interface. They are corrected on the branch `claude/interface-clarity`, phase by phase; the solver, the circuits and the accepted readings are not touched. Each fault was reproduced first, and each correction has a test that fails without it (`tests/clarity.test.ts`, `tests/browser/clarity.mjs`).
+
+| Item | State |
+| --- | --- |
+| 1 displays keep the minus sign | done |
+| 2 range of the red meter, a verdict that says "not precise enough", a question before a reading goes into another row | done |
+| 3 Check wiring in Arabic | done |
+| 4 "wired by Show me" in the report | done |
+| 5 one Undo after Show me | done |
+| 6 the panel leaves the bench in view | open |
+| 7 the readouts stay beside the panel | open |
+| 8 wiring on a phone | open |
+| 9 the panel on a phone | open |
+| 10 steps as checklists | open |
+| 11 one bench per experiment | open |
+| 12 four stages | open |
+| 13 finding the way | open |
+| 14 the first reading in nine clicks | open |
+| 15 the top bar | open |
+| 16 the bottom bar | open |
+| 17 one button for help | open |
+| 18 one name for one thing | open |
+| 19 every socket has its own name | open |
+| 20 solver details leave the bench | open |
+| 21 addresses | open |
+| 22 text size | open |
+| 23 the first screen as a dialog | open |
+| 24 the tour answers a wrong connection | open |
+| 25 labels in the circuit diagrams | open |
+| 26 FUNCTION and RANGE on the panel | open |
+
+### Phase 1: wrong information
+
+- **Displays.** `draw7seg` dropped the leading character when every cell was full; a minus now stands in the left margin, as on the real glass.
+- **Red meter.** The 19 steps that connect it set `dvm.rng`: x.xx, and xx.x for the Zener in reverse, which reaches 10 V. Only the display changes. The step text, Guide me and Check wiring name the switch, and its whole plate answers a click. The theory carries the part of its tolerance that comes from the reading's digits (`Ref.blur`): when that is half the value or more, the verdict is "not precise enough to tell" and the range to use is named; a value that no reading of that voltage allows is still called different.
+- **Rows.** `src/lab/rowFit.ts` knows what the rows (and in Tables 4.2 and 7.1 the columns) stand for. A reading further from the row than half the way to its neighbour is asked about; sizes are compared, because the sheets write the voltages of a PNP and of a gate either way round. A table whose rows stand for nothing asks nothing.
+- **Report.** `work.shown` is gone; the cords kept with a reading say who laid them: all, some or none by Show me. Older files keep opening, their list of steps is ignored.
+- **Undo.** A change that sets dials, controls or the scope as well keeps them in its history entry. Undoing a cord still leaves the controls as they stand.
 
 # V2
 

@@ -15,6 +15,7 @@ import { useSim } from "@/lab/simController";
 import type { DmmMode } from "@/store/bench";
 import { fmtEng } from "@/sim/measure";
 import { Icon } from "./icons";
+import { iso } from "./iso";
 import { Panel } from "./Panel";
 import { Schematic } from "./Schematic";
 import { useUi } from "./uiState";
@@ -24,8 +25,6 @@ import { useH, type HKey } from "./lab/huntWords";
 
 const st = () => useBench.getState();
 const card = "rounded-xl border border-[var(--color-edge)] bg-card p-3";
-/** Latin names and numbers keep their own order inside Arabic */
-const iso = (s: string) => s.replace(/[+−±-]?[A-Za-z0-9][\w+−.-]*(?: [A-Za-z0-9][\w+−.-]*)*/g, (x) => `\u2066${x}\u2069`);
 
 /** after the end: the cause itself, ringed on the bench or picked out in the schematic */
 function pointAt(hunt: Hunt) {

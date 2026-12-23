@@ -481,6 +481,21 @@ export function draw7seg(
   const t = h * (shape.t ?? 0.11);
   const gap = h * (shape.gap ?? 0.22);
   const skew = h * (shape.skew ?? 0.08);
+  // the digits fill every cell: the minus stands in the margin left of them
+  if (chars.length > digits && chars[0].ch === "-") {
+    const len = Math.min(w - t, x * 0.7),
+      from = x - x * 0.12 - len,
+      top = y + h / 2 - t / 2,
+      sk = skew / 2;
+    ctx.fillStyle = on;
+    ctx.beginPath();
+    ctx.moveTo(from + sk, top);
+    ctx.lineTo(from + len + sk, top);
+    ctx.lineTo(from + len + sk - (skew * t) / h, top + t);
+    ctx.lineTo(from + sk - (skew * t) / h, top + t);
+    ctx.closePath();
+    ctx.fill();
+  }
   chars.slice(-digits).forEach((c, i) => {
     const ox = x + i * (w + gap);
     const segs = SEG[c.ch] ?? "";

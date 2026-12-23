@@ -167,7 +167,7 @@ function CircuitPart({ c, r, n }: { c: CircuitReport; r: Report; n: number }) {
                 <Wiring setup={q.setup} title={`${w("r_wiring")}: ${q.title[lang]}`} />
                 <figcaption>
                   {w("r_wiring")}: {q.title[lang]}
-                  {q.shown ? ` (${w("r_shown")})` : ""}
+                  {q.shown ? ` (${w(q.shown === "all" ? "r_shown" : "r_shownSome")})` : ""}
                 </figcaption>
               </figure>
               <p className="r-settings">

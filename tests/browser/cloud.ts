@@ -243,7 +243,7 @@ async function look(kind: string, lang: string) {
       const x = await d.page.evaluate(audit);
       n++;
       // what people typed: names, titles, addresses, codes
-      const typed = `nobody example Electronics Student Admin Person ${p.email} ${m.email} ${code} ${code.slice(0, 4)}-${code.slice(4)}`;
+      const typed = `nobody example Electronics Student Admin Person Boss Prof Ali Sara Route ${p.email} ${m.email} ${code} ${code.slice(0, 4)}-${code.slice(4)}`;
       x.latin = x.latin?.filter((y: string) => !typed.includes(y) && !PRINTED.has(y));
       for (const k of ["contrast", "targets", "names", "cut", "tiny", "arabic", "latin", "attrs", "small"]) if (x[k]?.length) bad.push([name, theme, k, x[k].slice(0, 5)]);
       if (SHOTS) await d.page.screenshot({ path: `${SHOTS}/${kind}-${lang}-${name}-${theme}.png` });

@@ -49,8 +49,6 @@ export interface Work {
   answers: Record<string, string>;
   discussion: string;
   conclusion: string;
-  /** steps wired by "Show me" */
-  shown: number[];
   setups: Record<string, Setup>;
   /** by step index */
   waves: Record<string, Wave>;
@@ -75,7 +73,6 @@ export const EMPTY_WORK: Work = {
   answers: {},
   discussion: "",
   conclusion: "",
-  shown: [],
   setups: {},
   waves: {},
   finishedAt: null,
@@ -115,7 +112,6 @@ export function readWork(x: unknown, readSnap: (s: unknown) => Snapshot | null):
     answers: entries(x.answers, (a) => (typeof a === "string" ? text(a) : null)),
     discussion: text(x.discussion),
     conclusion: text(x.conclusion),
-    shown: Array.isArray(x.shown) ? [...new Set(x.shown.filter((n): n is number => Number.isInteger(n) && n >= 0))].slice(0, 200) : [],
     setups: entries(x.setups, (s) => {
       const snap = isObj(s) ? readSnap(s.snap) : null;
       return snap ? { snap, step: time((s as { step?: unknown }).step), at: time((s as { at?: unknown }).at) } : null;

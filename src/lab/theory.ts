@@ -102,7 +102,7 @@ export function uncertainty(t: string, r: number, c: number, x: Ctx): number {
 
 /* ---------- references ---------- */
 export type Reason =
-  | "device" | "resolution" | "meterLoad" | "drop" | "parts" | "zener" | "gain" | "setting" | "ripple" | "acMeter" | "re" | "coupling" | "channel" | "probe" | "early" | "typicalFet" | "brief" | "zeroRef" | "saturation";
+  | "device" | "resolution" | "meterLoad" | "drop" | "parts" | "zener" | "gain" | "setting" | "ripple" | "acMeter" | "re" | "coupling" | "channel" | "probe" | "early" | "typicalFet" | "brief" | "zeroRef" | "saturation" | "range";
 export const REASONS: Record<Reason, L10n> = {
   device: { en: "The current of a junction changes by about 10 times for every 0.1 V, and its constants differ from one diode to another and with temperature.", ar: "يتغير تيار الوصلة نحو 10 أضعاف لكل 0.1V، وثوابتها تختلف من دايود لآخر ومع درجة الحرارة." },
   resolution: { en: "The voltage is read with two or three digits; the last digit alone moves the calculated current noticeably.", ar: "تُقرأ الفولتية برقمين أو ثلاثة، والرقم الأخير وحده يغيّر التيار المحسوب بشكل ملحوظ." },
@@ -122,6 +122,7 @@ export const REASONS: Record<Reason, L10n> = {
   typicalFet: { en: "JFETs of one type differ widely: the 2SK30A may have I_DSS from 0.3 to 6.5 mA.", ar: "ترانزستورات JFET من النوع نفسه تختلف كثيراً: قد يكون I_DSS للنوع 2SK30A من 0.3 إلى 6.5mA." },
   brief: { en: "The capacitor is topped up only in a brief pulse each cycle, so the diode's drop there is small and depends on the resistor.", ar: "تُشحن المتسعة بنبضة قصيرة كل دورة، فيكون هبوط الدايود عندها صغيراً ويعتمد على المقاومة." },
   zeroRef: { en: "Theory gives zero here, so a percentage has no meaning: compare the difference itself with what the meter can resolve.", ar: "النظرية تعطي صفراً هنا، فلا معنى للنسبة المئوية: قارن الفرق نفسه بما يستطيع الجهاز تمييزه." },
+  range: { en: "The voltage in this row was read with one decimal, and that alone moves the expected current by half its value or more. Slide the RANGE switch of the DC VOLTAGE meter to x.xx and read this row again.", ar: "قُرئت الفولتية في هذا الصف بخانة عشرية واحدة، وهذا وحده يغيّر التيار المتوقع بنصف قيمته أو أكثر. حرّك مفتاح RANGE في مقياس الفولتية الرقمي إلى x.xx وأعد قراءة هذا الصف." },
   saturation: { en: "Below about 0.3 V the transistor is saturated: I_C falls steeply and β·I_B no longer holds.", ar: "تحت نحو 0.3V يكون الترانزستور مشبعاً: يهبط I_C بشدة ولا تصح β·I_B." },
 };
 
@@ -145,6 +146,8 @@ export interface Ref {
   why: Reason[];
   /** compare sizes only (PNP voltages, phase) */
   abs?: boolean;
+  /** the part of `tol` that comes from the digits of the student's own readings */
+  blur?: number;
 }
 
 export const VT = 0.025852;
@@ -555,11 +558,18 @@ function refOf(table: string, r: number, c: number, x: Ctx, rows: string[], cols
   }
   return null;
 }
+/** from half the value on, an error proves nothing either way */
+const WIDE = 0.5;
 /** the reference of a cell, its tolerance widened by the uncertainty of the readings it was computed from */
 export function expected(table: string, r: number, c: number, x: Ctx, rows: string[], cols: string[]): Ref | null {
   const ref = refOf(table, r, c, x, rows, cols);
   if (!ref) return null;
-  if (ref.v !== undefined) return { ...ref, tol: ref.tol + spread(x, (y) => refOf(table, r, c, y, rows, cols)?.v) };
+  if (ref.v !== undefined) {
+    const blur = spread(x, (y) => refOf(table, r, c, y, rows, cols)?.v);
+    // a voltage that the finer range of the panel meter would have settled
+    const coarse = blur >= WIDE * Math.abs(ref.v) && unitOf(table, 0) === "V" && Math.abs(x.get(table, r, 0) ?? 99) < 9.995 && half(x.raw(table, r, 0)) > 0.04;
+    return { ...ref, tol: ref.tol + blur, blur, ...(coarse ? { why: ["range", ...ref.why.filter((k) => k !== "resolution")] as Reason[] } : {}) };
+  }
   if (!ref.range) return ref;
   const e = [0, 1].map((k) => spread(x, (y) => refOf(table, r, c, y, rows, cols)?.range?.[k]));
   return { ...ref, range: [ref.range[0] - e[0], ref.range[1] + e[1]] };
@@ -609,7 +619,7 @@ export function calcOf(table: string, r: number, c: number, x: Ctx, meters?: { i
 
 /* ---------- comparing ---------- */
 export interface Verdict {
-  /** unresolved: the difference is small, but so is the value beside the instrument's own error */
+  /** unresolved: the difference is small, but so is the value beside the error of the instrument or of the readings it is judged by */
   kind: "within" | "differs" | "unresolved";
   /** measured − expected, in the column's unit; null for ranges and OL */
   diff: number | null;
@@ -630,7 +640,7 @@ export function judge(raw: string, ref: Ref, err = half(raw) * 1.0001): Verdict 
   const diff = a - want;
   const near = Math.abs(diff) <= ref.tol + err;
   // an instrument that may be off by half the value or more proves nothing either way
-  const vague = want !== 0 && err >= 0.5 * Math.abs(want) && Math.abs(diff) <= ref.tol + 2 * err && Math.abs(want) > (UNITS[ref.unit]?.dim === "A" ? 1e-4 : 5e-4);
+  const vague = (want !== 0 && (ref.blur ?? 0) >= WIDE * Math.abs(want) && near) || (want !== 0 && err >= WIDE * Math.abs(want) && Math.abs(diff) <= ref.tol + 2 * err && Math.abs(want) > (UNITS[ref.unit]?.dim === "A" ? 1e-4 : 5e-4));
   // a percentage of (nearly) nothing says nothing
   const meaningful = Math.abs(want) > 0 && Math.abs(want) >= 2 * err && Math.abs(want) > (UNITS[ref.unit]?.dim === "V" ? 5e-4 : 1e-5) && ref.unit !== "°";
   return { kind: vague ? "unresolved" : near ? "within" : "differs", diff, pct: meaningful ? (100 * diff) / Math.abs(want) : null };

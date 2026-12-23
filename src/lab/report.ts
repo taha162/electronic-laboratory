@@ -64,6 +64,13 @@ export function settingsOf(s: Snapshot): Setting[] {
   return out;
 }
 
+/** how much of the wiring that gave a reading was laid by "Show me": its cords say so themselves */
+export type Shown = "all" | "some" | null;
+export const shownIn = (s: Snapshot): Shown => {
+  const app = s.wires.filter((x) => x.by === "app").length;
+  return !app ? null : app === s.wires.length ? "all" : "some";
+};
+
 export interface TablePart {
   table: TableDef;
   rows: number[];
@@ -80,7 +87,7 @@ export interface CircuitReport {
   rows: Row[];
   derived: Derived[];
   charts: ChartModel[];
-  setups: { step: number; title: L10n; setup: Setup; settings: Setting[]; shown: boolean }[];
+  setups: { step: number; title: L10n; setup: Setup; settings: Setting[]; shown: Shown }[];
   waves: { step: number; title: L10n; wave: Wave }[];
 }
 export interface Report {
@@ -98,8 +105,6 @@ export interface Report {
   finishedAt: number | null;
   /** lab modes the values were taken in */
   taken: { teach: number; real: number };
-  /** steps wired by "Show me" */
-  shown: L10n[];
 }
 export function buildReport(exp: ExperimentDef, s: { results: Record<string, string[][]> | undefined; modes: CellModes | undefined; sources: Parameters<typeof ctxOf>[1]; work: Work | undefined }): Report {
   const x = ctxOf(s.results, s.sources, s.work),
@@ -136,7 +141,7 @@ export function buildReport(exp: ExperimentDef, s: { results: Record<string, str
         rows: compareCircuit(exp, c.id, x),
         derived: derivedOf(exp, x, c.id).filter((d) => d.value !== null && (progress.have > 0 || progress.wave)),
         charts: all.filter((q) => q.circuits.length === 1 && q.circuits[0] === c.id),
-        setups: c.idx.flatMap((i) => ((q) => (q ? [{ step: i, title: exp.steps[i].title, setup: q, settings: settingsOf(q.snap), shown: !!w?.shown.includes(i) }] : []))(w?.setups[String(i)])),
+        setups: c.idx.flatMap((i) => ((q) => (q ? [{ step: i, title: exp.steps[i].title, setup: q, settings: settingsOf(q.snap), shown: shownIn(q.snap) }] : []))(w?.setups[String(i)])),
         waves: c.idx.flatMap((i) => ((q) => (q ? [{ step: i, title: exp.steps[i].title, wave: q }] : []))(w?.waves[String(i)])),
       };
     }),
@@ -147,14 +152,13 @@ export function buildReport(exp: ExperimentDef, s: { results: Record<string, str
     open: openItems(exp, x),
     finishedAt: w?.finishedAt ?? null,
     taken,
-    shown: (w?.shown ?? []).filter((i) => exp.steps[i]).map((i) => exp.steps[i].title),
   };
 }
 
 const VERDICT: Record<string, L10n> = {
   within: l("within tolerance", "ضمن السماح"),
   differs: l("outside tolerance", "خارج السماح"),
-  unresolved: l("too small for the instrument", "أصغر من قدرة الجهاز"),
+  unresolved: l("not precise enough to tell", "الدقة لا تكفي للحكم"),
 };
 export const verdictText = (k: string) => VERDICT[k];
 

@@ -182,7 +182,8 @@ export interface BenchState extends Snapshot {
   /** a save fetched from the account, under the id it had there unless another save has it; returns its id */
   takeSave(x: unknown): string | null;
   deleteSave(id: string): void;
-  applySnapshot(s: Partial<Snapshot>): void;
+  /** put a set-up on the bench as one change; `since`: the bench it began from, when it took more than one move */
+  applySnapshot(s: Partial<Snapshot>, since?: BenchState): void;
   setQuality(q: "high" | "low"): void;
   setShowHints(v: boolean): void;
   notify(text: string): void;
@@ -204,18 +205,22 @@ export interface HistoryEntry {
   leads: Record<LeadId, string | null>;
   customParts: CustomPart[];
   design: DesignRecord | null;
+  /** the dials, controls and scope, kept with a change that sets them as well ("Show me"); a cord changes the wiring only */
+  set?: Pick<Snapshot, "knobs" | "scope" | "dmmMode" | "dmm2Mode" | "power" | "fuses">;
 }
 const HISTORY_MAX = 120;
 const entryOf = (s: HistoryEntry): HistoryEntry => ({ moduleId: s.moduleId, damaged: s.damaged, wires: s.wires, leads: s.leads, customParts: s.customParts, design: s.design });
-function hist(s: HistoryEntry & { past: HistoryEntry[] }) {
-  const past = [...s.past, entryOf(s)];
+const settingsOf = (s: Snapshot): HistoryEntry["set"] => ({ knobs: s.knobs, scope: s.scope, dmmMode: s.dmmMode, dmm2Mode: s.dmm2Mode, power: s.power, fuses: s.fuses });
+function hist(s: HistoryEntry & { past: HistoryEntry[] }, set?: HistoryEntry["set"]) {
+  const past = [...s.past, set ? { ...entryOf(s), set } : entryOf(s)];
   if (past.length > HISTORY_MAX) past.shift();
   return { past, future: [] as HistoryEntry[] };
 }
 /** the bench as it was; undoing a cord does not un-burn a part, but going back to another board does bring that board's parts */
-const restore = (s: HistoryEntry, e: HistoryEntry) => ({
+const restore = (s: HistoryEntry, { set, ...e }: HistoryEntry) => ({
   ...e,
-  damaged: e.moduleId === s.moduleId ? s.damaged : e.damaged,
+  ...set,
+  damaged: e.moduleId === s.moduleId && !set ? s.damaged : e.damaged,
   // what was since written about the same design is not a change of the wiring
   design: sameDesign(s.design, e.design) ? s.design : e.design,
 });
@@ -350,7 +355,7 @@ export const useBench = create<BenchState>()(
           return {
             ...restore(s, prev),
             past: s.past.slice(0, -1),
-            future: [...s.future, entryOf(s)],
+            future: [...s.future, prev.set ? { ...entryOf(s), set: settingsOf(s) } : entryOf(s)],
             pending: null,
             heldLead: null,
             selectedWire: null,
@@ -363,7 +368,7 @@ export const useBench = create<BenchState>()(
           return {
             ...restore(s, nxt),
             future: s.future.slice(0, -1),
-            past: [...s.past, entryOf(s)],
+            past: [...s.past, nxt.set ? { ...entryOf(s), set: settingsOf(s) } : entryOf(s)],
             pending: null,
             heldLead: null,
             selectedWire: null,
@@ -671,7 +676,7 @@ export const useBench = create<BenchState>()(
         return y.id;
       },
       deleteSave: (id) => set((s) => ({ saves: s.saves.filter((x) => x.id !== id) })),
-      applySnapshot: (snap) => set((s) => ({ ...hist(s), design: null, ...snap, pending: null, heldLead: null })),
+      applySnapshot: (snap, since) => set((s) => ({ ...hist(since ?? s, settingsOf(since ?? s)), design: null, ...snap, pending: null, heldLead: null })),
       setQuality: (quality) => set({ quality }),
       setShowHints: (showHints) => set({ showHints }),
       notify: (text) => set({ toast: { text, t: Date.now() } }),

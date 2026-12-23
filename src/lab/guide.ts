@@ -16,7 +16,7 @@ import { adviseScope } from "./adviseScope";
 import type { Analysis, Target } from "./analysis";
 import { circuitsOf } from "./circuits";
 import { circuitProgress, colName, done, rowName, tableOf } from "./evaluate";
-import { checkStep, jackLabel, missingParts, stepParts } from "./experimentActions";
+import { checkStep, dvmRange, jackLabel, missingParts, stepParts } from "./experimentActions";
 import { effectiveStep, EXPERIMENT_BY_ID, type ExperimentDef, type StepDef } from "./experiments";
 import { getModule } from "./modules";
 import { buildCircuit, SOURCE_LIMITS, type BuiltCircuit } from "./netlist";
@@ -459,6 +459,21 @@ export function guideNow(live: Live, skipped: ReadonlySet<string> = new Set()): 
     }
   }
 
+  const range = step ? dvmRange(step, s.knobs, live.readings.dvm.v) : null;
+  if (range)
+    return {
+      key: `dvm.rng/${range}`,
+      kind: "set",
+      say: [
+        range === "x.xx"
+          ? T("The DC VOLTAGE meter shows one decimal only, which is too coarse here.", "مقياس الفولتية الرقمي يعرض خانة عشرية واحدة فقط، وهذا لا يكفي هنا.")
+          : T("The voltage is beyond the range that the DC VOLTAGE meter stands on, so it shows a lone 1.", `الفولتية تتجاوز المدى الذي عليه مقياس الفولتية الرقمي، لذلك يعرض ${L("1")} فقط.`),
+        T(`Slide its RANGE switch, beside the display, to ${range}.`, `حرّك مفتاح ${L("RANGE")} بجانب شاشته إلى ${L(range)}.`),
+      ],
+      marks: ['[data-switch="dvm.rng"]'],
+      act: { do: "knob", id: "dvm.rng", v: range === "x.xx" ? 1 : 0 },
+    };
+
   const used = s.wires.length > 0 || s.customParts.length > 0;
   if (!s.power && (used || (exp && !Object.values(step?.leads ?? {}).every((x) => !x))))
     return {
@@ -479,7 +494,7 @@ export function guideNow(live: Live, skipped: ReadonlySet<string> = new Set()): 
   if (exp && step?.knobs && progress && progress.have === 0)
     for (const [id, v] of Object.entries(step.knobs)) {
       const cur = s.knobs[id] ?? 0;
-      if (near(cur, v, 0.02) || id === "fg.func" || id === "fg.range") continue;
+      if (near(cur, v, 0.02) || id === "fg.func" || id === "fg.range" || id === "dvm.rng") continue;
       const name = id === "fg.amp" ? "AMPLITUDE" : id === "fg.freq" ? "FREQUENCY" : id === "adj.v" ? "ADJUST POWER" : id.toUpperCase();
       const val = (p: number) => (id === "fg.amp" ? `${fgAmplitudeVpp(p).toFixed(2)} Vpp` : id === "fg.freq" ? fmtEng(fgFrequency(s.knobs["fg.range"] ?? 2, p), "Hz") : id === "adj.v" ? `±${adjVoltage(p).toFixed(1)} V` : `${Math.round(p * 100)} %`);
       const i = ok({

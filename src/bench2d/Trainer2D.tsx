@@ -264,6 +264,7 @@ function Dvm2D({ x, y }: { x: number; y: number }) {
   const sw = (on: boolean, id: string, cx: number, label: string) => (
     <g
       data-hit
+      data-switch={id}
       className="cursor-pointer"
       onClick={(e) => {
         e.stopPropagation();
@@ -273,7 +274,8 @@ function Dvm2D({ x, y }: { x: number; y: number }) {
       }}
       {...hoverProps(`dvm:${id}`, label)}
     >
-      <rect x={x + cx - 7.5} y={y + 39 - 5} width={15} height={10} fill="transparent" />
+      {/* the whole half of the switch plate answers, printed words included */}
+      <rect x={x + (id === "dvm.sel" ? 4 : 22)} y={y + 4} width={18} height={52} fill="transparent" />
       <rect x={x + cx - 6.5} y={y + 39 - 4} width={13} height={8} rx={1} fill="#070707" />
       <rect x={x + cx + (on ? 0.2 : -6.2)} y={y + 39 - 3.3} width={6} height={6.6} rx={0.8} fill="#e5bd2b" stroke="#9b7b12" strokeWidth={0.3} />
     </g>

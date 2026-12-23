@@ -8,6 +8,7 @@ import { createRequire } from "node:module";
 import { execSync, spawn } from "node:child_process";
 import { readFileSync, mkdirSync } from "node:fs";
 import { audit, tour as everywhere, PRINTED } from "./surfaces.mjs";
+import { clarity } from "./clarity.mjs";
 
 const require = createRequire(import.meta.url);
 let pw;
@@ -881,7 +882,7 @@ async function workspace(kind, lang) {
   await page.locator("aside button").filter({ hasText: /^\s*(أرني|Show me)/ }).first().click();
   await page.waitForFunction((v) => window.__lab.sim.getState().version > v, v0, { timeout: 5000 }).catch(() => {});
   await settled(page);
-  check((await work()).shown.includes(1), `${say}: wiring by Show me is noted`);
+  check(await lab(page, () => window.__lab.bench.getState().wires.every((x) => x.by === "app")), `${say}: the cords laid by Show me are marked as its own`);
 
   // measure
   await stage("measure");
@@ -1932,6 +1933,7 @@ const PARTS = {
   wide: () => Promise.all([surfaces("side", "ar"), surfaces("side", "en"), surfaces("tablet", "ar"), surfaces("tablet", "en")]),
   keys: () => Promise.all([keys("ar"), keys("en"), still()]),
   offline: () => Promise.all([offline("desktop"), offline("phone"), missing(), appearance()]),
+  clarity: clarity({ open, ready, settled, lab, soon, check }),
   visit,
 };
 try {
