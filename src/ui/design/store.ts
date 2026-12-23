@@ -173,7 +173,7 @@ export function place() {
 export function checkBench() {
   const s = useBench.getState(),
     d = s.design,
-    spec = d && !s.stash && specOf(d);
+    spec = d && specOf(d);
   const version = circuitVersion(s);
   if (!spec || get().live?.version === version) return;
   void work("bench", (solve) => checkDesign(snapshotOf(s), spec, d.at, solve), (live) => {

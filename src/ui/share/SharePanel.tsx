@@ -138,11 +138,22 @@ function People({ now }: { now: Info }) {
   const [hours, setHours] = useState(24);
   const [title, setTitle] = useState(now.title);
   const [copied, setCopied] = useState(false);
+  const task = useBench((s) => s.task);
   useEffect(() => void (owner && open && loadInvites()), [owner, open, now.rev]);
   useEffect(() => setTitle(now.title), [now.title]);
   return (
     <>
-      <p className={mute}>{w("room", { n: now.people.length })}</p>
+      {task && now.assignment === task.id && (
+        <div className={`${card} mb-3 text-[13px] leading-relaxed`} data-group-of={task.id}>
+          {w("g_of", { n: task.spec.title, m: task.spec.group })}
+          <div className="mt-2">
+            <button className="btn btn-primary min-h-11" data-to-task onClick={() => useBench.setState({ panel: "task" })}>
+              {w("g_task")}
+            </button>
+          </div>
+        </div>
+      )}
+      <p className={mute}>{w("room", { n: now.people.length, m: task?.spec.group ?? 6 })}</p>
       <ul className="mt-1 divide-y divide-[var(--color-edge)]">
         {now.people.map((p) => {
           const on = isMe(p.id) ? link === "live" || link === "asking" : here.includes(p.id);

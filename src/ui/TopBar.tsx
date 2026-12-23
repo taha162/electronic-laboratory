@@ -28,7 +28,7 @@ function Nameplate({ compact, bare }: { compact: boolean; bare: boolean }) {
   const expId = useBench((s) => s.experimentId);
   const step = useBench((s) => s.step);
   const hunting = useBench((s) => s.stash?.by === "hunt");
-  const task = useBench((s) => (s.stash ? null : s.task?.spec.title));
+  const task = useBench((s) => s.task?.spec.title);
   const shared = useBench((s) => (s.stash?.by === "shared" ? s.stash.title : undefined));
   const exp = expId ? EXPERIMENT_BY_ID[expId] : null;
   return (
@@ -56,7 +56,7 @@ export function TopBar() {
   const st = useBench.getState();
   const hunting = useBench((s) => s.stash?.by === "hunt");
   const veil = useUi((s) => s.veil);
-  const task = useBench((s) => !s.stash && !!s.task);
+  const task = useBench((s) => !!s.task);
   const noDesign = useBench((s) => aidOff(s, "design") || boardFixed(s)),
     noMicro = useBench((s) => aidOff(s, "micro"));
   const dim = (off: boolean) => (off ? { "aria-disabled": true, style: { opacity: 0.45 } } : {});

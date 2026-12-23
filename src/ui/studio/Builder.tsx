@@ -1,7 +1,7 @@
 "use client";
 /** Writing an assignment: what is asked, which circuit it begins with, what is allowed, how it is marked, and publishing it. */
 import { useState } from "react";
-import { AIDS, faultsOf, MAX_TASKS, TASK_KINDS, total, WAYS, type TaskKind } from "@/assign/spec";
+import { AIDS, faultsOf, MAX_GROUP, MAX_TASKS, TASK_KINDS, total, WAYS, type TaskKind } from "@/assign/spec";
 import { autoPoints } from "@/assign/grade";
 import { EXPERIMENTS } from "@/lab/experiments";
 import { useBench } from "@/store/bench";
@@ -228,6 +228,7 @@ export function Builder() {
         </fieldset>
         <p className="mt-1 text-[12px] leading-snug text-[var(--color-mute)]">{s("aidsNote")}</p>
         <Radios name="mode" label={s("mode")} value={x.mode} set={(mode) => set({ mode })} of={[["any", s("mode_any")], ["teach", w("teach")], ["real", w("real")]]} />
+        <Pick label={s("group")} hint={s("groupNote")} value={String(x.group)} set={(n) => set({ group: +n })} of={Array.from({ length: MAX_GROUP }, (_, k) => [String(k + 1), k ? s("group_n", { n: k + 1 }) : s("group_1")] as const)} />
       </Section>
       <Section id="tasks" title={s("p_tasks")}>
         <Tasks d={d} />

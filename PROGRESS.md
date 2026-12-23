@@ -1,6 +1,6 @@
 # Progress
 
-Current stage: **V2 Stage 5 – Collaborative Lab.** Implemented and tested against a real Supabase on this computer; **not yet connected to a hosted project**, which only the owner can create ([docs/BACKEND.md](docs/BACKEND.md)). Until then the live site has no account button and no shared bench, and works as before. The owner allowed merging and going on from stage to stage on 2026-12-23.
+Current stage: **V2 Stage 6 – Integration and quality.** All six stages are implemented and tested against a real Supabase on this computer; **not yet connected to a hosted project**, which only the owner can create ([docs/BACKEND.md](docs/BACKEND.md)). Until then the live site has no account button and no shared bench, and works as before. The owner allowed merging and going on from stage to stage on 2026-12-23.
 
 The first mission (P1 to P6) is finished, merged and on the live site. Its history follows below the V2 part.
 
@@ -10,8 +10,8 @@ The first mission (P1 to P6) is finished, merged and on the live site. Its histo
 | V2 Stage 2 Circuit Design Intelligence | merged on 2026-12-23 (PR #29), checked on the live site |
 | V2 Stage 3 server: identity, roles, storage | merged on 2026-12-23 (PR #30); tested locally, the hosted project is still to be created by the owner |
 | V2 Stage 4 Instructor Studio | merged on 2026-12-23 (PR #31); needs the same hosted project |
-| V2 Stage 5 Collaborative Lab | done and tested locally; needs the same hosted project |
-| V2 Stage 6 integration and quality | not started |
+| V2 Stage 5 Collaborative Lab | merged on 2026-12-23 (PR #32), the lab without accounts checked on the live site; needs the same hosted project |
+| V2 Stage 6 integration and quality | done and tested locally; needs the same hosted project |
 
 | Phase of the first mission | State |
 | --- | --- |
@@ -125,6 +125,89 @@ Problems found and corrected:
 | Resistor, capacitor, inductor inside (3.3) | the document asks for two levels only | – |
 | Editing values of printed parts from the microscope (3.4) | a printed board has fixed parts; the hypothesis shows the effect | – |
 | Linting (12) | the project has no linter; the type check is strict | a lint configuration, if wanted |
+
+## V2 Stage 6: completed
+
+**State before any change** (commit of the merged Stage 5): `npm test` 666 / 666, browser 719 / 719, `test:cloud` 39 / 39, `test:cloud:browser` 82 / 82, 112 / 112 and 153 / 153, first load 268 kB.
+
+**What was found**
+- Design, simulation, microscope and assignment already worked on the same bench. Two connections were missing: a shared bench knew neither the goal of a designed circuit nor an assignment.
+- Whose work a hand-in is must not be told by the page. The database has its own list of members and changes, so it writes down the group itself.
+- For one or two pictures after a change the old verdict of the design page, and the old values of the microscope, stood beside the new part. Nothing had looked at every single picture before.
+
+**What was built**
+- **Assignments for groups.** The instructor allows up to 2 to 6 students. A student opens the bench of the group from the assignment and invites the others; only students of the course get in, each is in one group, and working alone stays possible. The circuit is common. Readings, answers, aids used, attempts and marks are each student's own and are not seen by the others. The rules of the assignment hold on the common bench too.
+- **For the instructor:** beside each hand-in who was at the bench, in which role, and how many changes each made, counted by the database at that moment.
+- **A designed circuit takes its goal along.** On a shared bench everybody checks it against the same specification, and so does an instructor who puts a hand-in on the bench. The design page leads to the shared bench.
+- **No old result, not for one picture.** The design page and the microscope ask in the same step as the change whether what they show still belongs to the circuit.
+- One's own record goes on when one changes between the own bench and that of the group, and survives a reload.
+
+**How the four parts are connected:** one bench in one store, one name for each circuit (`circuitVersion`), described in the README under *One bench, one version*.
+
+**Main files:** `supabase/migrations/20261226090000_groups.sql`, `src/ui/share/{group.ts,Group.tsx,store.ts}`, `src/cloud/task.ts`, `src/assign/{spec,rules}.ts`, `src/ui/design/`, `src/ui/studio/`, `tests/group.test.ts`, `tests/cloud/group.test.ts`, `tests/browser/whole.ts`. One migration, run on the local copy only. No new environment variable.
+
+### Behaviour that changed in V2 Stage 6
+
+The accepted readings of the 58 steps are unchanged. Nothing changes for somebody without an account except the faster mark on old values.
+
+| Before | Now | Why |
+| --- | --- | --- |
+| The design page was shut on a shared bench and while a hand-in is reviewed | it checks the circuit there if it came with a goal; new designs still need one's own bench | everybody works towards the same goal |
+| Help and *My data* named what is stored | they also name the group of a hand-in | it is now stored |
+
+### Test results of V2 Stage 6
+
+| Check | Result |
+| --- | --- |
+| Type check, build with and without the backend | clean. The project has no linter; none was added |
+| `npm test` | 670 / 670 (4 new) |
+| `test:sim`, `test:boards` | all pass |
+| Browser, build without a backend | 719 / 719 |
+| `test:cloud` | 43 / 43 (4 new): strangers, a second group, four requests at once, a full group, the group written down by the server |
+| `test:cloud:browser` | accounts 82 / 82, assignments 112 / 112, shared bench 153 / 153, the whole workflow 87 / 87 |
+| Backup and restore | every row equal |
+| First load | 268 kB (+0; +12 kB since V2 began, limit +30 kB) |
+| CPU slowed 4×, 90th percentile | knob 27–43 ms, cord 42–51 ms (limit 100 ms) |
+| Shared bench, on this computer | two people 57 ms; six at once: nine in ten within 0.57 s, the last after 0.67 s (limit 1 s) |
+
+**The whole workflow** (`tests/browser/whole.ts`), with an instructor and two students, each with a browser and an account of their own, in English and Arabic, phone and desktop: a goal in words → the circuit, checked by the simulator → on the bench, read from the multimeter → a part in the microscope → shared with the group → the classmate changes a resistor, the other sees the circuit, the new voltage and which goal is no longer met → put right → copy saved, page reloaded, copy restored → both hand in → the instructor reads with whom, checks the circuit against its goal, marks, writes → the student reads it.
+
+Problems found by these tests and corrected:
+- The old verdict for one or two pictures after a change, described above.
+- What a student had written at the bench of the group was missing when the bench was opened again from the course.
+- On a shared bench the page said "go back to your own bench" where it should have said that the assignment does not allow the aid.
+
+### Definition of completion (section 15)
+
+| Criterion | State |
+| --- | --- |
+| The microscope is linked to the simulation | met |
+| Designs are editable and validated by simulation | met, for nine kinds of circuit |
+| Collaboration with real users, synchronization, enforced permissions | met on a local copy of the real service; **not on the hosted service**, which does not exist yet |
+| The life of an assignment from creation to review | met on the same local copy |
+| All four parts work together without needless copies of data | met; the end-to-end test above |
+| No fabricated data or results | met: a value is calculated or it is not shown; assumed properties of parts are named as assumed |
+| Existing functions not damaged without a documented reason | met; every change is in the tables *Behaviour that changed* |
+| Data, changes and access are protected | met in the tests that call the API directly; no outside security review was made |
+| Works on supported devices and sizes | met in Chromium with the sizes of phone, tablet and desktop; **not on a real iPhone or in Safari** |
+| Core functions are tested, the untested is named | met; see below |
+| Another developer can go on | README, docs/BACKEND.md, this file; tried by nobody else yet |
+
+The lab without accounts is on the live site and has been tested there. **The part with accounts is not ready for a course** before the hosted project exists, the check in docs/BACKEND.md has been done on it, and a small trial with real students was held.
+
+### Not verified in V2 Stage 6
+
+- The four migrations, the mail with the codes, the live line and the limits on the hosted service; times over the real network from Iraq.
+- A real iPhone and Safari; real students and instructors.
+
+### Requirements of Stage 6 skipped or reduced
+
+| Requirement | Reason | Needed to implement |
+| --- | --- | --- |
+| One hand-in and one mark for the whole group | "work ownership" is asked for: each student hands in and is marked alone, and the instructor sees the partners | a decision of the department on group marks, then one step that copies marks to the members |
+| Groups put together by the instructor | students form them with an invitation; the instructor sees who was in which | lists of groups in the course page |
+| Group work outside the group's bench is not detected | a circuit can be copied by hand or shown on another screen | nothing in software |
+| Aids used by a partner beside one's own hand-in | each hand-in lists the aids of its own author, as that browser reports them | the same record for each member of the bench |
 
 ## V2 Stage 5: completed
 
@@ -248,7 +331,7 @@ Problems found by these tests and corrected:
 | Requirement | Reason | Needed to implement |
 | --- | --- | --- |
 | Which aids were used, as a proof | the browser reports it and can be deceived; the instructor's page says so | nothing can prove it without supervised computers |
-| Group assignments linked to a shared bench | the shared bench is Stage 5 | Stage 5, then Stage 6 |
+| Group assignments linked to a shared bench | done in Stage 6 | |
 | Later deadlines for single students | not asked for; late work is accepted and marked as late, and an instructor may count it fully | a table of exceptions |
 | Marking the tables of an experiment by rules | the values in them come from the browser without the circuit they belong to; they are shown to the instructor as unchecked | a bench kept with every cell |
 | Messages when something was published or marked | needs mail or push messages, which leave the lab | the owner's mail service and a choice for students |

@@ -4,12 +4,11 @@ import type { CustomPart, PartKind } from "@/lab/types";
 import type { TaskRecord } from "./record";
 import type { Aid } from "./spec";
 
-/** a borrowed bench (a challenge, the tour, a hand-in being looked at) is not the assignment's */
+/** a borrowed bench (a challenge, the tour, a hand-in being looked at) has no assignment on it; the shared bench of a group has */
 interface Bench {
   task: TaskRecord | null;
-  stash: unknown;
 }
-const specOf = (s: Bench) => (s.stash ? null : s.task?.spec ?? null);
+const specOf = (s: Bench) => s.task?.spec ?? null;
 export const aidOff = (s: Bench, aid: Aid) => specOf(s)?.aids[aid] === false;
 /** the prepared board stays in */
 export const boardFixed = (s: Bench) => ((x) => !!x && (x.way === "start" || x.way === "complete"))(specOf(s));
