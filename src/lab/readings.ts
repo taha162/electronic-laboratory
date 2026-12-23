@@ -3,7 +3,7 @@
 import { snapshotOf, useBench } from "@/store/bench";
 import { getFrame } from "@/scope/scopeState";
 import { wiringKey } from "./live";
-import { SCOPE_LIMITS } from "./realism";
+import { SCOPE_LIMITS, scopeNoise } from "./realism";
 import { num, type Dim, type LiveReading } from "./results";
 import { fixed } from "./dmm";
 import { sampleWave, type Setup, type Wave } from "./work";
@@ -45,7 +45,7 @@ export function instrumentReadings(): { ready: boolean; list: LiveReading[] } {
     const vdiv = b.scope.ch[i].vdiv,
       dec = Math.max(0, 2 - Math.floor(Math.log10(vdiv) + 1e-9));
     // the noise's peaks and the 8-bit steps, both in proportion to the volts per division
-    const noise = vdiv * (3.5 * SCOPE_LIMITS.noise + 8 / SCOPE_LIMITS.counts),
+    const noise = scopeNoise(vdiv),
       avg = ar ? "متوسط" : "avg";
     const v = (name: string, x: number, volt: LiveReading["volt"] = "") => list.push({ name: `${ch} ${name}`, dim: "V", unit: "V", text: fixed(x, dec), value: +x.toFixed(dec), volt, ...(real ? { err: SCOPE_LIMITS.accuracy * Math.abs(x) + (volt === "pp" ? 2 : volt === "rms" || name === avg ? 0.5 : 1) * noise } : {}) });
     v("Vpp", m.vpp, "pp");

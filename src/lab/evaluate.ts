@@ -5,6 +5,7 @@ import { parseNum, sourceKind, type SourceKind } from "./results";
 import { BIAS, compareCell, FC, gain, isWord, judge, list, plainEq, RECT, SHAPES, spread, target, theoryRow, u, uncertainty, unitOf, VT, type Ctx, type Ref, type Verdict } from "./theory";
 import { DIODES } from "@/sim/models";
 import { l, partsOf, pid, predictionsOf, required, STUDY } from "./study";
+import { SCOPE_LIMITS, scopeNoise } from "./realism";
 import type { Work } from "./work";
 
 export const rowName = (t: TableDef, r: number, ar: boolean) => (ar && t.rowsAr?.[r]) || t.rows[r];
@@ -61,6 +62,8 @@ interface Def {
   get: (x: Ctx) => number | null;
   used?: (x: Ctx) => string;
   ref?: (x: Ctx) => Ref | null;
+  /** uncertainty of a value taken from a recorded waveform, and of the input its theory starts from */
+  err?: (x: Ctx) => [value: number, theory: number];
 }
 /** the voltage at which the current passes `at` mA, between two neighbouring rows (the current is exponential, so its logarithm is interpolated) */
 function turnOn(x: Ctx, t: string, n: number, at: number): number | null {
@@ -83,6 +86,13 @@ const on = (id: string, circuit: string, what: L10n, t: string, n: number, model
   ref: () => ({ v: vOf(model, at * 1e-3), tol: 0.03, unit: "V", eq: "V_F = n·V_T·ln(I_F/I_S)", used: `n = ${DIODES[model].n}`, basis: "typical", why: ["device"] }),
 });
 const wave = (x: Ctx, step: number, ch: 0 | 1) => x.work?.waves[String(step)]?.meas[ch] ?? null;
+/** error limit of an extreme of a recorded trace */
+function waveErr(x: Ctx, step: number, ch: 0 | 1): number {
+  const w = x.work?.waves[String(step)],
+    m = w?.meas[ch];
+  if (!w || !m) return 0;
+  return w.mode === "real" ? SCOPE_LIMITS.accuracy * Math.max(Math.abs(m[0]), Math.abs(m[1])) + scopeNoise(w.vdiv[ch]) : w.vdiv[ch] / 100;
+}
 /** a square wave's half period and amplitude as the scope measured them */
 function square(x: Ctx, step: number) {
   const m = wave(x, step, 0);
@@ -245,6 +255,7 @@ const DEFS: Record<string, Def[]> = {
       unit: "V",
       eq: "V_{pp} = V_{max} − V_{min}",
       get: (x) => ((m) => m && m[0] - m[1])(wave(x, 0, 1)),
+      err: (x) => [2 * waveErr(x, 0, 1), waveErr(x, 0, 0) / 2],
       ref: (x) => ((s) => s && { v: 2 * s.vp * Math.tanh(s.half / 2 / 1e-3), tol: 0.06 * 2 * s.vp * Math.tanh(s.half / 2e-3), unit: "V", eq: "V_{pp} = 2V_p·tanh(T/4τ)", used: list(u("V_p", s.vp, "V"), "τ = 100K × 0.01 µF = 1 ms", u("T", 2 * s.half * 1e3, "ms")), basis: "yours" as const, why: ["probe" as const, "parts" as const] })(square(x, 0)),
     },
     {
@@ -254,6 +265,7 @@ const DEFS: Record<string, Def[]> = {
       unit: "V",
       eq: "V_{max}",
       get: (x) => wave(x, 1, 1)?.[0] ?? null,
+      err: (x) => [waveErr(x, 1, 1), 2 * waveErr(x, 1, 0)],
       ref: (x) => ((s) => s && { v: 2 * s.vp, tol: 0.08 * 2 * s.vp, unit: "V", eq: "V_{max} ≈ 2V_p (τ ≪ T/2)", used: u("V_p", s.vp, "V"), basis: "yours" as const, why: ["probe" as const, "parts" as const] })(square(x, 1)),
     },
     {
@@ -263,6 +275,7 @@ const DEFS: Record<string, Def[]> = {
       unit: "V",
       eq: "V_{max}",
       get: (x) => wave(x, 2, 1)?.[0] ?? null,
+      err: (x) => [waveErr(x, 2, 1), 2 * waveErr(x, 2, 0)],
       ref: (x) =>
         ((s) => {
           if (!s) return null;
@@ -297,8 +310,9 @@ export function derivedOf(exp: ExperimentDef, x: Ctx, circuit?: string): Derived
     .map((d) => {
       const value = d.get(x);
       const base = d.ref?.(x) ?? null;
-      const ref = base && base.v !== undefined ? { ...base, tol: base.tol + spread(x, (y) => d.ref!(y)?.v) } : base;
-      const err = value === null ? 0 : spread(x, d.get);
+      const [ev, et] = d.err?.(x) ?? [0, 0];
+      const ref = base && base.v !== undefined ? { ...base, tol: base.tol + et + spread(x, (y) => d.ref!(y)?.v) } : base;
+      const err = value === null ? 0 : ev + spread(x, d.get);
       return { id: d.id, circuit: d.circuit, title: d.title, unit: d.unit, eq: d.eq, value, err, used: d.used?.(x) ?? "", ref, verdict: value !== null && ref ? judge(String(value), ref, err + 1e-9) : null };
     });
 }

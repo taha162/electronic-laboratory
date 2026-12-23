@@ -166,6 +166,8 @@ export const LABS: Record<string, (m: LabMode) => void> = {
       write("ex2", "t2", r, 0, read("CH1 Vpp"));
       write("ex2", "t2", r, 1, read("CH2 max"));
       write("ex2", "t2", r, 2, read("CH2 min"));
+      read("CH1 Vpp");
+      read("CH2 Vpp");
       record("ex2", r + 1);
     });
   },
@@ -328,6 +330,7 @@ export const LABS: Record<string, (m: LabMode) => void> = {
   rc(m) {
     [0, 1, 2].forEach((i) => {
       open("rc", i, m);
+      read("CH1 Vpp");
       read("CH2 Vpp");
       record("rc", i);
     });
