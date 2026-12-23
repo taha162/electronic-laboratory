@@ -39,6 +39,15 @@ const check = (ok, what, info) => {
 // a deployed site may only be reachable through the proxy of the environment
 const browser = await chromium.launch(process.env.LAB_URL && process.env.HTTPS_PROXY ? { proxy: { server: process.env.HTTPS_PROXY } } : {});
 
+/** the condition holds now or within two seconds (pages of the workspace follow the pressed button) */
+const soon = async (f) => {
+  for (let k = 0; k < 40; k++) {
+    if (await f()) return true;
+    await new Promise((r) => setTimeout(r, 50));
+  }
+  return false;
+};
+
 /** a page past the intro, with every console problem collected */
 async function open(kind, { enter = true, prepare } = {}) {
   const ctx = await browser.newContext(kind === "phone" ? { ...devices["iPhone 13"] } : { viewport: { width: 1440, height: 900 } });
@@ -197,7 +206,7 @@ async function hands(kind) {
   await page.locator("[data-circuit]").selectOption("fwd");
   for (const [k, v] of [["0,1", "0.001"], ["1,1", "0.002"], ["2,1", "0.004"]]) await page.locator(`[data-cell="${k}"]`).first().fill(v);
   await page.locator('[data-stage="analyze"]').click();
-  check((await page.locator("aside [data-chart] circle[data-point]").count()) > 0, `${kind}: the chart plots the typed values`);
+  check(await soon(async () => (await page.locator("aside [data-chart] circle[data-point]").count()) > 0), `${kind}: the chart plots the typed values`);
   await lab(page, () => {
     const b = window.__lab.bench.getState();
     b.setPanel("none");
@@ -587,7 +596,7 @@ async function workspace(kind, lang) {
   await ready(page);
   await lab(page, (l) => window.__lab.bench.getState().setLang(l), lang);
   const work = () => lab(page, () => window.__lab.bench.getState().work.ex2);
-  const stage = (s) => page.locator(`[data-stage="${s}"]`).click();
+  const stage = async (s) => (await page.locator(`[data-stage="${s}"]`).click(), page.locator(`[data-page="${s}"]`).waitFor());
   const press = (en, a) => page.locator("aside").getByRole("button", { name: T(en, a) }).first().click();
   /** the panel stays on the screen, with named and large controls and real numbers */
   const sound = async (what) => {
@@ -657,7 +666,7 @@ async function workspace(kind, lang) {
   check(Object.keys(w1.setups).join() === "1" && w1.setups[1].snap.wires.length > 0, `${say}: the wiring is kept with the readings`, Object.keys(w1.setups));
   await cell(3).fill(T("bottom removed", "أزيل الأسفل"));
   await page.locator("[data-record]").click();
-  check((await page.locator('aside [data-chart="wave1"]').count()) === 1, `${say}: the waveform is recorded and drawn`);
+  check(await soon(async () => (await page.locator('aside [data-chart="wave1"]').count()) === 1), `${say}: the waveform is recorded and drawn`);
 
   // analyze
   await stage("analyze");
@@ -679,7 +688,7 @@ async function workspace(kind, lang) {
   await stage("measure");
   await cell(1).fill("9");
   await stage("analyze");
-  check((await page.locator('aside [data-verdict="differs"]').count()) >= 1 && (await lab(page, () => window.__lab.bench.getState().results.ex2.t2[0][1])) === "9", `${say}: a wrong value is shown as different and is not replaced`);
+  check((await soon(async () => (await page.locator('aside [data-verdict="differs"]').count()) >= 1)) && (await lab(page, () => window.__lab.bench.getState().results.ex2.t2[0][1])) === "9", `${say}: a wrong value is shown as different and is not replaced`);
   await stage("measure");
   await drop(1, T("CH2 max", "CH2 أعلى"));
 
@@ -811,9 +820,9 @@ async function visit() {
     const { bench } = window.__lab;
     const out = { knob: [], wire: [] };
     const painted = () => new Promise((r) => requestAnimationFrame(() => { const c = new MessageChannel(); c.port1.onmessage = () => r(performance.now()); c.port2.postMessage(0); }));
-    for (let k = 0; k < 12; k++) {
+    for (let k = 0; k < 24; k++) {
       let t = performance.now();
-      bench.getState().setKnob("vr2", 0.3 + k * 0.03);
+      bench.getState().setKnob("vr2", 0.3 + k * 0.015);
       out.knob.push((await painted()) - t);
       await new Promise((r) => setTimeout(r, 120));
       t = performance.now();
@@ -822,8 +831,8 @@ async function visit() {
       out.wire.push((await painted()) - t);
       await new Promise((r) => setTimeout(r, 120));
     }
-    const med = (a) => a.sort((x, y) => x - y)[Math.floor(a.length * 0.9)];
-    return { knob: med(out.knob), wire: med(out.wire) };
+    const p90 = (a) => a.sort((x, y) => x - y)[Math.ceil(a.length * 0.9) - 1];
+    return { knob: p90(out.knob), wire: p90(out.wire) };
   });
   for (const all of [false, true]) {
     if (all)
@@ -838,12 +847,40 @@ async function visit() {
     console.log(`     90th percentile to the next painted frame, CPU slowed 4×${what}: knob ${ms.knob.toFixed(0)} ms, cord ${ms.wire.toFixed(0)} ms`);
     check(ms.knob < 100 && ms.wire < 100, `a knob or a cord shows within 100 ms on a slowed CPU${what}`, ms);
   }
+  // the workspace on the same slow phone: a full table, then the analysis of a finished experiment
+  await lab(page, () => {
+    const u = window.__lab.ui.getState(), b = window.__lab.bench.getState();
+    u.setSchematic(false), u.setInsight(false), u.setFlow(false);
+    b.setExperiment("ex4");
+    for (let r = 0; r < 6; r++) for (let c = 0; c < 9; c++) b.setCell("ex4", "t42", r, c, String(r * 1.7 + c * 0.05));
+    b.setWork("ex4", () => ({ stage: "measure", circuit: "out", closed: { out: "skipped" } }));
+    b.setPanel("experiment");
+  });
+  await page.locator('[data-table="t42"]').waitFor();
+  await page.waitForTimeout(1500);
+  const slow = await page.evaluate(async () => {
+    const painted = () => new Promise((r) => requestAnimationFrame(() => { const c = new MessageChannel(); c.port1.onmessage = () => r(performance.now()); c.port2.postMessage(0); }));
+    const b = window.__lab.bench.getState(), cell = [], stage = [];
+    // each on its own, as a hand does it: values are typed while measuring, then the stage is changed
+    for (let k = 0; k < 20; k++) {
+      const t = performance.now();
+      if (k < 10) b.setCell("ex4", "t42", 2, 4, String(3 + k / 10));
+      else document.querySelector(`[data-stage="${k % 2 ? "measure" : "analyze"}"]`).click();
+      (k < 10 ? cell : stage).push((await painted()) - t);
+      await new Promise((r) => setTimeout(r, k < 10 ? 150 : 400));
+    }
+    const p90 = (a) => a.sort((x, y) => x - y)[Math.ceil(a.length * 0.9) - 1];
+    return { cell: p90(cell), stage: p90(stage) };
+  });
+  console.log(`     the workspace: a typed value ${slow.cell.toFixed(0)} ms, another stage ${slow.stage.toFixed(0)} ms`);
+  check(slow.cell < 100 && slow.stage < 100, "a typed value and a pressed stage show within 100 ms on a slowed CPU", slow);
   check(!problems.length, "first visit: no console errors", problems.slice(0, 5));
   await ctx.close();
 }
 
 try {
   if (process.env.ONLY === "workspace") await Promise.all([workspace("desktop", "en"), workspace("phone", "ar"), workspace("phone", "en")]);
+  else if (process.env.ONLY === "visit") await visit();
   else if (process.env.ONLY === "instruments") await Promise.all([instruments("desktop", "en"), instruments("phone", "ar")]);
   else {
     await Promise.all([walk("desktop", ["ex1", "ex2", "ex3", "ex7"]), walk("desktop", ["ex4", "ex5", "ex6", "rc"]), walk("phone", ["ex1", "ex2", "ex3", "ex4", "ex5", "ex6", "ex7", "rc"])]);

@@ -145,7 +145,7 @@ function CircuitPart({ c, r, n }: { c: CircuitReport; r: Report; n: number }) {
   const any = c.progress.have > 0 || c.progress.wave;
   const said = c.guesses.filter((g) => g.given);
   return (
-    <section className="r-circuit" data-report-circuit={c.id}>
+    <section className={any || c.setups.length ? "r-circuit" : "r-none"} data-report-circuit={c.id}>
       <h3>
         {n}. {c.title[lang]} {!c.done && <span className="r-tag">{w("r_incomplete")}</span>}
       </h3>
@@ -220,6 +220,9 @@ const CSS = `
 #lab-report h1{font-size:1.35rem;font-weight:700;margin:.7rem 0 .2rem;line-height:1.4}
 #lab-report h2{font-size:1.08rem;font-weight:700;margin:1.6rem 0 .5rem;border-bottom:1px solid #b8bec7;padding-bottom:.2rem}
 #lab-report h3{font-size:.98rem;font-weight:700;margin:1.4rem 0 .5rem}
+#lab-report .r-none{margin:.35rem 0}
+#lab-report .r-none h3,#lab-report .r-none p{display:inline;margin:0}
+#lab-report .r-none p{color:#4b5563;font-size:12px;margin-inline-start:.4rem}
 #lab-report h5{font-size:.82rem;font-weight:700;margin:.8rem 0 .3rem}
 #lab-report ul{list-style:disc;padding-inline-start:1.3rem}
 #lab-report ol{list-style:decimal;padding-inline-start:1.3rem}

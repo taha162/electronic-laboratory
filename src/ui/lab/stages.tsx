@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useMemo, useState } from "react";
+import { useDeferredValue, useEffect, useMemo, useState } from "react";
 import { useBench } from "@/store/bench";
 import { effectiveStep, type ExperimentDef } from "@/lab/experiments";
 import { applyStep, checkStep, type CheckResult } from "@/lab/experimentActions";
@@ -332,7 +332,7 @@ export function Measure({ exp, circuit, cur }: { exp: ExperimentDef; circuit: Ci
   const work = useWork(exp.id);
   const [all, setAll] = useState(false);
   const parts = partsOf(exp, circuit.id);
-  const x = useCtx(exp.id);
+  const x = useDeferredValue(useCtx(exp.id));
   const step = exp.steps[cur];
   const waves = circuit.idx.filter((i) => work.waves[String(i)]);
   const charts = useMemo(() => (waves.length ? chartsOf(exp, x, circuit.id).filter((c) => c.id.startsWith("wave")).map(measuredOnly) : []), [exp, x, circuit.id, waves.length]);
@@ -484,7 +484,7 @@ const FEW = 6;
 export function Analyze({ exp, circuit }: { exp: ExperimentDef; circuit: Circuit }) {
   const { lang, ar, w } = useW();
   const work = useWork(exp.id);
-  const x = useCtx(exp.id);
+  const x = useDeferredValue(useCtx(exp.id));
   const [all, setAll] = useState(false);
   const p = circuitProgress(exp, circuit.id, x);
   const has = p.have > 0 || p.wave;

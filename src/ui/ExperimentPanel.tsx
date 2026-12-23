@@ -1,6 +1,6 @@
 "use client";
 import dynamic from "next/dynamic";
-import { useEffect, useMemo, useState } from "react";
+import { memo, useCallback, useDeferredValue, useEffect, useMemo, useState } from "react";
 import { useBench } from "@/store/bench";
 import { EXPERIMENTS, EXPERIMENT_BY_ID } from "@/lab/experiments";
 import { getModule } from "@/lab/modules";
@@ -80,6 +80,40 @@ function Experiments() {
   );
 }
 
+function openCircuit(id: string, c: Circuit, to?: Stage) {
+  st().setWork(id, () => ({ circuit: c.id, ...(to ? { stage: to } : {}) }));
+  if (!c.idx.includes(st().step) && c.idx.length) st().setStep(c.idx[0]);
+}
+const dataCsv = (id: string) => saveFile(new Blob([resultsCsv(reportOf(id), st().lang === "ar")], { type: "text/csv;charset=utf-8" }), `experiment-${EXPERIMENT_BY_ID[id].no}-data.csv`);
+
+/** the page of one stage */
+const Page = memo(function Page({ id, stage, circuit, cur, report }: { id: string; stage: Stage; circuit: Circuit; cur: number; report: () => void }) {
+  const exp = EXPERIMENT_BY_ID[id];
+  const circuits = useMemo(() => circuitsOf(exp), [exp]);
+  const next = circuits[circuits.findIndex((c) => c.id === circuit.id) + 1];
+  const go = (to: Stage, c?: string) => {
+    const found = c && circuits.find((q) => q.id === c);
+    if (found) openCircuit(id, found, to);
+    else goStage(id, to);
+  };
+  switch (stage) {
+    case "goal":
+      return <Goal exp={exp} circuits={circuits} open={(c) => openCircuit(id, c, "build")} />;
+    case "predict":
+      return <Predict key={circuit.id} exp={exp} circuit={circuit} />;
+    case "build":
+      return <Build key={circuit.id} exp={exp} circuit={circuit} cur={cur} next={next && (() => openCircuit(id, next))} />;
+    case "measure":
+      return <Measure key={circuit.id} exp={exp} circuit={circuit} cur={cur} />;
+    case "analyze":
+      return <Analyze key={circuit.id} exp={exp} circuit={circuit} />;
+    case "explain":
+      return <Explain exp={exp} />;
+    default:
+      return <Finish exp={exp} open={report} go={go} csv={() => dataCsv(id)} />;
+  }
+});
+
 function Workspace({ id }: { id: string }) {
   const { t, lang } = useT();
   const { w, ar } = useW();
@@ -88,7 +122,8 @@ function Workspace({ id }: { id: string }) {
   const circuits = useMemo(() => circuitsOf(exp), [exp]);
   const step = useBench((s) => s.step);
   const work = useWork(id);
-  const x = useCtx(id);
+  // the ticks may follow a moment after the value that is being typed
+  const x = useDeferredValue(useCtx(id));
   const low = useUi((s) => s.low);
   const [report, setReport] = useState(false);
   const stage = work.stage;
@@ -102,15 +137,10 @@ function Workspace({ id }: { id: string }) {
     if (own && circuit.idx.length && !circuit.idx.includes(step)) st().setStep(circuit.idx[0]);
   }, [own, circuit, step]);
 
-  const choose = (c: Circuit, to?: Stage) => {
-    st().setWork(id, () => ({ circuit: c.id, ...(to ? { stage: to } : {}) }));
-    if (!c.idx.includes(st().step) && c.idx.length) st().setStep(c.idx[0]);
-  };
-  const go = (to: Stage, c?: string) => {
-    const found = c && circuits.find((q) => q.id === c);
-    if (found) choose(found, to);
-    else goStage(id, to);
-  };
+  const choose = (c: Circuit, to?: Stage) => openCircuit(id, c, to);
+  const showReport = useCallback(() => setReport(true), []);
+  // the pressed stage is marked at once; its page follows, however much there is to calculate
+  const page = useDeferredValue(stage);
   // measuring needs the bench in view: on an upright phone the panel then stands low
   useEffect(() => useUi.setState({ low: stage === "measure" }), [stage]);
   /** a stage is ticked when nothing of it is left */
@@ -130,14 +160,13 @@ function Workspace({ id }: { id: string }) {
       ))}
     </nav>
   );
-  const csv = () => saveFile(new Blob([resultsCsv(reportOf(id), ar)], { type: "text/csv;charset=utf-8" }), `experiment-${exp.no}-data.csv`);
   const upright = phone && !landscape;
   return (
     <>
       <Panel
         title={`${ar ? "التجربة" : "Experiment"} ${exp.no} · ${exp.title[lang]}`}
         onClose={() => st().setPanel("none")}
-        scrollKey={`${id}/${stage}/${own ? circuit.id : ""}`}
+        scrollKey={`${id}/${page}/${own ? circuit.id : ""}`}
         bar={bar}
         low={upright && low}
         actions={
@@ -170,15 +199,11 @@ function Workspace({ id }: { id: string }) {
             </button>
           </div>
         )}
-        {stage === "goal" && <Goal exp={exp} circuits={circuits} open={(c) => choose(c, "build")} />}
-        {stage === "predict" && <Predict key={circuit.id} exp={exp} circuit={circuit} />}
-        {stage === "build" && <Build key={circuit.id} exp={exp} circuit={circuit} cur={cur} next={circuits[at + 1] && (() => choose(circuits[at + 1]))} />}
-        {stage === "measure" && <Measure key={circuit.id} exp={exp} circuit={circuit} cur={cur} />}
-        {stage === "analyze" && <Analyze key={circuit.id} exp={exp} circuit={circuit} />}
-        {stage === "explain" && <Explain exp={exp} />}
-        {stage === "report" && <Finish exp={exp} open={() => setReport(true)} go={go} csv={csv} />}
+        <div data-page={page}>
+          <Page id={id} stage={page} circuit={circuit} cur={cur} report={showReport} />
+        </div>
       </Panel>
-      {report && <ReportView id={id} close={() => setReport(false)} csv={csv} />}
+      {report && <ReportView id={id} close={() => setReport(false)} csv={() => dataCsv(id)} />}
     </>
   );
 }
