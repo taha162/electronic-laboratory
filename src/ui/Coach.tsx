@@ -21,7 +21,7 @@ export function Spotlight() {
     /** a target under a panel or a card gets no ring: it would seem to belong to what lies above it */
     const under = list.map(() => false);
     const covered = (e: Element, r: DOMRect) => {
-      const top = document.elementFromPoint((r.left + r.right) / 2, (r.top + r.bottom) / 2)?.closest("aside, [data-coach], [data-analysis-dock]");
+      const top = document.elementFromPoint((r.left + r.right) / 2, (r.top + r.bottom) / 2)?.closest("aside, .glass, [data-coach], [data-analysis-dock]");
       return !!top && !top.contains(e);
     };
     const tick = () => {
@@ -57,13 +57,19 @@ export function Spotlight() {
 }
 
 /** the card over the bench: on a phone above the bottom bar, elsewhere at the start side */
-export function CoachCard({ title, sub, name, onClose, closeLabel, stay, lift, children }: { title: string; sub?: string | null; name: string; onClose: () => void; closeLabel: string; /** on a phone it stays over the bottom bar while a panel is open */ stay?: boolean; /** something else needs the lower part of a phone's screen */ lift?: boolean; children: React.ReactNode }) {
+export function CoachCard({ title, sub, name, onClose, closeLabel, stay, children }: { title: string; sub?: string | null; name: string; onClose: () => void; closeLabel: string; /** on a phone it stays over the bottom bar while a panel is open */ stay?: boolean; children: React.ReactNode }) {
   const { dir, t } = useT();
   const { phone, landscape } = usePhone();
   const drawing = useUi((s) => s.schematic);
-  const panel = useBench((s) => s.panel !== "none");
+  const parts = useUi((s) => s.partsOpen);
+  // the tray of parts is a sheet too, on the board that has one
+  const panel = useBench((s) => s.panel !== "none" || (s.moduleId === "breadboard" && parts));
+  /** its time base stands at the right in both languages */
+  const scope = useBench((s) => s.panel === "scope");
   const ref = useRef<HTMLElement>(null);
   const upright = phone && !landscape;
+  // the large control of a knob takes the lower part of a phone's screen, or its right side when it lies
+  const lift = useUi((s) => s.ctrl !== null) && phone;
   const over = !!stay && panel && phone;
   const [small, setSmall] = useState(false);
   // over a phone's schematic only its headline stays, so that the drawing can be seen
@@ -80,13 +86,13 @@ export function CoachCard({ title, sub, name, onClose, closeLabel, stay, lift, c
   const place = over
     ? upright
       ? "inset-x-2 bottom-[calc(0.4rem+env(safe-area-inset-bottom))] !z-40 max-h-[40dvh]"
-      : "start-2 bottom-2 !z-40 w-[min(20rem,40vw)] max-h-[60dvh]"
+      : `${scope ? "left-2" : "start-2"} bottom-2 !z-40 w-[min(20rem,40vw)] max-h-[60dvh]`
     : upright
     ? drawing || lift
       ? `inset-x-2 ${lift ? "top-[6.3rem]" : "top-[4.2rem]"} max-h-[38dvh]`
       : "inset-x-2 bottom-[calc(7.3rem+env(safe-area-inset-bottom))] max-h-[46dvh]"
     : phone
-      ? `${drawing ? "start-[calc(52vw+0.9rem)]" : "start-2"} bottom-[4.3rem] w-[min(23rem,46vw)] max-h-[calc(100dvh-8.5rem)]`
+      ? `${drawing ? "start-[calc(52vw+0.9rem)]" : lift && dir === "rtl" ? "end-2" : "start-2"} bottom-[4.3rem] w-[min(23rem,46vw)] max-h-[calc(100dvh-8.5rem)]`
       : `${drawing ? "start-[calc(max(21rem,min(44rem,46vw))+1.4rem)]" : "start-3"} bottom-[calc(var(--dock-h,4rem)+2.7rem)] w-[23rem] max-h-[60dvh]`;
   return (
     <section ref={ref} data-coach={name} aria-label={title} dir={dir} className={`glass sheet-in pointer-events-auto absolute z-[26] flex flex-col rounded-2xl ${place} ${stay && !phone ? "!z-40" : ""} ${phone && panel && !stay ? "hidden" : ""}`}>

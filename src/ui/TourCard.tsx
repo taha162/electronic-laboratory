@@ -10,7 +10,6 @@ import { buildCircuit } from "@/lab/netlist";
 import { CoachCard } from "./Coach";
 import { Icon } from "./icons";
 import { setWelcomed, startTour, useTour } from "./tourStore";
-import { isPhoneScreen } from "./usePhone";
 import { useUi } from "./uiState";
 
 /** VR1 as a divider still without its supply, the generator on the scope, and one cord too many; no lead covers a socket that a step needs */
@@ -202,7 +201,6 @@ export function TourCard() {
   const w = (k: keyof typeof W) => W[k][lang];
   const [k, setK] = useState(0);
   const [done, setDone] = useState(false);
-  const ctrl = useUi((s) => s.ctrl !== null);
   const step = STEPS[k];
   const touch = typeof matchMedia !== "undefined" && matchMedia("(pointer: coarse)").matches;
   const ended = useRef(false);
@@ -272,9 +270,8 @@ export function TourCard() {
     setK(to);
   };
   const last = k === STEPS.length - 1;
-  const lift = ctrl && isPhoneScreen();
   return (
-    <CoachCard name="tour" title={step.title[lang]} sub={`${w("title")} · ${k + 1} / ${STEPS.length}`} onClose={end} closeLabel={w("end")} stay lift={lift}>
+    <CoachCard name="tour" title={step.title[lang]} sub={`${w("title")} · ${k + 1} / ${STEPS.length}`} onClose={end} closeLabel={w("end")} stay>
       <div aria-hidden className="mb-2 flex gap-1">
         {STEPS.map((s, i) => (
           <span key={s.id} className="h-1 flex-1 rounded-full" style={{ background: i <= k ? "var(--color-accent)" : "var(--color-edge)" }} />

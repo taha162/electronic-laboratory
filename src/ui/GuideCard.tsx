@@ -77,7 +77,10 @@ export function GuideCard() {
     const a = useBench.subscribe(later),
       b = useSim.subscribe(later);
     // on a phone the bench, not a panel, is what the guide talks about
-    if (isPhoneScreen() && useBench.getState().panel !== "none") useBench.setState({ panel: "none" });
+    if (isPhoneScreen()) {
+      if (useBench.getState().panel !== "none") useBench.setState({ panel: "none" });
+      useUi.getState().setPartsOpen(false);
+    }
     return () => (a(), b(), clearTimeout(t));
   }, [stash]);
   useEffect(() => refresh(), [lang]);
@@ -92,7 +95,7 @@ export function GuideCard() {
         {issue && (
           <>
             <span className={`mb-1.5 inline-block rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${TONE[issue.kind]}`}>{w(`s_${issue.kind}`)}</span>
-            {issue.say.slice(0, level).map((x, k) => k < level - (upright ? 2 : 3) ? null : (
+            {issue.say.slice(0, level).map((x, k) => k < level - (upright ? 2 : phone ? 1 : 3) ? null : (
               <p key={k} className={`text-[13.5px] leading-relaxed ${k < level - 1 ? "text-[var(--color-mute)]" : ""} ${k ? "mt-1.5" : ""}`}>
                 <Rich s={x} />
               </p>
@@ -108,7 +111,11 @@ export function GuideCard() {
             </button>
           )}
           {issue.act && (issue.free || last) && (
-            <button className={`btn ${issue.free && last ? "btn-primary" : ""}`} data-guide-act={issue.act.do} onClick={() => perform(issue.act!)}>
+            <button className={`btn ${issue.free && last ? "btn-primary" : ""}`} data-guide-act={issue.act.do} onClick={() => {
+                perform(issue.act!);
+                // the breadboard brings its tray of parts, which would hide what comes next
+                if (issue.act!.do === "board" && isPhoneScreen()) useUi.getState().setPartsOpen(false);
+              }}>
               {label(issue.act)}
             </button>
           )}

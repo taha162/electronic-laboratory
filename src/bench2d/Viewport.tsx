@@ -35,7 +35,7 @@ let besideCard = false;
 function insets() {
   const i = bars();
   // the card of the guide or the tour over a phone's bench
-  const g = typeof window !== "undefined" && (besideCard || window.innerWidth < 520) && document.querySelector("[data-coach]")?.getBoundingClientRect();
+  const g = typeof window !== "undefined" && (besideCard || Math.min(window.innerWidth, window.innerHeight) < 520) && document.querySelector("[data-coach]")?.getBoundingClientRect();
   if (g && g.height && window.innerWidth >= 520) {
     if ((g.left + g.right) / 2 < window.innerWidth / 2) i.left = Math.max(i.left, g.right + 8);
     else i.right = Math.max(i.right, window.innerWidth - g.left + 8);
