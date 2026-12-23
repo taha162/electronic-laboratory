@@ -1,6 +1,7 @@
 "use client";
 import { Icon } from "./icons";
 import { useEffect, useRef, useState } from "react";
+import { CLOUD } from "@/cloud/config";
 import { useBench } from "@/store/bench";
 import { EXPERIMENT_BY_ID } from "@/lab/experiments";
 import { useT } from "./i18n";
@@ -101,6 +102,11 @@ export function TopBar() {
       <button className="btn btn-ghost" data-theme-switch aria-label={t(dark ? "toLight" : "toDark")} title={t(dark ? "toLight" : "toDark")} onClick={() => useTheme.getState().choose(dark ? "light" : "dark")}>
         <Icon name={dark ? "sun" : "moon"} /> {phone && <span>{t(dark ? "toLight" : "toDark")}</span>}
       </button>
+      {CLOUD && (
+        <button className="btn btn-ghost" data-account data-on={panel === "account"} aria-label={t("account")} title={t("account")} onClick={() => st.setPanel("account")}>
+          <Icon name="account" /> {phone && <span>{t("s_account")}</span>}
+        </button>
+      )}
       <button className="btn btn-ghost" data-on={panel === "help"} aria-label={t("help")} title={t("help")} onClick={() => st.setPanel("help")}>
         <Icon name="help" /> {phone && <span>{t("help")}</span>}
       </button>

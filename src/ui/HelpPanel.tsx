@@ -1,4 +1,5 @@
 "use client";
+import { CLOUD } from "@/cloud/config";
 import { useBench } from "@/store/bench";
 import { Panel } from "./Panel";
 import { Icon } from "./icons";
@@ -51,8 +52,8 @@ export function HelpPanel() {
             {t(`net_${state}`)}
           </span>
         </p>
-        <p>{t("netWork")}</p>
-        <p>{t("netNeeds")}</p>
+        <p>{t(CLOUD ? "netWorkAccount" : "netWork")}</p>
+        <p>{t(CLOUD ? "netNeedsAccount" : "netNeeds")}</p>
         {install && (
           <button className="btn self-start" onClick={() => void install.prompt().then(() => useOffline.setState({ install: null }))}>
             <Icon name="download" size={16} /> {t("netInstall")}

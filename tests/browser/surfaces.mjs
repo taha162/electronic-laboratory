@@ -227,3 +227,8 @@ export async function tour(p, lang, at) {
   await wait(500);
   await at("a challenge");
 }
+
+/** names printed on the instruments and boards, symbols and file formats: the same in both languages */
+export const PRINTED = new Set(
+  "tjd Vpp RMS KHz MHz block DMM GND BJT JFET MOSFET NPN PNP VAK VCE VCB VBE VDS VGS IDS KL- COM CSV PDF FNIRSI Pro'sKit OFF AMPLITUDE FREQUENCY FUNCTION RANGE SELECT RUN STOP AUTO SET MEASURE CTRL Ctrl Delete Enter Tab Esc Escape V-I Clipper Clamper Vp-p kHz VCC FET IDSS off LED VAC ADJUST POWER DVM MNA SPEAKER LOAD LINE CDS NMOS TTL Instagram JavaScript HOLD LIGHT Home Safari Chrome Share NRMS EXT INT ALT SAVE PIC WAVE CURSOR".split(" "),
+);

@@ -7,7 +7,7 @@
 import { createRequire } from "node:module";
 import { execSync, spawn } from "node:child_process";
 import { readFileSync, mkdirSync } from "node:fs";
-import { audit, tour as everywhere } from "./surfaces.mjs";
+import { audit, tour as everywhere, PRINTED } from "./surfaces.mjs";
 
 const require = createRequire(import.meta.url);
 let pw;
@@ -1168,10 +1168,6 @@ async function visit() {
 }
 
 /** parts that do not depend on each other; ONLY=hunt,tour runs those alone. `visit` measures time and must run by itself */
-/** names printed on the instruments and boards, symbols and file formats: the same in both languages */
-const PRINTED = new Set(
-  "tjd Vpp RMS KHz MHz block DMM GND BJT JFET MOSFET NPN PNP VAK VCE VCB VBE VDS VGS IDS KL- COM CSV PDF FNIRSI Pro'sKit OFF AMPLITUDE FREQUENCY FUNCTION RANGE SELECT RUN STOP AUTO SET MEASURE CTRL Ctrl Delete Enter Tab Esc Escape V-I Clipper Clamper Vp-p kHz VCC FET IDSS off LED VAC ADJUST POWER DVM MNA SPEAKER LOAD LINE CDS NMOS TTL Instagram JavaScript HOLD LIGHT Home Safari Chrome Share NRMS EXT INT ALT SAVE PIC WAVE CURSOR".split(" "),
-);
 /** every surface in one language on one screen, in both appearances */
 async function surfaces(kind, lang) {
   const { ctx, page, problems } = await open(kind, { enter: false, prepare: (p) => p.addInitScript(() => localStorage.setItem("mosul-elab-welcomed", "1")) });

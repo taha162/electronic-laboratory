@@ -30,6 +30,13 @@ const P: Record<string, ReactNode> = {
       <circle cx="18.5" cy="13.5" r="1.1" fill="currentColor" stroke="none" />
     </>
   ),
+  // the account: a person behind a desk
+  account: (
+    <>
+      <circle cx="12" cy="8" r="3.6" />
+      <path d="M4.5 20c.6-4 3.6-6.2 7.5-6.2s6.9 2.2 7.5 6.2z" />
+    </>
+  ),
   more: (
     <>
       <circle cx="6" cy="12" r="1.5" fill="currentColor" stroke="none" />

@@ -27,6 +27,8 @@ npm run test:browser     # the production build in Chromium, desktop and phone (
 npm run baseline         # record new accepted step results, after explaining a change in PROGRESS.md
 ```
 
+Accounts and courses need a backend, which is optional: [docs/BACKEND.md](docs/BACKEND.md) says how to set it up, what is stored, and how its own tests (`test:cloud`, `test:cloud:browser`, `test:cloud:restore`) run on a local copy. Without it the lab has no account button and is otherwise the same.
+
 [docs/SIMULATOR.md](docs/SIMULATOR.md) lists the models, tolerances, assumed values and simplifications; [PROGRESS.md](PROGRESS.md) the state of the work.
 
 ## The 2D bench
@@ -60,7 +62,8 @@ The KL-23001, KL-23002 and KL-23003 boards are laid out from photographs of the 
 * **Fault Hunt** – 11 benches with one hidden fault each: 8 in the circuit, 3 in the way it is measured. Measure freely, record evidence, name the cause, repair it. The marks count the whole way, not only the answer. Your own bench waits aside.
 * **Guide me** – looks at the circuit that is really wired, says what is wrong, missing or worth reading, and shows more each time you ask: a thought, the place, then the way of the cord. *Show me* wires a whole step, asks before it touches your own cords, and marks the ones it laid with dashes. Ctrl+Z / Ctrl+Y undo / redo the wiring.
 * **Tour** – about two minutes on a practice circuit, offered once and always there under Help.
-* **Without a connection** – after the first visit the lab is stored on the device and opens offline, with your work. Nothing is uploaded or synced; to move work to another device, export it as a file. Help shows the state and offers to install the app.
+* **Without a connection** – after the first visit the lab is stored on the device and opens offline, with your work. Nothing is uploaded by itself; to move work to another device, export it as a file or keep it in an account. Help shows the state and offers to install the app.
+* **Account and courses** (if the lab has a backend) – never needed for the bench. Sign up with the code from an e-mail, join a course with your instructor's code, keep chosen experiments in the account and open them on another device, download your data or have the account deleted. Instructors create courses, see who has joined and in which group; administrators name instructors, and every change is logged.
 * **Light or dark** – or as the device, under Help or the sun/moon button. The equipment keeps its real colours, the report stays white.
 * **Keyboard** – Tab to the bench, arrows from socket to socket, Enter to plug in or turn, Delete to remove a cord, + − 0 to zoom, Esc to leave.
 
@@ -106,6 +109,9 @@ src/design/         designs a circuit from a specification, without any interfac
   check.ts          simulates a bench and compares it with the specification; the same check for a
                     proposal and for the circuit on the bench, whoever changed it
   record.ts         what is saved with the bench: the wishes, the last result, who built it
+src/cloud/          talks to the backend; src/app/api/session keeps the sign-in in a cookie no script can read
+src/ui/cloud/       the account page, fetched only when it is opened
+supabase/           the database: tables, who may do what, retention; mail texts; settings of the local copy
 src/scope/          FNIRSI screen renderer, trigger/acquisition, AUTO SET
 src/draw/           printed faces as canvas-API drawings (panel, boards, meter scales, instrument
                     fronts, 7-segment digits) and svgctx.ts, which records them as SVG

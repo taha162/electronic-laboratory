@@ -1,14 +1,14 @@
 # Progress
 
-Current stage: **V2 Stage 2 – Circuit Design Intelligence.** Implemented and tested on the feature branch; waiting for approval to merge. The next one starts on request ("Start Stage 3") and needs a Supabase account and keys, which the owner creates.
+Current stage: **V2 Stage 3 – Server: identity, roles, storage.** Implemented and tested against a real Supabase on this computer; **not yet connected to a hosted project**, which only the owner can create ([docs/BACKEND.md](docs/BACKEND.md)). Until then the live site has no account button and works as before. The owner allowed merging and going on from stage to stage on 2026-12-23.
 
 The first mission (P1 to P6) is finished, merged and on the live site. Its history follows below the V2 part.
 
 | V2 stage | State |
 | --- | --- |
 | V2 Stage 1 audit, foundation, Physics Microscope | merged on 2026-12-23 (PR #28) |
-| V2 Stage 2 Circuit Design Intelligence | done on the feature branch, not merged |
-| V2 Stage 3 server: identity, roles, storage | not started; needs an account and keys from the owner |
+| V2 Stage 2 Circuit Design Intelligence | merged on 2026-12-23 (PR #29), checked on the live site |
+| V2 Stage 3 server: identity, roles, storage | done and tested locally; the hosted project is still to be created by the owner |
 | V2 Stage 4 Instructor Studio | not started; needs Stage 3 |
 | V2 Stage 5 Collaborative Lab | not started; needs Stage 3 |
 | V2 Stage 6 integration and quality | not started |
@@ -125,6 +125,66 @@ Problems found and corrected:
 | Resistor, capacitor, inductor inside (3.3) | the document asks for two levels only | – |
 | Editing values of printed parts from the microscope (3.4) | a printed board has fixed parts; the hypothesis shows the effect | – |
 | Linting (12) | the project has no linter; the type check is strict | a lint configuration, if wanted |
+
+## V2 Stage 3: completed
+
+**State before any change** (commit `500135f`, the merged Stage 2): type check and build clean, first load 261 kB; `npm test` 624 / 624; `test:sim` and `test:boards` pass; browser 719 / 719.
+
+**What was found**
+- There was no server part at all. Every promise of the lab ("everything stays on the device") rested on that, so the text in Help had to change together with the code.
+- Supabase's own mail sender serves only members of the project and a few mails an hour. A course needs an SMTP service of the owner.
+- The free plan pauses a project after seven unused days and makes no backups (figures from other sites, not confirmed on Supabase's page).
+- A class sits behind one network address, so the default limits per address would lock it out. Browsers therefore sign in at Supabase directly, and the setup lists the limits to raise.
+
+**What was built**
+- **Database** (`supabase/migrations`): people, roles and their log, courses with codes and groups, kept experiments, shared benches with invitations and roles (used from Stage 5 on), limits, retention, export, deletion. Each table refuses what no policy allows.
+- **Identity:** e-mail and password, confirmed by a code of six digits, which also works in the lab on the Home Screen. A new account is a student; the first administrator is set on the server.
+- **Sign-in kept safely:** the long-lived token stands in a cookie no script can read, the short one in memory; nothing in the browser's storage.
+- **Account page** (button *Account*, only if the backend is configured): signing up and in, a new password, kept experiments, courses for students and instructors, own data with download and deletion, roles for administrators. Arabic and English, phone and desktop, light and dark.
+- **Backup and restore** (`npm run backup`), tried on test data.
+- **Headers** for the whole site: no framing by other sites, no guessing of file types, short referrer.
+
+**Main files:** `supabase/`, `src/cloud/`, `src/app/api/session/route.ts`, `src/ui/cloud/`, `scripts/backup.ts`, `tests/cloud/`, `tests/browser/cloud.ts`, `docs/BACKEND.md`. Environment variables: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, both public. One migration, run on the local copy only.
+
+### Behaviour that changed in V2 Stage 3
+
+The readings of the 58 steps, the save format (3) and everything on the bench are unchanged. Without the two variables only the headers are new.
+
+### Test results of V2 Stage 3
+
+| Check | Result |
+| --- | --- |
+| Type check, build with and without the backend | clean |
+| `npm test` | 630 / 630 (6 new: the client when the network misbehaves) |
+| `test:sim`, `test:boards` | all pass |
+| Browser, build without a backend | 719 / 719 |
+| `test:cloud`: permissions and data by calling the API of a real local Supabase | 19 / 19 |
+| `test:cloud:browser`: accounts, courses, roles, session route, surfaces | 82 / 82 |
+| `test:cloud:restore` | every row as before; people sign in and go on |
+| First load | 262 kB (+1 kB; +6 kB since V2 began, limit +30 kB). The account page is a separate file |
+| CPU slowed 4×, 90th percentile | knob 17–59 ms, cord 28–62 ms (limit 100 ms) |
+
+Problems found by these tests and corrected:
+- Keeping an experiment under an id that belongs to somebody else could have overwritten it in a race.
+- After a refused new password the code from the mail was used up; it now serves another try.
+- A student put into another group disappeared from under the instructor's hand; the list keeps the open row.
+
+### Not verified in V2 Stage 3
+
+- **The real service.** No hosted project exists yet. Not tested there: the migration, mail through SMTP, the limits per address, `pg_cron`, the pause after seven days, speed from Iraq.
+- The cookie over real https; checked with the header that Vercel sets.
+- A real iPhone and Safari.
+- 60 people at once. The local copy says nothing about the free plan.
+
+### Requirements of Stage 3 skipped or reduced
+
+| Requirement | Reason | Needed to implement |
+| --- | --- | --- |
+| Saving in the account by itself | what leaves the device is the student's decision, and two devices would need merging | a rule for conflicts, and a clear switch |
+| Sign-in with the university's or a Google account | needs an agreement with the university or keys | the university's identity provider |
+| Address must belong to the university | its mail domain is not known here; instructors see the address of everybody who joins | the domain, one line in the database |
+| Interface for shared benches | belongs to Stage 5; tables and rights are there and tested | Stage 5 |
+| Automatic backups | the free plan has none, and a schedule would need the database password on some server | a paid plan, or a place for the password |
 
 ## V2 Stage 2: completed
 
@@ -474,7 +534,7 @@ The accepted readings of the 58 steps did not change in P2.
 
 ## Live site
 
-https://eleclab.vercel.app runs P6 (commit `32e35e8`). The browser suite of P6 against it passed on 2026-12-23, 575 / 575 (Chromium, desktop, emulated phones and tablet), storing the offline copy included. The part `tour` timed out once while five parts ran against the site at the same time, and passed when run again. That was before V2 Stage 1 was merged; the site was not tested again since.
+https://eleclab.vercel.app runs P6 (commit `32e35e8`). The browser suite of P6 against it passed on 2026-12-23, 575 / 575 (Chromium, desktop, emulated phones and tablet), storing the offline copy included. The part `tour` timed out once while five parts ran against the site at the same time, and passed when run again. After V2 Stage 2 was merged (`500135f`) the part `walk` passed there; the other parts ran on the local production build only.
 
 ## Not verified
 
@@ -518,7 +578,9 @@ https://eleclab.vercel.app runs P6 (commit `32e35e8`). The browser suite of P6 a
 - The report is always light, because it is a sheet of paper.
 - The offline copy never replaces a running version by itself.
 - Names printed on the equipment (AMPLITUDE, block a, RUN/STOP) stay in English in both languages.
-- Work stays on a feature branch. Merging, deploying and the next phase need approval.
+- Work stays on a feature branch and goes through a pull request. Merging and going on to the next stage were approved in general on 2026-12-23.
+- The browser signs in at Supabase itself, without its library (it would add more than the whole account page): a small client of our own does the few calls.
+- The account button is left out, not greyed out, when no backend is configured.
 - Reference checks use independent code with the same part parameters; parameters are not tuned to make a test pass.
 - The multimeter's random last digit was removed: a display must equal the captured reading.
 - Loading and burden stay on in Teaching mode: switching them off would hide why a wrong connection reads wrong.

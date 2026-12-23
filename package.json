@@ -12,6 +12,10 @@
     "test": "tsx --test tests/*.test.ts",
     "test:boards": "tsx scripts/check-boards.ts",
     "baseline": "tsx tests/baseline/write.ts",
+    "test:cloud": "tsx --test tests/cloud/*.test.ts",
+    "test:cloud:restore": "sh tests/cloud/restore.sh",
+    "backup": "tsx scripts/backup.ts",
+    "test:cloud:browser": "tsx tests/browser/cloud.ts",
     "test:browser": "node tests/browser/run.mjs"
   },
   "dependencies": {

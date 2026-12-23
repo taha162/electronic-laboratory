@@ -428,6 +428,8 @@ input:focus-visible {
   .seg,
   select,
   input[type="text"],
+  input[type="email"],
+  input[type="password"],
   input[type="number"],
   input[type="range"],
   table input {
@@ -590,6 +592,8 @@ summary::-webkit-details-marker {
 }
 input[type="number"],
 input[type="text"],
+input[type="email"],
+input[type="password"],
 textarea,
 select {
   background: var(--color-wash);

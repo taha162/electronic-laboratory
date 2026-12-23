@@ -96,7 +96,7 @@ export interface SavedExperiment {
   auto?: boolean;
 }
 
-export type PanelId = "none" | "scope" | "dmm" | "experiment" | "saves" | "parts" | "help" | "hunt" | "micro" | "design";
+export type PanelId = "none" | "scope" | "dmm" | "experiment" | "saves" | "parts" | "help" | "hunt" | "micro" | "design" | "account";
 
 export interface Placing {
   kind: PartKind;
@@ -267,6 +267,8 @@ export interface BenchState extends Snapshot {
   loadSave(id: string, backupName?: string): boolean;
   /** add saves from an exported file, leaving out entries that are not saved work; returns how many were added */
   importSaves(list: unknown): number;
+  /** a save fetched from the account, under the id it had there unless another save has it; returns its id */
+  takeSave(x: unknown): string | null;
   deleteSave(id: string): void;
   applySnapshot(s: Partial<Snapshot>): void;
   setQuality(q: "high" | "low"): void;
@@ -813,6 +815,15 @@ export const useBench = create<BenchState>()(
         const good = (Array.isArray(list) ? list : []).map((x) => readSave(x)).filter((x): x is SavedExperiment => !!x);
         if (good.length) set((s) => ({ saves: [...good, ...s.saves] }));
         return good.length;
+      },
+      takeSave: (x) => {
+        const y = readSave(x, true);
+        if (!y) return null;
+        const old = get().saves.find((q) => q.id === y.id);
+        if (old && content(old) === content(y)) return old.id;
+        if (old) y.id = newId("s");
+        set((s) => ({ saves: [y, ...s.saves] }));
+        return y.id;
       },
       deleteSave: (id) => set((s) => ({ saves: s.saves.filter((x) => x.id !== id) })),
       applySnapshot: (snap) => set((s) => ({ ...hist(s), design: null, ...snap, pending: null, heldLead: null })),
