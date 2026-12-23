@@ -105,13 +105,13 @@ export function TopBar() {
             <Icon name="flask" /> <span>{t("experiments")}</span>
           </button>
         )}
-        <button className={cap} data-on={panel === "saves"} onClick={() => st.setPanel("saves")}>
+        <button className={cap} data-on={panel === "saves"} data-tour="saves" onClick={() => st.setPanel("saves")}>
           <Icon name="saves" /> <span>{phone ? t("s_saves") : t("saves")}</span>
         </button>
         <button className={cap} data-on={schematic} aria-pressed={schematic} title={t("schematicTip")} aria-disabled={veil || undefined} style={veil ? { opacity: 0.45 } : undefined} onClick={view(() => useUi.getState().setSchematic(!schematic))}>
           <Icon name="schematic" /> <span className={phone ? "" : "hidden lg:inline"}>{phone ? t("s_schematic") : t("schematic")}</span>
         </button>
-        <button className={cap} data-on={insight} aria-pressed={insight} title={t("insightTip")} aria-disabled={veil || undefined} style={veil ? { opacity: 0.45 } : undefined} onClick={view(() => useUi.getState().setInsight(!insight))}>
+        <button className={cap} data-tour="xray" data-on={insight} aria-pressed={insight} title={t("insightTip")} aria-disabled={veil || undefined} style={veil ? { opacity: 0.45 } : undefined} onClick={view(() => useUi.getState().setInsight(!insight))}>
           <Icon name="xray" /> <span className={phone ? "" : "hidden lg:inline"}>{phone ? t("s_xray") : t("insight")}</span>
         </button>
         {!phone && (

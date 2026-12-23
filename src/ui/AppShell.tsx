@@ -6,6 +6,7 @@ import { useSimulationDriver, useSim } from "@/lab/simController";
 import { useUi } from "./uiState";
 import { applyStep } from "@/lab/experimentActions";
 import { EXPERIMENTS } from "@/lab/experiments";
+import { offerTour, useTour } from "./tourStore";
 import { TopBar } from "./TopBar";
 import { Dock } from "./Dock";
 import { HoverTip, Readings, Toast } from "./Hud";
@@ -37,6 +38,9 @@ const loadGuide = () => import("./GuideCard").then((m) => m.GuideCard);
 const GuideCard = dynamic(loadGuide, { ssr: false });
 const Spotlight = dynamic(() => import("./Coach").then((m) => m.Spotlight), { ssr: false });
 
+const TourCard = dynamic(() => import("./TourCard").then((m) => m.TourCard), { ssr: false });
+const TourOffer = dynamic(() => import("./TourCard").then((m) => m.TourOffer), { ssr: false });
+
 const LabScene = dynamic(() => import("@/bench2d/Bench2D"), {
   ssr: false,
   loading: () => null,
@@ -51,6 +55,7 @@ export default function AppShell() {
   const moduleId = useBench((s) => s.moduleId);
   const guide = useUi((s) => s.guide);
   const marked = useUi((s) => !!s.mark?.sels.length);
+  const tour = useTour();
   const [hydrated, setHydrated] = useState(false);
   const [intro, setIntro] = useState(true);
   useEffect(() => {
@@ -85,6 +90,8 @@ export default function AppShell() {
           <KnobSheet />
           <Toast />
           {guide && <GuideCard />}
+          {tour.offer && !tour.on && <TourOffer />}
+          {tour.on && <TourCard />}
           {marked && <Spotlight />}
           {panel === "experiment" && <ExperimentPanel />}
           {panel === "scope" && <ScopePanel />}
@@ -95,7 +102,7 @@ export default function AppShell() {
           {(panel === "parts" || moduleId === "breadboard") && panel !== "experiment" && panel !== "saves" && panel !== "help" && panel !== "scope" && panel !== "dmm" && panel !== "hunt" && <PartsPanel />}
         </>
       )}
-      {intro && <IntroScreen onGone={() => setIntro(false)} />}
+      {intro && <IntroScreen onGone={() => (setIntro(false), offerTour())} />}
     </main>
   );
 }

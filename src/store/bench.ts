@@ -168,7 +168,7 @@ export interface Stash {
 
 const HANDS_FREE = { pending: null, heldLead: null, selectedWire: null, placing: null };
 
-interface BenchState extends Snapshot {
+export interface BenchState extends Snapshot {
   stash: Stash | null;
   lang: Lang;
   wireColor: WireColor;

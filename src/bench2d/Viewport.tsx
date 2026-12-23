@@ -29,7 +29,7 @@ export interface ViewApi {
 const ViewCtx = createContext<ViewApi | null>(null);
 export const useView = () => useContext(ViewCtx)!;
 
-/** while a marked place is framed on a wide screen, the card at the side is kept clear too */
+/** a marked place is framed clear of the card at its side, and stays so until another view is chosen: else the next tap would settle it back under the card */
 let besideCard = false;
 /** room taken by the top bar / dock so framed views stay clear of them */
 function insets() {
@@ -635,7 +635,6 @@ export function Viewport({ world, home, children, overlay }: { world: { W: numbe
     frame: (r, animate = true, clearOfCard = false) => {
       besideCard = clearOfCard;
       const to = ctl.target(r);
-      besideCard = false;
       if (animate) ctl.animateTo(to);
       else {
         ctl.stop();

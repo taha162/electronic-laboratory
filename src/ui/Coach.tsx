@@ -57,34 +57,39 @@ export function Spotlight() {
 }
 
 /** the card over the bench: on a phone above the bottom bar, elsewhere at the start side */
-export function CoachCard({ title, sub, name, onClose, closeLabel, children }: { title: string; sub?: string | null; name: string; onClose: () => void; closeLabel: string; children: React.ReactNode }) {
+export function CoachCard({ title, sub, name, onClose, closeLabel, stay, lift, children }: { title: string; sub?: string | null; name: string; onClose: () => void; closeLabel: string; /** on a phone it stays over the bottom bar while a panel is open */ stay?: boolean; /** something else needs the lower part of a phone's screen */ lift?: boolean; children: React.ReactNode }) {
   const { dir, t } = useT();
   const { phone, landscape } = usePhone();
   const drawing = useUi((s) => s.schematic);
   const panel = useBench((s) => s.panel !== "none");
   const ref = useRef<HTMLElement>(null);
   const upright = phone && !landscape;
+  const over = !!stay && panel && phone;
   const [small, setSmall] = useState(false);
   // over a phone's schematic only its headline stays, so that the drawing can be seen
   useEffect(() => setSmall(upright && drawing), [upright, drawing]);
   // what else stands above the bottom bar of a phone moves up by the height of this card
   useEffect(() => {
     const root = document.documentElement.style;
-    if (!upright || !ref.current) return void root.removeProperty("--coach-h");
+    if (!upright || over || lift || !ref.current) return void root.removeProperty("--coach-h");
     const el = ref.current;
     const ro = new ResizeObserver(() => root.setProperty("--coach-h", `${el.offsetHeight + 6}px`));
     ro.observe(el);
     return () => (ro.disconnect(), void root.removeProperty("--coach-h"));
-  }, [upright, drawing]);
-  const place = upright
-    ? drawing
-      ? "inset-x-2 top-[4.2rem] max-h-[38dvh]"
+  }, [upright, drawing, over, lift]);
+  const place = over
+    ? upright
+      ? "inset-x-2 bottom-[calc(0.4rem+env(safe-area-inset-bottom))] !z-40 max-h-[40dvh]"
+      : "start-2 bottom-2 !z-40 w-[min(20rem,40vw)] max-h-[60dvh]"
+    : upright
+    ? drawing || lift
+      ? `inset-x-2 ${lift ? "top-[6.3rem]" : "top-[4.2rem]"} max-h-[38dvh]`
       : "inset-x-2 bottom-[calc(7.3rem+env(safe-area-inset-bottom))] max-h-[46dvh]"
     : phone
       ? `${drawing ? "start-[calc(52vw+0.9rem)]" : "start-2"} bottom-[4.3rem] w-[min(23rem,46vw)] max-h-[calc(100dvh-8.5rem)]`
       : `${drawing ? "start-[calc(max(21rem,min(44rem,46vw))+1.4rem)]" : "start-3"} bottom-[calc(var(--dock-h,4rem)+2.7rem)] w-[23rem] max-h-[60dvh]`;
   return (
-    <section ref={ref} data-coach={name} aria-label={title} dir={dir} className={`glass sheet-in pointer-events-auto absolute z-[26] flex flex-col rounded-2xl ${place} ${phone && panel ? "hidden" : ""}`}>
+    <section ref={ref} data-coach={name} aria-label={title} dir={dir} className={`glass sheet-in pointer-events-auto absolute z-[26] flex flex-col rounded-2xl ${place} ${phone && panel && !stay ? "hidden" : ""}`}>
       <header className="flex shrink-0 items-center gap-2 pe-1 ps-3.5 pt-1">
         <Icon name="target" size={17} className="shrink-0 text-[var(--color-accent)]" />
         <span className="min-w-0 flex-1 py-1">

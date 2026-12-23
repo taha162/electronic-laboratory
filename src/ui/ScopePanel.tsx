@@ -150,7 +150,7 @@ export function ScopePanel() {
             </div>
           ))}
           <div className="rounded-xl border border-[var(--color-edge)] p-2">
-            <div className="flex items-center justify-between gap-1">
+            <div data-tdiv className="flex items-center justify-between gap-1">
               <span className="text-[var(--color-mute)]">{t("tdiv")}</span>
               <button className="btn icon-btn" aria-label={`${t("tdiv")} −`} onClick={() => set((x) => ({ ...x, tdiv: stepSeq(SEQ_TDIV, x.tdiv, -1) }))}>
                 <Icon name="minus" size={16} />

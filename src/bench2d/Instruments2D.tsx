@@ -86,6 +86,7 @@ export function ScopeScreen({ L }: { L: Layout }) {
     <canvas
       ref={ref}
       data-hit
+      data-scope-screen
       width={SCREEN_W * q}
       height={SCREEN_H * q}
       className="absolute cursor-pointer"
