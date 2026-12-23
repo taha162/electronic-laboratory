@@ -1,5 +1,4 @@
 "use client";
-import dynamic from "next/dynamic";
 import { useEffect, useState } from "react";
 import { useBench } from "@/store/bench";
 import { useSimulationDriver, useSim } from "@/lab/simController";
@@ -20,33 +19,24 @@ import { Alerts } from "./Alerts";
 import { AnalysisDock } from "./AnalysisDock";
 import { useLive } from "@/lab/live";
 import { useHeat } from "@/lab/heat";
-import { useT } from "./i18n";
+import { t } from "./i18n";
+import { part } from "./part";
+import { followTheme } from "./theme";
+import { startOffline, useOffline } from "./offline";
+import { useLoad } from "./loadProgress";
 import { installAudioUnlock } from "@/audio/audio";
 
 // fetched when the bench is ready, so that it neither delays the first page nor its own first opening
-const loadInstruments = () => import("./InstrumentsPanel").then((m) => m.InstrumentsPanel);
-const InstrumentsPanel = dynamic(loadInstruments, { ssr: false });
-const loadExperiment = () => import("./ExperimentPanel").then((m) => m.ExperimentPanel);
-const ExperimentPanel = dynamic(loadExperiment, { ssr: false });
-const loadSaves = () => import("./SavesPanel").then((m) => m.SavesPanel);
-const SavesPanel = dynamic(loadSaves, { ssr: false });
-
-const loadHunt = () => import("./HuntPanel").then((m) => m.HuntPanel);
-const HuntPanel = dynamic(loadHunt, { ssr: false });
-
-const loadGuide = () => import("./GuideCard").then((m) => m.GuideCard);
-const GuideCard = dynamic(loadGuide, { ssr: false });
-const Spotlight = dynamic(() => import("./Coach").then((m) => m.Spotlight), { ssr: false });
-
-const TourCard = dynamic(() => import("./TourCard").then((m) => m.TourCard), { ssr: false });
-const TourOffer = dynamic(() => import("./TourCard").then((m) => m.TourOffer), { ssr: false });
-
-const LabScene = dynamic(() => import("@/bench2d/Bench2D"), {
-  ssr: false,
-  loading: () => null,
-});
-
-
+const InstrumentsPanel = part(() => import("./InstrumentsPanel").then((m) => m.InstrumentsPanel), "panel");
+const ExperimentPanel = part(() => import("./ExperimentPanel").then((m) => m.ExperimentPanel), "panel");
+const SavesPanel = part(() => import("./SavesPanel").then((m) => m.SavesPanel), "panel");
+const HuntPanel = part(() => import("./HuntPanel").then((m) => m.HuntPanel), "panel");
+const GuideCard = part(() => import("./GuideCard").then((m) => m.GuideCard));
+const Spotlight = part(() => import("./Coach").then((m) => m.Spotlight));
+const TourCard = part(() => import("./TourCard").then((m) => m.TourCard));
+const TourOffer = part(() => import("./TourCard").then((m) => m.TourOffer));
+// the start screen shows its progress and says when it cannot be fetched
+const LabScene = part(() => import("@/bench2d/Bench2D").then((m) => m.default), "quiet", (retry) => useLoad.setState({ retry }));
 
 export default function AppShell() {
   useSimulationDriver();
@@ -64,6 +54,14 @@ export default function AppShell() {
   }, [lang]);
   useEffect(() => {
     installAudioUnlock();
+    const ends = [followTheme(), startOffline()];
+    // the connection goes or comes back while the lab is open
+    const unsub = useOffline.subscribe((s, p) => {
+      if (s.online === p.online) return;
+      const b = useBench.getState();
+      b.notify(t(b.lang, s.online ? "netBack" : s.state === "ready" ? "netGone" : "netGoneOpen"));
+    });
+    return () => (unsub(), ends.forEach((f) => f()));
   }, []);
   useEffect(() => {
     setHydrated(true);
@@ -72,7 +70,7 @@ export default function AppShell() {
     // automation / debugging handle
     const w = window as unknown as { __lab?: Record<string, unknown> };
     w.__lab = { ...(w.__lab ?? {}), bench: useBench, ui: useUi, sim: useSim, live: useLive, heat: useHeat, applyStep, EXPERIMENTS };
-    const later = setTimeout(() => void Promise.all([loadExperiment(), loadSaves(), loadInstruments(), loadHunt(), loadGuide()]).catch(() => {}), 1500);
+    const later = setTimeout(() => void Promise.all([ExperimentPanel, SavesPanel, InstrumentsPanel, HuntPanel, GuideCard].map((p) => p.get())).catch(() => {}), 1500);
     return () => clearTimeout(later);
   }, []);
   return (

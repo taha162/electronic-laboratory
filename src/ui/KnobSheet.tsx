@@ -45,10 +45,10 @@ export function KnobSheet() {
     <div className={`glass sheet-in pointer-events-auto absolute z-30 rounded-2xl p-3 ${pos}`} dir="ltr">
       <div className="mb-2 flex items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          <Icon name="knob" size={18} className="text-[var(--color-accent)]" />
+          <Icon name="knob" size={18} className="text-accent-ink" />
           <span className="text-sm font-semibold">{title}</span>
         </div>
-        <span className="font-mono text-sm text-[var(--color-accent)]">{detents ? (def?.marks?.[Math.round(v)] ?? Math.round(v)) : reading}</span>
+        <span className="font-mono text-sm text-accent-ink">{detents ? (def?.marks?.[Math.round(v)] ?? Math.round(v)) : reading}</span>
         <button className="btn btn-ghost icon-btn" onClick={close} aria-label={t("close")}>
           <Icon name="close" size={16} />
         </button>

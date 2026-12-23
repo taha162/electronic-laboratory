@@ -98,18 +98,18 @@ export function Goal({ exp, circuits, open }: { exp: ExperimentDef; circuits: Ci
               key={c.id}
               data-card={c.id}
               data-steps={c.idx.join(" ")}
-              className="group flex flex-col overflow-hidden rounded-xl border border-[var(--color-edge)] bg-white text-start transition-colors hover:border-[var(--color-accent)]/50 focus-visible:outline-2 focus-visible:outline-[var(--color-accent)]"
+              className="group flex flex-col overflow-hidden rounded-xl border border-[var(--color-edge)] bg-card text-start transition-colors hover:border-[var(--color-accent)]/50 focus-visible:outline-2 focus-visible:outline-accent-ink"
               onClick={() => open(c)}
             >
-              <span className="flex h-28 w-full items-center justify-center border-b border-[var(--color-edge)] bg-white p-1.5">
+              <span className="flex h-28 w-full items-center justify-center border-b border-[var(--color-edge)] bg-card p-1.5">
                 <Schematic fig={c.draw} className="h-full w-full" title={c.title[lang]} />
               </span>
               <span className="flex flex-1 flex-col p-2">
                 <span className="text-[12.5px] font-medium leading-snug">{c.title[lang]}</span>
                 {c.note && <span className="mt-0.5 text-[10.5px] leading-snug text-[var(--color-mute)]">{c.note[lang]}</span>}
-                <span className="mt-auto flex flex-wrap items-center gap-x-1.5 pt-1.5 text-[10.5px] font-medium text-[var(--color-accent)]">
+                <span className="mt-auto flex flex-wrap items-center gap-x-1.5 pt-1.5 text-[10.5px] font-medium text-accent-ink">
                   {stepCount(c.idx.length, ar)}
-                  <span className={`flex items-center gap-0.5 ${ok ? "text-[var(--color-ok)]" : "text-[var(--color-mute)]"}`} data-progress={ok ? "done" : p.have || p.wave ? "part" : "none"}>
+                  <span className={`flex items-center gap-0.5 ${ok ? "text-ok-ink" : "text-[var(--color-mute)]"}`} data-progress={ok ? "done" : p.have || p.wave ? "part" : "none"}>
                     {ok && <Icon name="check" size={13} />}
                     {p.waveOnly ? w(p.wave ? "waveYes" : "waveNo") : p.have ? <bdi>{`${p.have}/${p.need} ${w("valuesOf")}`}</bdi> : w("notStarted")}
                   </span>
@@ -134,13 +134,13 @@ export function Predict({ exp, circuit }: { exp: ExperimentDef; circuit: Circuit
   const finish = () => (closePrediction(exp.id, circuit.id), goStage(exp.id, "build"));
   return (
     <div>
-      <div className="mb-3 rounded-xl border border-[var(--color-edge)] bg-white p-2">
+      <div className="mb-3 rounded-xl border border-[var(--color-edge)] bg-card p-2">
         <Schematic fig={circuit.draw} className="mx-auto max-h-52 w-full" title={circuit.title[lang]} />
       </div>
       {!list.length && <p className="text-[13px]">{w("noPredict")}</p>}
       {list.length > 0 && !closed && <p className="mb-2 text-[12px] leading-relaxed text-[var(--color-mute)]">{w(late ? "predictLate" : "predictIntro")}</p>}
       {closed && (
-        <p className="mb-2 rounded-lg bg-[var(--color-ok)]/10 p-2 text-[12px] text-[#0d6b39]" data-closed={closed}>
+        <p className="mb-2 rounded-lg bg-[var(--color-ok)]/10 p-2 text-[12px] text-ok-ink" data-closed={closed}>
           {w(closed)}
         </p>
       )}
@@ -245,7 +245,7 @@ export function Build({ exp, circuit, cur, next }: { exp: ExperimentDef; circuit
   const fresh = !work.closed[circuit.id] && predictionsOf(exp, circuit.id).length > 0 && !seen(exp.id, circuit.id);
   return (
     <div>
-      <div className="mb-3 rounded-xl border border-[var(--color-edge)] bg-white p-2">
+      <div className="mb-3 rounded-xl border border-[var(--color-edge)] bg-card p-2">
         <Schematic fig={circuit.draw} className="mx-auto max-h-64 w-full" title={circuit.title[lang]} />
       </div>
       {fresh && (
@@ -264,17 +264,17 @@ export function Build({ exp, circuit, cur, next }: { exp: ExperimentDef; circuit
         </div>
       )}
       <StepPicker circuit={circuit} cur={cur} go={go} />
-      <div className="rounded-xl border border-[var(--color-edge)] bg-white p-3 shadow-[0_1px_2px_rgba(20,30,40,0.05)]">
+      <div className="rounded-xl border border-[var(--color-edge)] bg-card p-3 shadow-[0_1px_2px_rgba(20,30,40,0.05)]">
         <div className="mb-1.5 text-sm font-semibold">
           {t("step")} {pos + 1}: {step.title[lang]}
         </div>
         <p className="text-[13px] leading-relaxed">{step.text[lang]}</p>
         {step.expect && (
           <>
-            <button className="btn btn-ghost mt-1 !ps-0 text-[12px] !text-[var(--color-accent)]" aria-expanded={expect} onClick={() => setExpect(!expect)}>
+            <button className="btn btn-ghost mt-1 !ps-0 text-[12px] !text-accent-ink" aria-expanded={expect} onClick={() => setExpect(!expect)}>
               {w(expect ? "expectHide" : "expectShow")}
             </button>
-            {expect && <p className="text-xs leading-relaxed text-[var(--color-ok)]">{step.expect[lang]}</p>}
+            {expect && <p className="text-xs leading-relaxed text-ok-ink">{step.expect[lang]}</p>}
           </>
         )}
         <div className="mt-2 flex flex-wrap gap-1.5">
@@ -299,7 +299,7 @@ export function Build({ exp, circuit, cur, next }: { exp: ExperimentDef; circuit
           {wires && <GuideToggle />}
         </div>
         {own && (
-          <div role="alertdialog" aria-label={w("autowire")} data-own className="mt-2 rounded-lg border border-[#f0a020]/50 bg-[#fff7e6] p-2.5 text-[12.5px] leading-relaxed">
+          <div role="alertdialog" aria-label={w("autowire")} data-own className="mt-2 rounded-lg border border-warn/50 bg-warn-wash p-2.5 text-[12.5px] leading-relaxed">
             <p>
               {w("ownAsk")} <b>({[own.wires && `${w("cords")} ${own.wires}`, own.parts && `${w("looseParts")} ${own.parts}`].filter(Boolean).join(" · ")})</b> {w("ownAsk2")}
             </p>
@@ -328,7 +328,7 @@ export function Build({ exp, circuit, cur, next }: { exp: ExperimentDef; circuit
         )}
         {work.shown.includes(cur) && <p className="mt-1.5 text-[11px] text-[var(--color-mute)]">{w("autowireNote")}</p>}
         {check && (
-          <div role="status" className={`mt-2 rounded-lg p-2 text-xs ${check.ok ? "bg-[var(--color-ok)]/10 text-[#0d6b39]" : "bg-[var(--color-bad)]/10 text-[#a92a1e]"}`}>
+          <div role="status" className={`mt-2 rounded-lg p-2 text-xs ${check.ok ? "bg-[var(--color-ok)]/10 text-ok-ink" : "bg-[var(--color-bad)]/10 text-bad-ink"}`}>
             {check.ok ? (
               t("allGood")
             ) : (
@@ -429,8 +429,8 @@ export function Measure({ exp, circuit, cur }: { exp: ExperimentDef; circuit: Ci
 
 /* ---------- analyze ---------- */
 const LOOK = {
-  within: { icon: "check", cls: "text-[#0d6b39] bg-[var(--color-ok)]/10" },
-  differs: { icon: "inspect", cls: "text-[#8a4a00] bg-[#f0a020]/15" },
+  within: { icon: "check", cls: "text-ok-ink bg-[var(--color-ok)]/10" },
+  differs: { icon: "inspect", cls: "text-warn-ink bg-warn/15" },
   unresolved: { icon: "minus", cls: "text-[var(--color-mute)] bg-[var(--color-wash)]" },
 } as const;
 export const Verdict = ({ kind }: { kind: keyof typeof LOOK }) => {
@@ -553,7 +553,7 @@ export function Analyze({ exp, circuit }: { exp: ExperimentDef; circuit: Circuit
                 {w("toPredict")}
               </button>
             )}
-            <button className="btn !bg-white" onClick={() => closePrediction(exp.id, circuit.id)}>
+            <button className="btn !bg-raised" onClick={() => closePrediction(exp.id, circuit.id)}>
               {w("showTheory")}
             </button>
           </div>
@@ -577,7 +577,7 @@ export function Analyze({ exp, circuit }: { exp: ExperimentDef; circuit: Circuit
                     <span>
                       <span className="text-[var(--color-mute)]">{w("theoryIs")}</span> <bdi>{opts ? g.answer[lang] : withU(g.answer[lang], g.unit)}</bdi>
                     </span>
-                    {g.right !== null && <span className={g.right ? "text-[#0d6b39]" : "text-[#8a4a00]"}>{w(g.right ? "matches" : "misses")}</span>}
+                    {g.right !== null && <span className={g.right ? "text-ok-ink" : "text-warn-ink"}>{w(g.right ? "matches" : "misses")}</span>}
                   </div>
                   {g.because && <div className="mt-0.5 text-[11.5px] text-[var(--color-mute)]"><bdi><Rich s={g.because[lang]} /></bdi></div>}
                 </li>
@@ -700,7 +700,7 @@ export function Finish({ exp, open, go, csv }: { exp: ExperimentDef; open: () =>
   return (
     <div>
       {work.finishedAt && (
-        <p className={`mb-3 flex items-center gap-1.5 rounded-lg p-2.5 text-[13px] font-medium ${left.length ? "bg-[#f0a020]/15 text-[#8a4a00]" : "bg-[var(--color-ok)]/10 text-[#0d6b39]"}`} data-finished={left.length ? "open" : "full"}>
+        <p className={`mb-3 flex items-center gap-1.5 rounded-lg p-2.5 text-[13px] font-medium ${left.length ? "bg-warn/15 text-warn-ink" : "bg-[var(--color-ok)]/10 text-ok-ink"}`} data-finished={left.length ? "open" : "full"}>
           <Icon name={left.length ? "inspect" : "check"} size={16} />
           {w(left.length ? "finishedOpen" : "finished")} · <bdi>{new Date(work.finishedAt).toLocaleDateString(lang === "ar" ? "ar-IQ-u-nu-latn" : "en-GB")}</bdi>
         </p>
@@ -710,7 +710,7 @@ export function Finish({ exp, open, go, csv }: { exp: ExperimentDef; open: () =>
         <ul className="text-[12.5px]" data-open-items={left.length}>
           {left.map((o) => (
             <li key={o.text.en}>
-              <button className="flex min-h-[44px] w-full items-center justify-between gap-2 border-b border-[var(--color-edge)] py-1.5 text-start hover:bg-[var(--color-wash)] focus-visible:outline-2 focus-visible:outline-[var(--color-accent)]" onClick={() => go(o.stage, o.circuit)}>
+              <button className="flex min-h-[44px] w-full items-center justify-between gap-2 border-b border-[var(--color-edge)] py-1.5 text-start hover:bg-[var(--color-wash)] focus-visible:outline-2 focus-visible:outline-accent-ink" onClick={() => go(o.stage, o.circuit)}>
                 <span>{o.text[lang]}</span>
                 <Icon name={lang === "ar" ? "prev" : "next"} size={15} />
               </button>
@@ -718,7 +718,7 @@ export function Finish({ exp, open, go, csv }: { exp: ExperimentDef; open: () =>
           ))}
         </ul>
       ) : (
-        <p className="text-[13px] text-[#0d6b39]">{w("allDone")}</p>
+        <p className="text-[13px] text-ok-ink">{w("allDone")}</p>
       )}
       <div className="mt-4 flex flex-wrap gap-2">
         <button className="btn btn-primary" onClick={open} data-open-report>
@@ -756,7 +756,7 @@ export function Finish({ exp, open, go, csv }: { exp: ExperimentDef; open: () =>
             {w("restartAsk")}
             <div className="mt-2 flex gap-2">
               <button
-                className="btn !bg-[#a92a1e] !text-white"
+                className="btn !bg-danger !text-white"
                 onClick={() => {
                   st().clearWork(exp.id, `${exp.title[lang]} · ${w("copyBefore")}`);
                   setAsk(false);

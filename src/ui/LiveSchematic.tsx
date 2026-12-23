@@ -5,16 +5,17 @@ import { textW, wiperPath, type DLine, type DPart, type DPort, type Drawing } fr
 import { CURRENT_COLOR, FLOAT_COLOR, flowLook, netColor } from "@/lab/scale";
 import type { Pt } from "@/lab/schematicLayout";
 import { reading } from "@/lab/units";
-import { PLASTIC_COLORS } from "@/draw/colors";
 import { Body } from "./Schematic";
 
 /** grid unit in SVG user units */
 export const U = 10;
-const INK = "#1a1f27";
-const FAINT = "#c2c8d0";
+// colours follow the theme (globals.css)
+const INK = "var(--draw)";
+const FAINT = "var(--draw-faint)";
+const PAPER = "var(--paper)";
 const SW = 1.5;
 /** names stay readable where a line passes behind them */
-const HALO = { stroke: "#fff", strokeWidth: 2.6, strokeLinejoin: "round", paintOrder: "stroke" } as const;
+const HALO = { stroke: PAPER, strokeWidth: 2.6, strokeLinejoin: "round", paintOrder: "stroke" } as const;
 const d = (pts: Pt[]) => `M${pts.map((p) => `${p[0] * U} ${p[1] * U}`).join("L")}`;
 export const centreOf = (p: DPart): Pt => p.at ?? [p.a![0] + (p.b![0] - p.a![0]) * p.pos, p.a![1] + (p.b![1] - p.a![1]) * p.pos];
 /** half the length of the drawn body along its axis (units) */
@@ -134,9 +135,9 @@ function Symbol({ p, letter }: { p: DPart; letter?: string }) {
           // push button, normally open
           <path d="M-12 0H-7M12 0H7M-7 -5H7M0 -5V-10" stroke="currentColor" strokeWidth={SW} fill="none" />
         ) : ext ? (
-          <rect x={-12} y={-5} width={24} height={10} rx={2} fill="#fff" stroke="currentColor" strokeWidth={1.1} strokeDasharray="2 2.5" />
+          <rect x={-12} y={-5} width={24} height={10} rx={2} fill={PAPER} stroke="currentColor" strokeWidth={1.1} strokeDasharray="2 2.5" />
         ) : p.sym === "SPK" ? (
-          <path d="M-5 -5h5v10h-5zM0 -5l7 -6v22l-7 -6" fill="#fff" stroke="currentColor" strokeWidth={SW} />
+          <path d="M-5 -5h5v10h-5zM0 -5l7 -6v22l-7 -6" fill={PAPER} stroke="currentColor" strokeWidth={SW} />
         ) : (
           <Body t={p.sym === "POT" || p.sym === "RHEO" ? "R" : p.sym} m={letter} />
         )}
@@ -165,7 +166,7 @@ function Rheostat({ p, c }: { p: DPart; c: Pt }) {
   const tip: Pt = [c[0] + q[0] * 0.35, c[1] + q[1] * 0.35];
   return (
     <g>
-      <circle cx={f[0] * U} cy={f[1] * U} r={1.8} fill="#fff" stroke="currentColor" strokeWidth={1} />
+      <circle cx={f[0] * U} cy={f[1] * U} r={1.8} fill={PAPER} stroke="currentColor" strokeWidth={1} />
       <Arrow at={tip} dir={[-q[0], -q[1]]} size={4.2} fill="currentColor" />
     </g>
   );
@@ -224,7 +225,7 @@ function Port({ p }: { p: DPort }) {
   }
   const [dx, dy] = p.dir === "n" ? [0, -1] : p.dir === "s" ? [0, 1] : p.dir === "e" ? [1, 0] : [-1, 0];
   const w = textW(p.text) * U + (p.kind === "probe" ? 6 : 0);
-  const col = p.kind === "probe" ? (p.text.startsWith("CH1") ? "#8a6d00" : "#0a6f96") : "currentColor";
+  const col = p.kind === "probe" ? (p.text.startsWith("CH1") ? "var(--draw-ch1)" : "var(--draw-ch2)") : "currentColor";
   const tx = x + dx * (10 + (dx ? w / 2 - 2 : 0)),
     ty = y + dy * 13;
   return (
@@ -232,7 +233,7 @@ function Port({ p }: { p: DPort }) {
       {p.kind === "probe" ? (
         <g>
           <path d={`M${x} ${y}l${dx * 7} ${dy * 7}`} stroke="currentColor" strokeWidth={SW} />
-          <rect x={tx - w / 2} y={ty - 6} width={w} height={12} rx={3} fill={p.text.startsWith("CH1") ? "#fff7c2" : "#d9f1fb"} stroke="currentColor" strokeWidth={1} />
+          <rect x={tx - w / 2} y={ty - 6} width={w} height={12} rx={3} fill={p.text.startsWith("CH1") ? "var(--draw-ch1-bg)" : "var(--draw-ch2-bg)"} stroke="currentColor" strokeWidth={1} />
         </g>
       ) : p.kind === "supply" ? (
         // a supply of the trainer: a bar the cord ends on
@@ -251,13 +252,13 @@ function Port({ p }: { p: DPort }) {
 /* ---------------------------------------------------------------- */
 /* the drawing itself: changes only when the wiring does               */
 /* ---------------------------------------------------------------- */
-const lineColor = (l: DLine) => (l.faint ? FAINT : l.kind === "cord" || l.kind === "clip" ? (l.color === "white" ? "#8f8b7f" : PLASTIC_COLORS[l.color ?? "black"]) : l.kind === "lead" ? "#5b6472" : INK);
+const lineColor = (l: DLine) => (l.faint ? FAINT : l.kind === "cord" || l.kind === "clip" ? `var(--cord-${l.color ?? "black"})` : l.kind === "lead" ? "var(--draw-lead)" : INK);
 
 export const Sheet = memo(function Sheet({ g, letters, plain }: { g: Drawing; letters: Record<string, string>; plain: boolean }) {
   return (
     <g>
       {g.blocks.map((b, i) => (
-        <text key={i} x={b.at[0] * U} y={b.at[1] * U} fontSize={8.5} fill="#8a93a0" fontStyle="italic">
+        <text key={i} x={b.at[0] * U} y={b.at[1] * U} fontSize={8.5} fill="var(--draw-note)" fontStyle="italic">
           {b.label}
         </text>
       ))}
@@ -284,14 +285,14 @@ export const Sheet = memo(function Sheet({ g, letters, plain }: { g: Drawing; le
       ))}
       {g.sockets.map((s, i) => (
         <g key={i}>
-          <circle cx={s.at[0] * U} cy={s.at[1] * U} r={2.9} fill={s.used ? INK : "#fff"} stroke={s.faint ? FAINT : INK} strokeWidth={1.2} />
+          <circle cx={s.at[0] * U} cy={s.at[1] * U} r={2.9} fill={s.used ? INK : PAPER} stroke={s.faint ? FAINT : INK} strokeWidth={1.2} />
           {s.label && (
             <text
               {...HALO}
               x={s.at[0] * U + (s.lp === "e" ? 6 : s.lp === "w" ? -6 : 0)}
               y={s.at[1] * U + (s.lp === "n" ? -6 : s.lp === "s" ? 11.5 : 2.6)}
               fontSize={7.5}
-              fill={s.faint ? "#a9b1bb" : "#4b5563"}
+              fill={s.faint ? "var(--draw-faint)" : "var(--draw-note)"}
               textAnchor={s.lp === "e" ? "start" : s.lp === "w" ? "end" : "middle"}
             >
               {s.label}
@@ -374,7 +375,7 @@ function Flow({ pts, over, ...rest }: { pts: Pt[]; i: number; signed: boolean; s
   if (!flowLook(rest.i).on) return null;
   return (
     <>
-      {over && <path d={d(pts)} stroke="#fff" strokeWidth={rest.signed ? 2.6 : 3.2} fill="none" strokeLinecap="round" />}
+      {over && <path d={d(pts)} stroke={PAPER} strokeWidth={rest.signed ? 2.6 : 3.2} fill="none" strokeLinecap="round" />}
       <FlowPath d={d(pts)} {...rest} w={over ? 0.6 : 1} />
     </>
   );
@@ -442,7 +443,7 @@ export function Live({ g, an, show, words }: { g: Drawing; an: Analysis | null; 
           })}
           {g.sockets.map((s, i) => {
             const e = of(s.jack);
-            return e && !s.faint ? <circle key={i} cx={s.at[0] * U} cy={s.at[1] * U} r={3.2} fill={e.net.state === "floating" ? "#fff" : e.color} stroke={e.color} strokeWidth={1.4} /> : null;
+            return e && !s.faint ? <circle key={i} cx={s.at[0] * U} cy={s.at[1] * U} r={3.2} fill={e.net.state === "floating" ? PAPER : e.color} stroke={e.color} strokeWidth={1.4} /> : null;
           })}
         </g>
       )}
@@ -485,8 +486,8 @@ export function Live({ g, an, show, words }: { g: Drawing; an: Analysis | null; 
           const text = e.v === null ? words.float : reading(e.v, "V");
           return (
             <g key={i}>
-              <rect x={t.at[0] * U} y={t.at[1] * U - 6} width={50} height={12} rx={3} fill="#fff" stroke={e.color} strokeWidth={1} strokeDasharray={e.v === null ? "2 1.6" : undefined} />
-              <text x={t.at[0] * U + 25} y={t.at[1] * U + 2.9} fontSize={8} fontWeight={700} textAnchor="middle" fill={e.v === null ? "#59626f" : e.color}>
+              <rect x={t.at[0] * U} y={t.at[1] * U - 6} width={50} height={12} rx={3} fill={PAPER} stroke={e.color} strokeWidth={1.5} strokeDasharray={e.v === null ? "2 1.6" : undefined} />
+              <text x={t.at[0] * U + 25} y={t.at[1] * U + 2.9} fontSize={8} fontWeight={700} textAnchor="middle" fill={e.v === null ? "var(--draw-note)" : INK}>
                 {text}
               </text>
             </g>
@@ -499,14 +500,14 @@ export function Live({ g, an, show, words }: { g: Drawing; an: Analysis | null; 
 /** the second line beside a part: its current and direction, or why there is none */
 function partLine(p: DPart, info: PartInfo, an: Analysis, show: Shown, words: Words): { text: string; color: string } | null {
   if (p.faint) return null;
-  if (info.state === "burnt" || info.state === "short") return { text: words[info.state], color: "#b42318" };
-  if (!show.flow) return info.state === "open" && info.onBoard ? { text: `${p.value} · ${words.open}`, color: "#59626f" } : null;
-  if (info.state === "open") return { text: words.open, color: "#59626f" };
+  if (info.state === "burnt" || info.state === "short") return { text: words[info.state], color: "var(--bad-ink)" };
+  if (!show.flow) return info.state === "open" && info.onBoard ? { text: `${p.value} · ${words.open}`, color: "var(--draw-note)" } : null;
+  if (info.state === "open") return { text: words.open, color: "var(--draw-note)" };
   if (p.sym === "XFMR") return null; // each half has its own current: on its leads and in the inspector
   const source = info.kind === "FG";
   const signed = !(an.period && show.q === "rms");
   const x = (source && signed ? -1 : 1) * an.pickI(info.pins[0].into, show.q, show.phase);
-  if (Math.abs(x) < 1e-7) return { text: "0 A", color: "#59626f" };
+  if (Math.abs(x) < 1e-7) return { text: "0 A", color: "var(--draw-note)" };
   let arrow = "";
   if (signed && p.a && p.b && p.sym !== "FG" && p.sym !== "FGR") {
     const s = Math.sign(x);

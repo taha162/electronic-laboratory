@@ -1,16 +1,11 @@
 /** Colours of the X-ray and current views. Every colour is also given in numbers, words or line style. */
 import { NO_CURRENT, type Net, type Quantity } from "./analysis";
 
-export const GROUND_COLOR = "#1f7a4d";
-export const FLOAT_COLOR = "#8d96a3";
-export const CURRENT_COLOR = "#c2410c";
+// the values stand in globals.css: one set on light paper and on the bench, one on dark paper
+export const GROUND_COLOR = "var(--v-ground)";
+export const FLOAT_COLOR = "var(--v-float)";
+export const CURRENT_COLOR = "var(--i-flow)";
 
-type RGB = [number, number, number];
-const NEUTRAL: RGB = [140, 148, 160];
-const POS: [RGB, RGB] = [[224, 138, 112], [190, 24, 12]];
-const NEG: [RGB, RGB] = [[124, 160, 232], [18, 56, 190]];
-const MAG: [RGB, RGB] = [[182, 156, 226], [84, 26, 160]];
-const mix = (a: RGB, b: RGB, k: number) => `rgb(${a.map((x, i) => Math.round(x + (b[i] - x) * k)).join(",")})`;
 
 /** the end of the scale: a round number at or above the largest potential */
 export function niceMax(v: number): number {
@@ -21,9 +16,9 @@ export function niceMax(v: number): number {
 /** signed values run blue - grey - red; RMS has no sign and gets a scale of its own */
 export function voltColor(v: number, max: number, signed: boolean): string {
   const k = Math.min(Math.abs(v) / max, 1);
-  if (k < 0.004) return mix(NEUTRAL, NEUTRAL, 0);
-  const [lo, hi] = !signed ? MAG : v > 0 ? POS : NEG;
-  return mix(lo, hi, Math.sqrt(k));
+  if (k < 0.004) return "var(--v-zero)";
+  const end = !signed ? "mag" : v > 0 ? "pos" : "neg";
+  return `color-mix(in srgb, var(--v-${end}-hi) ${Math.round(Math.sqrt(k) * 100)}%, var(--v-${end}-lo))`;
 }
 
 export function netColor(n: Net, v: number | null, max: number, q: Quantity, varying: boolean): string {

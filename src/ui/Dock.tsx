@@ -43,7 +43,7 @@ export function Dock() {
       className={`${size} hit-44 relative shrink-0 rounded-full transition-transform hover:scale-110`}
       style={{
         background: PLASTIC_COLORS[c],
-        boxShadow: color === c ? "0 0 0 2px #fff, 0 0 0 4px var(--color-accent)" : "inset 0 0 0 1px rgba(0,0,0,0.25)",
+        boxShadow: color === c ? "0 0 0 2px var(--color-panel), 0 0 0 4px var(--accent-ink)" : "inset 0 0 0 1px var(--swatch-rim)",
       }}
     />
   );
@@ -80,7 +80,7 @@ export function Dock() {
             {t("power")}
           </button>
           <button className="btn key-cap" data-on={palette} onClick={() => setPalette(!palette)} aria-label={t("wire")}>
-            <span className="inline-block h-[18px] w-[18px] rounded-full" style={{ background: PLASTIC_COLORS[color], boxShadow: "inset 0 0 0 1px rgba(0,0,0,0.25)" }} />
+            <span className="inline-block h-[18px] w-[18px] rounded-full" style={{ background: PLASTIC_COLORS[color], boxShadow: "inset 0 0 0 1px var(--swatch-rim)" }} />
             {t("s_wire")}
           </button>
           <button className="btn key-cap" disabled={!canUndo} onClick={() => st.undo()} aria-label={t("undo")}>

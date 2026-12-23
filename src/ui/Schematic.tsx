@@ -83,7 +83,7 @@ export function Body({ t, m }: { t: string; m?: string }) {
     case "M":
       return (
         <g>
-          <circle r={11} fill="#fff" stroke={INK} strokeWidth={SW} />
+          <circle r={11} fill="var(--paper)" stroke={INK} strokeWidth={SW} />
           <text y={3.6} fontSize={m && m.length > 2 ? 7.5 : 9.5} fontWeight={600} textAnchor="middle" fill={INK}>
             {m ?? "A"}
           </text>
@@ -93,7 +93,7 @@ export function Body({ t, m }: { t: string; m?: string }) {
     case "SQ":
       return (
         <g>
-          <circle r={11} fill="#fff" stroke={INK} strokeWidth={SW} />
+          <circle r={11} fill="var(--paper)" stroke={INK} strokeWidth={SW} />
           {t === "AC" ? (
             <path d="M-7,0 C-4.5,-9 -2.5,-9 0,0 S4.5,9 7,0" fill="none" stroke={INK} strokeWidth={1.3} />
           ) : (
@@ -285,7 +285,7 @@ function Item({ el }: { el: El }) {
       const ty = d === "u" ? y - 7 : d === "d" ? y + 14 : y + 3.5;
       return (
         <g>
-          <circle cx={x} cy={y} r={3} fill="#fff" stroke={INK} strokeWidth={1.4} />
+          <circle cx={x} cy={y} r={3} fill="var(--paper)" stroke={INK} strokeWidth={1.4} />
           {el.s && (
             <text x={tx} y={ty} fontSize={10} fontWeight={600} fill={INK} textAnchor={d === "l" ? "end" : d === "r" ? "start" : "middle"}>
               {el.s}
@@ -366,7 +366,7 @@ function bounds(f: Fig) {
 export function Schematic({ fig, className, title }: { fig: Fig; className?: string; title?: string }) {
   const b = bounds(fig);
   return (
-    <svg viewBox={`${b.x} ${b.y} ${b.w} ${b.h}`} className={className} role="img" aria-label={title} direction="ltr" color="#16191d" fontFamily="Arial, Helvetica, sans-serif">
+    <svg viewBox={`${b.x} ${b.y} ${b.w} ${b.h}`} className={className} role="img" aria-label={title} direction="ltr" color="var(--draw)" fontFamily="Arial, Helvetica, sans-serif">
       {fig.els.map((el, i) => (
         <Item key={i} el={el} />
       ))}

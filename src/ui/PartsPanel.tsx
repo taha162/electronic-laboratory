@@ -113,7 +113,7 @@ export function PartsPanel() {
           : "start-3 top-[4.6rem] max-h-[calc(100vh-11rem)] w-[19rem] rounded-[1.25rem]"
       }`}
     >
-      {phone && <div className="mx-auto mt-2 h-1 w-10 rounded-full bg-[rgb(23_32_42/0.15)]" />}
+      {phone && <div className="mx-auto mt-2 h-1 w-10 rounded-full bg-[var(--color-edge)]" />}
       <header className="flex items-center justify-between gap-2 px-4 pb-2 pt-3">
         <div>
           <h2 className="silk">{t("parts")}</h2>

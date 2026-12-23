@@ -6,12 +6,13 @@ import { EXPERIMENT_BY_ID } from "@/lab/experiments";
 import { useT } from "./i18n";
 import { openInstruments, useUi } from "./uiState";
 import { usePhone } from "./usePhone";
+import { useTheme } from "./theme";
 
 /** the lab's mark: a sine on a screen, the same trace the scope shows */
 export function LabMark({ size = 26 }: { size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 26 26" aria-hidden className="shrink-0">
-      <rect width="26" height="26" rx="7" fill="var(--color-ink)" />
+      <rect width="26" height="26" rx="7" fill="#141b24" stroke="var(--color-edge)" />
       <path d="M4 13c2.2-6.5 4.4-6.5 6.6 0s4.4 6.5 6.6 0 3.3-4.9 4.8-3" fill="none" stroke="#f7e521" strokeWidth="2" strokeLinecap="round" />
     </svg>
   );
@@ -65,6 +66,7 @@ export function TopBar() {
     return () => ro.disconnect();
   }, [phone]);
   const guide = useUi((s) => s.guide);
+  const dark = useTheme((s) => s.now === "dark");
   const extras = (
     <>
       {!hunting && (
@@ -82,6 +84,9 @@ export function TopBar() {
       )}
       <button className="btn btn-ghost" data-on={sound} title={t("sound")} onClick={() => st.setSound(!sound)}>
         <Icon name={sound ? "soundOn" : "soundOff"} /> {phone && <span>{t("sound")}</span>}
+      </button>
+      <button className="btn btn-ghost" data-theme-switch aria-label={t(dark ? "toLight" : "toDark")} title={t(dark ? "toLight" : "toDark")} onClick={() => useTheme.getState().choose(dark ? "light" : "dark")}>
+        <Icon name={dark ? "sun" : "moon"} /> {phone && <span>{t(dark ? "toLight" : "toDark")}</span>}
       </button>
       <button className="btn btn-ghost" data-on={panel === "help"} onClick={() => st.setPanel("help")}>
         <Icon name="help" /> {phone && <span>{t("help")}</span>}

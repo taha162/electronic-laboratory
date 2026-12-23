@@ -4,6 +4,7 @@ import { currentSave, readSaveFile, savedAs, saveFileText, useBench, worthKeepin
 import { EXPERIMENT_BY_ID } from "@/lab/experiments";
 import { getModule } from "@/lab/modules";
 import { saveFile } from "./download";
+import { keepStorage } from "./offline";
 import { Icon } from "./icons";
 import { HuntBusy } from "./HuntBusy";
 import { Panel } from "./Panel";
@@ -71,7 +72,7 @@ function Saves() {
     const n = name.trim() || `${about(now)} · ${when(Date.now())}`;
     const ok = s.saveExperiment(n);
     setNote({ ok, text: ok ? w("v_done", { n }) : w("v_full") });
-    if (ok) setName("");
+    if (ok) setName(""), keepStorage();
   };
   const open = (x: SavedExperiment) => {
     const before = s.saves.length;
@@ -92,12 +93,12 @@ function Saves() {
   };
   return (
     <Panel title={t("saves")} onClose={() => s.setPanel("none")}>
-      <section className="rounded-xl border border-[var(--color-edge)] bg-white p-3" data-current={!worth ? "empty" : same ? "saved" : "unsaved"}>
+      <section className="rounded-xl border border-[var(--color-edge)] bg-card p-3" data-current={!worth ? "empty" : same ? "saved" : "unsaved"}>
         <h3 className="text-[12.5px] font-semibold">
           {w("v_now")}: <bdi>{about(now)}</bdi>
         </h3>
         {worth && <p className="mt-0.5 text-[11.5px] leading-relaxed text-[var(--color-mute)]">{contents(now)}</p>}
-        <p className={`mt-1 flex items-center gap-1 text-[12px] font-medium ${same ? "text-[#0d6b39]" : worth ? "text-[#8a4a00]" : "text-[var(--color-mute)]"}`}>
+        <p className={`mt-1 flex items-center gap-1 text-[12px] font-medium ${same ? "text-ok-ink" : worth ? "text-warn-ink" : "text-[var(--color-mute)]"}`}>
           {same && <Icon name="check" size={14} />}
           {!worth ? w("v_nothing") : same ? w("v_saved", { n: same.name }) : w("v_unsaved")}
         </p>
@@ -116,7 +117,7 @@ function Saves() {
         <p className="mt-2 text-[11px] leading-relaxed text-[var(--color-mute)]">{w("v_auto")}</p>
       </section>
       <div role="status">
-        {note && <p className={`mt-2 rounded-lg p-2 text-[12px] ${note.ok ? "bg-[var(--color-ok)]/10 text-[#0d6b39]" : "bg-[var(--color-bad)]/10 text-[#a92a1e]"}`} data-note={note.ok ? "ok" : "bad"}>{note.text}</p>}
+        {note && <p className={`mt-2 rounded-lg p-2 text-[12px] ${note.ok ? "bg-[var(--color-ok)]/10 text-ok-ink" : "bg-[var(--color-bad)]/10 text-bad-ink"}`} data-note={note.ok ? "ok" : "bad"}>{note.text}</p>}
       </div>
       <h3 className="sec">
         {w("v_list")} ({s.saves.length})
@@ -140,7 +141,7 @@ function Saves() {
                 {w("v_delete", { n: x.name })}
                 <div className="mt-1.5 flex gap-2">
                   <button
-                    className="btn !bg-[#a92a1e] !text-white"
+                    className="btn !bg-danger !text-white"
                     onClick={() => {
                       s.deleteSave(x.id);
                       setDel(null);
@@ -148,20 +149,20 @@ function Saves() {
                   >
                     {w("v_yes")}
                   </button>
-                  <button className="btn !bg-white" onClick={() => setDel(null)}>
+                  <button className="btn !bg-raised" onClick={() => setDel(null)}>
                     {w("cancel")}
                   </button>
                 </div>
               </div>
             ) : (
               <div className="mt-2 flex gap-1.5">
-                <button className="btn !bg-white" onClick={() => open(x)}>
+                <button className="btn !bg-raised" onClick={() => open(x)}>
                   {t("load")}
                 </button>
-                <button className="btn icon-btn !bg-white" aria-label={`${w("v_exportOne")}: ${x.name}`} title={w("v_exportOne")} onClick={() => out([x], "save")}>
+                <button className="btn icon-btn !bg-raised" aria-label={`${w("v_exportOne")}: ${x.name}`} title={w("v_exportOne")} onClick={() => out([x], "save")}>
                   <Icon name="download" size={16} />
                 </button>
-                <button className="btn icon-btn !bg-white" aria-label={`${t("del")}: ${x.name}`} title={t("del")} onClick={() => setDel(x.id)}>
+                <button className="btn icon-btn !bg-raised" aria-label={`${t("del")}: ${x.name}`} title={t("del")} onClick={() => setDel(x.id)}>
                   <Icon name="trash" size={16} />
                 </button>
               </div>

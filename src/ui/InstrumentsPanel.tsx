@@ -27,7 +27,7 @@ import { useUi, type InstTab } from "./uiState";
 
 const TABS: InstTab[] = ["meters", "sources", "heat", "mode"];
 const ltr = (s: string) => `\u2066${s}\u2069`;
-const card = "rounded-xl border border-[var(--color-edge)] bg-white p-3";
+const card = "rounded-xl border border-[var(--color-edge)] bg-card p-3";
 
 export function InstrumentsPanel() {
   const { t } = useT();
@@ -81,7 +81,7 @@ function Meters() {
   );
 }
 
-const TONES: Record<Remark["tone"], string> = { bad: "bg-[var(--color-bad)]/10", warn: "bg-[#fff3dc]", info: "bg-[var(--color-wash)]" };
+const TONES: Record<Remark["tone"], string> = { bad: "bg-[var(--color-bad)]/10", warn: "bg-warn-wash", info: "bg-[var(--color-wash)]" };
 
 function Meter({ which, an }: { which: DmmId; an: Analysis | null }) {
   const { t, lang } = useT();
@@ -109,7 +109,7 @@ function Meter({ which, an }: { which: DmmId; an: Analysis | null }) {
   const end = (l: string) => {
     const j = leads[l as "dmm.v"];
     // Latin names inside an Arabic label keep their own order ("+12V")
-    return j ? <bdi>{jackLabel(j, mod).replace(/[+−±-]?[A-Za-z0-9][\w+−-]*(?: [A-Za-z0-9]\w*)*/g, (x) => ltr(x))}</bdi> : <span className="text-[var(--color-bad)]">{t("notConnected")}</span>;
+    return j ? <bdi>{jackLabel(j, mod).replace(/[+−±-]?[A-Za-z0-9][\w+−-]*(?: [A-Za-z0-9]\w*)*/g, (x) => ltr(x))}</bdi> : <span className="text-bad-ink">{t("notConnected")}</span>;
   };
   const n = which === "dmm" ? 1 : 2;
   const lim = real && r.limit && r.mode === mode && !r.open ? r.limit : null;
@@ -134,7 +134,7 @@ function Meter({ which, an }: { which: DmmId; an: Analysis | null }) {
       {mode !== "off" && (
         <>
           <p className="mt-2 text-[12px] leading-relaxed">
-            <span className="text-[#c22]">● {t("redLead")}:</span> {end(`${which}.v`)} &nbsp; <span>● {t("comLead")}:</span> {end(`${which}.com`)}
+            <span className="text-lead">● {t("redLead")}:</span> {end(`${which}.v`)} &nbsp; <span>● {t("comLead")}:</span> {end(`${which}.com`)}
           </p>
           {real && !failed && !r.open && r.value !== null && (
             <p className="mt-1 text-[12px]" data-limit>
@@ -170,7 +170,7 @@ function Meter({ which, an }: { which: DmmId; an: Analysis | null }) {
               ) : remarks.length ? (
                 remarks.map((x) => (
                   <li key={x.id} data-remark={x.id} className={`rounded-lg px-2.5 py-2 ${TONES[x.tone]}`}>
-                    {x.tone === "bad" && <Icon name="bolt" size={14} className="me-1 inline align-[-2px] text-[var(--color-bad)]" />}
+                    {x.tone === "bad" && <Icon name="bolt" size={14} className="me-1 inline align-[-2px] text-bad-ink" />}
                     {x[lang]}
                   </li>
                 ))
@@ -238,7 +238,7 @@ function Sources() {
     <tr key={s.id} data-source={s.id} data-state={s.state} className="border-t border-[var(--color-edge)] align-top">
       <th scope="row" className="py-2 pe-2 text-start font-semibold">
         <bdi dir="ltr">{s.name}</bdi>
-        <span className={`block text-[11px] font-normal ${s.state === "limit" ? "font-semibold text-[var(--color-bad)]" : "text-[var(--color-mute)]"}`}>{t(`src_${s.state}` as TKey)}</span>
+        <span className={`block text-[11px] font-normal ${s.state === "limit" ? "font-semibold text-bad-ink" : "text-[var(--color-mute)]"}`}>{t(`src_${s.state}` as TKey)}</span>
       </th>
       <td className="py-2 pe-2 font-mono">
         <bdi>{s.set}</bdi>
@@ -258,7 +258,7 @@ function Sources() {
     <div className="flex flex-col gap-3">
       {limited && (
         <p role="status" className="rounded-lg bg-[var(--color-bad)]/10 px-3 py-2 text-[12.5px] leading-relaxed">
-          <Icon name="bolt" size={14} className="me-1 inline align-[-2px] text-[var(--color-bad)]" />
+          <Icon name="bolt" size={14} className="me-1 inline align-[-2px] text-bad-ink" />
           {t("srcLimitNote")}
         </p>
       )}
@@ -292,13 +292,13 @@ function Sources() {
 /* ---------------------------------------------------------------- */
 /* heat                                                               */
 /* ---------------------------------------------------------------- */
-const LEVEL_COLOR = { normal: "#2fa36b", elevated: "#d9a21b", excessive: "#e0661b", failed: "#b3261e" } as const;
+const LEVEL_COLOR = { normal: "var(--color-ok)", elevated: "var(--warn)", excessive: "var(--hot)", failed: "var(--danger)" } as const;
 
 /** one part's heat: how far it is towards its rated rise, and towards failure */
 export function HeatBar({ h }: { h: number }) {
   const lv = levelOf(h);
   return (
-    <div className="relative h-2.5 w-full overflow-hidden rounded-full bg-[var(--color-wash)] ring-1 ring-black/10" dir="ltr" aria-hidden>
+    <div className="relative h-2.5 w-full overflow-hidden rounded-full bg-[var(--color-wash)] ring-1 ring-[var(--color-edge)]" dir="ltr" aria-hidden>
       <div className="h-full rounded-full" style={{ width: `${Math.min(h / FAIL, 1) * 100}%`, background: LEVEL_COLOR[lv] }} />
       <div className="absolute inset-y-0 w-[2px] bg-[var(--color-ink)]" style={{ left: `${100 / FAIL}%` }} />
     </div>
@@ -358,7 +358,7 @@ function HeatList() {
               {Math.abs(load - x) > 0.02 && ` · ${t(load > x ? "heating" : "cooling")}`}
             </p>
             {left !== null && (
-              <p className="mt-1 text-[12px] font-semibold text-[var(--color-bad)]">
+              <p className="mt-1 text-[12px] font-semibold text-bad-ink">
                 {t("heatFailsIn")} <bdi>{Math.max(1, Math.round(left / THERMAL_SPEED[mode ?? "teach"]))}</bdi> {t("sec")}
               </p>
             )}
@@ -386,9 +386,9 @@ function ModePage() {
     <div className="flex flex-col gap-3">
       <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label={t("modeBtn")}>
         {(["teach", "real"] as const).map((m) => (
-          <button key={m} role="radio" aria-checked={mode === m} data-mode={m} className={`flex min-h-11 flex-col gap-1 rounded-xl border-2 bg-white p-3 text-start ${mode === m ? "border-[var(--color-accent)]" : "border-[var(--color-edge)]"}`} onClick={() => useBench.getState().setLabMode(m)}>
+          <button key={m} role="radio" aria-checked={mode === m} data-mode={m} className={`flex min-h-11 flex-col gap-1 rounded-xl border-2 bg-card p-3 text-start ${mode === m ? "border-[var(--color-accent)]" : "border-[var(--color-edge)]"}`} onClick={() => useBench.getState().setLabMode(m)}>
             <span className="flex items-center gap-1.5 text-[13.5px] font-semibold">
-              <span aria-hidden className={`grid h-4 w-4 place-items-center rounded-full border-2 ${mode === m ? "border-[var(--color-accent)]" : "border-[#9aa4ae]"}`}>
+              <span aria-hidden className={`grid h-4 w-4 place-items-center rounded-full border-2 ${mode === m ? "border-[var(--color-accent)]" : "border-[var(--color-mute)]"}`}>
                 {mode === m && <span className="h-2 w-2 rounded-full bg-[var(--color-accent)]" />}
               </span>
               {t(`mode_${m}`)}

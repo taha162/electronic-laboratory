@@ -49,6 +49,14 @@ const P: Record<string, ReactNode> = {
       <path d="M15.5 9.5l5 5M20.5 9.5l-5 5" />
     </>
   ),
+  // evening: the other look of the interface
+  moon: <path d="M19.5 14.2A8 8 0 0 1 9.8 4.5a8 8 0 1 0 9.7 9.7z" />,
+  sun: (
+    <>
+      <circle cx="12" cy="12" r="4" />
+      <path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6L7 7M17 17l1.4 1.4M5.6 18.4L7 17M17 7l1.4-1.4" />
+    </>
+  ),
   help: (
     <>
       <circle cx="12" cy="12" r="9" />

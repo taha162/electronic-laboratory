@@ -102,8 +102,8 @@ function Tag({ p, text, color, dashed }: { p: P; text: string; color: string; da
   const w = Math.max(text.length * 2.25 + 3, 12);
   return (
     <g>
-      <rect x={p[0] - w / 2} y={p[1] - 3} width={w} height={6} rx={1.8} fill="#fff" stroke={color} strokeWidth={0.6} strokeDasharray={dashed ? "1.4 1" : undefined} />
-      <text x={p[0]} y={p[1] + 1.35} fontSize={3.8} fontWeight={700} fill={dashed ? "#59626f" : color} textAnchor="middle">
+      <rect x={p[0] - w / 2} y={p[1] - 3} width={w} height={6} rx={1.8} fill="#fff" stroke={color} strokeWidth={0.8} strokeDasharray={dashed ? "1.4 1" : undefined} />
+      <text x={p[0]} y={p[1] + 1.35} fontSize={3.8} fontWeight={700} fill={dashed ? "#59626f" : "#141b24"} textAnchor="middle">
         {text}
       </text>
     </g>

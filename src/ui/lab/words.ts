@@ -191,7 +191,7 @@ const W = {
   v_saved: { en: "Saved as “{n}”", ar: "محفوظ باسم «{n}»" },
   v_unsaved: { en: "Not in the saved list yet", ar: "ليس في قائمة المحفوظات بعد" },
   v_nothing: { en: "Nothing to save yet: no wiring and no results.", ar: "لا يوجد ما يُحفظ بعد: لا توصيل ولا نتائج." },
-  v_auto: { en: "The bench and your results also stay in this browser by themselves. A save is a separate copy you can come back to.", ar: "تبقى الطاولة ونتائجك في هذا المتصفح تلقائياً. أما الحفظ فنسخة مستقلة يمكنك الرجوع إليها." },
+  v_auto: { en: "The bench and your results also stay in this browser by themselves. A save is a separate copy you can come back to. All of it is on this device only: export a file to move it or to keep it safe.", ar: "تبقى الطاولة ونتائجك في هذا المتصفح تلقائياً. أما الحفظ فنسخة مستقلة يمكنك الرجوع إليها. وكل ذلك على هذا الجهاز وحده: صدّر ملفًا لنقله أو للاحتفاظ به." },
   v_done: { en: "Saved: {n}", ar: "تم الحفظ: {n}" },
   v_full: { en: "Not kept: the browser's storage is full or blocked. Export the work to a file.", ar: "لم يُحفظ بشكل دائم: ذاكرة المتصفح ممتلئة أو محجوبة. صدّر العمل إلى ملف." },
   v_loaded: { en: "Restored: {n}", ar: "تمت الاستعادة: {n}" },

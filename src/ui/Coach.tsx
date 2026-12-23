@@ -97,7 +97,7 @@ export function CoachCard({ title, sub, name, onClose, closeLabel, stay, childre
   return (
     <section ref={ref} data-coach={name} aria-label={title} dir={dir} className={`glass sheet-in pointer-events-auto absolute z-[26] flex flex-col rounded-2xl ${place} ${stay && !phone ? "!z-40" : ""} ${phone && panel && !stay ? "hidden" : ""}`}>
       <header className="flex shrink-0 items-center gap-2 pe-1 ps-3.5 pt-1">
-        <Icon name="target" size={17} className="shrink-0 text-[var(--color-accent)]" />
+        <Icon name="target" size={17} className="shrink-0 text-accent-ink" />
         <span className="min-w-0 flex-1 py-1">
           <span className="block text-[13.5px] font-semibold leading-tight">{title}</span>
           {sub && <span className="block truncate text-[11px] leading-tight text-[var(--color-mute)]">{sub}</span>}

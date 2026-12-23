@@ -280,7 +280,7 @@ export function TourCard() {
       <div role="status" aria-live="polite" data-tour-step={step.id} data-done={done}>
         {(!done || !step.seen) && <p className="text-[13.5px] leading-relaxed">{((touch && step.touch) || step.say)[lang]}</p>}
         {done && (
-          <p className="mt-1 flex gap-1.5 text-[13.5px] leading-relaxed text-[#0d6b39]">
+          <p className="mt-1 flex gap-1.5 text-[13.5px] leading-relaxed text-ok-ink">
             <Icon name="check" size={17} className="mt-0.5 shrink-0" />
             <span>
               <b>{w("done")}</b> {step.seen?.[lang]}

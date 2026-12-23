@@ -40,7 +40,7 @@ export function Alerts() {
       {error && (
         <div role="alert" className="glass flex max-w-[26rem] items-start gap-3 rounded-2xl !border-[var(--color-bad)]/50 px-4 py-3 text-xs">
           <div>
-            <div className="font-semibold text-[var(--color-bad)]">{t("simFailTitle")}</div>
+            <div className="font-semibold text-bad-ink">{t("simFailTitle")}</div>
             <div className="mt-1 leading-relaxed">{t(`simFail_${error}`)}</div>
           </div>
           <button className="btn shrink-0" onClick={retrySimulation}>
@@ -50,8 +50,8 @@ export function Alerts() {
       )}
       {unsettled && <div role="status" className="glass rounded-full px-3 py-1.5 text-xs">{t("simUnsettled")}</div>}
       {names.length > 0 && (
-        <button className={`${pill} !border-[var(--color-bad)]/40 text-[var(--color-bad)]`} data-alert="overload" onClick={() => openInstruments("sources")}>
-          <Icon name="bolt" size={16} className="shrink-0 text-[#d98a00]" />
+        <button className={`${pill} !border-[var(--color-bad)]/40 text-bad-ink`} data-alert="overload" onClick={() => openInstruments("sources")}>
+          <Icon name="bolt" size={16} className="shrink-0 text-hot" />
           <span>
             {t("overload")}: <b dir="ltr">{names.join(", ")}</b>
           </span>
@@ -59,20 +59,20 @@ export function Alerts() {
       )}
       {fuses.length > 0 && (
         <button className={pill} data-alert="fuse" onClick={() => openInstruments("meters")}>
-          <Icon name="bolt" size={16} className="shrink-0 text-[var(--color-bad)]" />
+          <Icon name="bolt" size={16} className="shrink-0 text-bad-ink" />
           <span>
             {t("fuseBlown")} <bdi>{fuses.map((f) => (f === "dmm" ? 1 : 2)).join(" + ")}</bdi> · <u>{t("why")}</u>
           </span>
         </button>
       )}
       {hot.length > 0 && veil && (
-        <div role="status" className={`${pill} text-[#8f4a00]`} data-alert="hot">
-          <Icon name="flame" size={16} className="shrink-0 text-[#e0661b]" /> {t("smellsHot")}
+        <div role="status" className={`${pill} text-warn-ink`} data-alert="hot">
+          <Icon name="flame" size={16} className="shrink-0 text-hot" /> {t("smellsHot")}
         </div>
       )}
       {hot.length > 0 && !veil && (
-        <button className={`${pill} text-[#8f4a00]`} data-alert="hot" onClick={() => openInstruments("heat")}>
-          <Icon name="flame" size={16} className="shrink-0 text-[#e0661b]" />
+        <button className={`${pill} text-warn-ink`} data-alert="hot" onClick={() => openInstruments("heat")}>
+          <Icon name="flame" size={16} className="shrink-0 text-hot" />
           <span className="text-start">
             {hot.slice(0, 3).map((id) => {
               const q = stress.find((x) => x.id === id);
@@ -94,7 +94,7 @@ export function Alerts() {
       )}
       {damaged.length > 0 && (
         <div className={pill}>
-          <Icon name="burst" size={16} className="me-1 align-[-3px] text-[var(--color-bad)]" />{t("burnt")}: <span dir="ltr">{damaged.map((d) => d.replace(/^[mu]\./, "")).join(", ")}</span>
+          <Icon name="burst" size={16} className="me-1 align-[-3px] text-bad-ink" />{t("burnt")}: <span dir="ltr">{damaged.map((d) => d.replace(/^[mu]\./, "")).join(", ")}</span>
           {/* in a challenge parts are replaced on its own page, one by one */}
           {!veil && (
             <button className="btn min-h-11 shrink-0 !rounded-full" onClick={() => useBench.getState().repairAll()}>

@@ -694,7 +694,7 @@ export function Viewport({ world, home, children, overlay }: { world: { W: numbe
       <div
         ref={box}
         className="absolute inset-0 overflow-hidden"
-        style={{ touchAction: "none", background: "radial-gradient(ellipse at 40% 35%, #f1f0ec 0%, #dedcd6 70%, #cfccc5 100%)" }}
+        style={{ touchAction: "none", background: "radial-gradient(ellipse at 40% 35%, var(--table-a) 0%, var(--table-b) 70%, var(--table-c) 100%)" }}
         onPointerDown={(e) => ctl.down(e)}
         onPointerMove={(e) => {
           usePointer.getState().set(ctl.toWorld(e.clientX, e.clientY));
@@ -718,7 +718,7 @@ export function Viewport({ world, home, children, overlay }: { world: { W: numbe
         }}
         onContextMenu={(e) => e.preventDefault()}
       >
-        <div ref={inner} className="absolute left-0 top-0 origin-top-left" style={{ width: world.W, height: world.H, willChange: "transform" }}>
+        <div ref={inner} className="lit absolute left-0 top-0 origin-top-left" style={{ width: world.W, height: world.H, willChange: "transform" }}>
           {children}
         </div>
         {overlay}

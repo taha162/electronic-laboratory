@@ -30,6 +30,8 @@ const TXT = {
   },
   enter: { ar: "ادخل المختبر", en: "Enter the lab" },
   loading: { ar: "يجري تجهيز المختبر", en: "Preparing the bench" },
+  failed: { ar: "تعذر تنزيل طاولة المختبر. تحقق من الاتصال بالإنترنت ثم أعد المحاولة.", en: "The bench could not be downloaded. Check the internet connection, then try again." },
+  again: { ar: "إعادة المحاولة", en: "Try again" },
 };
 
 function InstagramGlyph() {
@@ -50,6 +52,7 @@ function InstagramGlyph() {
 export function IntroScreen({ onGone }: { onGone: () => void }) {
   const lang = useBench((s) => s.lang);
   const ready = useUi((s) => s.ready);
+  const retry = useLoad((s) => s.retry);
   const [shown, setShown] = useState(0);
   const [leaving, setLeaving] = useState(false);
   const [gone, setGone] = useState(false);
@@ -120,14 +123,14 @@ export function IntroScreen({ onGone }: { onGone: () => void }) {
       style={{
         opacity: leaving ? 0 : 1,
         pointerEvents: leaving ? "none" : "auto",
-        background: "radial-gradient(ellipse at 50% 30%, #f4f3ef 0%, #e4e2dc 60%, #d6d3cc 100%)",
+        background: "radial-gradient(ellipse at 50% 30%, var(--table-a) 0%, var(--table-b) 60%, var(--table-c) 100%)",
       }}
       dir={L === "ar" ? "rtl" : "ltr"}
     >
       {/* graph-paper bench */}
       <div
         className="pointer-events-none absolute inset-0 opacity-[0.35]"
-        style={{ backgroundImage: "linear-gradient(rgba(23,32,42,.06) 1px, transparent 1px), linear-gradient(90deg, rgba(23,32,42,.06) 1px, transparent 1px)", backgroundSize: "24px 24px" }}
+        style={{ backgroundImage: "linear-gradient(var(--color-edge) 1px, transparent 1px), linear-gradient(90deg, var(--color-edge) 1px, transparent 1px)", backgroundSize: "24px 24px" }}
       />
 
       <section className="glass relative w-[min(100%,31rem)] rounded-[1.5rem] px-5 pb-5 pt-5 sm:px-7 sm:pt-6">
@@ -137,7 +140,7 @@ export function IntroScreen({ onGone }: { onGone: () => void }) {
             {TXT.uni[L]}
           </span>
           <button
-            className="rounded-full bg-[var(--color-wash)] px-2.5 py-1 text-[11px] font-semibold text-[var(--color-ink)] hover:bg-[#e7e9e5]"
+            className="rounded-full bg-[var(--color-wash)] px-2.5 py-1 text-[11px] font-semibold text-[var(--color-ink)] hover:bg-wash2"
             onClick={() => useBench.getState().setLang(L === "ar" ? "en" : "ar")}
           >
             {L === "ar" ? "EN" : "عربي"}
@@ -145,7 +148,7 @@ export function IntroScreen({ onGone }: { onGone: () => void }) {
         </div>
 
         <h1 className="mt-3 text-[1.55rem] font-bold leading-[1.2] tracking-tight sm:text-[1.8rem]">{TXT.title[L]}</h1>
-        <p className="mt-2 text-[13px] leading-relaxed text-[#46505a]">{TXT.purpose[L]}</p>
+        <p className="mt-2 text-[13px] leading-relaxed text-ink2">{TXT.purpose[L]}</p>
 
         {/* scope window: also the progress meter */}
         <div className="lcd mt-4 overflow-hidden rounded-xl p-1" dir="ltr">
@@ -195,7 +198,7 @@ export function IntroScreen({ onGone }: { onGone: () => void }) {
             href="https://instagram.com/tjd_162"
             target="_blank"
             rel="noopener noreferrer"
-            className="flex shrink-0 items-center gap-1.5 rounded-full bg-[var(--color-wash)] px-3 py-1.5 font-mono text-[12px] font-medium text-[var(--color-ink)] hover:bg-[#e7e9e5]"
+            className="flex shrink-0 items-center gap-1.5 rounded-full bg-[var(--color-wash)] px-3 py-1.5 font-mono text-[12px] font-medium text-[var(--color-ink)] hover:bg-wash2"
             dir="ltr"
           >
             <InstagramGlyph />
@@ -204,13 +207,18 @@ export function IntroScreen({ onGone }: { onGone: () => void }) {
         </div>
 
         {/* the key into the lab: fills while the bench loads */}
+        {retry && (
+          <p role="alert" data-load-failed className="mt-4 rounded-xl bg-[var(--color-bad)]/10 px-3 py-2 text-[12.5px] leading-relaxed text-bad-ink">
+            {TXT.failed[L]}
+          </p>
+        )}
         <button
-          onClick={enter}
-          disabled={!ready}
-          className={`relative mt-4 block h-12 w-full overflow-hidden rounded-xl text-[15px] font-semibold transition-transform active:scale-[0.98] disabled:cursor-wait ${ready ? "bg-[var(--color-accent)] text-white shadow-[0_6px_16px_rgba(28,95,212,0.3)]" : "bg-[var(--color-wash)] text-[var(--color-ink)]"}`}
+          onClick={retry ?? enter}
+          disabled={!ready && !retry}
+          className={`relative mt-4 block h-12 w-full overflow-hidden rounded-xl text-[15px] font-semibold transition-transform active:scale-[0.98] disabled:cursor-wait ${ready || retry ? "bg-[var(--color-accent)] text-white shadow-[0_6px_16px_rgba(28,95,212,0.3)]" : "bg-[var(--color-wash)] text-[var(--color-ink)]"}`}
         >
-          {!ready && <span className="absolute inset-y-0 start-0 bg-[var(--color-accent)]/15 transition-[width] duration-300" style={{ width: `${pct}%` }} />}
-          <span className="relative">{ready ? TXT.enter[L] : `${TXT.loading[L]} · ${pct}%`}</span>
+          {!ready && !retry && <span className="absolute inset-y-0 start-0 bg-[var(--color-accent)]/15 transition-[width] duration-300" style={{ width: `${pct}%` }} />}
+          <span className="relative">{retry ? TXT.again[L] : ready ? TXT.enter[L] : `${TXT.loading[L]} · ${pct}%`}</span>
         </button>
       </section>
     </div>

@@ -23,7 +23,7 @@ import { Rich } from "./lab/Eq";
 import { useH, type HKey } from "./lab/huntWords";
 
 const st = () => useBench.getState();
-const card = "rounded-xl border border-[var(--color-edge)] bg-white p-3";
+const card = "rounded-xl border border-[var(--color-edge)] bg-card p-3";
 /** Latin names and numbers keep their own order inside Arabic */
 const iso = (s: string) => s.replace(/[+−±-]?[A-Za-z0-9][\w+−.-]*(?: [A-Za-z0-9][\w+−.-]*)*/g, (x) => `\u2066${x}\u2069`);
 
@@ -68,7 +68,7 @@ function Challenges() {
           <p className="mb-2 text-[12px] leading-relaxed text-[var(--color-mute)]">{h(`k_${k}Note`)}</p>
           <div className="flex flex-col gap-2">
             {HUNTS.filter((x) => x.kind === k).map((x) => (
-              <button key={x.id} data-hunt={x.id} className="flex min-h-[52px] items-center gap-3 rounded-xl border border-[var(--color-edge)] bg-white px-3 py-2 text-start hover:bg-[var(--color-wash)]" onClick={() => startHunt(x.id)}>
+              <button key={x.id} data-hunt={x.id} className="flex min-h-[52px] items-center gap-3 rounded-xl border border-[var(--color-edge)] bg-card px-3 py-2 text-start hover:bg-[var(--color-wash)]" onClick={() => startHunt(x.id)}>
                 <span className="min-w-0 flex-1">
                   <span className="block text-[13.5px] font-medium">{iso(x.title[lang])}</span>
                   <span className="block text-[11.5px] text-[var(--color-mute)]">
@@ -197,7 +197,7 @@ function Hints({ hunt }: { hunt: Hunt }) {
       <h3 className="mb-1.5 text-[13.5px] font-semibold">{h("hints")}</h3>
       <ol className="flex flex-col gap-1.5">
         {hunt.hints.slice(0, over ? undefined : n).map((x) => (
-          <li key={x.en} className="rounded-lg bg-[#fff3dc] px-3 py-2 text-[13px] leading-relaxed">
+          <li key={x.en} className="rounded-lg bg-warn-wash px-3 py-2 text-[13px] leading-relaxed">
             <Rich s={x[lang]} />
           </li>
         ))}
@@ -228,7 +228,7 @@ function Brief({ hunt }: { hunt: Hunt }) {
         {h("toEvidence")}
       </button>
       <h3 className="mb-1.5 mt-4 text-[13.5px] font-semibold">{h("should")}</h3>
-      <div className="rounded-xl border border-[var(--color-edge)] bg-white p-2">
+      <div className="rounded-xl border border-[var(--color-edge)] bg-card p-2">
         <Schematic fig={circuit.draw} className="mx-auto max-h-64 w-full" title={circuit.title[lang]} />
       </div>
       <p className="mt-1 text-[11.5px] leading-relaxed text-[var(--color-mute)]">{h("shouldNote")}</p>
@@ -243,7 +243,7 @@ function Place({ red, com }: { red: string; com: string }) {
   const name = (j: string) => iso(jackLabel(j, mod).replace(/block (\w) · /, "$1: "));
   return (
     <span className="text-[12px] leading-snug text-[var(--color-mute)]">
-      <span className="text-[#c22]">●</span> {name(red)} &nbsp;<span className="text-[var(--color-ink)]">●</span> {name(com)}
+      <span className="text-lead">●</span> {name(red)} &nbsp;<span className="text-[var(--color-ink)]">●</span> {name(com)}
     </span>
   );
 }
@@ -302,7 +302,7 @@ function Evidence({ hunt }: { hunt: Hunt }) {
               </li>
             ))}
           </ul>
-          {note && <p role="status" className="mt-1.5 text-[12.5px] text-[var(--color-bad)]">{h(note)}</p>}
+          {note && <p role="status" className="mt-1.5 text-[12.5px] text-bad-ink">{h(note)}</p>}
         </section>
       )}
       <h3 className="mb-1.5 mt-4 text-[13.5px] font-semibold">{h("recorded")}</h3>
@@ -423,7 +423,7 @@ function Diagnose({ hunt }: { hunt: Hunt }) {
       <div role="status" aria-live="polite" data-verdict-kind={v?.kind}>
         {busy === "diagnose" && <p className="mt-3 text-[13px] text-[var(--color-mute)]">{h("working")}</p>}
         {(right || v) && !busy && (
-          <div className={`mt-3 rounded-xl p-3 text-[13px] leading-relaxed ${right ? "bg-[var(--color-ok)]/10" : v!.kind === "against" ? "bg-[var(--color-bad)]/10" : "bg-[#fff3dc]"}`}>
+          <div className={`mt-3 rounded-xl p-3 text-[13px] leading-relaxed ${right ? "bg-[var(--color-ok)]/10" : v!.kind === "against" ? "bg-[var(--color-bad)]/10" : "bg-warn-wash"}`}>
             {right ? (
               h("v_right")
             ) : v!.kind === "partial" ? (
@@ -435,7 +435,7 @@ function Diagnose({ hunt }: { hunt: Hunt }) {
             ) : v!.kind === "against" && hit ? (
               <>
                 <b>{h("v_against")}</b>
-                <div className="my-1.5 rounded-lg bg-white p-2">
+                <div className="my-1.5 rounded-lg bg-card p-2">
                   <ReadingLine r={hit} />
                 </div>
                 {h("v_would")} <bdi dir="ltr" className="font-mono font-semibold">{obsText((v as { would: Obs }).would, hit.mode)}</bdi>.
@@ -562,7 +562,7 @@ function Question({ hunt }: { hunt: Hunt }) {
       <p className="mb-2 text-[13.5px] font-medium leading-relaxed"><Rich s={hunt.ask.q[lang]} /></p>
       <div className="grid gap-1">
         {hunt.ask.options.map((o, k) => (
-          <button key={o.en} data-answer={k} disabled={solved || over || answers.includes(k)} aria-pressed={last === k} className={`min-h-[44px] rounded-lg border px-3 py-1.5 text-start text-[13px] ${solved && k === hunt.ask.right ? "border-[var(--color-ok)] bg-[var(--color-ok)]/10" : answers.includes(k) ? "border-[var(--color-bad)]/50 bg-[var(--color-bad)]/5" : "border-[var(--color-edge)] bg-white"}`} onClick={() => answer(k)}>
+          <button key={o.en} data-answer={k} disabled={solved || over || answers.includes(k)} aria-pressed={last === k} className={`min-h-[44px] rounded-lg border px-3 py-1.5 text-start text-[13px] ${solved && k === hunt.ask.right ? "border-[var(--color-ok)] bg-[var(--color-ok)]/10" : answers.includes(k) ? "border-[var(--color-bad)]/50 bg-[var(--color-bad)]/5" : "border-[var(--color-edge)] bg-card"}`} onClick={() => answer(k)}>
             <Rich s={o[lang]} />
           </button>
         ))}

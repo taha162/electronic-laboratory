@@ -48,7 +48,7 @@ export function HoverTip() {
   return (
     <div className="glass pointer-events-none fixed z-50 rounded-md px-2 py-1 font-mono text-[11px]" style={{ left: pos.x + 14, top: pos.y + 14 }} dir="ltr">
       {label}
-      {volt && <div className="text-[var(--color-accent)]">{volt}</div>}
+      {volt && <div className="text-accent-ink">{volt}</div>}
     </div>
   );
 }
@@ -68,7 +68,7 @@ export function StatusHint() {
   // on a desktop the dock stacks this line above itself, however many rows it needs
   return (
     <div className={`pointer-events-none flex flex-col items-center gap-1.5 ${phone ? `absolute inset-x-0 ${landscape ? "bottom-[4.2rem]" : "bottom-[calc(7.4rem+var(--coach-h,0px))]"}` : "mb-1.5"}`}>
-      {hint && <div className="max-w-[92vw] rounded-full bg-[var(--color-ink)] px-4 py-1.5 text-center text-xs text-white shadow-lg">{hint}</div>}
+      {hint && <div className="max-w-[92vw] rounded-full bg-inv px-4 py-1.5 text-center text-xs text-on-inv shadow-lg">{hint}</div>}
       <div className={`items-center gap-2 text-[10px] text-[var(--color-mute)] ${phone ? "hidden" : "flex"}`} dir="ltr">
         <span className="inline-block h-1.5 w-1.5 rounded-full" style={{ background: err ? "var(--color-bad)" : busy ? "#d9a21b" : "var(--color-lamp)" }} />
         {err ? t(`simFail_${err}`) : busy ? t("simBusy") : stats ? `MNA ${stats.unknowns}×${stats.unknowns} · ${stats.steps} ${t("simSteps")} · ${stats.ms.toFixed(0)} ms` : ""}

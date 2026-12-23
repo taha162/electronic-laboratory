@@ -110,7 +110,7 @@ export function ScopePanel() {
           {([0, 1] as const).map((i) => (
             <div key={i} className="rounded-xl border border-[var(--color-edge)] p-2">
               <div className="mb-2 flex items-center justify-between">
-                <button className="btn !py-1 font-bold" style={s.ch[i].on ? { background: i ? "#0a8fc0" : "#c9b400", color: "#fff" } : { color: i ? "#0a8fc0" : "#9c8a00" }} data-on={s.ch[i].on} aria-pressed={s.ch[i].on} onClick={() => ch(i, { on: !s.ch[i].on })}>
+                <button className="btn !py-1 font-bold" style={s.ch[i].on ? { background: i ? "#0a7399" : "#f7e521", color: i ? "#fff" : "#141b24" } : { color: i ? "var(--draw-ch2)" : "var(--draw-ch1)" }} data-on={s.ch[i].on} aria-pressed={s.ch[i].on} onClick={() => ch(i, { on: !s.ch[i].on })}>
                   CH{i + 1}
                 </button>
                 <select aria-label={`CH${i + 1}: ${t("coupling")}`} value={s.ch[i].coupling} onChange={(e) => ch(i, { coupling: e.target.value as "AC" })}>

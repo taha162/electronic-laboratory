@@ -213,9 +213,9 @@ function CircuitPart({ c, r, n }: { c: CircuitReport; r: Report; n: number }) {
 }
 
 const CSS = `
-#lab-report{position:fixed;inset:0;z-index:80;overflow:auto;background:#d9dbde;color:#111820;-webkit-user-select:text;user-select:text;overscroll-behavior:contain}
-#lab-report .r-bar{position:sticky;top:0;z-index:2;display:flex;gap:.5rem;align-items:center;justify-content:space-between;padding:.5rem .75rem;padding-top:max(.5rem,env(safe-area-inset-top));background:#fff;border-bottom:1px solid rgb(23 32 42/.12)}
-#lab-report .r-page{max-width:800px;margin:1rem auto 2rem;padding:2.4rem clamp(1rem,5vw,3rem);background:#fff;font-size:13.5px;line-height:1.7}
+#lab-report{position:fixed;inset:0;z-index:80;overflow:auto;background:var(--table-c);color:var(--color-ink);-webkit-user-select:text;user-select:text;overscroll-behavior:contain}
+#lab-report .r-bar{position:sticky;top:0;z-index:2;display:flex;gap:.5rem;align-items:center;justify-content:space-between;padding:.5rem .75rem;padding-top:max(.5rem,env(safe-area-inset-top));background:var(--color-panel);border-bottom:1px solid var(--color-edge)}
+#lab-report .r-page{max-width:800px;margin:1rem auto 2rem;padding:2.4rem clamp(1rem,5vw,3rem);background:#fff;color:#111820;font-size:13.5px;line-height:1.7}
 #lab-report header{text-align:center;border-bottom:2px solid #111820;padding-bottom:1rem;margin-bottom:1.2rem}
 #lab-report h1{font-size:1.35rem;font-weight:700;margin:.7rem 0 .2rem;line-height:1.4}
 #lab-report h2{font-size:1.08rem;font-weight:700;margin:1.6rem 0 .5rem;border-bottom:1px solid #b8bec7;padding-bottom:.2rem}
@@ -319,7 +319,7 @@ export function ReportView({ id, close, csv }: { id: string; close: () => void; 
           </button>
         </span>
       </div>
-      <article className="r-page">
+      <article className="r-page lit">
         <header>
           <div>{w("r_university")}</div>
           <div>{w("r_college")}</div>
