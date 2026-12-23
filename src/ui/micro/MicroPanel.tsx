@@ -283,6 +283,15 @@ function Engineering({ v, hypo }: { v: View; hypo: View | null }) {
               )}
             </div>
           ))}
+          <p className="mt-1 text-[11.5px] text-[var(--color-mute)]">
+            <Rich s={W.symbols[lang]} />
+            {(v.kind === "NPN" || v.kind === "PNP") && (
+              <>
+                {" "}
+                <Eq s="V_{CB} = −V_{BC}" />
+              </>
+            )}
+          </p>
         </Block>
       )}
       {derived.length > 0 && (
@@ -454,7 +463,7 @@ export function MicroPanel() {
           <p className="mt-1 text-[13px] leading-relaxed">{(NOT_HERE[p.kind] ?? NOT_HERE.other)[lang]}</p>
         </div>
       ) : (
-        <div id="micro-page" role="tabpanel" aria-labelledby={`micro-${level}`} data-micro-part={p.id} data-fresh={fresh}>
+        <div id="micro-page" role="tabpanel" aria-labelledby={`micro-${level}`} data-micro-part={p.id} data-fresh={fresh} data-circuit={circuitVersion(an.built.snap)}>
           {!fresh && (
             <p role="status" className="mb-2 rounded-lg bg-inv px-3 py-1.5 text-[12.5px] text-on-inv">
               {W.stale[lang]}

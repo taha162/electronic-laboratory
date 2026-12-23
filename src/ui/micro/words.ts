@@ -20,6 +20,7 @@ export const W = {
   values: l("Voltages, currents, power", "الجهود والتيارات والقدرة"),
   more: l("Properties at this point", "خصائص عند هذه النقطة"),
   eqs: l("Equations with this circuit's numbers", "المعادلات بأرقام هذه الدائرة"),
+  symbols: l("Each symbol is one of the values above or of the parameters below, with its unit.", "كل رمز هو إحدى القيم أعلاه أو أحد المعاملات أدناه، مع وحدته."),
   params: l("Parameters of its model", "معاملات نموذجها"),
   curve: l("Its curve and the operating point", "منحناها ونقطة العمل"),
   opNow: l("now", "الآن"),

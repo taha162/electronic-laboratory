@@ -421,7 +421,7 @@ export function inspectPart(an: Analysis, id: string, x: Extra = {}): View | nul
       derived("rd", view.region.id === "breakdown" ? "r_z" : "r_d", l("Resistance for a small change", "المقاومة لتغير صغير"), 1 / g.g, "Ω", view.region.id === "breakdown" ? "r_z = V_T/|I|" : "r_d = n·V_T/I");
     }
     if (view.region.id === "breakdown")
-      view.eqs.push({ id: "zener", name: l("Breakdown in this model", "الانهيار في هذا النموذج"), eq: "I = −I_{ZT}·e^{(−V_{AK} − V_Z)/V_T}", used: `−${show(d.ibv ?? 1e-3, "A")}·e^{(${fine(-v)} − ${fine(d.bv!)})/${VT.toFixed(4)}}`, gives: show(g.i, "A") });
+      view.eqs.push({ id: "zener", name: l("Breakdown in this model", "الانهيار في هذا النموذج"), eq: "I = −I_{ZT}·e^{(−V_AK − V_Z)/V_T}", used: `−${show(d.ibv ?? 1e-3, "A")}·e^{(${fine(-v)} − ${fine(d.bv!)})/${VT.toFixed(4)}}`, gives: show(g.i, "A") });
     else
       view.eqs.push({ id: "shockley", name: l("Shockley's diode equation", "معادلة شوكلي للدايود"), eq: "I = I_S·(e^{V_{AK}/(n·V_T)} − 1)".replace("{V_{AK}/(n·V_T)}", "{V_AK/(n·V_T)}"), used: `${show(d.is, "A")}·(e^{${fine(v)}/(${unitless((d.n * VT) / vt)}·${vt.toFixed(5)})} − 1)`, gives: show(g.i, "A") });
     if (Math.abs(i) >= NO_CURRENT) view.eqs.push({ id: "power", name: view.ac ? N.Pnow : N.P, eq: "P = V_{AK}·I", used: `${show(v, "V")} × ${show(i, "A")}`, gives: show(v * i, "W") });

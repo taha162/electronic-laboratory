@@ -253,8 +253,8 @@ function request(force = false) {
   const st = useBench.getState();
   const built = buildCircuit(snapshotOf(st));
   const timing = planTiming(built, st.scope.tdiv);
-  // the names of the cords too: the views find each cord's current by its name
-  const key = built.key + "|" + st.wires.map((w) => w.id).join() + "|" + JSON.stringify(timing);
+  // the names of the cords and of the tray's parts too: the views find each one's current by its name
+  const key = built.key + "|" + [...st.wires, ...st.customParts].map((x) => x.id).join() + "|" + JSON.stringify(timing);
   if (key === lastKey && !force) return;
   lastKey = key;
   const req = requestFor(built, st.scope.tdiv, ++seq);

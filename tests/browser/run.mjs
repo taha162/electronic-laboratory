@@ -41,8 +41,8 @@ const check = (ok, what, info) => {
 const browser = await chromium.launch(process.env.LAB_URL && process.env.HTTPS_PROXY ? { proxy: { server: process.env.HTTPS_PROXY } } : {});
 
 /** the condition holds now or within two seconds (pages of the workspace follow the pressed button) */
-const soon = async (f) => {
-  for (let k = 0; k < 40; k++) {
+const soon = async (f, tries = 40) => {
+  for (let k = 0; k < tries; k++) {
     if (await f()) return true;
     await new Promise((r) => setTimeout(r, 50));
   }
@@ -651,8 +651,8 @@ async function views(kind, lang) {
   const steps = await lab(page, () => window.__lab.EXPERIMENTS.flatMap((e) => e.steps.map((_, i) => [e.id, i])));
   for (const [id, i] of steps.filter((_, k) => k % 3 === (lang === "en" ? 0 : 1))) {
     await step(id, i);
-    // the drawing follows just after the solution; if it stays hidden, that is found below
-    await soon(() => lab(page, () => !/Calculating|جارٍ/.test(document.querySelector("[data-analysis-dock]").textContent) && [...document.querySelectorAll("[data-schematic] text")].some((t) => /\d m?V$/.test(t.textContent.trim()) || /float|عائم/.test(t.textContent))));
+    // the drawing follows just after the solution: until it names the circuit now on the bench it is the one before
+    await soon(() => lab(page, () => document.querySelector("[data-analysis-dock]").dataset.circuit === window.__lab.circuit()), 200);
     const s = await lab(page, (phone) => {
       const d = document.querySelector("[data-analysis-dock]"),
         r = d.getBoundingClientRect();
@@ -1080,6 +1080,33 @@ async function visit() {
     console.log(`     90th percentile to the next painted frame, CPU slowed 4×${what}: knob ${ms.knob.toFixed(0)} ms, cord ${ms.wire.toFixed(0)} ms`);
     check(ms.knob < 100 && ms.wire < 100, `a knob or a cord shows within 100 ms on a slowed CPU${what}`, ms);
   }
+  // the microscope open on the transistor: the bench, and a slider of its own
+  await lab(page, () => {
+    const u = window.__lab.ui.getState();
+    u.setSchematic(false), u.setInsight(false), u.setFlow(false);
+    window.__lab.live.getState().select({ kind: "part", id: "m.Q2" });
+    window.__lab.bench.getState().setPanel("micro");
+  });
+  for (const x of ["eng", "phy"]) {
+    await page.locator(`#micro-${x}`).click();
+    await page.waitForTimeout(800);
+    const ms = await speed();
+    const slide = await page.evaluate(async () => {
+      const painted = () => new Promise((r) => requestAnimationFrame(() => { const c = new MessageChannel(); c.port1.onmessage = () => r(performance.now()); c.port2.postMessage(0); }));
+      const e = document.querySelector("[data-vary] input"), set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set, out = [];
+      for (let k = 0; k < 20; k++) {
+        const t = performance.now();
+        set.call(e, String(0.3 + k * 0.02));
+        e.dispatchEvent(new Event("input", { bubbles: true }));
+        out.push((await painted()) - t);
+        await new Promise((r) => setTimeout(r, 150));
+      }
+      return out.sort((x, y) => x - y)[17];
+    });
+    await page.locator("[data-hypo-reset]").click();
+    console.log(`     with the microscope open (${x}): knob ${ms.knob.toFixed(0)} ms, cord ${ms.wire.toFixed(0)} ms, its slider ${slide.toFixed(0)} ms`);
+    check(ms.knob < 100 && ms.wire < 100 && slide < 100, `a knob, a cord and a slider of the microscope show within 100 ms on a slowed CPU (${x})`, { ...ms, slide });
+  }
   // the workspace on the same slow phone: a full table, then the analysis of a finished experiment
   await lab(page, () => {
     const u = window.__lab.ui.getState(), b = window.__lab.bench.getState();
@@ -1435,6 +1462,8 @@ async function micro(kind, lang) {
     await settled(page);
   };
   const page_ = () => page.locator("#micro-page");
+  /** the page is drawn from the solution of the circuit now on the bench */
+  const current = () => soon(() => lab(page, () => ((e) => e?.dataset.fresh === "true" && e.dataset.circuit === window.__lab.circuit())(document.querySelector("#micro-page"))), 200);
   const level = (x) => page.locator(`#micro-${x}`).click();
   /** the number written beside a quantity, in volts or amperes */
   const shown = (id) => lab(page, (id) => {
@@ -1465,6 +1494,7 @@ async function micro(kind, lang) {
   await page.locator("[data-pick='m.Q1']").click();
   await page_().waitFor();
 
+  await current();
   // the three levels of one operating point
   const m = await meters();
   const state = () => page.locator("#micro-page [data-state]").getAttribute("data-state");
@@ -1491,9 +1521,9 @@ async function micro(kind, lang) {
   await lab(page, () => (window.__hold = 0));
   await page.waitForTimeout(1200);
   await settled(page);
-  check(await soon(async () => (await page_().getAttribute("data-fresh")) === "true"), `${say} and then they are current again`);
+  check(await current(), `${say} and then they are current again`);
   await step("ex5", 0);
-  await soon(async () => (await page_().getAttribute("data-fresh")) === "true");
+  await current();
   check(near(await shown("V_{CE}"), before), `${say} the same circuit gives the same values again`, [await shown("V_{CE}"), before]);
 
   // what if: beside the bench, marked, and gone with one press
@@ -1538,7 +1568,7 @@ async function micro(kind, lang) {
   await lab(page, () => window.__lab.live.getState().select({ kind: "part", id: "m.CR12" }));
   await lab(page, () => window.__lab.bench.getState().panel !== "micro" && window.__lab.bench.getState().setPanel("micro"));
   await level("edu");
-  await soon(async () => (await state()) === "forward");
+  await current();
   const top = await state();
   const instant = page.locator("#micro-page [data-state] input[type=range]");
   await instant.focus();
@@ -1555,6 +1585,9 @@ async function micro(kind, lang) {
   await page.locator("[data-pick]").click();
   const other = await page.locator("[data-unsupported]").textContent();
   check(/8 Ω/.test(other) && (await page.locator("[data-qty], [data-vary]").count()) === 0, `${say} a component it does not open is said to be so, without numbers`, [other, await page.locator("[data-qty], [data-vary]").count()]);
+  // the same parts under other names, as after opening a save, are solved again and not left waiting
+  await lab(page, () => window.__lab.bench.setState((s) => ({ customParts: s.customParts.map((p) => ({ ...p, id: "SQ" })) })));
+  check(await soon(() => lab(page, () => !!document.querySelector("[data-pick='u.SQ'], aside option[value='u.SQ']"))), `${say} parts under new names are found again`);
   await lab(page, () => window.__lab.ui.setState({ veil: true }));
   check(!(await page.locator("[data-unsupported], [data-pick], #micro-page").count()), `${say} closed to a student who hunts a fault`);
   await lab(page, () => window.__lab.ui.setState({ veil: false }));

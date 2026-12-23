@@ -17,6 +17,7 @@ import { IntroScreen } from "./IntroScreen";
 import { GeneratorChip } from "./GeneratorChip";
 import { Alerts } from "./Alerts";
 import { AnalysisDock } from "./AnalysisDock";
+import { circuitVersion } from "@/lab/circuitVersion";
 import { useLive } from "@/lab/live";
 import { useHeat } from "@/lab/heat";
 import { t } from "./i18n";
@@ -70,7 +71,7 @@ export default function AppShell() {
     if (useBench.getState().stash) void import("@/lab/huntStore").catch(() => {});
     // automation / debugging handle
     const w = window as unknown as { __lab?: Record<string, unknown> };
-    w.__lab = { ...(w.__lab ?? {}), bench: useBench, ui: useUi, sim: useSim, live: useLive, heat: useHeat, applyStep, EXPERIMENTS };
+    w.__lab = { ...(w.__lab ?? {}), bench: useBench, ui: useUi, sim: useSim, live: useLive, heat: useHeat, applyStep, EXPERIMENTS, circuit: () => circuitVersion(useBench.getState()) };
     const later = setTimeout(() => void Promise.all([ExperimentPanel, SavesPanel, InstrumentsPanel, HuntPanel, MicroPanel, GuideCard].map((p) => p.get())).catch(() => {}), 1500);
     return () => clearTimeout(later);
   }, []);

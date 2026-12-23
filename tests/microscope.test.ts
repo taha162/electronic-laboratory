@@ -185,6 +185,8 @@ test("all 58 steps: every part can be opened, every number is finite, and the eq
       const where = `${st.ex}/${st.i} ${p.id} ${v.region?.id}`;
       for (const r of v.rows) assert.ok(r.value === null || Number.isFinite(r.value), `${where} ${r.sym}`);
       for (const e of v.eqs) assert.ok(!/NaN|Infinity|undefined/.test(`${e.used ?? ""} ${e.gives ?? ""}`), `${where} ${e.id}: ${e.used} = ${e.gives}`);
+      // the formula renderer knows one pair of braces, not a pair inside another
+      for (const e of [...v.eqs.flatMap((e) => [e.eq, e.used, e.gives]), ...v.rows.map((r) => r.eq)]) assert.ok(!/\{[^}]*\{/.test(e ?? ""), `${where}: ${e}`);
       for (const c of v.curve ? [v.curve] : []) assert.ok(c.x.max > c.x.min && c.y.max > c.y.min && c.lines.every((q) => q.pts.every((x) => x.every(Number.isFinite))), `${where} curve`);
       if (v.level !== "full" || !v.region) continue;
       seen++;
