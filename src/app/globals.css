@@ -430,6 +430,7 @@ input:focus-visible {
   input[type="text"],
   input[type="email"],
   input[type="password"],
+  input[type="datetime-local"],
   input[type="number"],
   input[type="range"],
   table input {
@@ -594,6 +595,7 @@ input[type="number"],
 input[type="text"],
 input[type="email"],
 input[type="password"],
+input[type="datetime-local"],
 textarea,
 select {
   background: var(--color-wash);

@@ -10,7 +10,7 @@ import { reading } from "@/lab/units";
 import { snapshotOf, useBench } from "@/store/bench";
 import { Icon } from "../icons";
 import { measureText, partLabel, say, typed } from "../task/say";
-import { card, Num, Pick, Area, useS } from "./parts";
+import { boardName, card, Num, Pick, Area, useS } from "./parts";
 import { benchNow, edit, measureNow, useStudio } from "./store";
 
 const INSTS: Inst[] = ["dmm", "dmm2", "dvm", "m2", "ch1", "ch2"];
@@ -86,7 +86,7 @@ function MeasureForm({ t }: { t: Measured }) {
       {m.where.by === "part" && <Pick label={s("part")} value={m.where.id} set={(id: string) => set({ where: { by: "part", id } })} of={parts.some(([id]) => id === (m.where as { id: string }).id) ? parts : [[m.where.id, partLabel(m.where.id, start ?? bench)], ...parts]} />}
       <div className="flex gap-2 [&>div]:flex-1">
         {m.where.by === "inst" && !m.where.inst.startsWith("ch") && <Pick label={s("quantity")} value={m.unit} set={(u) => set({ unit: u })} of={[["V", s("volts")], ["A", s("amps")]]} />}
-        <Pick label={m.where.by === "inst" && !m.where.inst.startsWith("ch") ? "\u00a0" : s("quantity")} value={m.q} set={(q) => set({ q })} of={QUANTITIES.map((q) => [q, w(`q_${q}`)] as const)} />
+        <Pick label={s("howRead")} value={m.q} set={(q) => set({ q })} of={QUANTITIES.map((q) => [q, w(`q_${q}`)] as const)} />
       </div>
       {t.kind === "value" && (
         <>
@@ -123,13 +123,13 @@ const when = (x: { f?: number | null; vp?: number | null }) => {
 };
 
 function Reference({ id }: { id: string }) {
-  const { s } = useS();
+  const { lang, s } = useS();
   const key = useStudio((x) => x.draft!.key);
   const ref = key.wiring[id];
   return (
     <div className="mt-3 text-[12.5px] leading-relaxed" data-reference={ref ? "set" : "none"}>
       <b className="text-[13px]">{s("refCircuit")}</b>
-      <p>{ref ? s("startIs", { b: getModule(ref.moduleId).code, c: ref.wires.length, p: ref.customParts.length }) : s("refNone")}</p>
+      <p>{ref ? s("startIs", { b: boardName(ref.moduleId, lang), c: ref.wires.length, p: ref.customParts.length }) : s("refNone")}</p>
       <p className="text-[var(--color-mute)]">{s("refNote")}</p>
       <div className="mt-1.5 flex flex-wrap gap-2">
         <button type="button" className="btn min-h-11" data-take-reference onClick={() => edit({ key: { wiring: { ...key.wiring, [id]: benchNow() } } })}>

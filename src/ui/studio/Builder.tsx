@@ -4,14 +4,13 @@ import { useState } from "react";
 import { AIDS, faultsOf, MAX_TASKS, TASK_KINDS, total, WAYS, type TaskKind } from "@/assign/spec";
 import { autoPoints } from "@/assign/grade";
 import { EXPERIMENTS } from "@/lab/experiments";
-import { getModule } from "@/lab/modules";
 import { useBench } from "@/store/bench";
 import { Check, Go, Sure, Text } from "../cloud/parts";
 import { useCloud } from "../cloud/store";
 import { Marks } from "../cloud/Marks";
 import { Icon } from "../icons";
 import { say as words } from "../task/say";
-import { Area, Num, Pick, Radios, Section, useS } from "./parts";
+import { Area, boardName, Num, Pick, Radios, Section, useS } from "./parts";
 import { benchNow, closeDraft, deleteDraft, edit, fromField, inAWeek, keep, publish, putTerms, setClosed, setTerms, takeTheirs, toField, tryOut, useStudio, type Draft } from "./store";
 import { newTask, TaskForm } from "./TaskForm";
 
@@ -58,7 +57,7 @@ function Circuit({ d }: { d: Draft }) {
     <>
       <div data-start={x.start ? "set" : "none"} className="text-[13px] leading-relaxed">
         <b>{s("start")}</b>
-        <p>{x.start ? s("startIs", { b: getModule(x.start.moduleId).code, c: x.start.wires.length, p: x.start.customParts.length }) : s("startNone")}</p>
+        <p>{x.start ? s("startIs", { b: boardName(x.start.moduleId, lang), c: x.start.wires.length, p: x.start.customParts.length }) : s("startNone")}</p>
         <div className="mt-1.5 flex flex-wrap gap-2">
           <button className="btn min-h-11" data-take-bench disabled={borrowed} onClick={() => edit({ spec: { start: benchNow(), ...(x.way === "free" ? { way: "start" as const } : {}) } })}>
             {s("takeBench")}

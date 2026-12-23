@@ -143,6 +143,8 @@ export async function keep(over = false): Promise<boolean> {
         put(again.ok ? "kept" : "conflict", again.revision);
         return again.ok;
       }
+      // what is published is no longer what is written
+      if (r.ok) set((x) => (x.board ? { board: { ...x.board, assignments: x.board.assignments.map((a) => (a.id === d.id && a.version ? { ...a, changed: true } : a)) } } : {}));
       put(r.ok ? "kept" : r.why === "conflict" || r.why === "many" ? r.why : "other", r.ok ? r.revision : d.revision);
       return r.ok && same();
     } catch (e) {

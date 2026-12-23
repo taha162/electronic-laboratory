@@ -4,7 +4,7 @@
  */
 import assert from "node:assert/strict";
 import { before, test } from "node:test";
-import { API, KEY, call, person, sql, uuid, type Person } from "./lib";
+import { API, KEY, call, graderKey, person, sql, uuid, type Person } from "./lib";
 import { EMPTY_SPEC, type Spec, type Task } from "../../src/assign/spec";
 import { SAVE_VERSION, type Snapshot } from "../../src/store/saved";
 import { emptyBench } from "../lib/bench";
@@ -48,7 +48,7 @@ const mark = async (p: Person, submission: string, again = false) => {
 const grade = (id: string) => JSON.parse(sql(`select row_to_json(g) from grades g where submission_id = '${id}'`));
 
 before(async () => {
-  Object.assign(process.env, { NEXT_PUBLIC_SUPABASE_URL: API, NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: KEY, LAB_GRADER_KEY: sql("select private.new_grader_key()") });
+  Object.assign(process.env, { NEXT_PUBLIC_SUPABASE_URL: API, NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: KEY, LAB_GRADER_KEY: graderKey() });
   ({ POST } = await import("../../src/app/api/grade/route"));
   [prof, other, ali, sara, stranger] = await Promise.all([person("Prof", "instructor"), person("Other", "instructor"), person("Ali"), person("Sara"), person("Zaid")]);
   course = uuid();
@@ -183,14 +183,12 @@ test("marks come from the server's own solution; a forged hand-in gets none", as
   assert.equal((await POST(new Request("http://localhost/api/grade", { method: "POST", body: JSON.stringify({ submission: more.id }) }))).status, 400);
   no(await mark({ ...ali, token: `${ali.token}x` } as Person, good.id), "a made-up sign-in");
   assert.equal((await mark(prof, more.id)).status, 200, "an instructor's page has it marked when the student's did not");
-  // the old key is worth nothing after a new one was made
-  const old = process.env.LAB_GRADER_KEY;
-  const neu = sql("select private.new_grader_key()");
-  assert.equal((await mark(prof, good.id, true)).status, 403);
-  process.env.LAB_GRADER_KEY = neu;
+  // the old key is worth nothing after a new one was made (taken back afterwards: other suites use the old one)
+  const tried = sql(`select private.new_grader_key() as neu \\gset
+    select private.is_grader(:'neu'), private.is_grader('${process.env.LAB_GRADER_KEY}'), count(*), :'neu' ~ '^grader_[0-9a-f]{64}$' from private.grader;
+    rollback;`);
+  assert.equal(tried, "t|f|1|t");
   assert.equal((await mark(prof, good.id, true)).status, 200);
-  assert.notEqual(old, neu);
-  assert.equal(sql("select count(*) from private.grader"), "1");
 });
 
 test("what was not allowed is named and counts nothing until the instructor says otherwise", async () => {

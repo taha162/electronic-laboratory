@@ -260,7 +260,7 @@ function One({ h }: { h: Handed }) {
             {h.log.map((x, i) => (
               <li key={i} className={`${card} !py-1.5`}>
                 {s(`g_${x.what as "auto"}`, { n: nr(x.task) })}
-                {(x.what === "points" || x.what === "auto") && `: ${x.old ?? (x.what === "points" ? s("rulesSay") : "–")} ${lang === "ar" ? "←" : "→"} ${x.new ?? (x.what === "points" ? s("rulesSay") : "–")}`}
+                {(x.what === "points" || (x.what === "auto" && (x.old ?? x.new) !== null)) && `: ${x.old ?? (x.what === "points" ? s("rulesSay") : "–")} ${lang === "ar" ? "←" : "→"} ${x.new ?? (x.what === "points" ? s("rulesSay") : "–")}`}
                 {x.what === "accepted" && `: ${s(x.new === "true" ? "yes" : "no")}`}
                 <span className="block text-[var(--color-mute)]">
                   {x.what === "auto" && !x.actor ? s("rules") : <Actor id={x.actor} />} · {clock(lang, x.at)}

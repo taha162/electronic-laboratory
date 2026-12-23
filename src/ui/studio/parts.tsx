@@ -1,7 +1,9 @@
 "use client";
 /** What the instructor's pages are made of. */
 import { useId, useState } from "react";
-import { parseNum, show } from "@/lab/results";
+import { getModule } from "@/lab/modules";
+import { parseNum } from "@/lab/results";
+import type { Lang } from "@/store/bench";
 import { useT } from "../i18n";
 import { iso } from "../task/say";
 import { S, type SWord } from "./words";
@@ -106,7 +108,9 @@ export function Radios<T extends string>({ label, value, set, of, name }: { labe
     </fieldset>
   );
 }
-export const percent = (x: number) => `\u2066${show(+(x * 100).toFixed(x > 0 && x < 0.1 ? 1 : 0), 3)} %\u2069`;
+/** a board by the name printed on it; the free one has no number of its own */
+export const boardName = (id: string, lang: Lang) => ((m) => (id === "breadboard" ? m.name[lang] : m.code))(getModule(id));
+export const percent = (x: number) => `\u2066${+(x * 100).toFixed(x > 0 && x < 0.1 ? 1 : 0)} %\u2069`;
 /** a share as a bar; the figure always stands beside it in words */
 export const Bar = ({ x }: { x: number }) => (
   <span aria-hidden className="block h-2 overflow-hidden rounded-full bg-[var(--color-wash)]">
