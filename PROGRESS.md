@@ -61,7 +61,8 @@ All 58 steps keep their accepted readings in Teaching mode, the default.
 - `tests/thermal.test.ts`: build-up, cooling, zero power, levels, both speeds, failure at the predicted time, replacement, fuse, and no overload in any of the 58 steps.
 - `tests/modes.test.ts`: tolerances and meter limits, all 58 steps solved in Real Lab, results and wiring kept across modes, old and new saves, explanations of right and wrong wirings and no false complaint in the 58 steps, generator loading, current limit, probes, trigger, clipping, noise.
 - `npm run test:browser`: the four pages in English on a desktop and in Arabic on a phone, with fuse, short circuit, mode change, trigger, overheating and replacement.
-- Knob or cord to the next painted frame, 90th percentile, CPU slowed 4×: 28 / 61 ms with the views off, 46 / 69 ms with all of them on. An emulation, not a phone.
+- Knob or cord to the next painted frame, 90th percentile, CPU slowed 4×: 29 / 50 ms with the views off, 58 / 46 ms with all of them on. An emulation, not a phone.
+- First load of the page: 254 kB (P2: 237 kB). The instruments panel is fetched after the bench.
 
 ---
 

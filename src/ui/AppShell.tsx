@@ -14,7 +14,6 @@ import { ScopePanel } from "./ScopePanel";
 import { SavesPanel } from "./SavesPanel";
 import { PartsPanel } from "./PartsPanel";
 import { HelpPanel } from "./HelpPanel";
-import { InstrumentsPanel } from "./InstrumentsPanel";
 import { KnobSheet } from "./KnobSheet";
 import { IntroScreen } from "./IntroScreen";
 import { GeneratorChip } from "./GeneratorChip";
@@ -24,6 +23,10 @@ import { useLive } from "@/lab/live";
 import { useHeat } from "@/lab/heat";
 import { useT } from "./i18n";
 import { installAudioUnlock } from "@/audio/audio";
+
+// fetched when the bench is ready, so that it neither delays the first page nor its own first opening
+const loadInstruments = () => import("./InstrumentsPanel").then((m) => m.InstrumentsPanel);
+const InstrumentsPanel = dynamic(loadInstruments, { ssr: false });
 
 const LabScene = dynamic(() => import("@/bench2d/Bench2D"), {
   ssr: false,
@@ -51,6 +54,8 @@ export default function AppShell() {
     // automation / debugging handle
     const w = window as unknown as { __lab?: Record<string, unknown> };
     w.__lab = { ...(w.__lab ?? {}), bench: useBench, ui: useUi, sim: useSim, live: useLive, heat: useHeat, applyStep, EXPERIMENTS };
+    const later = setTimeout(() => void loadInstruments().catch(() => {}), 2500);
+    return () => clearTimeout(later);
   }, []);
   return (
     <main className="fixed inset-0 select-none">
