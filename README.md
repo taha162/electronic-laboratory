@@ -22,7 +22,8 @@ npm test                 # all regression suites (about two minutes)
 npm run test:sim         # quick solver checks against textbook results
 npm run test:boards      # printed traces against the module data
 npm run test:browser     # the production build in Chromium, desktop and phone (needs Playwright);
-                         # ONLY=hunt,guide,tour runs those parts alone
+                         # ONLY=hunt,guide,tour runs those parts alone; the parts are independent and
+                         # may run side by side, except `visit`, which measures time
 npm run baseline         # record new accepted step results, after explaining a change in PROGRESS.md
 ```
 
@@ -57,6 +58,9 @@ The KL-23001, KL-23002 and KL-23003 boards are laid out from photographs of the 
 * **Fault Hunt** – 11 benches with one hidden fault each: 8 in the circuit, 3 in the way it is measured. Measure freely, record evidence, name the cause, repair it. The marks count the whole way, not only the answer. Your own bench waits aside.
 * **Guide me** – looks at the circuit that is really wired, says what is wrong, missing or worth reading, and shows more each time you ask: a thought, the place, then the way of the cord. *Show me* wires a whole step, asks before it touches your own cords, and marks the ones it laid with dashes. Ctrl+Z / Ctrl+Y undo / redo the wiring.
 * **Tour** – about two minutes on a practice circuit, offered once and always there under Help.
+* **Without a connection** – after the first visit the lab is stored on the device and opens offline, with your work. Nothing is uploaded or synced; to move work to another device, export it as a file. Help shows the state and offers to install the app.
+* **Light or dark** – or as the device, under Help or the sun/moon button. The equipment keeps its real colours, the report stays white.
+* **Keyboard** – Tab to the bench, arrows from socket to socket, Enter to plug in or turn, Delete to remove a cord, + − 0 to zoom, Esc to leave.
 
 ## Architecture
 
@@ -91,6 +95,7 @@ src/draw/           printed faces as canvas-API drawings (panel, boards, meter s
                     fronts, 7-segment digits) and svgctx.ts, which records them as SVG
 src/bench2d/        the 2D bench: layout in mm, pan / pinch / double-tap viewport, trainer
                     sockets / knobs / meters, module board, scope, two multimeters, cords, guide, overlay of voltages and currents
+scripts/offline.mjs, sw.template.js   write public/sw.js after each build: the list of files kept on the device
 src/audio/          Web Audio foley, ambience and the simulated loudspeaker
 src/ui/             floating UI (Arabic RTL / English); lab/ holds the stages, charts and report
 ```

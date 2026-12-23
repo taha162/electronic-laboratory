@@ -1,6 +1,6 @@
 # Progress
 
-Current phase: **P5 – Fault Hunt, contextual guide, onboarding.** Implemented and tested locally; waiting for approval. P1 to P4 are merged. Phase P6 is not started.
+Current phase: **P6 – offline use, visual direction, dark mode, final mobile, language and accessibility pass.** This is the last phase. Implemented and tested locally; waiting for approval. P1 to P5 are merged.
 
 | Phase | State |
 | --- | --- |
@@ -8,8 +8,69 @@ Current phase: **P5 – Fault Hunt, contextual guide, onboarding.** Implemented 
 | P2 schematic, X-ray, current | done, merged, checked on the live site |
 | P3 thermal, instruments, sources, modes | done, merged, checked on the live site |
 | P4 experiment workflow, charts, reports, workspace | done, merged, checked on the live site |
-| P5 fault hunt, guide, onboarding | done on the feature branch, not merged |
-| P6 offline, visual pass, final accessibility | not started |
+| P5 fault hunt, guide, onboarding | done, merged, checked on the live site |
+| P6 offline, visual pass, final accessibility | done on the feature branch, not merged |
+
+The conditions of section 33 are reviewed one by one under [Acceptance criteria](#acceptance-criteria-section-33).
+
+## P6: completed
+
+**Offline (section 21)**
+- After the first visit the browser keeps a complete copy of the lab: 48 files, 610 kB to download. The bench, the simulator, all experiments, tables, charts, hunts and the report then work without a connection, also after closing the tab.
+- One copy belongs to one build. Files of two versions are never mixed. A new version takes over when no tab uses the old one any more, so an open bench never loses its files.
+- With a connection the newest page is asked for first; after four seconds without an answer the stored one opens.
+- Help says which state this device is in (being stored, ready, failed, not possible) and that everything stays on this device: there is no account, no upload and no sync. It offers to install the app where the browser can.
+- A part of the interface that does not load says so and can be tried again. Loading and failure look different.
+
+**Visual direction and dark mode (sections 22, 23)**
+- One set of colour tokens for all surfaces, with fixed meanings: active, warning, error, loading, success, disabled.
+- Light, dark, or as the device. It is chosen before the first paint, so nothing flashes. Changing it touches nothing of the bench: wiring, readings, results and undo are the same before and after.
+- Dark is its own set, not an inversion. Charts, schematic, X-ray and measurement colours have their own dark steps. The bench keeps the colours of the real equipment and is only dimmed. The report stays paper white, as it is printed.
+- No text below 11 px. Titles wrap instead of being cut.
+
+**Mobile, tablet, desktop (section 24)**
+- Every surface was gone through on desktop, phone, small phone, landscape phone and tablet, in both languages and both appearances, by a program and by eye.
+- Controls are at least 44 px on touch screens. On a tablet the seven cord colours became one button, so the dock keeps one row. No name label stays behind after a touch.
+- Scrolling a panel does not move the bench.
+
+**Languages (section 25)**
+- Colour names, sockets of the supply row and the breadboard, LED colours and all button names exist in both languages.
+- Numbers, units and words keep their order inside Arabic lines. The oscilloscope's keys stay English, as on the instrument.
+
+**Accessibility (section 26)**
+- The bench can be used from the keyboard: one Tab stop, arrows go from socket to socket, knob to knob and lead to lead, Enter does what a click does, Delete removes a cord, + and − zoom, Esc leaves. What the ring stands on is written beside it and announced.
+- Every control has a name and a visible focus. Knob sheets and panels take and give back the focus.
+- Text contrast is measured on every surface, at least 4.5 : 1 (3 : 1 for large text).
+- With *reduced motion* set, moving parts stand still.
+
+### Behaviour that changed in P6
+
+The solver, the boards and the accepted readings of the 58 steps are unchanged.
+
+| Before | Now | Why |
+| --- | --- | --- |
+| Panels were light only | light, dark or as the device | section 23 |
+| Seven colour buttons on a tablet | one button that opens them | section 24, the dock needed two rows |
+| The intro said 7 experiments | 8, counted from the catalogue | section 31 |
+| The sound button looked active all the time | it shows its state by its icon and name | section 22 |
+| "RUN/STOP" on the scope read "/RUN STOP" in Arabic; the solver's line mixed its numbers | both in the right order | correction |
+| Unused parts in the schematic were very pale (contrast 1.9) | readable grey | section 26 |
+
+### Test results of P6
+
+| Check | Result |
+| --- | --- |
+| Type check, production build | pass |
+| `npm test` | 556 / 556, none skipped (P5: 553) |
+| `npm run test:sim`, `npm run test:boards`, `scripts/exp-test.ts` | pass |
+| `npm run test:browser` 575 / 575 (P5: 434) |
+
+- `tests/access.test.ts`: from any socket the arrows reach any other, on every board in both layouts; every socket has a name in both languages.
+- Browser, new parts: `desk`, `touch`, `wide` (contrast, tap sizes, names, cut or overflowing text, foreign words on every surface), `keys` (a cord laid, coloured by name and removed without a mouse), `offline` (first visit, then no network, a reload, work still there; missing files; appearance).
+- **Speed is close to the limit when everything is on.** CPU slowed 4×, 90th percentile over 5 runs: views off, knob 26–37 ms and cord 37–54 ms. Schematic, voltages and currents all on, knob 46–148 ms and cord 75–105 ms. One of the five runs was over the limit of 100 ms, and the test failed in that run. P5, measured on the same machine right after, gave 91 and 155 ms for the same knob, so this is not new in P6. A trace shows our own code taking 5 ms per change and the page 40–60 ms; the rest is waiting for the browser to draw, which this machine does without a graphics chip. The limit of the test was not changed. Not measured on a real phone.
+- The parts ran side by side. Under that load four checks failed at first because they looked after a fixed short time; they now wait up to two seconds for the same condition, and the parts were run again.
+- Memory: the same work (14 experiments, all panels, undo) six times over took the heap from 10.3 to 11.8 MB, with smaller steps each time.
+- First load of the page: 256 kB (P5: 253 kB).
 
 ## P5: completed
 
@@ -226,18 +287,23 @@ The accepted readings of the 58 steps did not change in P2.
 
 ## Live site
 
-https://eleclab.vercel.app runs P4. `npm run test:browser` of P4 against it passed completely on 2026-12-23 (Chromium, desktop and emulated iPhone 13). It does **not** contain P5.
+https://eleclab.vercel.app runs P5. `npm run test:browser` of P5 against it passed completely on 2026-12-23, 434 / 434 (Chromium, desktop and emulated iPhone 13). It does **not** contain P6.
 
 ## Not verified
 
-- The deployed site with P5: it is not merged or deployed.
-- How well hints, tour and marks work for real students: nobody has tried them yet.
+- The deployed site with P6: it is not merged or deployed. This includes storing the offline copy from the real server.
+- A real iPhone or any Safari/WebKit. Everything was checked in Chromium, with emulated phones and tablets.
+- A real screen reader (VoiceOver, TalkBack, NVDA). Names, roles and announcements were checked in the page, not by ear.
+- Installing on a real Home Screen.
 - Printing from a real iPhone. The PDF was made and looked at in Chromium.
-- A real iPhone or Safari/WebKit, and a screen reader.
+- How well hints, tour and marks work for real students: nobody has tried them yet.
 - Agreement with the physical bench: no measurements of the real boards were available. Real Lab mode is an example of a real bench, not a copy of this one.
 
 ## Known limitations
 
+- The first visit needs a connection. Afterwards the browser may still delete the copy and the saved work, for example when space is short or, in Safari, after a week without a visit. Help says so.
+- An app added to an iPhone's Home Screen has its own storage: work done in the browser does not appear there. It can be moved with export and import.
+- With all views on, a knob can take longer than 100 ms on a slow device (see the test results of P6).
 - One of the 400 random test networks of the solver has no solution found; it is reported as such, not as a reading.
 - How two parallel cords share a current is assumed (0.05 Ω per cord); the screen says so.
 - The relay's contacts are not simulated. Parts that are only printed on the boards are left out of the schematic.
@@ -261,6 +327,11 @@ https://eleclab.vercel.app runs P4. `npm run test:browser` of P4 against it pass
 
 ## Decisions
 
+- The appearance is a setting of the device, not of an experiment: it is in no save and no undo.
+- The bench is dimmed in the dark, not recoloured: cords, sockets and displays are recognised by their real colours.
+- The report is always light, because it is a sheet of paper.
+- The offline copy never replaces a running version by itself.
+- Names printed on the equipment (AMPLITUDE, block a, RUN/STOP) stay in English in both languages.
 - Work stays on a feature branch. Merging, deploying and the next phase need approval.
 - Reference checks use independent code with the same part parameters; parameters are not tuned to make a test pass.
 - The multimeter's random last digit was removed: a display must equal the captured reading.
@@ -285,7 +356,11 @@ https://eleclab.vercel.app runs P4. `npm run test:browser` of P4 against it pass
 
 | Requirement | Reason | Needed to implement |
 | --- | --- | --- |
-| Verify P5 on the live site (28) | not deployed without approval | after deployment: `LAB_URL=https://eleclab.vercel.app/ npm run test:browser` |
+| Verify P6 on the live site (28) | not deployed without approval | after deployment: `LAB_URL=https://eleclab.vercel.app/ npm run test:browser` |
+| Zooming the page with the browser (24, 26) | a pinch belongs to the bench, and the document asks for no accidental browser zoom; the bench has its own zoom, but panel text cannot be enlarged by a pinch | a text size setting |
+| The schematic from the keyboard (24, 26) | its values are in the *Table* view, which can be reached | the bench's arrow keys for the schematic |
+| Moving an oscilloscope or a multimeter panel without a pointer (26) | they open in a place where they can be used | arrow keys on the title bar |
+| Check with Safari and screen readers (24, 26) | not available here | a real iPhone with VoiceOver |
 | Random or changing faults (12) | every challenge must be proven solvable; fixed ones are | proof of a solution for each variant, for example by the test suite |
 | Showing the ring on a printed part after a hunt (12) | parts printed on a board have no outline of their own; they are picked out in the schematic | outlines of the parts in the board data |
 | Tour offered again after a new version (18) | it is not to be forced on anyone; Help has it | – |
@@ -304,6 +379,47 @@ https://eleclab.vercel.app runs P4. `npm run test:browser` of P4 against it pass
 | Current limit of the generator beyond its 50 Ω, heat of the supplies (10) | no figures found | K&H service data |
 | Published data of LED, Zener, C1815, KL-23002 loads (6) | not found | data sheets of the fitted parts |
 | 44 px bench sockets at every zoom | the whole bench would not fit | nearest-socket picking is used instead; a chooser for close sockets |
+
+## Acceptance criteria (section 33)
+
+**Met** means tested here. **Met, with a limit** names what is missing. **Open** is not claimed.
+
+| Criterion | State | Basis |
+| --- | --- | --- |
+| **Scientific** | | |
+| Existing simulation behaviour preserved and validated | met | accepted readings of all 58 steps, independent solver, formulas |
+| Wiring and schematic synchronized | met | `schematic.test.ts`, browser part `views` |
+| X-ray reflects the solution | met | same nodes as the meters, `analysis.test.ts` |
+| Current view reflects branch currents | met, with a limit | the share of parallel cords is assumed, and the screen says so |
+| Thermal behaviour follows the model | met, with a limit | power is calculated; time constants and failure point are assumed |
+| Instruments respond to settings, connections, limits | met | `instruments.test.ts`, browser part `instruments` |
+| Scope waveforms and measurements agree with the signal | met, with a limit | no aliasing |
+| Hunts give real, reproducible conditions | met | all 11 in both modes |
+| Comparisons and charts use traceable values and formulas | met, with a limit | several part data are assumed ranges and marked |
+| No fabricated or contradictory readings | met | no solution means blank instruments; all views share one analysis |
+| **Educational** | | |
+| Predict, build, measure, analyze, explain | met | browser part `workspace` |
+| Useful theory-versus-measurement comparison | met | every table with a formula |
+| Tables and charts consistent | met | `work.test.ts`, `workspace` |
+| Reports reproduce state and measurements | met | same |
+| Guidance reacts to experiment and circuit | met, with a limit | on free circuits it only comments on supplies, parts and instruments |
+| Onboarding useful, optional, repeatable | met, with a limit | optional and repeatable are tested; no student has tried it |
+| Nothing silently removed | met | 8 experiments, 58 steps as before |
+| **UI and usability** | | |
+| Looks like a professional engineering product | open | a judgement for the lab's staff; screenshots were reviewed |
+| New panels integrate with the design | met | one set of tokens and controls |
+| Light and dark legible and consistent | met | contrast measured on every surface |
+| Arabic and English complete and correctly directed | met, with a limit | searched by program and by eye; not proofread by a second person |
+| Mobile, tablet, desktop usable | met, with a limit | emulated devices, no real iPhone or Safari |
+| No dependence on hover | met | touch tests |
+| Animations show states | met | none hides a delay; reduced motion respected |
+| Failures give feedback and recovery | met | missing files, no solution, broken save file |
+| **Reliability** | | |
+| Build, type check, regression tests | met | table above |
+| All step configurations validated | met | 58 of 58 |
+| No known serious regression | met, with a limit | a knob with all views on can pass 100 ms on a slow device, as in P5 |
+| Production verified as far as possible | met, with a limit | P5 fully on the live site; P6 is not deployed |
+| Remaining limitations documented | met | this file and `docs/SIMULATOR.md` |
 
 ---
 
