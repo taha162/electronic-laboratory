@@ -44,9 +44,10 @@ The KL-23001, KL-23002 and KL-23003 boards are laid out from photographs of the 
 * **Use the instruments** – tap a scope probe, ground clip or multimeter pen to pick it up, then tap a socket to clip it on (a scope's ground clip hangs from its probe). Turn knobs by dragging up/down or with the wheel, or tap one for a large control with the exact value. Each multimeter has its own function dial. Power switch on the right side of the KL-21001. Tap a reading to open *Instruments*: what each meter is connected to and why it reads what it reads, the state of every source, the heat of every part.
 * **Teaching and Real Lab modes** – Teaching uses printed values and explains the readings. Real Lab adds tolerances, meter errors and the oscilloscope's limits, so you see why a measurement differs from theory. Wiring and recorded results stay when you switch; each result keeps the mode it was taken in. The full table is in [docs/SIMULATOR.md](docs/SIMULATOR.md).
 * **FNIRSI oscilloscope** – the screen is a touch screen: RUN/STOP, AUTO SET, T/V cursors, MEASURE, SAVE PIC (PNG), SAVE WAVE (CSV); CTRL (or clicking the screen) opens the full control panel (V/div, coupling AC/DC/GND, position, time/div, trigger source/edge/level/mode auto-normal-single). Measurements: Vpp, Vmax, Vmin, Vavg, Vrms, frequency, period.
-* **Experiments** – Exp. 1–7 of the 2026-2027 manual (diode test & characteristics, clippers & clampers, rectifiers, BJT characteristics, CE amplifiers, CB / switch / cascade, FET characteristics; 54 steps) plus 4 steps of RC / RL integrator and differentiator circuits on block d of the KL-23002. Each step has instructions in Arabic and English, a “show me” auto-wiring, an electrical **wiring checker**, results tables you can fill with live readings, and plots.
+* **Experiments** – Exp. 1–7 of the 2026-2027 manual (diode test & characteristics, clippers & clampers, rectifiers, BJT characteristics, CE amplifiers, CB / switch / cascade, FET characteristics; 54 steps) plus 4 steps of RC / RL integrator and differentiator circuits on block d of the KL-23002. Seven stages lead from the goal to the report: predict, build (with “show me” auto-wiring and an electrical **wiring checker**), measure (a tap puts a live reading into the table, in the right unit), analyze (theory beside measurement, calculations, plots), explain.
+* **Report** – a formal laboratory report in Arabic or English with the wiring, settings, tables, comparisons, plots and your own words. It prints or saves as PDF; data export as CSV. What is not done is marked as not done.
 * **Custom circuits** – insert the universal breadboard module and place resistors, capacitors, inductors, diodes, Zeners, LEDs and transistors from the parts tray.
-* **Save** – the bench, instrument settings and result tables persist in the browser; named saves can be exported/imported as JSON.
+* **Save** – the bench, settings, results, predictions, waveforms and writing persist in the browser. Named saves say what they restore and can be exported and imported; files of older versions are migrated.
 * **Real consequences** – an overloaded supply goes into constant current and its voltage collapses; an ammeter across a supply blows its 400 mA fuse; a part heats up with the power calculated for it, cools when the power goes, and far above its rating burns out (open circuit, scorch mark) until you press *Replace*. Thermal time runs 5 times faster in Teaching mode, and the screen says so. When the simulator has no valid solution it says so and every instrument goes blank.
 * **Hear it** – wire a signal to the trainer's SPEAKER sockets and you hear the simulated voltage (clipping, rectification… all audible). Plugs, clips, knobs, switches and the scope have synthesised foley.
 * **Live schematic** – the circuit that is *really wired*, drawn beside the bench: a fixed layout per board with your cords on it. It follows every cord, part and board change. Tap a point, component or cord in it to read it; it is marked on the bench too. With *Inspect* on, a tap on the bench reads instead of wiring. *Path to…* shows how two places are joined electrically, or that they are not.
@@ -76,13 +77,17 @@ src/lab/
   dmm.ts, advice.ts multimeter ranges and accuracy; explanations of a reading
   thermal.ts, heat.ts   heat of parts and fuses, failure, replacement
   experiments.ts    experiment steps, reference wiring, result tables
+  study.ts          purpose, theory texts, predictions, guided questions of each experiment
+  theory.ts, evaluate.ts   formula, tolerance and verdict for every cell; derived quantities; progress
+  charts.ts, report.ts     plot data and the report as data; CSV
+  results.ts, work.ts      units and origin of a value; predictions, wirings, waveforms, answers
 src/scope/          FNIRSI screen renderer, trigger/acquisition, AUTO SET
 src/draw/           printed faces as canvas-API drawings (panel, boards, meter scales, instrument
                     fronts, 7-segment digits) and svgctx.ts, which records them as SVG
 src/bench2d/        the 2D bench: layout in mm, pan / pinch / double-tap viewport, trainer
                     sockets / knobs / meters, module board, scope, two multimeters, cords, guide, overlay of voltages and currents
 src/audio/          Web Audio foley, ambience and the simulated loudspeaker
-src/ui/             floating UI (Arabic RTL / English)
+src/ui/             floating UI (Arabic RTL / English); lab/ holds the stages, charts and report
 ```
 
 Adding a module or experiment only needs data: describe the board in `src/lab/modules/` (socket coordinates, printed traces, parts with models) — the printed artwork, sockets and netlist are generated from it — and add steps to `src/lab/experiments.ts`.

@@ -1,15 +1,74 @@
 # Progress
 
-Current phase: **P3 – thermal behaviour, instruments, sources, Teaching and Real Lab modes.** Implemented and tested locally; waiting for approval. P1 and P2 are merged. Phases P4–P6 are not started.
+Current phase: **P4 – experiment workflow, theory, charts, reports, workspace, saving.** Implemented and tested locally; waiting for approval. P1, P2 and P3 are merged. Phases P5 and P6 are not started.
 
 | Phase | State |
 | --- | --- |
 | P1 simulator audit | done, merged, checked on the live site |
 | P2 schematic, X-ray, current | done, merged, checked on the live site |
-| P3 thermal, instruments, sources, modes | done on the feature branch, not merged |
-| P4 experiment workflow, charts, reports, workspace | not started |
+| P3 thermal, instruments, sources, modes | done, merged, checked on the live site |
+| P4 experiment workflow, charts, reports, workspace | done on the feature branch, not merged |
 | P5 fault hunt, guide, onboarding | not started |
 | P6 offline, visual pass, final accessibility | not started |
+
+## P4: completed
+
+**Workflow and workspace (sections 13, 19)**
+- Each of the 8 experiments has one panel with seven stages: Goal, Predict, Build, Measure, Analyze, Explain, Report. Stage, circuit and step are kept per experiment and survive a reload.
+- Goal: purpose, theory, equations, what to look for, safety, and the circuits with their progress.
+- Predict is optional. Predictions are stored apart from results. Theory of a circuit stays hidden until they are kept or skipped; one made after a result is marked late.
+- Build: wrong wirings are possible. The wiring shown by *Show me* is noted and appears in the report. What to expect is hidden until asked for.
+- Measure: a tapped cell offers the readings that fit its unit, a calculation, or the theoretical value in rows meant for it. Each value keeps its origin: instrument, typed, calculated, theory. The wiring is stored with the reading. Waveforms can be recorded.
+- An experiment is complete only when the student says so. Until everything is there, it says that items are open. One without any result cannot be finished.
+- On an upright phone the panel stands low while measuring, so the bench stays in view.
+
+**Theory beside measurement (section 14)**
+- Every comparable cell and 56 derived quantities: equation, values used, ideal value, tolerance, uncertainty, difference, reasons. Rules: [docs/SIMULATOR.md](docs/SIMULATOR.md#theory-beside-the-measurements).
+
+**Charts (section 15)**
+- Characteristics, load lines, output families, gain and phase, waveforms, output against input, and comparisons across circuits. Each experiment has its own.
+- Points are read by touch, mouse or arrow keys. Every chart has a table of its values and a CSV export.
+
+**Report (section 16)**
+- University layout in Arabic or English with diagrams, the wiring as it was, settings, tables, comparisons, plots, error analysis, answers, discussion, conclusion and a list of what is open. It prints on A4 and saves as PDF through the browser; the data export as CSV.
+- Name, group, partners and date appear only if written. The report says that the readings come from a simulated bench.
+
+**Saving (section 20)**
+- Save format 2 with migration of format 1. A file exported by P3 and the browser storage of P3 are part of the tests.
+- The panel shows whether the present work is saved and what each save restores. Opening a save first keeps a copy of unsaved work. Success is reported only after the browser has stored it.
+- A damaged, empty or newer file is refused with a reason and changes nothing. Deleting and starting again ask first.
+
+### Behaviour that changed in P4
+
+The solver, the boards and the 58 steps are unchanged, and so are their accepted readings.
+
+| Before | Now | Why |
+| --- | --- | --- |
+| Circuit cards led to one page with steps, tables and a small plot | seven stages | section 13 |
+| The expected result stood under every step | hidden until asked for | section 13, no answers too early |
+| One general plot of two columns | plots made for each experiment | section 15 |
+| A reading was entered without regard to the column | converted to the column's unit, or not offered | a voltage cannot land in a current column |
+| Sweep tables were headed 0.5, 1, 1.5 … | V_DS = 0.5 V … | the header had no quantity |
+| Loading a save discarded unsaved work | an automatic copy is kept (the last four) | section 20 |
+| All panels were part of the first load | the experiment and saves panels load after the bench | speed |
+
+### Test results of P4
+
+| Check | Result |
+| --- | --- |
+| Type check, production build | pass |
+| `npm test` | 392 / 392, none skipped (P3: 352) |
+| `npm run test:sim`, `npm run test:boards`, `scripts/exp-test.ts` | pass |
+| `npm run test:browser` | 324 / 324 (P3: 205) |
+
+- `tests/labs-*.test.ts`: a scripted student does all 8 experiments in both modes on the simulated bench and fills every table. No comparison with theory comes out as different; those too small for the instrument say so.
+- `tests/study.test.ts`: texts in both languages, a prediction with an answer for every circuit, zero and missing values, late predictions, completion, empty reports, charts, CSV.
+- `tests/work.test.ts`: units, origins, migration of P3 files and storage, refused files, automatic copies, full storage.
+- `npm run test:browser`: a whole experiment from goal to report, in English on a desktop and in both languages on a phone, with reload, PDF, saves and files.
+- CPU slowed 4×, 90th percentile to the next painted frame: knob / cord 30 / 43 ms with the views off, 50 / 69 ms with all of them on; a typed value and another stage 43 and 59 ms. A direct comparison with the P3 build showed no difference for knobs and cords. An emulation, not a phone.
+- First load of the page: 247 kB (P3: 254 kB).
+
+---
 
 ## P3: completed
 
@@ -115,11 +174,12 @@ The accepted readings of the 58 steps did not change in P2.
 
 ## Live site
 
-https://eleclab.vercel.app runs P2. `npm run test:browser` against it passed completely on 2026-12-22 (Chromium, desktop and emulated iPhone 13). It does **not** contain P3.
+https://eleclab.vercel.app runs P3. `npm run test:browser` of P3 against it passed completely on 2026-12-23 (Chromium, desktop and emulated iPhone 13). It does **not** contain P4.
 
 ## Not verified
 
-- The deployed site with P3: it is not merged or deployed.
+- The deployed site with P4: it is not merged or deployed.
+- Printing from a real iPhone. The PDF was made and looked at in Chromium.
 - A real iPhone or Safari/WebKit, and a screen reader.
 - Agreement with the physical bench: no measurements of the real boards were available. Real Lab mode is an example of a real bench, not a copy of this one.
 
@@ -131,6 +191,10 @@ https://eleclab.vercel.app runs P2. `npm run test:browser` against it passed com
 - With very many cords a line that finds no free way is drawn straight and dashed across the others.
 - Numbers on the bench are small until it is zoomed in. The schematic, the table and the card show them larger.
 - Thermal time constants, the failure point, tolerances and the scope's noise are assumed.
+- Theory uses typical values where the fitted part is unknown (β, 2SK30A). Its ranges are therefore wide and are listed as assumed.
+- A waveform is stored with at most 281 points per channel, with the screen's extremes kept.
+- One wiring is stored per step: the last one a reading was taken on.
+- Guided questions were written for this app. They are marked as such beside the questions of the sheet.
 - Model simplifications and assumed values: [docs/SIMULATOR.md](docs/SIMULATOR.md).
 - Sockets are smaller than 44 px when the whole bench is in view. A tap picks the nearest socket, and zooming enlarges them.
 
@@ -147,6 +211,10 @@ https://eleclab.vercel.app runs P2. `npm run test:browser` against it passed com
 - The multimeter's random last digit was removed: a display must equal the captured reading.
 - Loading and burden stay on in Teaching mode: switching them off would hide why a wrong connection reads wrong.
 - Deviations in Real Lab are fixed by the part's name, so a measurement can be repeated.
+- Formulas for the comparison are separate from the simulator, so that one can show an error in the other.
+- A prediction within 25 % counts as matching; the table's own values are judged by tolerance.
+- Theory is hidden per circuit, not per experiment: a finished circuit can be analysed while others are open.
+- The student's name is not part of an exported save, so files can be passed on.
 - The mode does not take part in undo. A saved experiment restores its own.
 - The scope's GND coupling stays as a teaching aid although the FNIRSI has only AC and DC.
 - Schematic, X-ray, current and tables share one analysis of the last solution. Nothing is simulated twice.
@@ -158,7 +226,11 @@ https://eleclab.vercel.app runs P2. `npm run test:browser` against it passed com
 
 | Requirement | Reason | Needed to implement |
 | --- | --- | --- |
-| Verify P3 on the live site (28) | not deployed without approval | after deployment: `LAB_URL=https://eleclab.vercel.app/ npm run test:browser` |
+| Verify P4 on the live site (28) | not deployed without approval | after deployment: `LAB_URL=https://eleclab.vercel.app/ npm run test:browser` |
+| A PDF file without the print dialog (16) | Arabic shaping and vector plots in a PDF need a large library; the browser's own *Save as PDF* does both | a PDF library with an embedded Arabic font, or a server |
+| Editing or annotating the report itself (16) | the report shows the recorded work; it is changed in the stages | – |
+| Discussion text for ordinary results (16) | only the student may write it; the app lists possible reasons for differences | – |
+| Tables of words, such as "type" and "condition" (14) | not comparable with a formula | – |
 | Real current shares of parallel cords (5) | the solver joins cords without resistance | contact and cord resistances measured on the bench |
 | Published supply limits and part ratings (reference material) | not found | K&H service data, or measuring the bench |
 | Reverse breakdown of ordinary diodes and junctions (7) | outside the experiments' normal range | breakdown parameters per part |

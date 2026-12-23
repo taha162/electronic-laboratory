@@ -90,6 +90,24 @@ The circuit's physics is the same in both. Real Lab adds what makes one real ben
 * Thermal time runs 5 times faster in Teaching mode. The factor is on the screen.
 * Heat does not change the electrical behaviour until the part fails.
 
+## Theory beside the measurements
+
+The *Analyze* page and the report set each recorded value beside a formula (`src/lab/theory.ts`). The formulas are written for this purpose; they do not ask the simulator. A recorded value is never replaced or corrected.
+
+* **Inputs.** A formula uses the values printed on the board, the target of the sheet, typical values of the part, or the student's own readings (for example I_C = β·I_B with the measured I_B). Each comparison says which.
+* **Allowed difference.** The tolerance of the parts and of the formula itself, plus the uncertainty of the reading. For a typed value that is half of its last digit; for a Real Lab reading, the meter's error limit; for a calculated cell, what its inputs contribute.
+* **Verdicts.** *Within tolerance*, *outside tolerance*, or *too small for the instrument* when the instrument's own error is half of the expected value or more.
+* **No percentage** where theory gives zero or nearly zero, for angles, and for ranges. A value that cannot be calculated (missing input, division by zero) is named as such.
+* **Ideal value** (for example a diode without a drop) is listed where it differs from the realistic one.
+* A numeric **prediction** counts as matching within 25 % of theory: it is an estimate made before the calculation.
+* **Charts** plot recorded values only. Theory is a separate dashed line or a hollow marker. Points are joined only if they come from neighbouring rows of the table. Logarithmic axes leave out zero and negative values and say how many.
+
+## Saved work
+
+Format 2 (`mosul-elab/2`). A save holds wiring, parts, probes, knobs, instrument settings, power, damage, fuses and mode; the experiment, its stage, circuit and step; all results with their mode and origin; predictions, wirings at the time of a reading, waveforms (at most 281 points per channel) and written answers. The student's name and group stay in the browser and in the printed report; they are not part of a save.
+
+Files of format 1 are migrated on import, and the browser's storage at start. Their values have no recorded origin and are shown without a mark. A file of a newer format is refused with a reason.
+
 ## Tolerances checked by the tests
 
 | What | Reference | Limit |
@@ -131,6 +149,10 @@ No published figure was found for these. They are plausible values, not specific
 | Ratings without a source, thermal time constants, failure at 2.5 × the rated rise | see *Heat* | `src/lab/thermal.ts` |
 | Tolerances of parts and sources | see the mode table | `src/lab/realism.ts` |
 | Scope noise, 8 bits, probe capacitance | 0.018 div RMS, 256 levels, 100 pF / 15 pF | same |
+| β of the types, for the comparison with theory | C1815 120–400, 2N2904 40–160, 2N3904 70–300 | `HFE`, `src/lab/theory.ts` |
+| JFET 2SK30A, for the comparison | I_DSS 0.3–6.5 mA, V_GS(off) −0.4…−5 V | `src/lab/theory.ts` |
+| Junction voltages, for the comparison | V_BE 0.58–0.85 V by circuit; diode test Si 0.5–0.7, Ge 0.15–0.35, LED 1.6–2.2 V | same |
+| Allowed differences of the formulas | 5–35 % by quantity, listed beside each comparison | same |
 | Fuse curve | holds 400 mA, opens above 640 mA | `src/lab/thermal.ts` |
 
 ## Deliberate simplifications
