@@ -97,7 +97,7 @@ const wiresKey = (w: Snapshot["wires"]) => {
 /** everything that decides what is connected to what (not knobs, not cord colours) */
 export function wiringKey(s: Snapshot): string {
   const l = s.leads;
-  return [s.moduleId, wiresKey(s.wires), Object.values(l).join(), Object.keys(l).join(), s.power, s.dmmMode, s.dmm2Mode, s.customParts.map((p) => `${p.id},${p.kind},${p.value},${p.model},${p.gpins}`).join(";"), (s.damaged ?? []).join(), (s.fuses ?? []).join(), s.labMode].join("|");
+  return [s.moduleId, wiresKey(s.wires), Object.values(l).join(), Object.keys(l).join(), s.power, s.dmmMode, s.dmm2Mode, s.customParts.map((p) => `${p.id},${p.kind},${p.value},${p.model},${p.gpins}`).join(";"), (s.damaged ?? []).join(), (s.fuses ?? []).join(), s.labMode, (s.hidden ?? []).map((h) => h.el + h.what).join()].join("|");
 }
 
 /** the reading as it stands, or null while it does not belong to the present wiring */

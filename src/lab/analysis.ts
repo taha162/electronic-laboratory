@@ -337,7 +337,10 @@ export class Analysis {
       r: number;
     }
     const edges: E[] = [];
-    for (const w of s.wires) if (w.a !== w.b) edges.push({ id: w.id, a: w.a, b: w.b, r: R_CORD });
+    const broken = new Set((s.hidden ?? []).map((h) => h.el));
+    for (const w of s.wires)
+      if (broken.has(`w.${w.id}`)) this.cords.set(w.id, { id: w.id, a: w.a, b: w.b, i: [], shared: false, net: built.nodeOf(w.a) });
+      else if (w.a !== w.b) edges.push({ id: w.id, a: w.a, b: w.b, r: R_CORD });
     for (const [l, j] of Object.entries(s.leads)) if (j) edges.push({ id: `lead:${l}`, a: l, b: j, r: R_CORD });
     mod.traces.forEach((tr, t) => {
       let prev: string | null = null,

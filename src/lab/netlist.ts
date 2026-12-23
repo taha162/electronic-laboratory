@@ -265,6 +265,8 @@ export function fgSettings(knobs: Record<string, number>) {
 
 export function buildCircuit(s: Snapshot): BuiltCircuit {
   const damaged = new Set(s.damaged ?? []);
+  // faults nobody can see: a broken cord joins nothing, a part is open, shorted or the wrong way round
+  const hidden = new Map((s.hidden ?? []).map((h) => [h.el, h.what]));
   const mode: LabMode = s.labMode ?? "teach";
   const mod = getModule(s.moduleId);
   const uf = new UnionFind();
@@ -296,6 +298,7 @@ export function buildCircuit(s: Snapshot): BuiltCircuit {
   const degree = new Map<string, number>();
   const bump = (id: string) => degree.set(id, (degree.get(id) ?? 0) + 1);
   for (const w of s.wires) {
+    if (hidden.has(`w.${w.id}`)) continue;
     uf.union(w.a, w.b);
     bump(w.a);
     bump(w.b);
@@ -397,6 +400,10 @@ export function buildCircuit(s: Snapshot): BuiltCircuit {
     if (damaged.has(gid)) return; // burnt-out part = open circuit
     if (p.deco || p.kind === "SW" || p.kind === "EXT") return; // printed only / open push button / patched from the trainer
     const n = p.pins.map((pin) => pinNode(pin, prefix));
+    const fault = hidden.get(gid);
+    if (fault === "open") return;
+    if (fault === "short") return void els.push({ t: "R", id: gid, a: n[0], b: n[1], r: 0.05 });
+    if (fault === "reversed") n.reverse();
     // this very part against its print (1 in Teaching mode)
     const dev = deviation(mode, mod.id, gid, p);
     switch (p.kind) {
@@ -552,6 +559,7 @@ export function buildCircuit(s: Snapshot): BuiltCircuit {
     s.fuses,
     mode,
     s.scope?.ch.map((c) => c.probe),
+    s.hidden,
   ]);
   const nodeIndex = (id: string) => {
     const n0 = nodeOf(id);

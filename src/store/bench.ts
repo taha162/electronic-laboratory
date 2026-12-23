@@ -1,7 +1,7 @@
 "use client";
 import { create } from "zustand";
 import { persist, type PersistStorage, type StorageValue } from "zustand/middleware";
-import type { CustomPart, DmmId, LeadId, PartKind, Wire, WireColor } from "@/lab/types";
+import type { CustomPart, DmmId, HiddenFault, LeadId, PartKind, Wire, WireColor } from "@/lab/types";
 import type { LabMode } from "@/lab/realism";
 import { TRAINER_KNOBS } from "@/lab/trainer";
 import { MODULE_BY_ID, MODULE_KNOB_DEFAULTS, getModule } from "@/lab/modules";
@@ -57,6 +57,8 @@ export interface Snapshot {
   fuses?: DmmId[];
   /** Teaching or Real Lab (absent in saves from before phase 3: Teaching) */
   labMode?: LabMode;
+  /** faults put in by a Fault Hunt; never part of saved work */
+  hidden?: HiddenFault[];
 }
 
 /** per result table, the mode each filled cell was taken in: "t", "r", or empty when unknown */
@@ -864,5 +866,6 @@ export function snapshotOf(s: Snapshot): Snapshot {
     damaged: s.damaged ?? [],
     fuses: s.fuses ?? [],
     labMode: s.labMode ?? "teach",
+    ...(s.hidden?.length ? { hidden: s.hidden } : {}),
   };
 }

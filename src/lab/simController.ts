@@ -4,7 +4,7 @@ import { useEffect } from "react";
 import type { SimFailure, SimRequest, SimResult } from "@/sim/types";
 import { measure, type Measurement } from "@/sim/measure";
 import { buildCircuit, planTiming, SOURCE_LIMITS, type BuiltCircuit } from "./netlist";
-import { useBench, snapshotOf, type DmmMode } from "@/store/bench";
+import { useBench, snapshotOf, type DmmMode, type Snapshot } from "@/store/bench";
 import { getModule } from "./modules";
 import type { PartDef } from "./types";
 import { updateSpeaker } from "@/audio/audio";
@@ -121,8 +121,7 @@ export function readDvm(r: Readings, knobs: Record<string, number>, power: boole
 }
 
 /** parts of the inserted module + custom parts, by global element id */
-function partIndex() {
-  const st = useBench.getState();
+function partIndex(st: Snapshot) {
   const mod = getModule(st.moduleId);
   const idx = new Map<string, PartDef>();
   for (const p of mod.parts) {
@@ -137,7 +136,8 @@ function partIndex() {
 }
 
 export function computeReadings(res: SimResult, b: BuiltCircuit): Readings {
-  const st = useBench.getState();
+  // the bench the solution belongs to, which may already differ from the one on the table
+  const st = b.snap;
   const real = b.mode === "real";
   /** the fixed error of a panel meter in Real Lab mode (fraction, ASSUMED limits) */
   const off = (id: string, tol: number) => (real ? 1 + tol * scatter(`KL-21001/${id}`) : 1);
@@ -201,7 +201,7 @@ export function computeReadings(res: SimResult, b: BuiltCircuit): Readings {
   }
 
   // overheating components
-  const parts = partIndex();
+  const parts = partIndex(st);
   const agg = new Map<string, { p: PartDef; power: number }>();
   for (const [id, pw] of Object.entries(res.power)) {
     const part = parts.get(id);

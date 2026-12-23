@@ -148,6 +148,15 @@ export interface Wire {
   kind: "wire" | "clip";
 }
 
+/**
+ * A fault that nothing on the bench shows (Fault Hunt). `el` is a part ("m.R1") or a cord ("w.<id>");
+ * a cord can only be broken inside. The simulator treats it as what it is; the views do not name it.
+ */
+export interface HiddenFault {
+  el: string;
+  what: "open" | "short" | "reversed";
+}
+
 /** instrument lead terminals that can be attached to a jack */
 export type LeadId = "osc.ch1" | "osc.ch1g" | "osc.ch2" | "osc.ch2g" | "dmm.v" | "dmm.com" | "dmm2.v" | "dmm2.com";
 /** the two multimeters on the bench */
