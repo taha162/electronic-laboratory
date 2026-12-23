@@ -1,7 +1,7 @@
 "use client";
 /** "Guide me": one remark about the bench as it is now, and more of it only when asked. */
 import { useEffect } from "react";
-import { useBench } from "@/store/bench";
+import { lent, useBench } from "@/store/bench";
 import { useSim } from "@/lab/simController";
 import { useLive } from "@/lab/live";
 import type { Act } from "@/lab/guide";
@@ -62,7 +62,7 @@ function reveal(ids: string[]) {
 
 export function GuideCard() {
   const lang = useBench((s) => s.lang);
-  const stash = useBench((s) => !!s.stash);
+  const stash = useBench(lent);
   const power = useBench((s) => s.power);
   const { issue, level } = useGuide();
   const { phone, landscape } = usePhone();

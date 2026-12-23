@@ -78,3 +78,5 @@ export function graderKey(): string {
   sql(`insert into private.grader (hash) values (sha256(convert_to('${k}', 'utf8'))) on conflict (one) do update set hash = excluded.hash`);
   return k;
 }
+/** a shared bench with almost nothing on it */
+export const start = (id: string, title: string, state: [string, unknown][] = [["module", "kl23001"], ["power", true]]) => ({ p_id: id, p_title: title, p_course: null, p_experiment: null, p_client: uuid(), p_state: state });

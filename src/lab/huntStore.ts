@@ -2,6 +2,7 @@
 /** The challenge that is on the bench: the student's readings and answers, kept over a reload. */
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
+import { t } from "@/ui/i18n";
 import { flushStorage, useBench, type Snapshot } from "@/store/bench";
 import { fixed } from "./dmm";
 import { fmtEng } from "@/sim/measure";
@@ -64,7 +65,7 @@ if (typeof window !== "undefined") {
   useHunt.subscribe(veil);
   veil();
   // a bench left behind by a tour, or by a challenge that is no longer known, goes back to its owner
-  if (bench().stash && bench().stash!.by !== "review" && !get().id) bench().returnBench();
+  if (bench().stash && !["review", "shared"].includes(bench().stash!.by) && !get().id) bench().returnBench();
 }
 
 const put = (s: Snapshot, labMode: Snapshot["labMode"]) => {
@@ -74,6 +75,7 @@ const put = (s: Snapshot, labMode: Snapshot["labMode"]) => {
   flushStorage();
 };
 export function startHunt(id: string) {
+  if (bench().stash?.by === "shared") return bench().notify(t(bench().lang, "sharedBusy"));
   put(foundBench(HUNT_BY_ID[id]), bench().labMode);
   set({ id, ...FRESH });
   if (bench().panel !== "hunt") bench().setPanel("hunt");

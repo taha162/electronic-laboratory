@@ -2,7 +2,7 @@
 import { Icon } from "./icons";
 import { StatusHint } from "./Hud";
 import { useEffect, useRef, useState } from "react";
-import { useBench } from "@/store/bench";
+import { canRedo, canUndo, lent, useBench } from "@/store/bench";
 import { MODULES } from "@/lab/modules";
 import type { WireColor } from "@/lab/types";
 import { PLASTIC_COLORS } from "@/draw/colors";
@@ -19,9 +19,9 @@ export function Dock() {
   const power = useBench((s) => s.power);
   const moduleId = useBench((s) => s.moduleId);
   const nWires = useBench((s) => s.wires.length);
-  const borrowed = useBench((s) => !!s.stash);
-  const canUndo = useBench((s) => s.past.length > 0);
-  const canRedo = useBench((s) => s.future.length > 0);
+  const borrowed = useBench(lent);
+  const undoable = useBench(canUndo);
+  const redoable = useBench(canRedo);
   const st = useBench.getState();
   const [view, setView] = useState<string>("seat");
   // on a phone on its side the schematic takes the start half of the screen, with the view chips
@@ -88,7 +88,7 @@ export function Dock() {
             <span className="inline-block h-[18px] w-[18px] rounded-full" style={{ background: PLASTIC_COLORS[color], boxShadow: "inset 0 0 0 1px var(--swatch-rim)" }} />
             {t("s_wire")}
           </button>
-          <button className="btn key-cap" disabled={!canUndo} onClick={() => st.undo()} aria-label={t("undo")}>
+          <button className="btn key-cap" disabled={!undoable} onClick={() => st.undo()} aria-label={t("undo")}>
             <Icon name="undo" size={18} />
             {t("undo")}
           </button>
@@ -124,10 +124,10 @@ export function Dock() {
           </button>
         )}
         <span className="h-6 w-px bg-[var(--color-edge)]" />
-        <button className="btn btn-ghost !px-2" disabled={!canUndo} onClick={() => st.undo()} aria-label={t("undo")} title={`${t("undo")} (Ctrl+Z)`}>
+        <button className="btn btn-ghost !px-2" disabled={!undoable} onClick={() => st.undo()} aria-label={t("undo")} title={`${t("undo")} (Ctrl+Z)`}>
           <Icon name="undo" />
         </button>
-        <button className="btn btn-ghost !px-2" disabled={!canRedo} onClick={() => st.redo()} aria-label={t("redo")} title={`${t("redo")} (Ctrl+Y)`}>
+        <button className="btn btn-ghost !px-2" disabled={!redoable} onClick={() => st.redo()} aria-label={t("redo")} title={`${t("redo")} (Ctrl+Y)`}>
           <Icon name="redo" />
         </button>
         <button className="btn btn-ghost" disabled={!nWires} onClick={() => st.clearWires()} aria-label={`${t("clearAll")} (${nWires})`} title={t("clearAll")}>

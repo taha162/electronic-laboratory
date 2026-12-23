@@ -25,7 +25,7 @@ export interface DevicePose {
   rot: number;
 }
 
-export type PanelId = "none" | "scope" | "dmm" | "experiment" | "saves" | "parts" | "help" | "hunt" | "micro" | "design" | "account" | "task";
+export type PanelId = "none" | "scope" | "dmm" | "experiment" | "saves" | "parts" | "help" | "hunt" | "micro" | "design" | "account" | "task" | "share";
 
 export interface Placing {
   kind: PartKind;
@@ -53,15 +53,25 @@ export const DEFAULT_DEVICES: Record<"osc" | "dmm", DevicePose> = {
   dmm: { x: 0.38, z: 0.3, rot: -0.22 },
 };
 
-/** the student's own bench while a challenge or the tour has the table */
+/** the student's own bench while a challenge, the tour, a hand-in or a shared bench has the table */
 export interface Stash {
-  by: "hunt" | "tour" | "review";
+  by: "hunt" | "tour" | "review" | "shared";
+  /** what the shared bench is called */
+  title?: string;
   snap: Snapshot;
   experimentId: string | null;
   step: number;
   design?: DesignRecord | null;
   task?: TaskRecord | null;
 }
+
+/** the table is lent for something that is not to be changed freely; a shared bench is worked on like one's own */
+export const lent = (s: Pick<BenchState, "stash">) => !!s.stash && s.stash.by !== "shared";
+/**
+ * On a shared bench undo takes back one's own changes only, which the wiring as it was cannot say:
+ * the shared bench then answers for it (ui/share/store.ts).
+ */
+export const ownSteps: { undo: (() => void) | null; redo: (() => void) | null } = { undo: null, redo: null };
 
 const HANDS_FREE = { pending: null, heldLead: null, selectedWire: null, placing: null };
 
@@ -96,6 +106,8 @@ export interface BenchState extends Snapshot {
   /** undo / redo history of the wiring (not persisted) */
   past: HistoryEntry[];
   future: HistoryEntry[];
+  /** on a shared bench: how many of one's own changes can be taken back and made again */
+  mine: { undo: number; redo: number } | null;
   sound: boolean;
 
   undo(): void;
@@ -220,6 +232,8 @@ export const savedAs = (s: BenchState): SavedExperiment | undefined => {
   return s.saves.find((x) => content(x) === now);
 };
 const hasTask = (t: TaskRecord | null) => !!t && (Object.keys(t.readings).length > 0 || Object.values(t.answers).some((v) => v.trim()));
+export const canUndo = (s: BenchState) => (s.mine ? s.mine.undo : s.past.length) > 0;
+export const canRedo = (s: BenchState) => (s.mine ? s.mine.redo : s.future.length) > 0;
 /** something would be lost if other work were opened over this */
 export const worthKeeping = (s: BenchState) => {
   const c = currentSave(s);
@@ -326,10 +340,11 @@ export const useBench = create<BenchState>()(
       toast: null,
       past: [],
       future: [],
+      mine: null,
       sound: true,
 
       undo: () =>
-        set((s) => {
+        ownSteps.undo ? ownSteps.undo() : set((s) => {
           const prev = s.past[s.past.length - 1];
           if (!prev) return {};
           return {
@@ -342,7 +357,7 @@ export const useBench = create<BenchState>()(
           };
         }),
       redo: () =>
-        set((s) => {
+        ownSteps.redo ? ownSteps.redo() : set((s) => {
           const nxt = s.future[s.future.length - 1];
           if (!nxt) return {};
           return {
@@ -367,7 +382,7 @@ export const useBench = create<BenchState>()(
       setKnob: (id, v) => void (get().may({ k: "knob", id }) && set((s) => ({ knobs: { ...s.knobs, [id]: v } }))),
       setPower: (power) => set({ power }),
       setModule: (id) =>
-        void ((id === get().moduleId || get().may({ k: "board" })) && set((s) => (s.stash ? {} : {
+        void ((id === get().moduleId || get().may({ k: "board" })) && set((s) => (lent(s) ? {} : {
           ...(s.moduleId !== id ? hist(s) : {}),
           moduleId: id,
           wires: s.wires.filter((w) => !w.a.startsWith("m:") && !w.b.startsWith("m:")),

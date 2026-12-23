@@ -29,6 +29,7 @@ function Nameplate({ compact, bare }: { compact: boolean; bare: boolean }) {
   const step = useBench((s) => s.step);
   const hunting = useBench((s) => s.stash?.by === "hunt");
   const task = useBench((s) => (s.stash ? null : s.task?.spec.title));
+  const shared = useBench((s) => (s.stash?.by === "shared" ? s.stash.title : undefined));
   const exp = expId ? EXPERIMENT_BY_ID[expId] : null;
   return (
     <div className={`glass pointer-events-auto flex min-w-0 shrink items-center rounded-[1.1rem] ${bare ? "p-1.5" : compact ? "gap-2 py-1.5 pe-3 ps-1.5" : "gap-2.5 py-1.5 pe-4 ps-1.5"}`}>
@@ -38,7 +39,7 @@ function Nameplate({ compact, bare }: { compact: boolean; bare: boolean }) {
         <div className={`truncate font-semibold ${compact ? "text-[12.5px]" : "text-[13.5px]"}`}>{compact ? (lang === "ar" ? "مختبر الدوائر" : "Circuits Lab") : t("appTitle")}</div>
         {!compact && (
           <div className="truncate text-[11px] text-[var(--color-mute)]">
-            {hunting ? t("hunt") : task ? `${t("task")}: ${task}` : exp ? `${lang === "ar" ? "التجربة" : "Exp."} ${exp.no} · ${exp.title[lang]} · ${t("step")} ${step + 1}/${exp.steps.length}` : t("appSub")}
+            {hunting ? t("hunt") : shared !== undefined ? `${t("share")}: ${shared}` : task ? `${t("task")}: ${task}` : exp ? `${lang === "ar" ? "التجربة" : "Exp."} ${exp.no} · ${exp.title[lang]} · ${t("step")} ${step + 1}/${exp.steps.length}` : t("appSub")}
           </div>
         )}
       </div>
@@ -113,6 +114,11 @@ export function TopBar() {
       <button className="btn btn-ghost" data-theme-switch aria-label={t(dark ? "toLight" : "toDark")} title={t(dark ? "toLight" : "toDark")} onClick={() => useTheme.getState().choose(dark ? "light" : "dark")}>
         <Icon name={dark ? "sun" : "moon"} /> {phone && <span>{t(dark ? "toLight" : "toDark")}</span>}
       </button>
+      {CLOUD && !hunting && (
+        <button className="btn btn-ghost" data-share data-on={panel === "share"} aria-label={t("share")} title={t("share")} onClick={() => st.setPanel("share")}>
+          <Icon name="share" /> {phone && <span>{t("share")}</span>}
+        </button>
+      )}
       {CLOUD && (
         <button className="btn btn-ghost" data-account data-on={panel === "account"} aria-label={t("account")} title={t("account")} onClick={() => st.setPanel("account")}>
           <Icon name="account" /> {phone && <span>{t("s_account")}</span>}

@@ -1,6 +1,6 @@
 "use client";
 /** The readings of whatever is selected on the bench or in the schematic, and the path between two selections. */
-import { useBench } from "@/store/bench";
+import { lent, useBench } from "@/store/bench";
 import type { Analysis, Combo, Net, PartInfo, Path, Stats, Target } from "@/lab/analysis";
 import { jackLabel, leadName } from "@/lab/experimentActions";
 import { useLive } from "@/lab/live";
@@ -198,7 +198,7 @@ function PartCard({ p, an }: { p: PartInfo; an: Analysis }) {
   const live = p.state === "active" || p.state === "idle" || p.state === "short";
   const rows = partRows(p, an, t, live ? an.power(p) : null);
   // a loose part of the student's own can be exchanged for another of the drawer
-  const own = useBench((s) => (s.stash || !p.id.startsWith("u.") ? undefined : s.customParts.find((x) => `u.${x.id}` === p.id && (valuesOf(x.kind) || (MODELS_OF[x.kind]?.length ?? 0) > 1))));
+  const own = useBench((s) => (lent(s) || !p.id.startsWith("u.") ? undefined : s.customParts.find((x) => `u.${x.id}` === p.id && (valuesOf(x.kind) || (MODELS_OF[x.kind]?.length ?? 0) > 1))));
   return (
     <>
       <p className="mb-2 text-[12px] text-[var(--color-mute)]">
@@ -316,6 +316,7 @@ export function Inspector({ an, path }: { an: Analysis | null; path: Path | null
   const sel = useLive((s) => s.sel),
     sel2 = useLive((s) => s.sel2),
     picking = useLive((s) => s.picking);
+  const shared = useBench((s) => s.stash?.by === "shared");
   if (!sel) return null;
   const L = useLive.getState();
   const part = sel.kind === "part" ? an?.parts.get(sel.id) : null;
@@ -332,6 +333,11 @@ export function Inspector({ an, path }: { an: Analysis | null; path: Path | null
         <button className="btn btn-ghost" data-on={picking} aria-pressed={picking} onClick={() => L.setPicking(!picking)}>
           <Icon name="route" size={16} /> {t("pathTo")}
         </button>
+        {shared && (
+          <button className="btn btn-ghost" data-comment onClick={() => void import("./share/store").then((m) => m.talkAbout(sel))}>
+            <Icon name="note" size={16} /> {t("commentOn")}
+          </button>
+        )}
         <button className="btn btn-ghost icon-btn !rounded-full" aria-label={t("close")} onClick={() => L.select(null)}>
           <Icon name="close" size={16} />
         </button>

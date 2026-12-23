@@ -36,6 +36,8 @@ const HuntPanel = part(() => import("./HuntPanel").then((m) => m.HuntPanel), "pa
 const MicroPanel = part(() => import("./micro/MicroPanel").then((m) => m.MicroPanel), "panel");
 const DesignPanel = part(() => import("./design/DesignPanel").then((m) => m.DesignPanel), "panel");
 const AccountPanel = part(() => import("./cloud/AccountPanel").then((m) => m.AccountPanel), "panel");
+const SharePanel = part(() => import("./share/SharePanel").then((m) => m.SharePanel), "panel");
+const ShareBar = part(() => import("./share/ShareBar").then((m) => m.ShareBar));
 const TaskPanel = part(() => import("./task/TaskPanel").then((m) => m.TaskPanel), "panel");
 const GuideCard = part(() => import("./GuideCard").then((m) => m.GuideCard));
 const Spotlight = part(() => import("./Coach").then((m) => m.Spotlight));
@@ -69,6 +71,7 @@ export default function AppShell() {
   const panel = useBench((s) => s.panel);
   const moduleId = useBench((s) => s.moduleId);
   const reviewing = useBench((s) => s.stash?.by === "review");
+  const shared = useBench((s) => s.stash?.by === "shared");
   const guide = useUi((s) => s.guide);
   const marked = useUi((s) => !!s.mark?.sels.length);
   const tour = useTour();
@@ -93,7 +96,11 @@ export default function AppShell() {
     setHydrated(true);
     // a challenge goes on after a reload; a borrowed bench without one goes back to its owner
     if (useBench.getState().stash?.by === "review") useBench.getState().returnBench();
-    if (useBench.getState().stash) void import("@/lab/huntStore").catch(() => {});
+    if (useBench.getState().stash?.by === "shared") {
+      // a shared bench goes on after a reload; if its part of the lab cannot be fetched, the bench is one's own again
+      if (CLOUD) void import("./share/store").then((m) => m.resume()).catch(() => useBench.getState().returnBench());
+      else useBench.getState().returnBench();
+    } else if (useBench.getState().stash) void import("@/lab/huntStore").catch(() => {});
     // hand-ins that could not be sent yet
     if (CLOUD) {
       const waiting = () => localStorage.getItem("mosul-elab-outbox") && void import("./task/outbox").then((m) => m.flush()).catch(() => {});
@@ -103,10 +110,11 @@ export default function AppShell() {
     }
     // a link to a course; the part after # is never sent to a server
     if (CLOUD && location.hash.startsWith("#join=")) useBench.setState({ panel: "account" });
+    if (CLOUD && location.hash.startsWith("#bench=")) useBench.setState({ panel: "share" });
     // automation / debugging handle
     const w = window as unknown as { __lab?: Record<string, unknown> };
     w.__lab = { ...(w.__lab ?? {}), bench: useBench, ui: useUi, sim: useSim, live: useLive, heat: useHeat, applyStep, EXPERIMENTS, circuit: () => circuitVersion(useBench.getState()) };
-    const later = setTimeout(() => void Promise.all([ExperimentPanel, SavesPanel, InstrumentsPanel, HuntPanel, MicroPanel, DesignPanel, GuideCard, ...(CLOUD || useBench.getState().task ? [AccountPanel, TaskPanel] : [])].map((p) => p.get())).catch(() => {}), 1500);
+    const later = setTimeout(() => void Promise.all([ExperimentPanel, SavesPanel, InstrumentsPanel, HuntPanel, MicroPanel, DesignPanel, GuideCard, ...(CLOUD || useBench.getState().task ? [AccountPanel, TaskPanel] : []), ...(CLOUD ? [SharePanel] : [])].map((p) => p.get())).catch(() => {}), 1500);
     return () => clearTimeout(later);
   }, []);
   return (
@@ -136,7 +144,9 @@ export default function AppShell() {
           {panel === "design" && <DesignPanel />}
           {panel === "account" && CLOUD && <AccountPanel />}
           {panel === "task" && <TaskPanel />}
+          {panel === "share" && CLOUD && <SharePanel />}
           {reviewing && <ReviewBar />}
+          {shared && <ShareBar />}
           {panel === "dmm" && <InstrumentsPanel />}
           {(panel === "parts" || (panel === "none" && moduleId === "breadboard")) && <PartsPanel />}
         </>

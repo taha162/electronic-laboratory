@@ -33,7 +33,7 @@ export function Alerts() {
   return (
     // on a wide screen the lines stand in what an open panel (end) and the schematic (start) leave free
     <div
-      className={`pointer-events-none absolute inset-x-0 top-[6.3rem] z-20 flex flex-col items-center gap-1.5 px-2 text-[13px] md:top-[var(--top-h,4.4rem)] md:text-sm [@media(max-height:519px)]:top-[4.4rem] [&>*]:pointer-events-auto ${
+      className={`pointer-events-none absolute inset-x-0 top-[calc(6.3rem+var(--share-h,0px))] z-20 flex flex-col items-center gap-1.5 px-2 text-[13px] md:top-[calc(var(--top-h,4.4rem)+var(--share-h,0px))] md:text-sm [@media(max-height:519px)]:top-[calc(4.4rem+var(--share-h,0px))] [&>*]:pointer-events-auto ${
         panel ? "md:end-[31rem]" : ""
       } ${drawing ? "md:start-[calc(max(21rem,min(44rem,46vw))+0.9rem)] md:max-xl:top-[calc(var(--top-h,4.4rem)+11.2rem)]" : ""}`}
     >

@@ -8,11 +8,11 @@ import { useT } from "./i18n";
  * A part of the interface that is fetched on its own. While it comes, the place says so; if it cannot
  * be fetched, the bench keeps working and the part can be asked for again.
  */
-export function part(load: () => Promise<ComponentType>, place: "panel" | "quiet" = "quiet", tell?: (again: (() => void) | null) => void) {
-  let got: ComponentType | null = null;
+export function part<P extends object = object>(load: () => Promise<ComponentType<P>>, place: "panel" | "quiet" = "quiet", tell?: (again: (() => void) | null) => void) {
+  let got: ComponentType<P> | null = null;
   const get = () => load().then((C) => (got = C));
-  function Part() {
-    const [C, setC] = useState<ComponentType | null>(() => got);
+  function Part(props: P) {
+    const [C, setC] = useState<ComponentType<P> | null>(() => got);
     const [bad, setBad] = useState(false);
     const [turn, setTurn] = useState(0);
     const { t } = useT();
@@ -33,7 +33,7 @@ export function part(load: () => Promise<ComponentType>, place: "panel" | "quiet
         here = false;
       };
     }, [turn, C]);
-    if (C) return <C />;
+    if (C) return <C {...props} />;
     return place === "panel" ? <Waiting bad={bad} again={() => setTurn(turn + 1)} /> : null;
   }
   return Object.assign(Part, { get });
