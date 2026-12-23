@@ -652,7 +652,7 @@ async function views(kind, lang) {
   for (const [id, i] of steps.filter((_, k) => k % 3 === (lang === "en" ? 0 : 1))) {
     await step(id, i);
     // the drawing follows just after the solution; if it stays hidden, that is found below
-    await soon(() => lab(page, () => !/Calculating|جارٍ/.test(document.querySelector("[data-analysis-dock]").textContent)));
+    await soon(() => lab(page, () => !/Calculating|جارٍ/.test(document.querySelector("[data-analysis-dock]").textContent) && [...document.querySelectorAll("[data-schematic] text")].some((t) => /\d m?V$/.test(t.textContent.trim()) || /float|عائم/.test(t.textContent))));
     const s = await lab(page, (phone) => {
       const d = document.querySelector("[data-analysis-dock]"),
         r = d.getBoundingClientRect();
@@ -1114,7 +1114,7 @@ async function visit() {
 /** parts that do not depend on each other; ONLY=hunt,tour runs those alone. `visit` measures time and must run by itself */
 /** names printed on the instruments and boards, symbols and file formats: the same in both languages */
 const PRINTED = new Set(
-  "tjd Vpp RMS KHz MHz block DMM GND BJT JFET MOSFET NPN PNP VCE VCB VBE VDS VGS IDS KL- COM CSV PDF FNIRSI Pro'sKit OFF AMPLITUDE FREQUENCY FUNCTION RANGE SELECT RUN STOP AUTO SET MEASURE CTRL Ctrl Delete Enter Tab Esc Escape V-I Clipper Clamper Vp-p kHz VCC FET IDSS off LED VAC ADJUST POWER DVM MNA SPEAKER LOAD LINE CDS NMOS TTL Instagram JavaScript HOLD LIGHT Home Safari Chrome Share NRMS EXT INT ALT SAVE PIC WAVE CURSOR".split(" "),
+  "tjd Vpp RMS KHz MHz block DMM GND BJT JFET MOSFET NPN PNP VAK VCE VCB VBE VDS VGS IDS KL- COM CSV PDF FNIRSI Pro'sKit OFF AMPLITUDE FREQUENCY FUNCTION RANGE SELECT RUN STOP AUTO SET MEASURE CTRL Ctrl Delete Enter Tab Esc Escape V-I Clipper Clamper Vp-p kHz VCC FET IDSS off LED VAC ADJUST POWER DVM MNA SPEAKER LOAD LINE CDS NMOS TTL Instagram JavaScript HOLD LIGHT Home Safari Chrome Share NRMS EXT INT ALT SAVE PIC WAVE CURSOR".split(" "),
 );
 /** every surface in one language on one screen, in both appearances */
 async function surfaces(kind, lang) {
@@ -1409,7 +1409,204 @@ async function still() {
   await ctx.close();
 }
 
+/** the Physics Microscope: what it shows is what the solver says, and nothing it does touches the bench */
+async function micro(kind, lang) {
+  // a solver that can be held back, to see what is shown until its answer comes
+  const hold = (p) => p.addInitScript(() => {
+    const send = Worker.prototype.postMessage;
+    Worker.prototype.postMessage = function (...a) {
+      setTimeout(() => send.apply(this, a), window.__hold ?? 0);
+    };
+  });
+  const { ctx, page, problems } = await open(kind, { prepare: hold });
+  const say = `${kind}/${lang} microscope:`;
+  const T = (en, ar) => (lang === "en" ? en : ar);
+  await ready(page);
+  const step = async (id, i) => {
+    const v = await lab(page, () => window.__lab.sim.getState().version);
+    await lab(page, ([id, i, lang]) => {
+      const { bench, EXPERIMENTS, applyStep } = window.__lab;
+      bench.getState().setLang(lang);
+      const e = EXPERIMENTS.find((e) => e.id === id);
+      // a step builds on those before it
+      for (let k = 0; k <= i; k++) applyStep(e.steps[k].module ?? e.module, e.steps[k]);
+    }, [id, i, lang]);
+    await page.waitForFunction((v) => window.__lab.sim.getState().version > v, v, { timeout: 5000 }).catch(() => {});
+    await settled(page);
+  };
+  const page_ = () => page.locator("#micro-page");
+  const level = (x) => page.locator(`#micro-${x}`).click();
+  /** the number written beside a quantity, in volts or amperes */
+  const shown = (id) => lab(page, (id) => {
+    const s = document.querySelector(`[data-kind=calc] [data-qty="${id}"] dd`)?.textContent.trim();
+    if (!s) return null;
+    const m = s.replace("−", "-").match(/^(-?[\d.]+)\s*([mµnpk]?)/);
+    return Number(m[1]) * ({ m: 1e-3, µ: 1e-6, n: 1e-9, p: 1e-12, k: 1e3 }[m[2]] ?? 1);
+  }, id);
+  const near = (a, b) => a !== null && b !== null && Math.abs(a - b) <= Math.abs(b) * 0.01 + 1e-12;
+  /** the two multimeters of this step stand in the base and in the collector */
+  const meters = () => lab(page, () => {
+    const r = window.__lab.sim.getState().readings;
+    const amps = (m) => Math.abs(Number(m.text)) * { A: 1, mA: 1e-3, "µA": 1e-6 }[m.unit];
+    return [amps(r.dmm), amps(r.dmm2)];
+  });
+  const bench = () => lab(page, () => {
+    const b = window.__lab.bench.getState();
+    return JSON.stringify([b.wires, b.leads, b.knobs, b.customParts, b.moduleId, b.experimentId, b.step]);
+  });
+
+  // opened from the bar without a part: a list of what is there
+  await step("ex5", 0);
+  await lab(page, () => window.__lab.live.getState().select(null));
+  if (!(await page.locator("[data-micro]").count())) await page.locator("[data-more]").click();
+  await page.locator("[data-micro]").first().click();
+  await page.locator("[data-pick]").first().waitFor();
+  check((await page.locator("[data-pick='m.Q1']").count()) === 1, `${say} opens on a list with the transistor of the circuit`);
+  await page.locator("[data-pick='m.Q1']").click();
+  await page_().waitFor();
+
+  // the three levels of one operating point
+  const m = await meters();
+  const state = () => page.locator("#micro-page [data-state]").getAttribute("data-state");
+  const seen = {};
+  for (const x of ["edu", "eng", "phy"]) {
+    await level(x);
+    seen[x] = [await shown("I_B"), await shown("I_C"), await state()];
+  }
+  check(Object.values(seen).every(([a, b, c]) => near(a, m[0]) && near(b, m[1]) && c === "active"), `${say} I_B and I_C are what the two multimeters show, at all three levels`, { seen, m });
+  check((await page.locator("[data-kind=illus] [data-picture=bipolar]").count()) === 1 && (await page.locator("[data-kind=absent] li").count()) >= 3, `${say} the drawing is framed as an illustration, and what is not represented is listed`);
+  await level("eng");
+  const kinds = await lab(page, () => [...new Set([...document.querySelectorAll("#micro-page [data-kind]")].map((e) => e.dataset.kind))].sort().join());
+  check(kinds === "absent,calc,derived" && (await page.locator("[data-eq]").count()) >= 3 && (await page.locator("[data-curve] [data-op]").count()) === 1, `${say} calculated, derived and missing values stand apart; equations and the operating point are there`, kinds);
+  if (SHOTS) await page.screenshot({ path: `${SHOTS}/micro-${kind}-${lang}.png` });
+
+  // the circuit changes: old values are marked as old, new ones follow
+  const before = await shown("V_{CE}");
+  await lab(page, () => {
+    window.__hold = 1200;
+    const b = window.__lab.bench.getState();
+    b.removeWire(b.wires[b.wires.length - 1].id);
+  });
+  check(await soon(async () => (await page_().getAttribute("data-fresh")) === "false" && /Calculating|جارٍ/.test(await page_().textContent())), `${say} until the new solution the old values are marked as old`);
+  await lab(page, () => (window.__hold = 0));
+  await page.waitForTimeout(1200);
+  await settled(page);
+  check(await soon(async () => (await page_().getAttribute("data-fresh")) === "true"), `${say} and then they are current again`);
+  await step("ex5", 0);
+  await soon(async () => (await page_().getAttribute("data-fresh")) === "true");
+  check(near(await shown("V_{CE}"), before), `${say} the same circuit gives the same values again`, [await shown("V_{CE}"), before]);
+
+  // what if: beside the bench, marked, and gone with one press
+  const was = await bench();
+  await page.locator("[data-vary='bf:m.Q1'] input").focus();
+  for (let k = 0; k < 30; k++) await page.keyboard.press("ArrowRight");
+  await page.locator("[data-compare]").waitFor();
+  check((await page.locator("[data-hypo-bar]").count()) === 1 && (await page.locator("[data-op-if]").count()) === 1 && near(await shown("V_{CE}"), before), `${say} a hypothesis is marked, drawn apart, and leaves the real values where they were`);
+  check((await bench()) === was, `${say} and the bench is untouched`);
+  await level("phy");
+  check((await page.locator("[data-kind=illus]").textContent()).includes(T("not your circuit", "ليست دائرتك")), `${say} the drawing says when it shows the hypothesis`);
+  await page.locator("[data-sens] summary").click();
+  await page.locator("[data-sens] button").click();
+  await page.locator("[data-sens] tbody tr").first().waitFor({ timeout: 20000 });
+  check((await page.locator("[data-sens] tbody tr").count()) >= 4 && (await bench()) === was, `${say} what matters most is found by solving, without touching the bench`);
+
+  // closed and opened again: nothing is lost
+  const close = () => page.getByRole("button", { name: T("Close", "إغلاق") }).last().click();
+  await close();
+  check(await soon(() => lab(page, () => window.__lab.bench.getState().panel === "none")), `${say} closes`);
+  await lab(page, () => window.__lab.bench.getState().setPanel("micro"));
+  await page_().waitFor();
+  check((await page.locator("#micro-phy").getAttribute("aria-selected")) === "true" && (await page_().getAttribute("data-micro-part")) === "m.Q1" && (await page.locator("[data-hypo-bar]").count()) === 1, `${say} reopened with its component, level and hypothesis`);
+  await page.locator("[data-hypo-reset]").click();
+  check(await soon(async () => !(await page.locator("[data-hypo-bar], [data-compare]").count())), `${say} one press goes back to the real circuit`);
+
+  // to the drawing and back
+  await page.locator("[data-show-in-circuit]").click();
+  await page.locator("[data-schematic]").waitFor();
+  const sel = await lab(page, () => window.__lab.live.getState().sel);
+  check(sel?.id === "m.Q1" && (await page.locator("[data-inspector]").count()) === 1, `${say} its place in the drawing is one press away`, sel);
+  await page.locator("[data-open-micro]").click();
+  await page_().waitFor();
+  check((await page_().getAttribute("data-micro-part")) === "m.Q1" && (await page.locator("#micro-phy").getAttribute("aria-selected")) === "true", `${say} and the way back leads to the same page`);
+  // another part chosen in the drawing is the one shown here
+  await lab(page, () => window.__lab.live.getState().select({ kind: "part", id: "m.R7" }));
+  await lab(page, () => window.__lab.ui.getState().setSchematic(false));
+  if (await page_().count()) check((await page_().getAttribute("data-micro-part")) === "m.R7" && (await page.locator("[data-no-inside]").count()) === 1, `${say} a resistor has no inner level, and the page says so`);
+
+  // a changing circuit: an instant of the period
+  await step("ex2", 3);
+  await lab(page, () => window.__lab.live.getState().select({ kind: "part", id: "m.CR12" }));
+  await lab(page, () => window.__lab.bench.getState().panel !== "micro" && window.__lab.bench.getState().setPanel("micro"));
+  await level("edu");
+  await soon(async () => (await state()) === "forward");
+  const top = await state();
+  const instant = page.locator("#micro-page [data-state] input[type=range]");
+  await instant.focus();
+  for (const k of ["Home", ...Array(5).fill("PageUp")]) await page.keyboard.press(k);
+  const states = new Set([top]);
+  for (let k = 0; k < 9; k++) (await page.keyboard.press("PageUp"), states.add(await state()));
+  check(top === "forward" && states.has("reverse"), `${say} a rectifier conducts at its largest current and blocks in the other half`, [...states]);
+
+  // a part it cannot open, another board, a hunt
+  await lab(page, () => (window.__lab.bench.getState().setModule("breadboard"), window.__lab.bench.setState({ customParts: [{ id: "SP", kind: "SPK", label: "SP1", pins: ["bb.a5", "bb.a10"], gpins: ["m:bb.a5", "m:bb.a10"] }] })));
+  await settled(page);
+  await soon(() => lab(page, () => !!document.querySelector("[data-pick]")));
+  check((await page_().count()) === 0 && (await page.locator("[data-pick]").count()) === 1, `${say} another board leaves nothing of the last component`);
+  await page.locator("[data-pick]").click();
+  const other = await page.locator("[data-unsupported]").textContent();
+  check(/8 Ω/.test(other) && (await page.locator("[data-qty], [data-vary]").count()) === 0, `${say} a component it does not open is said to be so, without numbers`, [other, await page.locator("[data-qty], [data-vary]").count()]);
+  await lab(page, () => window.__lab.ui.setState({ veil: true }));
+  check(!(await page.locator("[data-unsupported], [data-pick], #micro-page").count()), `${say} closed to a student who hunts a fault`);
+  await lab(page, () => window.__lab.ui.setState({ veil: false }));
+
+  const small = kind === "phone" ? await narrow(page, "aside") : [];
+  check(!small.length && (await lab(page, () => document.documentElement.scrollWidth <= innerWidth)), `${say} fits the screen, buttons large enough`, small);
+  check(!problems.length, `${say} no console errors`, problems.slice(0, 5));
+  await ctx.close();
+}
+/** without a mouse: the levels are one stop, arrows move between them in the direction of reading */
+async function microKeys(lang) {
+  const { ctx, page } = await open("desktop");
+  await ready(page);
+  await lab(page, (l) => {
+    const { bench, live, EXPERIMENTS, applyStep } = window.__lab;
+    bench.getState().setLang(l);
+    const e = EXPERIMENTS.find((e) => e.id === "ex1");
+    applyStep(e.module, e.steps[0]);
+    live.getState().select({ kind: "part", id: "m.CR1" });
+    bench.getState().setPanel("micro");
+  }, lang);
+  await page.locator("#micro-page").waitFor();
+  await page.locator("#micro-edu").focus();
+  const [on, back] = lang === "ar" ? ["ArrowLeft", "ArrowRight"] : ["ArrowRight", "ArrowLeft"];
+  const at = () => lab(page, () => [document.activeElement.id, document.querySelector("[role=tab][aria-selected=true]").id].join());
+  await page.keyboard.press(on);
+  const a = await at();
+  await page.keyboard.press(on);
+  const b = await at();
+  await page.keyboard.press(back);
+  const c = await at();
+  check([a, b, c].join(" ") === "micro-eng,micro-eng micro-phy,micro-phy micro-eng,micro-eng", `keyboard ${lang}: the arrows move between the levels of the microscope`, [a, b, c]);
+  await page.locator("#micro-phy").click();
+  const names = await lab(page, () => [...document.querySelectorAll("aside button, aside select, aside input, aside summary")].filter((e) => !(e.getAttribute("aria-label") || e.textContent.trim())).length);
+  check(!names && (await page.locator("[data-vary] input[aria-valuetext]").count()) === (await page.locator("[data-vary] input").count()), `keyboard ${lang}: every control of the microscope has a name, every slider says its value with the unit`);
+  check((await page.locator("[data-carriers=run]").count()) > 0, `keyboard ${lang}: the carriers move while current flows`);
+  await page.getByRole("button", { name: /^(Close|إغلاق)$/ }).last().focus();
+  await page.keyboard.press("Enter");
+  check(await soon(() => lab(page, () => window.__lab.bench.getState().panel === "none")), `keyboard ${lang}: and it closes without a mouse`);
+  // no motion for those who asked for none
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.reload();
+  await ready(page);
+  await lab(page, () => (window.__lab.live.getState().select({ kind: "part", id: "m.CR1" }), window.__lab.bench.getState().setPanel("micro")));
+  await page.locator("#micro-phy").click();
+  await page.locator("[data-picture]").waitFor();
+  check((await page.locator("[data-carriers=run], .photons").count()) === 0 && (await page.locator("[data-carriers=still]").count()) > 0, `keyboard ${lang}: with reduced motion the drawing stands still`);
+  await ctx.close();
+}
+
 const PARTS = {
+  micro: () => Promise.all([micro("desktop", "en"), micro("phone", "ar"), microKeys("ar"), microKeys("en")]),
   walk: () => Promise.all([walk("desktop", ["ex1", "ex2", "ex3", "ex7"]), walk("desktop", ["ex4", "ex5", "ex6", "rc"]), walk("phone", ["ex1", "ex2", "ex3", "ex4", "ex5", "ex6", "ex7", "rc"])]),
   hands: () => Promise.all([hands("desktop"), hands("phone"), trouble()]),
   views: () => Promise.all([views("desktop", "en"), views("phone", "ar"), calm()]),

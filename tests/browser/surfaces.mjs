@@ -133,6 +133,36 @@ export async function tour(p, lang, at) {
     await panel("dmm");
     await at(`instruments: ${x}`);
   }
+  // the microscope: its list, a transistor at every level, a hypothesis, a part it does not open
+  await panel("none");
+  await lab(() => {
+    const e = window.__lab.EXPERIMENTS.find((e) => e.id === "ex3");
+    window.__lab.applyStep(e.steps[2].module ?? e.module, e.steps[2]);
+    window.__lab.live.getState().select(null);
+  });
+  await wait(300);
+  await panel("micro");
+  // it still holds the part looked at last
+  await p.locator("aside select").first().selectOption("");
+  await p.locator("[data-pick]").first().waitFor();
+  await at("microscope");
+  await p.locator("[data-pick^='m.CR']").first().click();
+  for (const x of ["edu", "eng", "phy"]) {
+    await p.locator(`#micro-${x}`).click();
+    await at(`microscope: ${x}`);
+    await lab(() => document.querySelector("[data-explore]").scrollIntoView({ block: "end" }));
+    await at(`microscope: ${x}, its end`);
+  }
+  await p.locator("[data-vary] input").first().focus();
+  for (let k = 0; k < 20; k++) await p.keyboard.press("ArrowRight");
+  await p.locator("[data-compare]").waitFor();
+  await p.locator("[data-sens] summary").click();
+  await p.locator("[data-sens] button").click();
+  await p.locator("[data-sens] table").waitFor();
+  await at("microscope: what if");
+  await lab(() => document.querySelector("[data-picture]").scrollIntoView());
+  await at("microscope: what if, drawn");
+  await p.locator("[data-hypo-reset]").click();
   await panel("none");
   for (const k of ["fg.amp", "fg.func"]) {
     await lab((k) => window.__lab.ui.getState().setCtrl(k), k);
