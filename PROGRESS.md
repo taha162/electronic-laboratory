@@ -1,6 +1,6 @@
 # Progress
 
-Current stage: **V2 Stage 4 – Instructor Studio.** Implemented and tested against a real Supabase on this computer; **not yet connected to a hosted project**, which only the owner can create ([docs/BACKEND.md](docs/BACKEND.md)). Until then the live site has no account button and works as before. The owner allowed merging and going on from stage to stage on 2026-12-23.
+Current stage: **V2 Stage 5 – Collaborative Lab.** Implemented and tested against a real Supabase on this computer; **not yet connected to a hosted project**, which only the owner can create ([docs/BACKEND.md](docs/BACKEND.md)). Until then the live site has no account button and no shared bench, and works as before. The owner allowed merging and going on from stage to stage on 2026-12-23.
 
 The first mission (P1 to P6) is finished, merged and on the live site. Its history follows below the V2 part.
 
@@ -9,8 +9,8 @@ The first mission (P1 to P6) is finished, merged and on the live site. Its histo
 | V2 Stage 1 audit, foundation, Physics Microscope | merged on 2026-12-23 (PR #28) |
 | V2 Stage 2 Circuit Design Intelligence | merged on 2026-12-23 (PR #29), checked on the live site |
 | V2 Stage 3 server: identity, roles, storage | merged on 2026-12-23 (PR #30); tested locally, the hosted project is still to be created by the owner |
-| V2 Stage 4 Instructor Studio | done and tested locally; needs the same hosted project |
-| V2 Stage 5 Collaborative Lab | not started |
+| V2 Stage 4 Instructor Studio | merged on 2026-12-23 (PR #31); needs the same hosted project |
+| V2 Stage 5 Collaborative Lab | done and tested locally; needs the same hosted project |
 | V2 Stage 6 integration and quality | not started |
 
 | Phase of the first mission | State |
@@ -125,6 +125,71 @@ Problems found and corrected:
 | Resistor, capacitor, inductor inside (3.3) | the document asks for two levels only | – |
 | Editing values of printed parts from the microscope (3.4) | a printed board has fixed parts; the hypothesis shows the effect | – |
 | Linting (12) | the project has no linter; the type check is strict | a lint configuration, if wanted |
+
+## V2 Stage 5: completed
+
+**State before any change** (commit of the merged Stage 4): `npm test` 657 / 657, browser 719 / 719, `test:cloud` 30 / 30, `test:cloud:browser` 82 / 82 and 112 / 112, first load 267 kB.
+
+**What was found**
+- Stage 3 had prepared sessions, invitations and members, but no content. Sending whole benches to and fro would overwrite the change of the other person, so the bench is now a set of named values (each cord, part, lead, knob, setting) and a change names the values it sets.
+- The simulator needs no server: the same bench gives the same solution, and a solution already carries the version of its circuit (Stage 1). Each device calculates for itself, and an old result cannot pass for a current one.
+- The live service may carry anything a client sends. So nothing about the circuit travels on it: it only says "there is something new", and the content is fetched from the database, where membership is checked each time.
+
+**What was built**
+- **A shared bench for up to six people.** It begins with what stands on one's own bench or with an empty board. One's own bench waits aside and comes back. It is reopened from the list, with everything on it.
+- **Order and conflicts on the server** (`bench_push`): a change says which version it was based on. Changes to different things are merged. A change to a value that somebody else has changed since is refused with what stands there now; the person sees both values and the name, and chooses. The same change sent twice counts once.
+- **Undo** takes back one's own last change only, and says so when somebody has built on it since.
+- **Roles** owner, editor, viewer; checked in the database for every call. A viewer's bench does not move and says why. The owner changes roles, removes people, renames, ends and deletes. After somebody has left, the live channel gets a new name.
+- **Invitations**: a link for 1, 24, 72 or 168 hours (24 at first), as viewer unless chosen otherwise, which can be withdrawn. It says whether it has expired, was withdrawn or never existed, and that a bench is full.
+- **Who is there, what they did:** a bar on the bench with the state of the connection, the people present and the last change in words; a coloured mark with the name where it happened; comments on the whole circuit or on one part, cord, socket or instrument, with a reading that says whether it still fits the circuit; the history of all changes in the server's order.
+- **Without a connection** the bench goes on. Changes wait on the device, also over a reload, the bar counts them, and they are sent once the connection is back. Where a network lets no live line through, the page asks every 2.5 s.
+- **Privacy:** members see names, never e-mail addresses. Help, *My data*, the download of one's data, deletion and retention name the shared bench.
+
+**Main files:** `src/share/{core,live}.ts`, `src/ui/share/`, `src/store/bench.ts` (a lent bench, own undo), `supabase/migrations/20261225090000_shared_bench.sql`, `tests/share.test.ts`, `tests/cloud/share.test.ts`, `tests/browser/share.ts`. One migration, run on the local copy only. No new environment variable.
+
+### Behaviour that changed in V2 Stage 5
+
+The accepted readings of the 58 steps are unchanged. Nothing changes for somebody without an account.
+
+| Before | Now | Why |
+| --- | --- | --- |
+| `create_session` could be called by a page | only `create_bench`, which creates the content with it | a session without a bench is of no use |
+| Designs, challenges and the tour began on any bench | on a shared bench they ask for one's own first | they would rebuild what others are working on |
+
+### Test results of V2 Stage 5
+
+| Check | Result |
+| --- | --- |
+| Type check, build with and without the backend | clean |
+| `npm test` | 666 / 666 (9 new) |
+| `test:sim`, `test:boards` | all pass |
+| Browser, build without a backend | 719 / 719 |
+| `test:cloud`: roles by direct calls, conflicts, repeats, strangers, the live line | 39 / 39 (9 new) |
+| `test:cloud:browser` | accounts 82 / 82, assignments 112 / 112, shared bench 153 / 153 |
+| Two people, each with a browser, account and connection of their own | a resistor changed by one stands on the other's bench after about 60 ms, on this computer |
+| Six people changing things in the same moment | 120 arrivals: half within 0.31 s, nine in ten within 0.52 s, the last after 0.71 s (limit 1 s); six equal benches |
+| Backup and restore with the new tables | every row equal |
+| First load | 268 kB (+1 kB; +12 kB since V2 began, limit +30 kB) |
+| CPU slowed 4×, 90th percentile | knob 27–47 ms, cord 42–80 ms (limit 100 ms) |
+
+Problems found by these tests and corrected:
+- Where the live line could not be opened at all, a page stayed on "joining" and heard nothing.
+- A page reloaded without a connection sent its changes later, but did not open the live line again.
+- On a phone the open tray of parts covered the question about a conflict.
+
+### Not verified in V2 Stage 5
+
+- **The real service**: the migration, its live messages and their limits, times through the real network from Iraq. The figures above are from one computer.
+- A real iPhone and Safari, two real students.
+
+### Requirements of Stage 5 skipped or reduced
+
+| Requirement | Reason | Needed to implement |
+| --- | --- | --- |
+| Cursors of the others ("temporary presence") | a phone has no cursor, and each movement would cost messages of the free plan; the mark with the name shows where somebody has changed something | cursor messages on the live line, sent sparingly |
+| Presence as a proof | a member's own page says that it is there; the server does not check more than membership | nothing in this service |
+| Sharing the tables and texts of an experiment | they are each student's own work; readings are shared through comments | a decision how shared work is attributed |
+| Heat of the parts, burnt parts cooling | each device counts its own heat; that a part is burnt is shared | a clock of the server |
 
 ## V2 Stage 4: completed
 

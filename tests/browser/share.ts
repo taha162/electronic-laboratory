@@ -49,7 +49,7 @@ async function make(d: Dev, title: string, snap: unknown = divider()) {
   await panel(d);
   await d.page.fill("[data-form=make] input[type=text]", title);
   await d.act("make");
-  await has(d, "[data-share-panel=in]");
+  await has(d, "[data-share-panel=bench]");
   await has(d, "[data-link=live]");
 }
 async function link(d: Dev, role: string, hours = 24): Promise<string> {
@@ -66,7 +66,7 @@ async function come(d: Dev, url: string) {
   await panel(d);
   await d.page.fill("[data-form=link] input", url);
   await d.page.locator("[data-form=link] [data-do=join]").click();
-  return has(d, "[data-share-panel=in]");
+  return has(d, "[data-share-panel=bench]");
 }
 /** two people at one bench, both live */
 async function pair(lang: string, kinds: [string, string], role = "editor") {
@@ -103,7 +103,7 @@ async function way() {
   await guest.signIn(b.email);
   check(await has(guest, "[data-invited]"), "after signing in the invitation is still there");
   await guest.act("join");
-  check(await has(guest, "[data-share-panel=in]"), "joined");
+  check(await has(guest, "[data-share-panel=bench]"), "joined");
   const there = "[b.moduleId, b.customParts.map((p) => p.id + p.value).sort(), b.leads['dmm.v']].join()";
   check(await is(guest, `${there} === 'breadboard,R11000,R22000,m:bb.c5'`), "the circuit is on the other device", await bench(guest, there));
   check(await has(ali, '[data-person="Sara Omar"][data-on-line=true]'), "the owner sees who has come, without a reload");
@@ -256,7 +256,7 @@ async function work() {
   check((await bench(ali, "[b.stash, b.customParts.length]")).join() === ",2", "back at one's own bench");
   await panel(ali);
   await near(ali, "[data-bench-row] button").click();
-  await has(ali, "[data-share-panel=in]");
+  await has(ali, "[data-share-panel=bench]");
   check((await value(ali, "R2")) === 2200 && (await value(ali, "R1")) === 3300, "opened again it is as it was left");
   check(!real(ali, sara).length, "no errors on the pages", real(ali, sara));
 }

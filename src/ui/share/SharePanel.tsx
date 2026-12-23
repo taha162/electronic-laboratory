@@ -543,7 +543,7 @@ export function SharePanel() {
         )
       }
     >
-      <div data-share-panel={now ? "in" : who}>
+      <div data-share-panel={now ? "bench" : who}>
         <div role={said && !said.ok ? "alert" : "status"}>
           {said && (
             <p data-said={said.k} className={`mb-2 rounded-lg p-2.5 text-[13px] leading-relaxed ${said.ok ? "bg-[var(--color-ok)]/10 text-ok-ink" : "bg-[var(--color-bad)]/10 text-bad-ink"}`}>

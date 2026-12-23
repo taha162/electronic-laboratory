@@ -380,7 +380,9 @@ const well = () => {
   if (get().link !== "live") set({ link: lineUp ? "live" : "asking" });
 };
 async function again() {
-  if (!get().now) return;
+  if (!get().now || get().link === "gone") return;
+  // the page came back without a connection: whose it is could not be asked yet, nor the line opened
+  if (!line && !(await arrive())) return;
   if (r.queue.length) await pump();
   else await pull();
 }
@@ -388,6 +390,8 @@ async function pump() {
   const mine = turn;
   const now = get().now;
   if (pumping || !now || !r.queue.length || ["gone", "out"].includes(get().link)) return;
+  // nothing leaves before it is known that the same person is still signed in
+  if (!line) return void again();
   pumping = true;
   sent = Math.min(r.queue.length, 20);
   last = Date.now();
@@ -607,21 +611,31 @@ export async function resume(): Promise<void> {
   // the table still shows it; what stands there and what was kept are the same thing
   if (bench().stash?.by === "shared") bench().returnBench();
   begin(kept.info, { ...takeState(newReplica(), kept.seq, kept.conf), queue });
+  await again();
+}
+let arriving = false;
+/** after a reload: is it still the same person? then the live line */
+async function arrive(): Promise<boolean> {
+  if (arriving) return false;
+  arriving = true;
   const mine = turn;
   try {
     const user = await api.whoIs();
-    if (mine !== turn) return;
+    if (mine !== turn) return false;
     if (user !== me) {
       // somebody else has signed in on this device since
       close();
-      return forget();
+      forget();
+      return false;
     }
+    dial(get().now!.topic);
+    return true;
   } catch (e) {
     if (mine === turn) failed(e);
-    return;
+    return false;
+  } finally {
+    arriving = false;
   }
-  dial(kept.info.topic);
-  await again();
 }
 useCloud.subscribe((s, p) => {
   if (s.who === p.who) return;

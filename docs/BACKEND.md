@@ -1,4 +1,4 @@
-# The backend: accounts, courses, saved work
+# The backend: accounts, courses, saved work, assignments, shared benches
 
 The lab needs no backend. Without the two public variables below there is no account button and nothing leaves the device. With them the button *Account* appears; the bench works the same, also while the backend is down.
 
@@ -9,7 +9,7 @@ It is a [Supabase](https://supabase.com) project: a PostgreSQL database with sig
 Do these in order. **Never write a password, a secret key or a connection string into a chat, an issue or a file of the repository.** The lab does not need Supabase's secret key; the only secret it uses is the key of step 9.
 
 1. **Project.** Create an account at supabase.com and a new project on the free plan. Region: *Central EU (Frankfurt)* is the nearest one usually offered for Iraq. Keep the database password in a password manager.
-2. **Database.** Dashboard → SQL Editor → New query. Paste the whole of [`supabase/migrations/20261223120000_identity_courses_storage.sql`](../supabase/migrations/20261223120000_identity_courses_storage.sql) and press Run. Then the same with [`20261224090000_assignments.sql`](../supabase/migrations/20261224090000_assignments.sql). Files are run once each, in the order of their names. On a computer the same is `npx supabase login`, `npx supabase link`, `npx supabase db push`; use one way or the other, not both.
+2. **Database.** Dashboard → SQL Editor → New query. Paste the whole of [`supabase/migrations/20261223120000_identity_courses_storage.sql`](../supabase/migrations/20261223120000_identity_courses_storage.sql) and press Run. Then the same with [`20261224090000_assignments.sql`](../supabase/migrations/20261224090000_assignments.sql). Then [`20261225090000_shared_bench.sql`](../supabase/migrations/20261225090000_shared_bench.sql). Files are run once each, in the order of their names. On a computer the same is `npx supabase login`, `npx supabase link`, `npx supabase db push`; use one way or the other, not both.
 3. **Mail.** Authentication → Emails → SMTP settings. The built-in sender delivers only to members of the project and only a few mails an hour, so students would get no code. Enter an SMTP service there (for example Brevo; its free plan is enough for a course) with a sender address you own.
 4. **Mail texts.** Authentication → Emails → Templates. For *Confirm signup* and *Reset password* set the subject to `{{ .Token }} – مختبر الدوائر الإلكترونية · Electronics Lab` and paste [`confirmation.html`](../supabase/templates/confirmation.html) and [`recovery.html`](../supabase/templates/recovery.html). The lab asks for the six digits; the default texts send a link and do not work here.
 5. **Sign-in settings.** Authentication → Sign In / Providers → Email: *Confirm email* on, minimum password length 8, OTP length 6, OTP expiry 3600 s.
@@ -26,7 +26,7 @@ Do these in order. **Never write a password, a secret key or a connection string
 9. **Key of the marking service.** Marks by rules are calculated on the lab's server, not in the student's browser, and only the holder of this key may write them. In the SQL editor run `select private.new_grader_key();`. It prints the key once; the database keeps only a fingerprint. Enter it in Vercel as `LAB_GRADER_KEY`, type *Sensitive*, for Production and Preview, and redeploy. Running the command again makes a new key and the old one is worth nothing, which is also what to do if it was ever seen by somebody else. Without the key assignments work, but every task waits for the instructor.
 10. **First administrator.** Create your account in the lab and confirm it with the code. Then in the SQL editor: `select private.make_first_admin('your address');` It works once. Further administrators and all instructors are named in the lab under *Account → Roles*; everybody else is a student.
 
-**Check:** sign up with a second address, sign in on another device, keep an experiment, open it there. Sign in as administrator, name an instructor, create a course, join it with the code. Publish an assignment with one measurement, hand it in as the student: the instructor finds it already marked by rules.
+**Check:** sign up with a second address, sign in on another device, keep an experiment, open it there. Sign in as administrator, name an instructor, create a course, join it with the code. Publish an assignment with one measurement, hand it in as the student: the instructor finds it already marked by rules. Create a shared bench, open its invitation on the other device, change a resistor: the other device shows it, and the page of the shared bench says *connected*. If it says *connected, a little slower*, look at Dashboard → Realtime → Settings: the service must be on; *Allow public access* may be off, the lab uses private channels only.
 
 ### Limits of the free plan
 
@@ -44,7 +44,7 @@ As reported by several sites in 2026 and **not confirmed on Supabase's own page 
 | Assignments, their published versions, reference circuits and notes | instructors of the course; students see what was published, never the reference circuit or the notes | with the course |
 | What was handed in: circuit, settings, tables, readings, answers, aids used, time | the student; instructors of the course | with the course, or with the student's account |
 | Marks, comments, and who changed which mark when and why | instructors of the course; the student sees marks and comments once they are shown | as the hand-in |
-| Shared benches and invitations | their members | 90 days after their end |
+| Shared benches: circuit, every change with name and time, comments; invitations | their members, who see names but no addresses | until the owner deletes them; 90 days after their end; one nobody touched for a year is ended. With the owner's account. Changes and comments on benches of others stay without the name |
 
 An account is deleted seven days after its owner asks for it and can be kept until then. `private.purge()` does all of this every night (`pg_cron`, 01:17 UTC). The numbers stand in one place, `private.keep`. *Download my data* gives a person everything these rows hold about them.
 
@@ -55,8 +55,8 @@ Every table refuses everything that no policy allows. Changes that involve more 
 - A new account is a student. Nobody can change their own role; the last administrator cannot be removed.
 - An instructor may create courses, and sees and changes only courses they teach. The right ends with the role, also on a page left open.
 - A course code has eight characters and can be closed or renewed. Ten wrong ones in ten minutes stop the guessing. Removing somebody renews it.
-- An invitation to a shared bench is a random link valid for 24 hours unless the owner chose otherwise; only a fingerprint of it is stored. (The benches themselves come with V2 Stage 5.)
-
+- An invitation to a shared bench is a random link valid for 24 hours unless the owner chose otherwise; only a fingerprint of it is stored.
+- A shared bench has an owner, editors and viewers, six people at most. Every change, comment and look at it is checked against the list of members. The live channel carries only the number of the newest change; what it is has to be fetched. When somebody leaves or is removed the channel gets a new name.
 - Drafts, reference circuits, notes and marks that were not shown yet are never sent to a student's browser. Nothing published or handed in can be changed by anybody; a later edit makes a new version.
 - Marks by rules come only from the lab's server, which has the key of step 9 and calculates every value again from the circuit that was handed in. A number, a mark or a time that the browser sends counts for nothing. Points given by an instructor are checked against the task and written into a log with name, time and, once the student has seen the mark, a reason.
 
@@ -90,7 +90,7 @@ Needs Docker. Nothing here touches a real project; the tests refuse any address 
 npx supabase start                 # database, sign-in, a mailbox at http://127.0.0.1:54324
 npx supabase db reset --local      # empty, and built anew from the migrations
 npm run test:cloud                 # permissions, limits, marking, forged hand-ins, 60 at once: by calling the API
-npm run test:cloud:browser         # accounts, courses, roles, assignments in Chromium (builds into .next-cloud)
+npm run test:cloud:browser         # accounts, courses, roles, assignments, shared benches in Chromium (builds into .next-cloud)
 npm run test:cloud:restore         # backup and restore; empties the local database
 cp .env.example .env.local         # then the publishable key that `npx supabase status` shows, and npm run dev
 ```
