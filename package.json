@@ -15,7 +15,7 @@
     "test:cloud": "tsx --test tests/cloud/*.test.ts",
     "test:cloud:restore": "sh tests/cloud/restore.sh",
     "backup": "tsx scripts/backup.ts",
-    "test:cloud:browser": "tsx tests/browser/cloud.ts && KEEP_BUILD=1 tsx tests/browser/assign.ts && KEEP_BUILD=1 tsx tests/browser/share.ts",
+    "test:cloud:browser": "tsx tests/browser/cloud.ts && KEEP_BUILD=1 tsx tests/browser/assign.ts && KEEP_BUILD=1 tsx tests/browser/share.ts && KEEP_BUILD=1 tsx tests/browser/whole.ts",
     "test:browser": "node tests/browser/run.mjs"
   },
   "dependencies": {

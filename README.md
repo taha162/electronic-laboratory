@@ -65,7 +65,7 @@ The KL-23001, KL-23002 and KL-23003 boards are laid out from photographs of the 
 * **Without a connection** – after the first visit the lab is stored on the device and opens offline, with your work. Nothing is uploaded by itself; to move work to another device, export it as a file or keep it in an account. Help shows the state and offers to install the app.
 * **Account and courses** (if the lab has a backend) – never needed for the bench. Sign up with the code from an e-mail, join a course with your instructor's code, keep chosen experiments in the account and open them on another device, download your data or have the account deleted. Instructors create courses, see who has joined and in which group; administrators name instructors, and every change is logged.
 * **Assignments** (if the lab has a backend) – an instructor writes one from the circuit on the bench, from an experiment of the manual or from nothing: aims, instructions, a prepared circuit, what may be changed, which aids are allowed, tasks with points, a deadline and a number of attempts. The student works on it at the bench, also without a connection, and hands it in. Values, readings and wiring are calculated again on the server and marked by rules; explanations are always judged by the instructor, who can change any mark, with a record of it. The overview shows who handed in, what is late, results by task, and who may need help, each with the rule it follows.
-* **Shared bench** (if the lab has a backend) – up to six people work on one circuit, each on their own device. Send an invitation link, give each person the right to edit or only to watch, see who is there and what they changed, comment on a part, and read the history. Changes to different things are merged; when two people change the same thing, both values are shown and one chooses. Without a connection the work goes on and is sent later.
+* **Shared bench** (if the lab has a backend) – up to six people work on one circuit, each on their own device. Send an invitation link, give each person the right to edit or only to watch, see who is there and what they changed, comment on a part, and read the history. Changes to different things are merged; when two people change the same thing, both values are shown and one chooses. Without a connection the work goes on and is sent later. A designed circuit brings its goal along, so everybody checks against the same one. An assignment may be worked on by a group at such a bench: the circuit is common, readings, answers and marks are each student's own.
 * **Light or dark** – or as the device, under Help or the sun/moon button. The equipment keeps its real colours, the report stays white.
 * **Keyboard** – Tab to the bench, arrows from socket to socket, Enter to plug in or turn, Delete to remove a cord, + − 0 to zoom, Esc to leave.
 
@@ -121,7 +121,7 @@ src/ui/task/        the assignment beside the bench, and the outbox for work han
 src/ui/studio/      the instructor's pages, fetched only by instructors
 src/share/          the shared bench without any interface: a bench as named values, changes, conflicts, own undo
                     (core.ts); the live line that says when there is something new (live.ts)
-src/ui/share/       its page, its bar on the bench, the marks and comments over it
+src/ui/share/       its page, its bar on the bench, the marks and comments over it; group.ts, Group.tsx: the group of an assignment
 supabase/           the database: tables, who may do what, retention; mail texts; settings of the local copy
 src/scope/          FNIRSI screen renderer, trigger/acquisition, AUTO SET
 src/draw/           printed faces as canvas-API drawings (panel, boards, meter scales, instrument
@@ -133,5 +133,8 @@ src/audio/          Web Audio foley, ambience and the simulated loudspeaker
 src/ui/             floating UI (Arabic RTL / English); lab/ holds the stages, charts and report,
                     micro/ the Physics Microscope, design/ the design page
 ```
+
+**One bench, one version.** `src/store/bench.ts` is the only place where the circuit stands. The design page writes a circuit into it together with its goal (`design`), an assignment stands beside it with its rules and the student's record (`task`), and a shared bench, a challenge or a hand-in being reviewed *borrows* it (`borrowBench`) while one's own waits in `stash`. `circuitVersion` gives each electrical circuit one name. Every solution, design verdict, microscope page and comment carries the name of the circuit it belongs to, and is shown as current only while the bench still has that name. So a page never has to be told what another page did.
+
 
 Adding a module or experiment only needs data: describe the board in `src/lab/modules/` (socket coordinates, printed traces, parts with models) — the printed artwork, sockets and netlist are generated from it — and add steps to `src/lab/experiments.ts`.
