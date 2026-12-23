@@ -9,9 +9,7 @@ import { EXPERIMENTS } from "@/lab/experiments";
 import { TopBar } from "./TopBar";
 import { Dock } from "./Dock";
 import { HoverTip, Readings, Toast } from "./Hud";
-import { ExperimentPanel } from "./ExperimentPanel";
 import { ScopePanel } from "./ScopePanel";
-import { SavesPanel } from "./SavesPanel";
 import { PartsPanel } from "./PartsPanel";
 import { HelpPanel } from "./HelpPanel";
 import { KnobSheet } from "./KnobSheet";
@@ -27,6 +25,10 @@ import { installAudioUnlock } from "@/audio/audio";
 // fetched when the bench is ready, so that it neither delays the first page nor its own first opening
 const loadInstruments = () => import("./InstrumentsPanel").then((m) => m.InstrumentsPanel);
 const InstrumentsPanel = dynamic(loadInstruments, { ssr: false });
+const loadExperiment = () => import("./ExperimentPanel").then((m) => m.ExperimentPanel);
+const ExperimentPanel = dynamic(loadExperiment, { ssr: false });
+const loadSaves = () => import("./SavesPanel").then((m) => m.SavesPanel);
+const SavesPanel = dynamic(loadSaves, { ssr: false });
 
 const LabScene = dynamic(() => import("@/bench2d/Bench2D"), {
   ssr: false,
@@ -54,7 +56,7 @@ export default function AppShell() {
     // automation / debugging handle
     const w = window as unknown as { __lab?: Record<string, unknown> };
     w.__lab = { ...(w.__lab ?? {}), bench: useBench, ui: useUi, sim: useSim, live: useLive, heat: useHeat, applyStep, EXPERIMENTS };
-    const later = setTimeout(() => void loadInstruments().catch(() => {}), 2500);
+    const later = setTimeout(() => void Promise.all([loadExperiment(), loadSaves(), loadInstruments()]).catch(() => {}), 1500);
     return () => clearTimeout(later);
   }, []);
   return (

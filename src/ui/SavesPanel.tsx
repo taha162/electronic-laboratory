@@ -1,90 +1,180 @@
 "use client";
-import { Icon } from "./icons";
-import { saveFile } from "./download";
 import { useRef, useState } from "react";
-import { useBench } from "@/store/bench";
+import { currentSave, readSaveFile, savedAs, saveFileText, useBench, worthKeeping, type SavedExperiment } from "@/store/bench";
 import { EXPERIMENT_BY_ID } from "@/lab/experiments";
 import { getModule } from "@/lab/modules";
-import { Panel } from "./ExperimentPanel";
+import { saveFile } from "./download";
+import { Icon } from "./icons";
+import { Panel } from "./Panel";
 import { useT } from "./i18n";
+import { useW } from "./lab/words";
+
+type Kept = Omit<SavedExperiment, "id" | "name" | "date">;
+
+/** what opening a save brings back, in words */
+function useContents() {
+  const { w } = useW();
+  return (s: Kept) => {
+    const values = Object.values(s.results).reduce((n, t) => n + t.reduce((m, r) => m + (r?.filter((v) => v?.trim()).length ?? 0), 0), 0);
+    const k = s.work;
+    const guesses = Object.values(k?.predictions ?? {}).filter((p) => p.v.trim()).length,
+      waves = Object.keys(k?.waves ?? {}).length,
+      burnt = (s.snapshot.damaged?.length ?? 0) + (s.snapshot.fuses?.length ?? 0);
+    const wrote = !!k && (Object.values(k.answers).some((a) => a.trim()) || !!k.discussion.trim() || !!k.conclusion.trim());
+    return [
+      w("v_wires", { n: s.snapshot.wires.length }),
+      s.snapshot.customParts.length > 0 && w("v_parts", { n: s.snapshot.customParts.length }),
+      w("v_knobs"),
+      values > 0 && w("v_values", { n: values }),
+      guesses > 0 && w("v_predictions", { n: guesses }),
+      waves > 0 && w("v_waves", { n: waves }),
+      wrote && w("v_written"),
+      burnt > 0 && w("v_damage", { n: burnt }),
+      s.snapshot.labMode === "real" && w("v_real"),
+    ]
+      .filter(Boolean)
+      .join(" · ");
+  };
+}
 
 export function SavesPanel() {
   const { t, lang } = useT();
-  const saves = useBench((s) => s.saves);
-  const expId = useBench((s) => s.experimentId);
-  const st = useBench.getState();
+  const { w } = useW();
+  const contents = useContents();
+  const s = useBench();
   const [name, setName] = useState("");
+  const [note, setNote] = useState<{ ok: boolean; text: string } | null>(null);
+  const [del, setDel] = useState<string | null>(null);
   const file = useRef<HTMLInputElement>(null);
-  const defName = () => {
-    const e = expId ? EXPERIMENT_BY_ID[expId] : null;
-    return `${e ? `Exp ${e.no}` : getModule(st.moduleId).code} · ${new Date().toLocaleString(lang === "ar" ? "ar-IQ" : "en-GB")}`;
+  const worth = worthKeeping(s);
+  const same = worth ? savedAs(s) : undefined;
+  const about = (x: { experimentId: string | null; snapshot: { moduleId: string } }) => {
+    const e = x.experimentId ? EXPERIMENT_BY_ID[x.experimentId] : null;
+    return `${e ? `${w("v_exp", { n: e.no })} · ` : ""}${getModule(x.snapshot.moduleId).code}`;
+  };
+  const when = (d: number) => new Date(d).toLocaleString(lang === "ar" ? "ar-IQ-u-nu-latn" : "en-GB", { day: "numeric", month: "numeric", year: "numeric", hour: "2-digit", minute: "2-digit" });
+  const now = currentSave(s);
+  const save = () => {
+    const n = name.trim() || `${about(now)} · ${when(Date.now())}`;
+    const ok = s.saveExperiment(n);
+    setNote({ ok, text: ok ? w("v_done", { n }) : w("v_full") });
+    if (ok) setName("");
+  };
+  const open = (x: SavedExperiment) => {
+    const before = s.saves.length;
+    const ok = s.loadSave(x.id, w("v_before", { n: x.name }));
+    setNote({ ok, text: !ok ? w("v_bad") : w(useBench.getState().saves.length > before ? "v_loadedCopy" : "v_loaded", { n: x.name }) });
+  };
+  const out = (list: SavedExperiment[], tag: string) => saveFile(new Blob([saveFileText(list)], { type: "application/json" }), `electronics-lab-${tag}-${new Date().toISOString().slice(0, 10)}.json`);
+  const take = async (f: File) => {
+    let r: ReturnType<typeof readSaveFile>;
+    try {
+      r = readSaveFile(await f.text());
+    } catch {
+      r = { ok: false, why: "json" };
+    }
+    if (!r.ok) return setNote({ ok: false, text: w(`v_${r.why}`) });
+    const n = s.importSaves(r.saves);
+    setNote({ ok: true, text: `${w("v_imported", { n })}${r.skipped ? ` ${w("v_skipped", { n: r.skipped })}` : ""}` });
   };
   return (
-    <Panel title={t("saves")} onClose={() => st.setPanel("none")}>
-      <div className="flex gap-2">
-        <input type="text" className="flex-1" placeholder={t("saveName")} value={name} onChange={(e) => setName(e.target.value)} />
-        <button
-          className="btn"
-          onClick={() => {
-            st.saveExperiment(name.trim() || defName());
-            setName("");
-            st.notify(t("save"));
+    <Panel title={t("saves")} onClose={() => s.setPanel("none")}>
+      <section className="rounded-xl border border-[var(--color-edge)] bg-white p-3" data-current={!worth ? "empty" : same ? "saved" : "unsaved"}>
+        <h3 className="text-[12.5px] font-semibold">
+          {w("v_now")}: <bdi>{about(now)}</bdi>
+        </h3>
+        {worth && <p className="mt-0.5 text-[11.5px] leading-relaxed text-[var(--color-mute)]">{contents(now)}</p>}
+        <p className={`mt-1 flex items-center gap-1 text-[12px] font-medium ${same ? "text-[#0d6b39]" : worth ? "text-[#8a4a00]" : "text-[var(--color-mute)]"}`}>
+          {same && <Icon name="check" size={14} />}
+          {!worth ? w("v_nothing") : same ? w("v_saved", { n: same.name }) : w("v_unsaved")}
+        </p>
+        <form
+          className="mt-2 flex gap-2"
+          onSubmit={(e) => {
+            e.preventDefault();
+            save();
           }}
         >
-          {t("save")}
-        </button>
+          <input type="text" className="min-w-0 flex-1" aria-label={t("saveName")} placeholder={t("saveName")} value={name} maxLength={120} onChange={(e) => setName(e.target.value)} />
+          <button className="btn btn-primary" disabled={!worth}>
+            {t("save")}
+          </button>
+        </form>
+        <p className="mt-2 text-[11px] leading-relaxed text-[var(--color-mute)]">{w("v_auto")}</p>
+      </section>
+      <div role="status">
+        {note && <p className={`mt-2 rounded-lg p-2 text-[12px] ${note.ok ? "bg-[var(--color-ok)]/10 text-[#0d6b39]" : "bg-[var(--color-bad)]/10 text-[#a92a1e]"}`} data-note={note.ok ? "ok" : "bad"}>{note.text}</p>}
       </div>
-      <div className="mt-2 flex gap-2">
-        <button
-          className="btn"
-          onClick={() => {
-            const blob = new Blob([JSON.stringify({ format: "mosul-elab/1", saves }, null, 2)], { type: "application/json" });
-            saveFile(blob, `electronics-lab-saves-${Date.now()}.json`);
-          }}
-        >
-          <Icon name="download" size={16} /> {t("exportJ")}
+      <h3 className="sec">
+        {w("v_list")} ({s.saves.length})
+      </h3>
+      <div className="flex flex-col gap-2">
+        {!s.saves.length && <div className="text-xs text-[var(--color-mute)]">{t("noSaves")}</div>}
+        {s.saves.map((x) => (
+          <div key={x.id} className="rounded-xl border border-[var(--color-edge)] bg-[var(--color-wash)] p-2.5" data-save={x.id}>
+            <div className="text-sm font-medium break-words">
+              <bdi>{x.name}</bdi>
+            </div>
+            <div className="mt-0.5 text-[11px] text-[var(--color-mute)]">
+              <bdi>{about(x)}</bdi> · <bdi>{when(x.date)}</bdi>
+              {x.auto && ` · ${w("v_copy")}`}
+            </div>
+            <div className="mt-0.5 text-[11px] leading-relaxed text-[var(--color-mute)]">
+              {w("v_restores")}: {contents(x)}
+            </div>
+            {del === x.id ? (
+              <div role="alertdialog" aria-label={t("del")} className="mt-2 text-[12px]">
+                {w("v_delete", { n: x.name })}
+                <div className="mt-1.5 flex gap-2">
+                  <button
+                    className="btn !bg-[#a92a1e] !text-white"
+                    onClick={() => {
+                      s.deleteSave(x.id);
+                      setDel(null);
+                    }}
+                  >
+                    {w("v_yes")}
+                  </button>
+                  <button className="btn !bg-white" onClick={() => setDel(null)}>
+                    {w("cancel")}
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <div className="mt-2 flex gap-1.5">
+                <button className="btn !bg-white" onClick={() => open(x)}>
+                  {t("load")}
+                </button>
+                <button className="btn icon-btn !bg-white" aria-label={`${w("v_exportOne")}: ${x.name}`} title={w("v_exportOne")} onClick={() => out([x], "save")}>
+                  <Icon name="download" size={16} />
+                </button>
+                <button className="btn icon-btn !bg-white" aria-label={`${t("del")}: ${x.name}`} title={t("del")} onClick={() => setDel(x.id)}>
+                  <Icon name="trash" size={16} />
+                </button>
+              </div>
+            )}
+          </div>
+        ))}
+      </div>
+      <div className="mt-4 flex flex-wrap gap-2">
+        <button className="btn" disabled={!s.saves.length} onClick={() => out(s.saves, "saves")}>
+          <Icon name="download" size={16} /> {w("v_exportAll")}
         </button>
         <button className="btn" onClick={() => file.current?.click()}>
-          <Icon name="upload" size={16} /> {t("importJ")}
+          <Icon name="upload" size={16} /> {w("v_import")}
         </button>
         <input
           ref={file}
           type="file"
-          accept="application/json"
+          accept="application/json,.json"
           className="hidden"
+          aria-label={w("v_import")}
           onChange={async (e) => {
             const f = e.target.files?.[0];
-            if (!f) return;
-            try {
-              const j = JSON.parse(await f.text()) as { saves?: unknown } | null;
-              if (!st.importSaves(j?.saves)) st.notify(t("badSaveFile"));
-            } catch {
-              st.notify(t("badSaveFile"));
-            }
             e.target.value = "";
+            if (f) await take(f);
           }}
         />
-      </div>
-      <div className="mt-4 flex flex-col gap-2">
-        {!saves.length && <div className="text-xs text-[var(--color-mute)]">{t("noSaves")}</div>}
-        {saves.map((s) => (
-          <div key={s.id} className="flex items-center justify-between gap-2 rounded-xl border border-[var(--color-edge)] bg-[var(--color-wash)] p-2.5">
-            <div className="min-w-0">
-              <div className="truncate text-sm">{s.name}</div>
-              <div className="text-[11px] text-[var(--color-mute)]">
-                {getModule(s.snapshot.moduleId).code} · {s.snapshot.wires.length} {t("wiresN")} · {new Date(s.date).toLocaleDateString(lang === "ar" ? "ar-IQ" : "en-GB")}
-              </div>
-            </div>
-            <div className="flex shrink-0 gap-1">
-              <button className="btn !py-1" onClick={() => st.notify(st.loadSave(s.id) ? t("load") : t("badSaveFile"))}>
-                {t("load")}
-              </button>
-              <button className="btn !py-1" onClick={() => st.deleteSave(s.id)}>
-                {t("del")}
-              </button>
-            </div>
-          </div>
-        ))}
       </div>
     </Panel>
   );

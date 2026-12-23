@@ -19,7 +19,7 @@ import { adjVoltage } from "@/lab/trainer";
 import type { DmmId, PartDef } from "@/lab/types";
 import { reading } from "@/lab/units";
 import { fmtEng } from "@/sim/measure";
-import { Panel } from "./ExperimentPanel";
+import { Panel } from "./Panel";
 import { AdjustSlider, GeneratorForm } from "./GeneratorForm";
 import { Icon } from "./icons";
 import { useT, type TKey } from "./i18n";
@@ -32,8 +32,14 @@ const card = "rounded-xl border border-[var(--color-edge)] bg-white p-3";
 export function InstrumentsPanel() {
   const { t } = useT();
   const tab = useUi((s) => s.instTab);
+  const exp = useBench((s) => s.experimentId);
   return (
     <Panel title={t("instruments")} onClose={() => useBench.getState().setPanel("none")} scrollKey={tab}>
+      {exp && (
+        <button className="btn mb-2 !text-[12px]" onClick={() => useBench.getState().setPanel("experiment")}>
+          <Icon name="flask" size={16} /> {t("backToExp")}
+        </button>
+      )}
       <div role="tablist" aria-label={t("instruments")} className="mb-3 grid grid-cols-4 gap-1 rounded-xl bg-[var(--color-wash)] p-1">
         {TABS.map((x) => (
           <button key={x} role="tab" aria-selected={tab === x} className="btn min-h-11 justify-center !px-1 !text-[12.5px]" data-on={tab === x} onClick={() => useUi.setState({ instTab: x })}>

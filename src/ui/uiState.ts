@@ -25,8 +25,8 @@ interface UiState {
   inspect: boolean;
   /** highlight the sockets of the next missing connection of the current step */
   guide: boolean;
-  /** circuit card opened inside the current experiment (null = the cards page) */
-  circuit: string | null;
+  /** on an upright phone the experiment's panel leaves the upper half of the bench in view */
+  low: boolean;
   /** the free breadboard's parts drawer is open; it stands where the analysis dock does, so opening a view closes it */
   partsOpen: boolean;
   /** page of the instruments panel */
@@ -40,7 +40,6 @@ interface UiState {
   setSchematic(v: boolean): void;
   setInspect(v: boolean): void;
   setGuide(v: boolean): void;
-  setCircuit(id: string | null): void;
   setPartsOpen(v: boolean): void;
 }
 export const useUi = create<UiState>((set) => ({
@@ -54,7 +53,7 @@ export const useUi = create<UiState>((set) => ({
   schematicView: "drawing",
   inspect: false,
   guide: true,
-  circuit: null,
+  low: false,
   partsOpen: true,
   instTab: "meters",
   setHover: (hover) => set({ hover }),
@@ -66,7 +65,6 @@ export const useUi = create<UiState>((set) => ({
   setSchematic: (schematic) => set((s) => ({ schematic, inspect: s.inspect && (schematic || s.insight || s.flow), partsOpen: s.partsOpen && !schematic })),
   setInspect: (inspect) => set({ inspect }),
   setGuide: (guide) => set({ guide }),
-  setCircuit: (circuit) => set({ circuit }),
   setPartsOpen: (partsOpen) => set({ partsOpen }),
 }));
 

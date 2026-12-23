@@ -82,5 +82,8 @@ export const SCOPE_LIMITS = {
   minFreq: 0.3,
 } as const;
 
+/** how far one extreme of a trace may be off through noise and the 8-bit steps, volts */
+export const scopeNoise = (vdiv: number) => vdiv * (3.5 * SCOPE_LIMITS.noise + 8 / SCOPE_LIMITS.counts);
+
 /** thermal time runs this many times faster than real time */
 export const THERMAL_SPEED: Record<LabMode, number> = { teach: 5, real: 1 };

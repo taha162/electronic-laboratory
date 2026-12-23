@@ -1,12 +1,14 @@
 "use client";
 import { create } from "zustand";
-import { persist, createJSONStorage, type StateStorage } from "zustand/middleware";
+import { persist, type PersistStorage, type StorageValue } from "zustand/middleware";
 import type { CustomPart, DmmId, LeadId, PartKind, Wire, WireColor } from "@/lab/types";
 import type { LabMode } from "@/lab/realism";
 import { TRAINER_KNOBS } from "@/lab/trainer";
 import { MODULE_BY_ID, MODULE_KNOB_DEFAULTS, getModule } from "@/lab/modules";
 import { EXPERIMENT_BY_ID } from "@/lab/experiments";
 import { legsShorted, reversePins, rotatePins } from "@/lab/partGeometry";
+import { readSource, type CellSource } from "@/lab/results";
+import { EMPTY_WORK, NO_STUDENT, hasWork, isObj, readStudent, readTables, readWork, type Student, type Work } from "@/lab/work";
 
 export type Lang = "ar" | "en";
 export type DmmMode = "off" | "dcv" | "acv" | "ohm" | "diode" | "dca" | "aca";
@@ -60,7 +62,15 @@ export interface Snapshot {
 /** per result table, the mode each filled cell was taken in: "t", "r", or empty when unknown */
 export type CellModes = Record<string, string[][]>;
 
+/** per result table, where each filled cell came from (see CellSource) */
+export type CellSources = Record<string, CellSource[][]>;
+
+/** format of saved work and exported files: 1 = up to phase 3, 2 = with cell sources and the experiment's work */
+export const SAVE_VERSION = 2;
+
 export interface SavedExperiment {
+  /** absent in saves of format 1 */
+  v?: number;
   id: string;
   name: string;
   date: number;
@@ -70,6 +80,10 @@ export interface SavedExperiment {
   snapshot: Snapshot;
   results: Record<string, string[][]>;
   resultModes?: CellModes;
+  resultSources?: CellSources;
+  work?: Work;
+  /** made by the app before other work was opened over it */
+  auto?: boolean;
 }
 
 export type PanelId = "none" | "scope" | "dmm" | "experiment" | "saves" | "parts" | "help";
@@ -154,6 +168,11 @@ interface BenchState extends Snapshot {
   results: Record<string, Record<string, string[][]>>;
   /** the mode each result was recorded in, cell by cell */
   resultModes: Record<string, CellModes>;
+  /** where each result came from, cell by cell */
+  resultSources: Record<string, CellSources>;
+  /** predictions, waveforms, answers and place in each experiment */
+  work: Record<string, Work>;
+  student: Student;
   saves: SavedExperiment[];
   panel: PanelId;
   placing: Placing | null;
@@ -196,7 +215,12 @@ interface BenchState extends Snapshot {
   moveDevice(d: "osc" | "dmm", p: Partial<DevicePose>): void;
   setExperiment(id: string | null): void;
   setStep(n: number): void;
-  setCell(exp: string, table: string, r: number, c: number, v: string): void;
+  setCell(exp: string, table: string, r: number, c: number, v: string, source?: CellSource): void;
+  /** change the work of an experiment */
+  setWork(exp: string, fn: (w: Work) => Partial<Work>): void;
+  /** empty the tables and the written work of an experiment, keeping a copy among the saves */
+  clearWork(exp: string, backupName: string): void;
+  setStudent(p: Partial<Student>): void;
   startPlacing(p: Omit<Placing, "pins">): void;
   removeCustomPart(id: string): void;
   /** while placing: start with the next leg instead (turns the part round before it goes in) */
@@ -207,9 +231,10 @@ interface BenchState extends Snapshot {
   reversePart(id: string): void;
   /** take a placed part off the board and place it again leg by leg */
   movePart(id: string): void;
-  saveExperiment(name: string): void;
-  /** false when the save cannot be used */
-  loadSave(id: string): boolean;
+  /** false when the browser refused to keep it */
+  saveExperiment(name: string, auto?: boolean): boolean;
+  /** false when the save cannot be used; work that would be lost is first kept under `backupName` */
+  loadSave(id: string, backupName?: string): boolean;
   /** add saves from an exported file, leaving out entries that are not saved work; returns how many were added */
   importSaves(list: unknown): number;
   deleteSave(id: string): void;
@@ -257,22 +282,28 @@ function sanitizeSnapshot<T extends Partial<Snapshot>>(snap: T): T | null {
   return out;
 }
 
-const isObj = (x: unknown): x is Record<string, unknown> => typeof x === "object" && x !== null && !Array.isArray(x);
-
 const readFuses = (x: unknown): DmmId[] => (Array.isArray(x) ? x.filter((f): f is DmmId => f === "dmm" || f === "dmm2") : []);
-const readModes = (x: unknown): CellModes => (isObj(x) ? (Object.fromEntries(Object.entries(x).filter(([, t]) => Array.isArray(t) && t.every(Array.isArray))) as CellModes) : {});
+const readModes = (x: unknown): CellModes => readTables(x);
 
-/** a saved experiment read from outside (an imported file, browser storage): null unless it is usable */
-export function readSave(x: unknown, keepId = false): SavedExperiment | null {
-  if (!isObj(x) || !isObj(x.snapshot)) return null;
-  const s = x.snapshot as unknown as Snapshot;
+const readSources = (x: unknown): CellSources => Object.fromEntries(Object.entries(readTables(x)).map(([k, t]) => [k, t.map((r) => r.map(readSource))]));
+
+/** a bench read from outside: null unless it is usable */
+function readSnapshot(x: unknown): Snapshot | null {
+  if (!isObj(x)) return null;
+  const s = x as unknown as Snapshot;
   const pins = (p: unknown) => isObj(p) && typeof p.kind === "string" && p.kind in PIN_COUNT && Array.isArray(p.gpins) && p.gpins.length === PIN_COUNT[p.kind as PartKind] && p.gpins.every((g) => typeof g === "string");
   if (typeof s.moduleId !== "string" || !MODULE_BY_ID[s.moduleId]) return null;
   if (!Array.isArray(s.wires) || !s.wires.every((w) => isObj(w) && typeof w.a === "string" && typeof w.b === "string")) return null;
   if (!isObj(s.leads) || !isObj(s.knobs) || !Object.values(s.knobs).every((v) => Number.isFinite(v))) return null;
   if (s.customParts !== undefined && !(Array.isArray(s.customParts) && s.customParts.every(pins))) return null;
   if (s.scope !== undefined && !(isObj(s.scope) && Array.isArray(s.scope.ch) && s.scope.ch.length === 2 && isObj(s.scope.trig) && s.scope.tdiv > 0)) return null;
-  const snap = sanitizeSnapshot({ ...s, customParts: s.customParts ?? [], scope: s.scope ?? DEFAULT_SCOPE, power: s.power !== false, dmmMode: s.dmmMode ?? "dcv", damaged: Array.isArray(s.damaged) ? s.damaged : [], fuses: readFuses(s.fuses), labMode: s.labMode === "real" ? "real" : "teach" });
+  return sanitizeSnapshot({ ...s, customParts: s.customParts ?? [], scope: s.scope ?? DEFAULT_SCOPE, power: s.power !== false, dmmMode: s.dmmMode ?? "dcv", damaged: Array.isArray(s.damaged) ? s.damaged : [], fuses: readFuses(s.fuses), labMode: s.labMode === "real" ? "real" : "teach" });
+}
+
+/** a saved experiment read from outside (an imported file, browser storage): null unless it is usable */
+export function readSave(x: unknown, keepId = false): SavedExperiment | null {
+  if (!isObj(x)) return null;
+  const snap = readSnapshot(x.snapshot);
   if (!snap) return null;
   const experimentId = typeof x.experimentId === "string" && EXPERIMENT_BY_ID[x.experimentId] ? x.experimentId : null;
   return {
@@ -282,36 +313,111 @@ export function readSave(x: unknown, keepId = false): SavedExperiment | null {
     experimentId,
     step: Number.isInteger(x.step) && (x.step as number) >= 0 ? (x.step as number) : 0,
     snapshot: snap,
-    results: isObj(x.results) ? (x.results as Record<string, string[][]>) : {},
+    results: readTables(x.results),
     resultModes: readModes(x.resultModes),
+    // a save of format 1 has neither: its values are of unknown origin and there is no written work
+    resultSources: readSources(x.resultSources),
+    work: readWork(x.work, readSnapshot),
+    ...(x.auto === true ? { auto: true } : {}),
+    v: SAVE_VERSION,
   };
 }
+
+export type FileCheck = { ok: true; saves: SavedExperiment[]; skipped: number } | { ok: false; why: "json" | "newer" | "empty" };
+/** an exported file, checked before anything on the bench or in the list is touched */
+export function readSaveFile(content: string): FileCheck {
+  let j: unknown;
+  try {
+    j = JSON.parse(content);
+  } catch {
+    return { ok: false, why: "json" };
+  }
+  if (!isObj(j) || !Array.isArray(j.saves)) return { ok: false, why: "json" };
+  const version = /^mosul-elab\/(\d+)$/.exec(String(j.format ?? "mosul-elab/1"));
+  if (version && +version[1] > SAVE_VERSION) return { ok: false, why: "newer" };
+  const saves = j.saves.map((x) => readSave(x)).filter((x): x is SavedExperiment => !!x);
+  return saves.length ? { ok: true, saves, skipped: j.saves.length - saves.length } : { ok: false, why: "empty" };
+}
+export const saveFileText = (saves: SavedExperiment[]) => JSON.stringify({ format: `mosul-elab/${SAVE_VERSION}`, saves }, null, 1);
+
+/** what a save keeps, as text: two benches with the same content give the same text */
+const content = (x: { experimentId: string | null; snapshot: Snapshot; results: unknown; resultSources?: unknown; work?: Work }) => {
+  const { wires, customParts, ...rest } = x.snapshot;
+  const { stage: _s, circuit: _c, step: _t, ...written } = x.work ?? EMPTY_WORK;
+  return JSON.stringify([x.experimentId, wires.map((w) => [w.a, w.b, w.color, w.kind]), customParts.map((p) => [p.kind, p.value, p.model, p.gpins]), rest.moduleId, rest.leads, rest.knobs, rest.power, rest.scope, rest.dmmMode, rest.dmm2Mode, rest.damaged, rest.fuses, rest.labMode, x.results, written]);
+};
+export function currentSave(s: Pick<BenchState, "experimentId" | "step" | "results" | "resultModes" | "resultSources" | "work"> & Snapshot): Omit<SavedExperiment, "id" | "name" | "date"> {
+  const e = s.experimentId;
+  return {
+    v: SAVE_VERSION,
+    experimentId: e,
+    step: s.step,
+    snapshot: snapshotOf(s),
+    results: e ? s.results[e] ?? {} : {},
+    resultModes: e ? s.resultModes[e] ?? {} : {},
+    resultSources: e ? s.resultSources[e] ?? {} : {},
+    work: e ? s.work[e] ?? EMPTY_WORK : EMPTY_WORK,
+  };
+}
+/** the save that holds exactly what is on the bench now, if there is one */
+export const savedAs = (s: BenchState): SavedExperiment | undefined => {
+  const now = content(currentSave(s));
+  return s.saves.find((x) => content(x) === now);
+};
+/** something would be lost if other work were opened over this */
+export const worthKeeping = (s: BenchState) => {
+  const c = currentSave(s);
+  return s.wires.length + s.customParts.length > 0 || Object.values(s.leads).some(Boolean) || hasWork(c.work) || Object.values(c.results).some((t) => t.some((r) => r?.some((v) => v?.trim())));
+};
+/** automatic copies kept at most */
+const AUTO_MAX = 4;
 
 /**
  * localStorage that cannot break the lab: when it is full or blocked (private window) the bench
  * keeps working and the student is told once that it will not be kept.
  */
 let warned = false;
-const safeStorage: StateStorage = {
-  getItem: (k) => {
-    try {
-      return localStorage.getItem(k);
-    } catch {
-      return null;
-    }
-  },
-  setItem: (k, v) => {
-    try {
-      localStorage.setItem(k, v);
-      warned = false;
-    } catch {
-      if (warned) return;
+/** the last write reached the browser's storage */
+let stored = true;
+let waiting: { name: string; value: StorageValue<unknown> } | null = null;
+let timer: ReturnType<typeof setTimeout> | undefined;
+/** write what is waiting now; false when the browser refused it */
+export function flushStorage(): boolean {
+  clearTimeout(timer);
+  timer = undefined;
+  if (!waiting) return stored;
+  const { name, value } = waiting;
+  waiting = null;
+  try {
+    localStorage.setItem(name, JSON.stringify(value));
+    warned = false;
+    return (stored = true);
+  } catch {
+    if (!warned) {
       warned = true;
       queueMicrotask(() => {
         const s = useBench.getState();
         s.notify(s.lang === "ar" ? "تعذر الحفظ في هذا المتصفح (الذاكرة ممتلئة أو محجوبة). صدّر عملك كملف قبل إغلاق الصفحة." : "This browser cannot save (storage full or blocked). Export your work to a file before closing the page.");
       });
     }
+    return (stored = false);
+  }
+}
+/** a turning knob changes the store many times a second: its writes are gathered, and none is left behind when the page is hidden */
+// the shape is checked by merge(), not here
+const benchStorage: PersistStorage<any> = {
+  getItem: (k) => {
+    try {
+      const s = localStorage.getItem(k);
+      return s ? (JSON.parse(s) as StorageValue<unknown>) : null;
+    } catch {
+      return null;
+    }
+  },
+  setItem: (name, value) => {
+    waiting = { name, value };
+    if (typeof window === "undefined") flushStorage();
+    else timer ??= setTimeout(flushStorage, 250);
   },
   removeItem: (k) => {
     try {
@@ -319,6 +425,10 @@ const safeStorage: StateStorage = {
     } catch {}
   },
 };
+if (typeof window !== "undefined") {
+  window.addEventListener("pagehide", flushStorage);
+  document.addEventListener("visibilitychange", () => document.visibilityState === "hidden" && flushStorage());
+}
 
 export const useBench = create<BenchState>()(
   persist(
@@ -346,6 +456,9 @@ export const useBench = create<BenchState>()(
       step: 0,
       results: {},
       resultModes: {},
+      resultSources: {},
+      work: {},
+      student: NO_STUDENT,
       saves: [],
       panel: "none",
       placing: null,
@@ -498,9 +611,21 @@ export const useBench = create<BenchState>()(
       setScope: (fn) => set((s) => ({ scope: fn(s.scope) })),
       setDmmMode: (m, which = "dmm") => set(which === "dmm2" ? { dmm2Mode: m } : { dmmMode: m }),
       moveDevice: (d, p) => set((s) => ({ devices: { ...s.devices, [d]: { ...s.devices[d], ...p } } })),
-      setExperiment: (experimentId) => set({ experimentId, step: 0 }),
-      setStep: (step) => set({ step }),
-      setCell: (exp, table, r, c, v) =>
+      // an experiment opens where it was left
+      setExperiment: (experimentId) => set((s) => ({ experimentId, step: experimentId ? Math.min(s.work[experimentId]?.step ?? 0, (EXPERIMENT_BY_ID[experimentId]?.steps.length ?? 1) - 1) : 0 })),
+      setStep: (step) => set((s) => ({ step, ...(s.experimentId ? { work: { ...s.work, [s.experimentId]: { ...(s.work[s.experimentId] ?? EMPTY_WORK), step } } } : {}) })),
+      setWork: (exp, fn) =>
+        set((s) => {
+          const w = s.work[exp] ?? EMPTY_WORK;
+          return { work: { ...s.work, [exp]: { ...w, ...fn(w) } } };
+        }),
+      clearWork: (exp, backupName) => {
+        if (get().experimentId === exp && worthKeeping(get()) && !savedAs(get())) get().saveExperiment(backupName, true);
+        const drop = <T,>(o: Record<string, T>) => Object.fromEntries(Object.entries(o).filter(([k]) => k !== exp));
+        set((s) => ({ results: drop(s.results), resultModes: drop(s.resultModes), resultSources: drop(s.resultSources), work: drop(s.work), step: s.experimentId === exp ? 0 : s.step }));
+      },
+      setStudent: (p) => set((s) => ({ student: { ...s.student, ...p } })),
+      setCell: (exp, table, r, c, v, source = "h") =>
         set((s) => {
           const e = { ...(s.results[exp] ?? {}) };
           const t = (e[table] ?? []).map((row) => row.slice());
@@ -509,9 +634,18 @@ export const useBench = create<BenchState>()(
           const old = s.resultModes[exp]?.[table] ?? [];
           const m = Array.from({ length: Math.max(old.length, r + 1) }, (_, i) => [...(old[i] ?? [])]);
           if ((t[r][c] ?? "") !== v) m[r][c] = v.trim() ? (s.labMode === "real" ? "r" : "t") : "";
+          const oldSrc = s.resultSources[exp]?.[table] ?? [];
+          const src = Array.from({ length: Math.max(oldSrc.length, r + 1) }, (_, i) => [...(oldSrc[i] ?? [])]);
+          if ((t[r][c] ?? "") !== v || source !== "h") src[r][c] = v.trim() ? source : "";
           t[r][c] = v;
+          // no holes: a skipped cell is an empty one, here and in the saved file
+          for (const row of [t[r], m[r], src[r]] as string[][]) for (let k = 0; k < row.length; k++) row[k] ??= "";
           e[table] = t;
-          return { results: { ...s.results, [exp]: e }, resultModes: { ...s.resultModes, [exp]: { ...(s.resultModes[exp] ?? {}), [table]: m } } };
+          return {
+            results: { ...s.results, [exp]: e },
+            resultModes: { ...s.resultModes, [exp]: { ...(s.resultModes[exp] ?? {}), [table]: m } },
+            resultSources: { ...s.resultSources, [exp]: { ...(s.resultSources[exp] ?? {}), [table]: src } },
+          };
         }),
       startPlacing: (p) => {
         const s = get();
@@ -552,26 +686,27 @@ export const useBench = create<BenchState>()(
           };
         }),
       removeCustomPart: (id) => set((s) => ({ ...hist(s), customParts: s.customParts.filter((p) => p.id !== id) })),
-      saveExperiment: (name) =>
-        set((s) => ({
-          saves: [
-            {
-              id: newId("s"),
-              name,
-              date: Date.now(),
-              experimentId: s.experimentId,
-              step: s.step,
-              snapshot: snapshotOf(s),
-              results: s.experimentId ? s.results[s.experimentId] ?? {} : {},
-              resultModes: s.experimentId ? s.resultModes[s.experimentId] ?? {} : {},
-            },
-            ...s.saves,
-          ],
-        })),
-      loadSave: (id) => {
+      saveExperiment: (name, auto = false) => {
+        set((s) => {
+          let copies = auto ? 1 : 0;
+          const older = s.saves.filter((x) => !x.auto || ++copies <= AUTO_MAX);
+          return { saves: [{ ...currentSave(s), id: newId("s"), name, date: Date.now(), ...(auto ? { auto: true } : {}) }, ...older] };
+        });
+        return flushStorage();
+      },
+      loadSave: (id, backupName) => {
         const sv = get().saves.find((x) => x.id === id);
         const snap = sv && sanitizeSnapshot(sv.snapshot);
         if (!sv || !snap) return false;
+        // the save replaces the tables and the written work of its experiment too, so those are what must not be lost
+        const now = get();
+        if (backupName && worthKeeping(now) && !savedAs(now)) now.saveExperiment(backupName, true);
+        const e = sv.experimentId;
+        if (backupName && e && e !== now.experimentId && (Object.keys(now.results[e] ?? {}).length || hasWork(now.work[e]))) {
+          // the same experiment's work was left open earlier, under another bench
+          set({ experimentId: e, step: now.work[e]?.step ?? 0 });
+          if (!savedAs(get())) get().saveExperiment(backupName, true);
+        }
         set((s) => ({
           ...hist(s),
           ...snap,
@@ -582,12 +717,14 @@ export const useBench = create<BenchState>()(
           damaged: snap.damaged ?? [],
           fuses: snap.fuses ?? [],
           labMode: snap.labMode ?? "teach",
-          experimentId: sv.experimentId,
+          experimentId: e,
           step: sv.step ?? 0,
           placing: null,
           selectedWire: null,
-          results: sv.experimentId ? { ...s.results, [sv.experimentId]: sv.results } : s.results,
-          resultModes: sv.experimentId ? { ...s.resultModes, [sv.experimentId]: sv.resultModes ?? {} } : s.resultModes,
+          results: e ? { ...s.results, [e]: sv.results } : s.results,
+          resultModes: e ? { ...s.resultModes, [e]: sv.resultModes ?? {} } : s.resultModes,
+          resultSources: e ? { ...s.resultSources, [e]: sv.resultSources ?? {} } : s.resultSources,
+          work: e ? { ...s.work, [e]: sv.work ?? { ...EMPTY_WORK, step: sv.step ?? 0 } } : s.work,
           pending: null,
           heldLead: null,
         }));
@@ -625,11 +762,13 @@ export const useBench = create<BenchState>()(
     }),
     {
       name: "mosul-elab-bench-v2",
-      storage: createJSONStorage(() => safeStorage),
+      storage: benchStorage,
       // v3: the KL-21001 panel was re-laid out from the photographs (sockets, generator ranges).
       // Keep the student's saved work, results and settings; start the bench wiring fresh.
       // v4: the render quality is chosen per device again (phones start in the light renderer)
-      version: 5,
+      // v6: the origin of each result and the work of each experiment are kept (merge() fills them for older states:
+      // unknown origin, no written work), and the open step moves into that work
+      version: 6,
       migrate: (persisted, version) => {
         let p = { ...((persisted ?? {}) as Record<string, unknown>) };
         if (version < 3) {
@@ -654,6 +793,11 @@ export const useBench = create<BenchState>()(
               })
               .filter(Boolean);
         }
+        if (version < 6) {
+          const e = typeof p.experimentId === "string" ? p.experimentId : null;
+          p.resultSources = {};
+          p.work = e ? { [e]: { ...EMPTY_WORK, step: Number.isInteger(p.step) ? p.step : 0 } } : {};
+        }
         // merge() below fills everything else from the defaults
         return p as never;
       },
@@ -676,6 +820,9 @@ export const useBench = create<BenchState>()(
         step: s.step,
         results: s.results,
         resultModes: s.resultModes,
+        resultSources: s.resultSources,
+        work: s.work,
+        student: s.student,
         saves: s.saves,
         quality: s.quality,
         showHints: s.showHints,
@@ -692,7 +839,11 @@ export const useBench = create<BenchState>()(
           leads: { ...DEFAULT_LEADS, ...(p.leads ?? {}) },
           fuses: readFuses(p.fuses),
           labMode: p.labMode === "real" ? "real" : "teach",
-          resultModes: isObj(p.resultModes) ? p.resultModes : {},
+          results: isObj(p.results) ? Object.fromEntries(Object.entries(p.results).map(([k, t]) => [k, readTables(t)])) : {},
+          resultModes: isObj(p.resultModes) ? Object.fromEntries(Object.entries(p.resultModes).map(([k, t]) => [k, readModes(t)])) : {},
+          resultSources: isObj(p.resultSources) ? Object.fromEntries(Object.entries(p.resultSources).map(([k, t]) => [k, readSources(t)])) : {},
+          work: isObj(p.work) ? Object.fromEntries(Object.entries(p.work).filter(([k]) => EXPERIMENT_BY_ID[k]).map(([k, w]) => [k, readWork(w, readSnapshot)])) : {},
+          student: readStudent(p.student),
         };
       },
     },
