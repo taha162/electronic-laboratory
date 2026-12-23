@@ -31,7 +31,11 @@ async function ask(url: string, init: RequestInit): Promise<{ status: number; bo
   } catch {
     throw new CloudError("away");
   }
-  if (r.status === 429) throw new CloudError("wait");
+  if (r.status === 429) {
+    // too many mails is another matter than too many tries, and lasts longer
+    const b = await r.json().catch(() => null);
+    throw new CloudError(b?.error_code === "over_email_send_rate_limit" ? b.error_code : "wait");
+  }
   if (r.status >= 500) throw new CloudError("away");
   const t = await r.text();
   try {
@@ -44,7 +48,7 @@ async function ask(url: string, init: RequestInit): Promise<{ status: number; bo
 
 const own = (method: string, body?: unknown) => ask("/api/session", { method, headers: { "Content-Type": "application/json" }, body: body === undefined ? undefined : JSON.stringify(body) });
 const taken = (r: { status: number; body: any }): Login => {
-  if (r.status === 401) throw new CloudError("out");
+  if (r.status === 401 || (r.status === 200 && !r.body)) throw new CloudError("out");
   if (r.status !== 200) throw new CloudError("away");
   const s = r.body as Login;
   // a minute early, for clocks and slow answers
@@ -109,15 +113,22 @@ export const signUp = async (email: string, password: string, name: string): Pro
 export const sendAgain = async (email: string): Promise<void> => void (await auth("resend", { type: "signup", email }));
 export const forgot = async (email: string): Promise<void> => void (await auth("recover", { email }));
 export const confirm = async (email: string, code: string, stay: boolean) => take(await auth("verify", { type: "signup", email, token: code }), stay);
+/** a code opens once; if the password is then refused, another one can be tried with what it opened */
+let opened: { key: string; s: { access_token: string; refresh_token: string } } | null = null;
 /** a new password with the code from the mail; whoever is signed in elsewhere is signed out */
 export async function newPassword(email: string, code: string, password: string, stay: boolean): Promise<Login> {
-  const s = await auth("verify", { type: "recovery", email, token: code });
+  const key = `${email} ${code}`;
+  if (opened?.key !== key) opened = { key, s: await auth("verify", { type: "recovery", email, token: code }) };
+  const { s } = opened;
   await auth("user", { password }, { method: "PUT", token: s.access_token });
   await auth("logout?scope=others", {}, { token: s.access_token }).catch(() => {});
+  opened = null;
   return take(s, stay);
 }
+/** another tab signed out: this one forgets its token too */
+export const drop = () => void (now = null);
 export async function signOut(): Promise<void> {
   now = null;
   const r = await own("DELETE");
-  if (r.status !== 200 && r.status !== 401) throw new CloudError("away");
+  if (r.status !== 200) throw new CloudError("away");
 }

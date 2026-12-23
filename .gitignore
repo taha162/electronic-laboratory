@@ -1,5 +1,8 @@
 node_modules
 .next
+.next-cloud
+supabase/.temp
+supabase/.branches
 out
 *.tsbuildinfo
 next-env.d.ts

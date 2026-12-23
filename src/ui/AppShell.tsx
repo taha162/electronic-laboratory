@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
+import { CLOUD } from "@/cloud/config";
 import { useBench } from "@/store/bench";
 import { useSimulationDriver, useSim } from "@/lab/simController";
 import { useUi } from "./uiState";
@@ -34,6 +35,7 @@ const SavesPanel = part(() => import("./SavesPanel").then((m) => m.SavesPanel), 
 const HuntPanel = part(() => import("./HuntPanel").then((m) => m.HuntPanel), "panel");
 const MicroPanel = part(() => import("./micro/MicroPanel").then((m) => m.MicroPanel), "panel");
 const DesignPanel = part(() => import("./design/DesignPanel").then((m) => m.DesignPanel), "panel");
+const AccountPanel = part(() => import("./cloud/AccountPanel").then((m) => m.AccountPanel), "panel");
 const GuideCard = part(() => import("./GuideCard").then((m) => m.GuideCard));
 const Spotlight = part(() => import("./Coach").then((m) => m.Spotlight));
 const TourCard = part(() => import("./TourCard").then((m) => m.TourCard));
@@ -70,10 +72,12 @@ export default function AppShell() {
     setHydrated(true);
     // a challenge goes on after a reload; a borrowed bench without one goes back to its owner
     if (useBench.getState().stash) void import("@/lab/huntStore").catch(() => {});
+    // a link to a course; the part after # is never sent to a server
+    if (CLOUD && location.hash.startsWith("#join=")) useBench.setState({ panel: "account" });
     // automation / debugging handle
     const w = window as unknown as { __lab?: Record<string, unknown> };
     w.__lab = { ...(w.__lab ?? {}), bench: useBench, ui: useUi, sim: useSim, live: useLive, heat: useHeat, applyStep, EXPERIMENTS, circuit: () => circuitVersion(useBench.getState()) };
-    const later = setTimeout(() => void Promise.all([ExperimentPanel, SavesPanel, InstrumentsPanel, HuntPanel, MicroPanel, DesignPanel, GuideCard].map((p) => p.get())).catch(() => {}), 1500);
+    const later = setTimeout(() => void Promise.all([ExperimentPanel, SavesPanel, InstrumentsPanel, HuntPanel, MicroPanel, DesignPanel, GuideCard, ...(CLOUD ? [AccountPanel] : [])].map((p) => p.get())).catch(() => {}), 1500);
     return () => clearTimeout(later);
   }, []);
   return (
@@ -101,6 +105,7 @@ export default function AppShell() {
           {panel === "hunt" && <HuntPanel />}
           {panel === "micro" && <MicroPanel />}
           {panel === "design" && <DesignPanel />}
+          {panel === "account" && CLOUD && <AccountPanel />}
           {panel === "dmm" && <InstrumentsPanel />}
           {(panel === "parts" || (panel === "none" && moduleId === "breadboard")) && <PartsPanel />}
         </>

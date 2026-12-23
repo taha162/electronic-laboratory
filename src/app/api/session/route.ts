@@ -58,11 +58,12 @@ async function handle(r: Request, what: "take" | "renew" | "end") {
       return s ? answer(200, s) : answer(401, { why: "out" });
     }
     const [, stay, refresh] = /^([st])\.(.+)$/.exec((await cookies()).get(cookieName(r))?.value ?? "") ?? [];
-    if (!refresh) return answer(401, { why: "out" });
+    // nobody is signed in: that is an answer, not an error
+    if (!refresh) return answer(200, null);
     if (what === "renew") {
       const s = await exchange(r, refresh, stay === "s");
       if (!s) await forget(r);
-      return s ? answer(200, s) : answer(401, { why: "out" });
+      return answer(200, s);
     }
     // the cookie goes in any case; the server is told as well, so that a copy of it is worth nothing
     const s = await exchange(r, refresh, false).catch(() => null);
