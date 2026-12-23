@@ -24,6 +24,8 @@ export interface DesignRecord {
   kind: DesignKind;
   /** the form as it was filled in; read again through readSpec before it is used */
   form: Record<string, number | string>;
+  /** the fields the person gave; the rest of the form was assumed */
+  given?: string[];
   /** a hole of every named point of the circuit */
   at: Record<string, string>;
   /** the last check on the bench: the circuit it was made for and its result */
@@ -50,6 +52,7 @@ export function readDesign(x: unknown): DesignRecord | null {
   return {
     kind: x.kind as DesignKind,
     form,
+    ...(Array.isArray(x.given) ? { given: x.given.filter((g): g is string => typeof g === "string" && g in form) } : {}),
     at,
     ...(isObj(c) && typeof c.version === "string" ? { checked: { version: text(c.version, 40), ok: c.ok === true } } : {}),
     // without a name and a day it is no record of anybody's measurement

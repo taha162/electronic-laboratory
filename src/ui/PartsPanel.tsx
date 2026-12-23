@@ -7,6 +7,7 @@ import { C_FILM, C_POLAR, L_VALUES, LED_COLOR, R_BASIC, R_E12, valueText } from 
 import type { Fig } from "@/lab/schematicTypes";
 import { LEG_NAMES, LEG_TAGS } from "@/lab/partGeometry";
 import { Schematic } from "./Schematic";
+import { openDesign } from "./design/open";
 import { useT } from "./i18n";
 import { useUi } from "./uiState";
 import { usePhone } from "./usePhone";
@@ -68,6 +69,7 @@ export function PartsPanel() {
   const { t, lang } = useT();
   const placing = useBench((s) => s.placing);
   const moduleId = useBench((s) => s.moduleId);
+  const designed = useBench((s) => !!s.design);
   const nParts = useBench((s) => s.customParts.length);
   const open = useUi((s) => s.partsOpen);
   // the dock has its own button for the parts
@@ -162,6 +164,9 @@ export function PartsPanel() {
           <Icon name="plus" size={16} /> {t("placeOnBoard")}
         </button>
       </div>
+      <button className="btn mx-3 mt-2 justify-center" data-design-here onClick={openDesign}>
+        <Icon name="design" size={17} /> {t(designed ? "designOnBench" : "design")}
+      </button>
       <p className="px-4 pt-2 text-[11px] leading-snug text-[var(--color-mute)]">
         {nParts > 0 && (
           <b className="text-[var(--color-ink)]">

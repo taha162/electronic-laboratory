@@ -5,12 +5,14 @@ import type { CustomPart } from "@/lab/types";
 import { useT } from "./i18n";
 
 const LED = { LED_RED: "c_red", LED_GRN: "c_green", LED_YEL: "c_yellow" } as const;
-/** puts another part of the drawer in the place of one on the breadboard */
-export function ValueSelect({ p, className = "" }: { p: CustomPart; className?: string }) {
+export type Exchange = { value: number } | { model: string };
+type Set = (id: string, to: Exchange) => void;
+/** puts another part of the drawer in the place of one on the breadboard, or of one in a proposal (`put`) */
+export function ValueSelect({ p, className = "", put }: { p: CustomPart; className?: string; put?: Set }) {
   const { t } = useT();
   const values = valuesOf(p.kind),
     models = MODELS_OF[p.kind];
-  const set = useBench.getState().setPartValue;
+  const set: Set = put ?? useBench.getState().setPartValue;
   if (values) {
     // a value that is not from the drawer (an old file) stays in the list as it is
     const now = values.find((v) => Math.abs(v - (p.value ?? 0)) <= 1e-6 * v);

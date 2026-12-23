@@ -4,7 +4,7 @@
  * whoever does, the same check here decides what is missing, impossible or assumed.
  */
 import type { L10n } from "@/lab/experiments";
-import type { DesignKind } from "./record";
+import type { DesignKind, DesignRecord } from "./record";
 
 /** a run of Latin text kept in its own order inside an Arabic sentence */
 export const L = (s: string) => `\u2066${s}\u2069`;
@@ -144,6 +144,11 @@ export function readSpec(kind: DesignKind, raw: Record<string, unknown>): { spec
     if (f.id in spec.v) spec.given.push(f.id);
   }
   return { spec, faults };
+}
+/** the specification of a design that was kept with its circuit; null = it no longer makes sense */
+export function specOf(d: Pick<DesignRecord, "kind" | "form" | "given">): Spec | null {
+  const { spec, faults } = readSpec(d.kind, d.form);
+  return faults.length ? null : { ...spec, given: d.given ?? spec.given };
 }
 /** the assumptions a specification stands on */
 export const assumedFields = (s: Spec): Field[] => fieldsOf(s.kind).filter((f) => !s.given.includes(f.id));

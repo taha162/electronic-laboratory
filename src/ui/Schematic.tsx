@@ -308,7 +308,7 @@ function Item({ el }: { el: El }) {
 }
 
 /** bounding box of a figure in px, with room for labels */
-function bounds(f: Fig) {
+export function bounds(f: Fig) {
   let x0 = Infinity,
     y0 = Infinity,
     x1 = -Infinity,

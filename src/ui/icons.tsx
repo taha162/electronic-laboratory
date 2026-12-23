@@ -89,6 +89,13 @@ const P: Record<string, ReactNode> = {
       <path d="M7.2 6.6a7.2 7.2 0 1 0 9.6 0" />
     </>
   ),
+  // design: a pencil drawing a resistor
+  design: (
+    <>
+      <path d="M13.2 6.2l4.6 4.6L8.6 20H4v-4.6z" />
+      <path d="M15.8 3.6l4.6 4.6M12.5 20.5h2l1-2.6 2 4 1.6-3.4h1.9" />
+    </>
+  ),
   micro: (
     <>
       <path d="M9.2 3.6l3.6-1 2.3 8.4-3.6 1zM12.6 12.3l.5 1.9" />

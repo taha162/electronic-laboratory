@@ -261,3 +261,56 @@ test("a record from a file: kept when sound, dropped when not, and never a signa
   assert.equal(readDesign({ ...ok, built: { ...built, by: "  " } })!.built, undefined);
   assert.equal(readDesign({ ...ok, built: { ...built, on: "yesterday" } })!.built, undefined);
 });
+
+test("the drawing of a design joins the same points as its circuit, for every design and variant", async () => {
+  const { figureOf, namedParts } = await import("../src/ui/design/figures");
+  const forms: [DesignKind, Record<string, unknown>][] = [
+    ["divider", { vs: 12, vo: 5, rl: 10e3 }], ["divider", { vs: 12, vo: 3.3, rl: 0, aim: "close" }], ["led", { vs: 9 }], ["lowpass", { fc: 1000 }], ["lowpass", { fc: 1000, rl: 100e3 }], ["highpass", { fc: 300, rl: 10e3 }], ["highpass", { fc: 300 }],
+    ["zener", { vs: 12, vo: 5.1, i: 10e-3 }], ["half", { i: 5e-3 }], ["bridge", { i: 20e-3 }], ["switch", { vs: 12 }],
+    ["ce", { vs: 12, gain: 30, rl: 10e3 }], ["ce", { vs: 12, gain: 3, rl: 0 }], ["ce", { vs: 12, gain: 150, rl: 0, tol: 0.4 }], ["ce", { vs: 12, gain: 5, rl: 47e3 }],
+  ];
+  const seen = new Set<string>();
+  for (const [kind, form] of forms) {
+    const d = await design(kind, form);
+    assert.ok(d.ok, `${kind} ${JSON.stringify(form)}`);
+    const named = namedParts(d.plan, d.snap.customParts);
+    seen.add(`${kind}:${Object.keys(named).join()}`);
+    const { els } = figureOf(kind, named, "x");
+    // the points of the drawing that are joined by lines; every ground sign is one point
+    const boss = new Map<string, string>();
+    const find = (k: string): string => (boss.has(k) && boss.get(k) !== k ? find(boss.get(k)!) : k);
+    const join = (a: string, b: string) => void boss.set(find(a), find(b));
+    const points = els.flatMap((e) => (e.t === "w" ? e.p : "a" in e ? [e.a, e.b] : e.t === "NPN" ? [[e.at[0] - 1.5, e.at[1]], [e.at[0] + 1, e.at[1] - 2], [e.at[0] + 1, e.at[1] + 2]] : "at" in e && e.t !== "txt" ? [e.at] : []));
+    for (const e of els) {
+      if (e.t === "gnd") join(e.at.join(), "gnd");
+      if (e.t !== "w") continue;
+      for (let k = 1; k < e.p.length; k++) {
+        const [[x0, y0], [x1, y1]] = [e.p[k - 1], e.p[k]];
+        for (const [x, y] of points) if (Math.abs((x1 - x0) * (y - y0) - (y1 - y0) * (x - x0)) < 1e-9 && x >= Math.min(x0, x1) && x <= Math.max(x0, x1) && y >= Math.min(y0, y1) && y <= Math.max(y0, y1)) join([x, y].join(), e.p[k].join());
+      }
+    }
+    const there = new Map<string, string>(),
+      back = new Map<string, string>();
+    const same = (point: string, net: string, what: string) => {
+      const p = find(point);
+      assert.equal(there.get(p) ?? net, net, `${kind} ${what}: this point is ${there.get(p)}, not ${net}`);
+      assert.equal(back.get(net) ?? p, p, `${kind} ${what}: ${net} is drawn as two points`);
+      there.set(p, net), back.set(net, p);
+    };
+    for (const r of d.plan.roles) {
+      const e = els.find((x) => "l" in x && x.l === r.id) ?? els.find((x, i) => "a" in x && els[i + 1]?.t === "txt" && (els[i + 1] as { s: string }).s === r.id);
+      assert.ok(e, `${kind}: ${r.id} is drawn`);
+      const ps = d.plan.pieces.filter((x) => new RegExp(`^${r.id}[a-f]?$`).test(x.id));
+      if (e.t === "NPN") [[e.at[0] + 1, e.at[1] - 2], [e.at[0] - 1.5, e.at[1]], [e.at[0] + 1, e.at[1] + 2]].forEach((q, i) => same(q.join(), ps[0].nets[i], r.id));
+      else if ("a" in e) {
+        const [a, b] = [ps[0].nets[0], ps.at(-1)!.nets[1]];
+        // a resistor or a film capacitor may be drawn either way round
+        const turned = (e.t === "R" || e.t === "C") && ((there.has(find(e.a.join())) && there.get(find(e.a.join())) !== a) || (back.has(a) && back.get(a) !== find(e.a.join())));
+        same(e.a.join(), turned ? b : a, r.id);
+        same(e.b.join(), turned ? a : b, r.id);
+      }
+    }
+    assert.equal(els.filter((e) => "l" in e && e.l && e.t !== "AC").length + (kind === "bridge" ? 4 : 0), d.plan.roles.length, `${kind}: nothing else is drawn`);
+  }
+  assert.ok(seen.size >= 13, [...seen].join(" "));
+});

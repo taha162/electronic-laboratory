@@ -7,6 +7,7 @@ import { useT } from "./i18n";
 import { openInstruments, useUi } from "./uiState";
 import { usePhone } from "./usePhone";
 import { useTheme } from "./theme";
+import { closeDesign, openDesign } from "./design/open";
 import { closeMicro, openMicro } from "./micro/store";
 
 /** the lab's mark: a sine on a screen, the same trace the scope shows */
@@ -74,6 +75,11 @@ export function TopBar() {
       {!hunting && (
         <button className="btn btn-ghost" data-on={guide} aria-pressed={guide} data-tour="guide" aria-label={t("guide")} title={t("guideTip")} onClick={() => (guide ? useUi.setState({ guide: false, mark: null }) : useUi.getState().setGuide(true))}>
           <Icon name="target" /> <span className={phone ? "" : "hidden lg:inline"}>{t("guide")}</span>
+        </button>
+      )}
+      {!hunting && (
+        <button className="btn btn-ghost" data-design data-on={panel === "design"} aria-label={t("design")} title={t("design")} onClick={() => (panel === "design" ? closeDesign() : openDesign())}>
+          <Icon name="design" /> <span className={phone ? "" : "hidden 2xl:inline"}>{phone ? t("design") : t("s_design")}</span>
         </button>
       )}
       {!hunting && (
