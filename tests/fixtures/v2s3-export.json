@@ -1,0 +1,289 @@
+{
+ "format": "mosul-elab/3",
+ "saves": [
+  {
+   "v": 3,
+   "experimentId": null,
+   "step": 0,
+   "snapshot": {
+    "moduleId": "breadboard",
+    "wires": [
+     {
+      "id": "d1",
+      "a": "m:bb.e14",
+      "b": "m:bb.e16",
+      "color": "blue",
+      "kind": "wire"
+     },
+     {
+      "id": "d2",
+      "a": "tr:ps.p12",
+      "b": "m:bb.tp",
+      "color": "red",
+      "kind": "wire"
+     },
+     {
+      "id": "d3",
+      "a": "tr:ps.gnd",
+      "b": "m:bb.tn",
+      "color": "black",
+      "kind": "wire"
+     }
+    ],
+    "leads": {
+     "osc.ch1": null,
+     "osc.ch1g": null,
+     "osc.ch2": null,
+     "osc.ch2g": null,
+     "dmm.v": "m:bb.d16",
+     "dmm.com": "m:bb.tn19",
+     "dmm2.v": null,
+     "dmm2.com": null
+    },
+    "knobs": {
+     "fg.func": 0,
+     "fg.range": 2,
+     "fg.amp": 0.7071,
+     "fg.freq": 0,
+     "adj.v": 0,
+     "vr1": 0.5,
+     "vr2": 0.5,
+     "vr3": 0.5,
+     "vr4": 0.5,
+     "kl23002.r6": 0.3
+    },
+    "power": true,
+    "scope": {
+     "ch": [
+      {
+       "on": true,
+       "vdiv": 5,
+       "coupling": "AC",
+       "pos": 0,
+       "probe": 1
+      },
+      {
+       "on": true,
+       "vdiv": 5,
+       "coupling": "DC",
+       "pos": 0,
+       "probe": 1
+      }
+     ],
+     "tdiv": 0.0005,
+     "hpos": 0,
+     "trig": {
+      "src": 0,
+      "level": 0,
+      "edge": "rise",
+      "mode": "auto"
+     },
+     "run": true,
+     "cursors": "off",
+     "cur": {
+      "t1": -2,
+      "t2": 2,
+      "v1": 1,
+      "v2": -1
+     }
+    },
+    "dmmMode": "dcv",
+    "dmm2Mode": "off",
+    "customParts": [
+     {
+      "id": "R1",
+      "kind": "R",
+      "value": 1000,
+      "text": "1K",
+      "label": "R1",
+      "pins": [
+       "m:bb.tp14",
+       "m:bb.a14"
+      ],
+      "gpins": [
+       "m:bb.tp14",
+       "m:bb.a14"
+      ]
+     },
+     {
+      "id": "D1",
+      "kind": "LED",
+      "model": "LED_RED",
+      "color": "#ff2a1a",
+      "label": "D1",
+      "pins": [
+       "m:bb.a16",
+       "m:bb.tn16"
+      ],
+      "gpins": [
+       "m:bb.a16",
+       "m:bb.tn16"
+      ]
+     }
+    ],
+    "damaged": [],
+    "fuses": [],
+    "labMode": "teach"
+   },
+   "results": {},
+   "resultModes": {},
+   "resultSources": {},
+   "work": {
+    "stage": "goal",
+    "circuit": null,
+    "step": 0,
+    "predictions": {},
+    "closed": {},
+    "answers": {},
+    "discussion": "",
+    "conclusion": "",
+    "shown": [],
+    "setups": {},
+    "waves": {},
+    "finishedAt": null
+   },
+   "design": {
+    "kind": "led",
+    "form": {
+     "vs": 12,
+     "led": "LED_RED",
+     "i": 0.01,
+     "tol": 0.2,
+     "vary": 0,
+     "parts": "e12",
+     "aim": "simple"
+    },
+    "at": {
+     "gnd": "m:bb.tn",
+     "vcc": "m:bb.tp",
+     "a": "m:bb.a14"
+    },
+    "checked": {
+     "version": "c1-c2f8911bf9594e97",
+     "ok": true
+    }
+   },
+   "id": "smy05hwfu2",
+   "name": "design",
+   "date": 1798031442810
+  },
+  {
+   "v": 3,
+   "experimentId": "ex3",
+   "step": 0,
+   "snapshot": {
+    "moduleId": "kl23002",
+    "wires": [
+     {
+      "id": "wmy05hwf00",
+      "a": "tr:ps.p12",
+      "b": "m:a.v12",
+      "color": "red",
+      "kind": "wire"
+     }
+    ],
+    "leads": {
+     "osc.ch1": null,
+     "osc.ch1g": null,
+     "osc.ch2": null,
+     "osc.ch2g": null,
+     "dmm.v": null,
+     "dmm.com": null,
+     "dmm2.v": null,
+     "dmm2.com": null
+    },
+    "knobs": {
+     "fg.func": 0,
+     "fg.range": 2,
+     "fg.amp": 0.7071,
+     "fg.freq": 0,
+     "adj.v": 0,
+     "vr1": 0.5,
+     "vr2": 0.5,
+     "vr3": 0.5,
+     "vr4": 0.5,
+     "kl23002.r6": 0.3
+    },
+    "power": true,
+    "scope": {
+     "ch": [
+      {
+       "on": true,
+       "vdiv": 5,
+       "coupling": "AC",
+       "pos": 0,
+       "probe": 1
+      },
+      {
+       "on": true,
+       "vdiv": 5,
+       "coupling": "DC",
+       "pos": 0,
+       "probe": 1
+      }
+     ],
+     "tdiv": 0.0005,
+     "hpos": 0,
+     "trig": {
+      "src": 0,
+      "level": 0,
+      "edge": "rise",
+      "mode": "auto"
+     },
+     "run": true,
+     "cursors": "off",
+     "cur": {
+      "t1": -2,
+      "t2": 2,
+      "v1": 1,
+      "v2": -1
+     }
+    },
+    "dmmMode": "dcv",
+    "dmm2Mode": "dca",
+    "customParts": [],
+    "damaged": [],
+    "fuses": [],
+    "labMode": "teach"
+   },
+   "results": {
+    "t": [
+     [
+      "1.2"
+     ]
+    ]
+   },
+   "resultModes": {
+    "t": [
+     [
+      "t"
+     ]
+    ]
+   },
+   "resultSources": {
+    "t": [
+     [
+      "h"
+     ]
+    ]
+   },
+   "work": {
+    "stage": "goal",
+    "circuit": null,
+    "step": 0,
+    "predictions": {},
+    "closed": {},
+    "answers": {},
+    "discussion": "",
+    "conclusion": "نص الخلاصة",
+    "shown": [],
+    "setups": {},
+    "waves": {},
+    "finishedAt": null
+   },
+   "id": "smy05hwf11",
+   "name": "تجربة ٣",
+   "date": 1798031442781
+  }
+ ]
+}

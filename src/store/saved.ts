@@ -10,6 +10,8 @@ import { TRAINER_KNOBS } from "@/lab/trainer";
 import { MODULE_BY_ID, MODULE_KNOB_DEFAULTS } from "@/lab/modules";
 import { EXPERIMENT_BY_ID } from "@/lab/experiments";
 import { readDesign, type DesignRecord } from "@/design/record";
+import { readTaskRecord, type TaskRecord } from "@/assign/record";
+import { readSpec } from "@/assign/spec";
 import { readSource, type CellSource } from "@/lab/results";
 import { EMPTY_WORK, isObj, readTables, readWork, type Work } from "@/lab/work";
 
@@ -65,9 +67,10 @@ export type CellSources = Record<string, CellSource[][]>;
 
 /**
  * format of saved work and exported files: 1 = up to phase 3, 2 = with cell sources and the
- * experiment's work, 3 = with the design the circuit was made from
+ * experiment's work, 3 = with the design the circuit was made from,
+ * 4 = with the assignment it is made for
  */
-export const SAVE_VERSION = 3;
+export const SAVE_VERSION = 4;
 
 export interface SavedExperiment {
   /** absent in saves of format 1 */
@@ -85,6 +88,8 @@ export interface SavedExperiment {
   work?: Work;
   /** the design on the bench; absent in saves of formats 1 and 2 */
   design?: DesignRecord;
+  /** the assignment on the bench; absent before format 4 */
+  task?: TaskRecord;
   /** made by the app before other work was opened over it */
   auto?: boolean;
 }
@@ -182,11 +187,13 @@ export function readSnapshot(x: unknown): Snapshot | null {
 }
 
 /** a saved experiment read from outside (an imported file, browser storage): null unless it is usable */
+export const readTask = (x: unknown) => readTaskRecord(x, readSpec, readSnapshot);
 export function readSave(x: unknown, keepId = false): SavedExperiment | null {
   if (!isObj(x)) return null;
   const snap = readSnapshot(x.snapshot);
   if (!snap) return null;
   const experimentId = typeof x.experimentId === "string" && EXPERIMENT_BY_ID[x.experimentId] ? x.experimentId : null;
+  const task = readTask(x.task);
   return {
     id: keepId && typeof x.id === "string" ? x.id : newId("s"),
     name: typeof x.name === "string" ? x.name.slice(0, 200) : "",
@@ -200,6 +207,7 @@ export function readSave(x: unknown, keepId = false): SavedExperiment | null {
     resultSources: readSources(x.resultSources),
     work: readWork(x.work, readSnapshot),
     ...(readDesign(x.design) ? { design: readDesign(x.design)! } : {}),
+    ...(task ? { task } : {}),
     ...(x.auto === true ? { auto: true } : {}),
     v: SAVE_VERSION,
   };
@@ -231,6 +239,7 @@ export interface Kept {
   resultSources: Record<string, CellSources>;
   work: Record<string, Work>;
   design: DesignRecord | null;
+  task?: TaskRecord | null;
 }
 export function currentSave(s: Kept & Snapshot): Omit<SavedExperiment, "id" | "name" | "date"> {
   const e = s.experimentId;
@@ -244,6 +253,7 @@ export function currentSave(s: Kept & Snapshot): Omit<SavedExperiment, "id" | "n
     resultSources: e ? s.resultSources[e] ?? {} : {},
     work: e ? s.work[e] ?? EMPTY_WORK : EMPTY_WORK,
     ...(s.design ? { design: s.design } : {}),
+    ...(s.task ? { task: s.task } : {}),
   };
 }
 export function snapshotOf(s: Snapshot): Snapshot {

@@ -15,7 +15,7 @@ export interface Submission {
 /** the largest one the server takes (bytes) */
 export const SUBMISSION_MAX = 1024 * 1024;
 export const submissionOf = (save: SavedExperiment, t: TaskRecord): Submission => {
-  const { task: _t, ...bench } = save as SavedExperiment & { task?: unknown };
+  const { task: _t, ...bench } = save;
   return { format: SAVE_VERSION, save: bench, answers: t.answers, readings: t.readings, used: t.used };
 };
 export function readSubmission(x: unknown): Submission | null {

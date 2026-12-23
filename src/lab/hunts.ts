@@ -59,7 +59,7 @@ const l = (en: string, ar: string): L10n => ({ en, ar });
 
 /* ---- building the bench ---- */
 const cord = (id: string, a: string, b: string, color: WireColor = "red", kind: Wire["kind"] = "wire"): Wire => ({ id, a, b, color, kind });
-/** the step's reference bench with fixed cord names (H0, H1 …), so that a challenge always starts the same */
+/** the step's reference bench with fixed cord names (H0, H1 …), so that it always starts the same */
 function bench(exp: string, i: number): Snapshot {
   const e = EXPERIMENT_BY_ID[exp];
   const st = effectiveStep(e, i);

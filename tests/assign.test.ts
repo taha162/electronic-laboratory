@@ -216,7 +216,7 @@ test("an assignment that cannot be marked is not published", () => {
 
 test("what is handed in is the bench, without the assignment itself", () => {
   const id = "00000000-0000-4000-8000-000000000001";
-  const rec = readTaskRecord({ id, n: 1, course: id, due: "2026-12-30T20:00:00Z", spec: EMPTY_SPEC, answers: { a: "words" }, readings: { r: { text: "8", snap: divider() }, q: { text: "8" } }, used: ["design", "x"] }, readSpec, (x) => (x ? (x as Snapshot) : null))!;
+  const rec = readTaskRecord({ id, n: 1, course: id, user: id, due: "2026-12-30T20:00:00Z", spec: EMPTY_SPEC, answers: { a: "words" }, readings: { r: { text: "8", snap: divider() }, q: { text: "8" } }, used: ["design", "x"] }, readSpec, (x) => (x ? (x as Snapshot) : null))!;
   assert.deepEqual([rec.used, Object.keys(rec.readings), rec.due], [["design"], ["r"], "2026-12-30T20:00:00Z"]);
   assert.equal(readTaskRecord({ ...rec, id: "1" }, readSpec, () => null), null);
   const save = { ...currentSave({ experimentId: null, step: 0, results: {}, resultModes: {}, resultSources: {}, work: {}, design: null, ...divider() } as never), task: rec };

@@ -7,11 +7,13 @@ import { MODULE_BY_ID, getModule } from "@/lab/modules";
 import { EXPERIMENT_BY_ID } from "@/lab/experiments";
 import { LED_COLOR, valueText } from "@/lab/stock";
 import { readDesign, sameDesign, type DesignRecord } from "@/design/record";
+import type { TaskRecord, Used } from "@/assign/record";
+import { refusal, type Tried } from "@/assign/rules";
 import { legsShorted, reversePins, rotatePins } from "@/lab/partGeometry";
 import type { CellSource } from "@/lab/results";
 import { EMPTY_WORK, NO_STUDENT, hasWork, isObj, readStudent, readTables, readWork, type Student, type Work } from "@/lab/work";
 import {
-  currentSave, DEFAULT_LEADS, DEFAULT_SCOPE, defaultKnobs, newId, PIN_COUNT, readFuses, readModes, readSave, readSnapshot, readSources, sanitizeSnapshot, snapshotOf,
+  currentSave, DEFAULT_LEADS, DEFAULT_SCOPE, defaultKnobs, newId, PIN_COUNT, readFuses, readModes, readSave, readSnapshot, readSources, readTask, sanitizeSnapshot, snapshotOf,
   type CellModes, type CellSources, type DmmMode, type SavedExperiment, type ScopeSettings, type Snapshot,
 } from "./saved";
 
@@ -23,7 +25,7 @@ export interface DevicePose {
   rot: number;
 }
 
-export type PanelId = "none" | "scope" | "dmm" | "experiment" | "saves" | "parts" | "help" | "hunt" | "micro" | "design" | "account";
+export type PanelId = "none" | "scope" | "dmm" | "experiment" | "saves" | "parts" | "help" | "hunt" | "micro" | "design" | "account" | "task";
 
 export interface Placing {
   kind: PartKind;
@@ -53,11 +55,12 @@ export const DEFAULT_DEVICES: Record<"osc" | "dmm", DevicePose> = {
 
 /** the student's own bench while a challenge or the tour has the table */
 export interface Stash {
-  by: "hunt" | "tour";
+  by: "hunt" | "tour" | "review";
   snap: Snapshot;
   experimentId: string | null;
   step: number;
   design?: DesignRecord | null;
+  task?: TaskRecord | null;
 }
 
 const HANDS_FREE = { pending: null, heldLead: null, selectedWire: null, placing: null };
@@ -66,6 +69,8 @@ export interface BenchState extends Snapshot {
   stash: Stash | null;
   /** the design that stands on the bench, if one was placed */
   design: DesignRecord | null;
+  /** the assignment the bench is used for, with what was written for it */
+  task: TaskRecord | null;
   lang: Lang;
   wireColor: WireColor;
   pending: string | null; // jack where a new wire starts
@@ -144,6 +149,16 @@ export interface BenchState extends Snapshot {
   placeDesign(snap: Snapshot, design: DesignRecord, backupName: string): void;
   /** change what is recorded about the design on the bench */
   setDesign(fn: (d: DesignRecord) => DesignRecord | null): void;
+  /** put an assignment on the table with its prepared circuit; unsaved work is first kept under `backupName` */
+  openTask(task: TaskRecord, backupName: string): void;
+  /** write into the assignment on the bench */
+  setTask(fn: (t: TaskRecord) => Partial<TaskRecord>): void;
+  /** the bench is the student's own again; the assignment stays among the saved work under this name */
+  closeTask(saveName: string): void;
+  /** true = may be done now; otherwise the reason is said */
+  may(what: Tried): boolean;
+  /** note that an aid was used for the assignment on the bench */
+  using(what: Used): void;
   /** take a placed part off the board and place it again leg by leg */
   movePart(id: string): void;
   /** false when the browser refused to keep it */
@@ -165,6 +180,9 @@ export interface BenchState extends Snapshot {
   /** the student's own bench as it was left */
   returnBench(): void;
 }
+
+/** a table with nothing on it but the free breadboard */
+const EMPTY_TABLE: Snapshot = { moduleId: "breadboard", wires: [], leads: { ...DEFAULT_LEADS }, knobs: defaultKnobs(), power: true, scope: DEFAULT_SCOPE, dmmMode: "dcv", dmm2Mode: "dca", customParts: [], damaged: [], fuses: [] };
 
 export interface HistoryEntry {
   /** sockets belong to a board, so the board is part of what undo restores */
@@ -191,20 +209,21 @@ const restore = (s: HistoryEntry, e: HistoryEntry) => ({
 });
 
 /** what a save keeps, as text: two benches with the same content give the same text */
-const content = (x: { experimentId: string | null; snapshot: Snapshot; results: unknown; resultSources?: unknown; work?: Work; design?: DesignRecord }) => {
+const content = (x: { experimentId: string | null; snapshot: Snapshot; results: unknown; resultSources?: unknown; work?: Work; design?: DesignRecord; task?: TaskRecord }) => {
   const { wires, customParts, ...rest } = x.snapshot;
   const { stage: _s, circuit: _c, step: _t, ...written } = x.work ?? EMPTY_WORK;
-  return JSON.stringify([x.experimentId, wires.map((w) => [w.a, w.b, w.color, w.kind]), customParts.map((p) => [p.kind, p.value, p.model, p.gpins]), rest.moduleId, rest.leads, rest.knobs, rest.power, rest.scope, rest.dmmMode, rest.dmm2Mode, rest.damaged, rest.fuses, rest.labMode, x.results, written, x.design && [x.design.kind, x.design.form, x.design.built]]);
+  return JSON.stringify([x.experimentId, wires.map((w) => [w.a, w.b, w.color, w.kind]), customParts.map((p) => [p.kind, p.value, p.model, p.gpins]), rest.moduleId, rest.leads, rest.knobs, rest.power, rest.scope, rest.dmmMode, rest.dmm2Mode, rest.damaged, rest.fuses, rest.labMode, x.results, written, x.design && [x.design.kind, x.design.form, x.design.built], ...(x.task ? [[x.task.id, x.task.n, x.task.answers, Object.entries(x.task.readings).map(([k, r]) => [k, r.text])]] : [])]);
 };
 /** the save that holds exactly what is on the bench now, if there is one */
 export const savedAs = (s: BenchState): SavedExperiment | undefined => {
   const now = content(currentSave(s));
   return s.saves.find((x) => content(x) === now);
 };
+const hasTask = (t: TaskRecord | null) => !!t && (Object.keys(t.readings).length > 0 || Object.values(t.answers).some((v) => v.trim()));
 /** something would be lost if other work were opened over this */
 export const worthKeeping = (s: BenchState) => {
   const c = currentSave(s);
-  return s.wires.length + s.customParts.length > 0 || Object.values(s.leads).some(Boolean) || hasWork(c.work) || Object.values(c.results).some((t) => t.some((r) => r?.some((v) => v?.trim())));
+  return s.wires.length + s.customParts.length > 0 || Object.values(s.leads).some(Boolean) || hasTask(s.task) || hasWork(c.work) || Object.values(c.results).some((t) => t.some((r) => r?.some((v) => v?.trim())));
 };
 /** automatic copies kept at most */
 const AUTO_MAX = 4;
@@ -284,6 +303,7 @@ export const useBench = create<BenchState>()(
       labMode: "teach",
       stash: null,
       design: null,
+      task: null,
 
       lang: "ar",
       wireColor: "red",
@@ -340,14 +360,14 @@ export const useBench = create<BenchState>()(
       repair: (id) => set((s) => ({ damaged: (s.damaged ?? []).filter((x) => x !== id) })),
       blowFuse: (which) => set((s) => ((s.fuses ?? []).includes(which) ? {} : { fuses: [...(s.fuses ?? []), which] })),
       replaceFuse: (which) => set((s) => ({ fuses: (s.fuses ?? []).filter((x) => x !== which) })),
-      setLabMode: (labMode) => set({ labMode }),
+      setLabMode: (labMode) => void (labMode !== get().labMode && get().may({ k: "mode" }) && set({ labMode })),
       setLang: (lang) => set({ lang }),
       setPanel: (panel) => set({ panel: get().panel === panel ? "none" : panel }),
       setWireColor: (wireColor) => set({ wireColor }),
-      setKnob: (id, v) => set((s) => ({ knobs: { ...s.knobs, [id]: v } })),
+      setKnob: (id, v) => void (get().may({ k: "knob", id }) && set((s) => ({ knobs: { ...s.knobs, [id]: v } }))),
       setPower: (power) => set({ power }),
       setModule: (id) =>
-        set((s) => (s.stash ? {} : {
+        void ((id === get().moduleId || get().may({ k: "board" })) && set((s) => (s.stash ? {} : {
           ...(s.moduleId !== id ? hist(s) : {}),
           moduleId: id,
           wires: s.wires.filter((w) => !w.a.startsWith("m:") && !w.b.startsWith("m:")),
@@ -358,7 +378,7 @@ export const useBench = create<BenchState>()(
           design: null,
           damaged: [],
           pending: null,
-        })),
+        }))),
       clickJack: (jack) => {
         const s = get();
         if (s.placing) {
@@ -489,6 +509,7 @@ export const useBench = create<BenchState>()(
         }),
       startPlacing: (p) => {
         const s = get();
+        if (!s.may({ k: "value", kind: p.kind, value: p.value })) return;
         // switching tools while a part is being moved puts that part back first
         const back = s.placing?.moving ? [...s.customParts, s.placing.moving] : s.customParts;
         set({ customParts: back, placing: { ...p, pins: [], order: [...Array(PIN_COUNT[p.kind]).keys()] }, pending: null, heldLead: null });
@@ -517,6 +538,7 @@ export const useBench = create<BenchState>()(
       setPartValue: (id, to) =>
         set((s) => {
           const p = s.customParts.find((q) => q.id === id);
+          if (p && !get().may({ k: "value", kind: p.kind, value: "value" in to ? to.value : undefined, was: p })) return {};
           if (!p || ("value" in to ? p.value === to.value : p.model === to.model)) return {};
           const text = "value" in to ? valueText(p.kind, to.value) : p.kind === "LED" ? undefined : to.model;
           const next: CustomPart = { ...p, ...to, text, ...("model" in to && p.kind === "LED" ? { color: LED_COLOR[to.model] } : {}), ...(p.label === p.text ? { label: text } : {}) };
@@ -525,12 +547,37 @@ export const useBench = create<BenchState>()(
         }),
       placeDesign: (snap, design, backupName) => {
         const now = get();
-        if (now.stash) return;
+        if (now.stash || !now.may({ k: "design" }) || !now.may({ k: "board" })) return;
         if (worthKeeping(now) && !savedAs(now)) now.saveExperiment(backupName, true);
+        now.using("design");
         // the student's choice of Teaching or Real Lab mode stays
         set((s) => ({ ...hist(s), ...snap, labMode: s.labMode, design, experimentId: null, step: 0, ...HANDS_FREE }));
       },
       setDesign: (fn) => set((s) => (s.design ? { design: fn(s.design) } : {})),
+      openTask: (task, backupName) => {
+        const now = get();
+        if (now.stash) return;
+        if (worthKeeping(now) && !savedAs(now)) now.saveExperiment(backupName, true);
+        set((s) => {
+          const x = task.spec;
+          return { ...EMPTY_TABLE, ...(x.start ?? {}), labMode: x.mode === "any" ? s.labMode : x.mode, damaged: [], fuses: [], hidden: undefined, task, design: null, experimentId: x.experiment, step: x.experiment ? (s.work[x.experiment]?.step ?? 0) : 0, past: [], future: [], ...HANDS_FREE };
+        });
+      },
+      setTask: (fn) => set((s) => (s.task && !s.stash ? { task: { ...s.task, ...fn(s.task) } } : {})),
+      closeTask: (saveName) => {
+        const now = get();
+        if (now.stash || !now.task) return;
+        if (!savedAs(now)) now.saveExperiment(saveName);
+        set({ ...EMPTY_TABLE, task: null, design: null, experimentId: null, step: 0, past: [], future: [], ...HANDS_FREE });
+      },
+      may: (what) => {
+        const s = get();
+        const no = refusal(s, what);
+        // a knob that is dragged asks many times
+        if (no && !(s.toast?.text === no[s.lang] && Date.now() - s.toast.t < 2500)) s.notify(no[s.lang]);
+        return !no;
+      },
+      using: (what) => set((s) => (s.task && !s.stash && !s.task.used.includes(what) ? { task: { ...s.task, used: [...s.task.used, what] } } : {})),
       movePart: (id) =>
         set((s) => {
           const p = s.customParts.find((q) => q.id === id);
@@ -586,6 +633,9 @@ export const useBench = create<BenchState>()(
           resultSources: e ? { ...s.resultSources, [e]: sv.resultSources ?? {} } : s.resultSources,
           work: e ? { ...s.work, [e]: sv.work ?? { ...EMPTY_WORK, step: sv.step ?? 0 } } : s.work,
           design: sv.design ?? null,
+          task: sv.task ?? null,
+          // undo does not lead from one assignment into another, or out of one
+          ...((sv.task ?? null)?.id !== s.task?.id ? { past: [], future: [] } : {}),
           pending: null,
           heldLead: null,
         }));
@@ -612,8 +662,9 @@ export const useBench = create<BenchState>()(
       notify: (text) => set({ toast: { text, t: Date.now() } }),
       borrowBench: (by, snap) =>
         set((s) => ({
-          stash: s.stash ? { ...s.stash, by } : { by, snap: snapshotOf(s), experimentId: s.experimentId, step: s.step, design: s.design },
+          stash: s.stash ? { ...s.stash, by } : { by, snap: snapshotOf(s), experimentId: s.experimentId, step: s.step, design: s.design, task: s.task },
           design: null,
+          task: null,
           hidden: undefined,
           ...snap,
           experimentId: null,
@@ -622,7 +673,7 @@ export const useBench = create<BenchState>()(
           future: [],
           ...HANDS_FREE,
         })),
-      returnBench: () => set((s) => (s.stash ? { hidden: undefined, ...s.stash.snap, experimentId: s.stash.experimentId, step: s.stash.step, design: s.stash.design ?? null, stash: null, past: [], future: [], ...HANDS_FREE } : {})),
+      returnBench: () => set((s) => (s.stash ? { hidden: undefined, ...s.stash.snap, experimentId: s.stash.experimentId, step: s.stash.step, design: s.stash.design ?? null, task: s.stash.task ?? null, stash: null, past: [], future: [], ...HANDS_FREE } : {})),
       resetBench: () =>
         set((s) => ({
           ...hist(s),
@@ -653,7 +704,8 @@ export const useBench = create<BenchState>()(
       // v6: the origin of each result and the work of each experiment are kept (merge() fills them for older states:
       // unknown origin, no written work), and the open step moves into that work
       // v7: the design on the bench is kept (older states have none)
-      version: 7,
+      // v8: so is the assignment (older states have none)
+      version: 8,
       migrate: (persisted, version) => {
         let p = { ...((persisted ?? {}) as Record<string, unknown>) };
         if (version < 3) {
@@ -702,6 +754,7 @@ export const useBench = create<BenchState>()(
         hidden: s.hidden,
         stash: s.stash,
         design: s.design,
+        task: s.task,
         lang: s.lang,
         devices: s.devices,
         experimentId: s.experimentId,
@@ -719,7 +772,7 @@ export const useBench = create<BenchState>()(
       merge: (persisted, current) => {
         const p = (persisted ?? {}) as Partial<BenchState>;
         const own = isObj(p.stash) ? readSnapshot(p.stash.snap) : null;
-        const stash: Stash | null = own && p.stash ? { ...p.stash, snap: own, design: readDesign(p.stash.design) } : null;
+        const stash: Stash | null = own && p.stash ? { ...p.stash, snap: own, design: readDesign(p.stash.design), task: readTask(p.stash.task) } : null;
         return {
           ...current,
           ...p,
@@ -731,6 +784,7 @@ export const useBench = create<BenchState>()(
           labMode: p.labMode === "real" ? "real" : "teach",
           stash,
           design: readDesign(p.design),
+          task: readTask(p.task),
           // only a borrowed bench can have hidden faults
           hidden: stash && Array.isArray(p.hidden) ? p.hidden : undefined,
           results: isObj(p.results) ? Object.fromEntries(Object.entries(p.results).map(([k, t]) => [k, readTables(t)])) : {},

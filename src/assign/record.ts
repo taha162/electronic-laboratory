@@ -19,6 +19,8 @@ export interface TaskRecord {
   id: string;
   n: number;
   course: string;
+  /** whose account it was opened from: only that account hands it in */
+  user: string;
   /** server time, ISO */
   due: string | null;
   /** the requirements, so that the work goes on without a connection */
@@ -35,9 +37,9 @@ export const readTaken = (x: unknown, readSnap: (s: unknown) => Snapshot | null)
 
 const uuid = (x: unknown): x is string => typeof x === "string" && /^[0-9a-f-]{36}$/i.test(x);
 export function readTaskRecord(x: unknown, readSpec: (s: unknown) => Spec | null, readSnap: (s: unknown) => Snapshot | null): TaskRecord | null {
-  if (!isObj(x) || !uuid(x.id) || !uuid(x.course) || !Number.isInteger(x.n)) return null;
+  if (!isObj(x) || !uuid(x.id) || !uuid(x.course) || !uuid(x.user) || !Number.isInteger(x.n)) return null;
   const spec = readSpec(x.spec);
-  return spec && { id: x.id, n: x.n as number, course: x.course, due: typeof x.due === "string" && Number.isFinite(Date.parse(x.due)) ? x.due : null, spec, answers: readAnswers(x.answers), readings: readTaken(x.readings, readSnap), used: readUsed(x.used) };
+  return spec && { id: x.id, n: x.n as number, course: x.course, user: x.user, due: typeof x.due === "string" && Number.isFinite(Date.parse(x.due)) ? x.due : null, spec, answers: readAnswers(x.answers), readings: readTaken(x.readings, readSnap), used: readUsed(x.used) };
 }
 /** cords that may differ: a meter for current is put in the place of a cord */
 const METER_CORDS = 2;

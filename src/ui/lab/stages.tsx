@@ -1,6 +1,7 @@
 "use client";
 import { useDeferredValue, useEffect, useMemo, useState } from "react";
 import { snapshotOf, useBench } from "@/store/bench";
+import { aidOff, boardFixed } from "@/assign/rules";
 import { effectiveStep, type ExperimentDef } from "@/lab/experiments";
 import { applyStep, checkStep, difference, ownWork, type CheckResult, type Shown } from "@/lab/experimentActions";
 import { chartsOf, hasData, measuredOnly, theoryBeside } from "@/lab/charts";
@@ -24,6 +25,9 @@ import { useW, type WKey } from "./words";
 
 export type Circuit = ReturnType<typeof circuitsOf>[number];
 const st = () => useBench.getState();
+/** the assignment on the bench keeps the theoretical values back */
+const useNoTheory = () => useBench((s) => aidOff(s, "theory"));
+const seesTheory = (e: React.SyntheticEvent<HTMLDetailsElement>) => e.currentTarget.open && st().using("theory");
 const NO_CTX = ctxOf(undefined);
 
 /** "1 step", "2 steps" … with the Arabic dual and plural forms */
@@ -33,8 +37,8 @@ function stepCount(n: number, ar: boolean) {
   if (n === 2) return "خطوتان";
   return n <= 10 ? `${n} خطوات` : `${n} خطوة`;
 }
-const Fold = ({ title, children, open }: { title: string; children: React.ReactNode; open?: boolean }) => (
-  <details className="fold border-b border-[var(--color-edge)] text-[13px]" open={open}>
+const Fold = ({ title, children, open, onToggle }: { title: string; children: React.ReactNode; open?: boolean; onToggle?: React.ReactEventHandler<HTMLDetailsElement> }) => (
+  <details className="fold border-b border-[var(--color-edge)] text-[13px]" open={open} onToggle={onToggle}>
     <summary>{title}</summary>
     <div className="pb-3 leading-relaxed">{children}</div>
   </details>
@@ -55,6 +59,7 @@ export function Goal({ exp, circuits, open }: { exp: ExperimentDef; circuits: Ci
   const { t } = useT();
   const x = useCtx(exp.id);
   const s = STUDY[exp.id];
+  const noTheory = useNoTheory();
   return (
     <div>
       <p className="text-[13px] leading-relaxed">
@@ -62,7 +67,8 @@ export function Goal({ exp, circuits, open }: { exp: ExperimentDef; circuits: Ci
         {exp.objective[lang]}
       </p>
       <p className="mt-2 mb-1 text-[13px] leading-relaxed text-[var(--color-mute)]"><Rich s={s.purpose[lang]} /></p>
-      <Fold title={w("theory")}>
+      {noTheory && <p className="border-b border-[var(--color-edge)] py-2.5 text-[12.5px]" data-no-theory>{w("noTheory")}</p>}
+      {!noTheory && <Fold title={w("theory")} onToggle={seesTheory}>
         {s.theory.map((p) => (
           <p key={p.en} className="mb-2">
             <Rich s={p[lang]} />
@@ -78,7 +84,7 @@ export function Goal({ exp, circuits, open }: { exp: ExperimentDef; circuits: Ci
             </div>
           ))}
         </dl>
-      </Fold>
+      </Fold>}
       <Fold title={w("observe")}>
         <Points list={s.observe.map((o) => o[lang])} />
       </Fold>
@@ -234,7 +240,11 @@ export function Build({ exp, circuit, cur, next }: { exp: ExperimentDef; circuit
     pos = circuit.idx.indexOf(cur);
   const wires = !!(step.wires || step.leads || step.parts);
   const go = (i: number) => st().setStep(i);
+  const noShow = useBench((s) => aidOff(s, "show") || (boardFixed(s) && s.moduleId !== mod)),
+    noTheory = useNoTheory();
   const show = (keep: boolean) => {
+    if (!st().may({ k: "show" })) return;
+    st().using("show");
     const before = snapshotOf(st());
     applyStep(mod, eff, keep);
     setCheck(null);
@@ -269,16 +279,16 @@ export function Build({ exp, circuit, cur, next }: { exp: ExperimentDef; circuit
           {t("step")} {pos + 1}: {step.title[lang]}
         </div>
         <p className="text-[13px] leading-relaxed">{step.text[lang]}</p>
-        {step.expect && (
+        {step.expect && !noTheory && (
           <>
-            <button className="btn btn-ghost mt-1 !ps-0 text-[12px] !text-accent-ink" aria-expanded={expect} onClick={() => setExpect(!expect)}>
+            <button className="btn btn-ghost mt-1 !ps-0 text-[12px] !text-accent-ink" aria-expanded={expect} onClick={() => (setExpect(!expect), st().using("theory"))}>
               {w(expect ? "expectHide" : "expectShow")}
             </button>
             {expect && <p className="text-xs leading-relaxed text-ok-ink">{step.expect[lang]}</p>}
           </>
         )}
         <div className="mt-2 flex flex-wrap gap-1.5">
-          {(wires || step.knobs) && (
+          {(wires || step.knobs) && !noShow && (
             <button
               className="btn"
               title={w("autowireNote")}
@@ -533,7 +543,11 @@ export function Analyze({ exp, circuit }: { exp: ExperimentDef; circuit: Circuit
   const p = circuitProgress(exp, circuit.id, x);
   const has = p.have > 0 || p.wave;
   const can = predictionsOf(exp, circuit.id).length > 0;
-  const theory = !!work.closed[circuit.id] || !can;
+  const noTheory = useNoTheory();
+  const theory = !noTheory && (!!work.closed[circuit.id] || !can);
+  useEffect(() => {
+    if (theory) st().using("theory");
+  }, [theory]);
   const rows = useMemo(() => compareCircuit(exp, circuit.id, x), [exp, circuit.id, x]);
   const derived = useMemo(() => (has ? derivedOf(exp, x, circuit.id) : []), [exp, circuit.id, x, has]);
   const charts = useMemo(() => chartsOf(exp, x, circuit.id).filter(hasData).map((c) => (theory ? theoryBeside(c) : measuredOnly(c))), [exp, circuit.id, x, theory]);
@@ -544,7 +558,12 @@ export function Analyze({ exp, circuit }: { exp: ExperimentDef; circuit: Circuit
   const list = all ? rows : order.slice(0, FEW);
   return (
     <div>
-      {!theory && (
+      {noTheory && (
+        <p className="rounded-xl bg-[var(--color-wash)] p-3 text-[12.5px] leading-relaxed" data-no-theory>
+          {w("noTheory")}
+        </p>
+      )}
+      {!theory && !noTheory && (
         <div className="rounded-xl bg-[var(--color-wash)] p-3 text-[12.5px] leading-relaxed" data-hidden-theory>
           {w("hidden")}
           <div className="mt-2 flex flex-wrap gap-2">

@@ -88,6 +88,15 @@ async function rest(method: string, path: string, body?: unknown): Promise<any> 
     throw new CloudError(/^[a-z_]{2,30}$/.test(b?.message ?? "") ? b.message : "broken");
   }
 }
+/** has the lab's own server mark a hand-in; false = not now, it is marked when somebody opens it */
+export async function mark(submission: string, again = false): Promise<boolean> {
+  try {
+    const r = await fetch("/api/grade", { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${await token()}` }, body: JSON.stringify({ submission, again }), signal: AbortSignal.timeout(60_000) });
+    return r.ok;
+  } catch {
+    return false;
+  }
+}
 export const rpc = <T>(fn: string, args: Record<string, unknown> = {}): Promise<T> => rest("POST", `rpc/${fn}`, args);
 export const read = <T>(path: string): Promise<T> => rest("GET", path);
 export const change = (path: string, body: unknown): Promise<void> => rest("PATCH", path, body);

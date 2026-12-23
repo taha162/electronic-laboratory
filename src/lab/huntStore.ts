@@ -64,7 +64,7 @@ if (typeof window !== "undefined") {
   useHunt.subscribe(veil);
   veil();
   // a bench left behind by a tour, or by a challenge that is no longer known, goes back to its owner
-  if (bench().stash && !get().id) bench().returnBench();
+  if (bench().stash && bench().stash!.by !== "review" && !get().id) bench().returnBench();
 }
 
 const put = (s: Snapshot, labMode: Snapshot["labMode"]) => {

@@ -95,9 +95,13 @@ export function perform(a: Act) {
     case "remove":
       return s.removeWire(a.id);
     case "wire":
+      if (!s.may({ k: "show" })) return;
+      s.using("show");
       s.addWire(a.pair[0], a.pair[1], a.color as WireColor | undefined, a.kind, "app");
       return;
     case "lead":
+      if (!s.may({ k: "show" })) return;
+      s.using("show");
       return s.attachLead(a.id, a.to);
     case "mode":
       return a.which === "dmm" ? s.setDmmMode(a.mode) : s.setDmmMode(a.mode, "dmm2");

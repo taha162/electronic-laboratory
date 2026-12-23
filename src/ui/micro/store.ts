@@ -49,6 +49,8 @@ export function lookAt(id: string | null) {
 export function openMicro(id?: string) {
   const st = useBench.getState();
   if (useUi.getState().veil) return st.notify(t(st.lang, "huntVeil"));
+  if (!st.may({ k: "micro" })) return;
+  st.using("micro");
   if (id) lookAt(id);
   if (st.panel === "micro") return;
   useMicro.setState({ back: st.panel === "experiment" ? "experiment" : "none" });

@@ -21,7 +21,7 @@ import { AnalysisDock } from "./AnalysisDock";
 import { circuitVersion } from "@/lab/circuitVersion";
 import { useLive } from "@/lab/live";
 import { useHeat } from "@/lab/heat";
-import { t } from "./i18n";
+import { t, useT } from "./i18n";
 import { part } from "./part";
 import { followTheme } from "./theme";
 import { startOffline, useOffline } from "./offline";
@@ -36,6 +36,7 @@ const HuntPanel = part(() => import("./HuntPanel").then((m) => m.HuntPanel), "pa
 const MicroPanel = part(() => import("./micro/MicroPanel").then((m) => m.MicroPanel), "panel");
 const DesignPanel = part(() => import("./design/DesignPanel").then((m) => m.DesignPanel), "panel");
 const AccountPanel = part(() => import("./cloud/AccountPanel").then((m) => m.AccountPanel), "panel");
+const TaskPanel = part(() => import("./task/TaskPanel").then((m) => m.TaskPanel), "panel");
 const GuideCard = part(() => import("./GuideCard").then((m) => m.GuideCard));
 const Spotlight = part(() => import("./Coach").then((m) => m.Spotlight));
 const TourCard = part(() => import("./TourCard").then((m) => m.TourCard));
@@ -43,11 +44,31 @@ const TourOffer = part(() => import("./TourCard").then((m) => m.TourOffer));
 // the start screen shows its progress and says when it cannot be fetched
 const LabScene = part(() => import("@/bench2d/Bench2D").then((m) => m.default), "quiet", (retry) => useLoad.setState({ retry }));
 
+/** a hand-in stands on the bench: says so, and leads back */
+function ReviewBar() {
+  const { t } = useT();
+  return (
+    <div role="status" data-reviewing className="glass sheet-in absolute inset-x-2 top-[calc(var(--top-h,4.4rem)+0.2rem)] z-10 mx-auto flex max-w-xl flex-wrap items-center justify-between gap-2 rounded-2xl px-3 py-1.5 text-[12.5px]">
+      <span className="min-w-0 flex-1">{t("reviewing")}</span>
+      <button
+        className="btn btn-primary min-h-11"
+        onClick={() => {
+          useBench.getState().returnBench();
+          useBench.setState({ panel: "account" });
+        }}
+      >
+        {t("reviewBack")}
+      </button>
+    </div>
+  );
+}
+
 export default function AppShell() {
   useSimulationDriver();
   const lang = useBench((s) => s.lang);
   const panel = useBench((s) => s.panel);
   const moduleId = useBench((s) => s.moduleId);
+  const reviewing = useBench((s) => s.stash?.by === "review");
   const guide = useUi((s) => s.guide);
   const marked = useUi((s) => !!s.mark?.sels.length);
   const tour = useTour();
@@ -71,13 +92,21 @@ export default function AppShell() {
   useEffect(() => {
     setHydrated(true);
     // a challenge goes on after a reload; a borrowed bench without one goes back to its owner
+    if (useBench.getState().stash?.by === "review") useBench.getState().returnBench();
     if (useBench.getState().stash) void import("@/lab/huntStore").catch(() => {});
+    // hand-ins that could not be sent yet
+    if (CLOUD) {
+      const waiting = () => localStorage.getItem("mosul-elab-outbox") && void import("./task/outbox").then((m) => m.flush()).catch(() => {});
+      try {
+        waiting();
+      } catch {}
+    }
     // a link to a course; the part after # is never sent to a server
     if (CLOUD && location.hash.startsWith("#join=")) useBench.setState({ panel: "account" });
     // automation / debugging handle
     const w = window as unknown as { __lab?: Record<string, unknown> };
     w.__lab = { ...(w.__lab ?? {}), bench: useBench, ui: useUi, sim: useSim, live: useLive, heat: useHeat, applyStep, EXPERIMENTS, circuit: () => circuitVersion(useBench.getState()) };
-    const later = setTimeout(() => void Promise.all([ExperimentPanel, SavesPanel, InstrumentsPanel, HuntPanel, MicroPanel, DesignPanel, GuideCard, ...(CLOUD ? [AccountPanel] : [])].map((p) => p.get())).catch(() => {}), 1500);
+    const later = setTimeout(() => void Promise.all([ExperimentPanel, SavesPanel, InstrumentsPanel, HuntPanel, MicroPanel, DesignPanel, GuideCard, ...(CLOUD || useBench.getState().task ? [AccountPanel, TaskPanel] : [])].map((p) => p.get())).catch(() => {}), 1500);
     return () => clearTimeout(later);
   }, []);
   return (
@@ -106,6 +135,8 @@ export default function AppShell() {
           {panel === "micro" && <MicroPanel />}
           {panel === "design" && <DesignPanel />}
           {panel === "account" && CLOUD && <AccountPanel />}
+          {panel === "task" && <TaskPanel />}
+          {reviewing && <ReviewBar />}
           {panel === "dmm" && <InstrumentsPanel />}
           {(panel === "parts" || (panel === "none" && moduleId === "breadboard")) && <PartsPanel />}
         </>

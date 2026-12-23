@@ -96,7 +96,9 @@ function openCircuit(id: string, c: Circuit, to?: Stage) {
   st().setWork(id, () => ({ circuit: c.id, ...(to ? { stage: to } : {}) }));
   if (!c.idx.includes(st().step) && c.idx.length) st().setStep(c.idx[0]);
 }
-const dataCsv = (id: string) => saveFile(new Blob([resultsCsv(reportOf(id), st().lang === "ar")], { type: "text/csv;charset=utf-8" }), `experiment-${EXPERIMENT_BY_ID[id].no}-data.csv`);
+/** both hold the theoretical values beside the student's */
+const theoryToo = () => st().may({ k: "theory" }) && (st().using("theory"), true);
+const dataCsv = (id: string) => theoryToo() && saveFile(new Blob([resultsCsv(reportOf(id), st().lang === "ar")], { type: "text/csv;charset=utf-8" }), `experiment-${EXPERIMENT_BY_ID[id].no}-data.csv`);
 
 /** the page of one stage */
 const Page = memo(function Page({ id, stage, circuit, cur, report }: { id: string; stage: Stage; circuit: Circuit; cur: number; report: () => void }) {
@@ -150,7 +152,7 @@ function Workspace({ id }: { id: string }) {
   }, [own, circuit, step]);
 
   const choose = (c: Circuit, to?: Stage) => openCircuit(id, c, to);
-  const showReport = useCallback(() => setReport(true), []);
+  const showReport = useCallback(() => void (theoryToo() && setReport(true)), []);
   // the pressed stage is marked at once; its page follows, however much there is to calculate
   const page = useDeferredValue(stage);
   // measuring needs the bench in view: on an upright phone the panel then stands low

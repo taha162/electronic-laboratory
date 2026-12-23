@@ -42,10 +42,10 @@ function useContents() {
 export function SavesPanel() {
   const { t } = useT();
   const by = useBench((s) => s.stash?.by);
-  if (by === "tour")
+  if (by === "tour" || by === "review")
     return (
       <Panel title={t("saves")} onClose={() => useBench.getState().setPanel("none")}>
-        <p className="text-[13.5px] leading-relaxed">{t("tourSaves")}</p>
+        <p className="text-[13.5px] leading-relaxed">{t(by === "tour" ? "tourSaves" : "reviewBusy")}</p>
       </Panel>
     );
   return by === "hunt" ? <HuntBusy title={t("saves")} /> : <Saves />;

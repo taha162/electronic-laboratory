@@ -8,6 +8,7 @@ import { instrumentReadings } from "@/lab/readings";
 import { takeReading } from "@/lab/record";
 import { num, SOURCE_MARK, sourceKind, toCell } from "@/lab/results";
 import { required } from "@/lab/study";
+import { aidOff } from "@/assign/rules";
 import { calcOf, ctxOf, expected, isWord, theoryRow, unitOf, withUnit } from "@/lab/theory";
 import { useW } from "./words";
 
@@ -26,7 +27,7 @@ function CellTools({ exp, table, at, filled }: { exp: string; table: TableDef; a
   const fits = own ? [] : list.map((q) => ({ q, text: toCell(q, unit) })).filter((q) => q.text !== null);
   const base = (n: number) => list.find((q) => q.name.endsWith(String(n)) && q.dim === "A")?.value;
   const calc = own ? null : calcOf(table.id, r, c, x, { ie: (base(1) ?? 0) * 1e3 || undefined, ic: (base(2) ?? 0) * 1e3 || undefined });
-  const ref = own ? expected(table.id, r, c, x, table.rows, table.cols) : null;
+  const ref = own && !aidOff(b, "theory") ? expected(table.id, r, c, x, table.rows, table.cols) : null;
   const keep = (e: React.MouseEvent) => e.preventDefault();
   if (isWord(table.id, c)) return null;
   return (
@@ -49,7 +50,7 @@ function CellTools({ exp, table, at, filled }: { exp: string; table: TableDef; a
         </button>
       )}
       {ref?.v !== undefined && (
-        <button className="chip hover:bg-wash2" onMouseDown={keep} onClick={() => (useBench.getState().setCell(exp, table.id, r, c, num(ref.v!), "th"), filled())}>
+        <button className="chip hover:bg-wash2" onMouseDown={keep} onClick={() => (useBench.getState().setCell(exp, table.id, r, c, num(ref.v!), "th"), useBench.getState().using("theory"), filled())}>
           <span className="text-[var(--color-mute)]">T {w("fromTheory")}</span> <bdi dir="ltr">{num(ref.v)}</bdi>
         </button>
       )}
