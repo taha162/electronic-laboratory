@@ -18,7 +18,7 @@ const practice = (labMode: Snapshot["labMode"]): Snapshot => ({
   moduleId: "kl23001",
   wires: [
     { id: "T1", a: "tr:vr1.c", b: "tr:ps.gnd4", color: "black", kind: "wire" },
-    { id: "T2", a: "tr:vr3.a", b: "tr:spk.p", color: "yellow", kind: "wire" },
+    { id: "T2", a: "tr:vr2.c", b: "tr:vr4.a", color: "yellow", kind: "wire" },
   ],
   leads: { ...DEFAULT_LEADS, "osc.ch1": "tr:fg.out", "osc.ch1g": "tr:fg.gnd", "dmm.com": "tr:vr1.c" },
   knobs: { ...defaultKnobs(), vr1: 0.5 },
@@ -81,8 +81,8 @@ const STEPS: Step[] = [
     title: { en: "Take a cord out", ar: "إزالة سلك" },
     say: { en: "The yellow cord does nothing here. Click it: colours and a red ✕ appear above it. Press the ✕.", ar: "السلك الأصفر لا فائدة منه هنا. انقره: تظهر فوقه ألوان وعلامة ✕ حمراء. اضغط ✕." },
     touch: { en: "The yellow cord does nothing here. Tap it: colours and a red ✕ appear above it. Press the ✕.", ar: "السلك الأصفر لا فائدة منه هنا. المسه: تظهر فوقه ألوان وعلامة ✕ حمراء. اضغط ✕." },
-    marks: ['[data-jack="tr:vr3.a"]', '[data-jack="tr:spk.p"]'],
-    view: "@tr:vr3.a,tr:spk.p",
+    marks: ['[data-jack="tr:vr2.c"]', '[data-jack="tr:vr4.a"]'],
+    view: "@tr:vr2.c,tr:vr4.a",
     done: (s) => !s.wires.some((w) => w.id === "T2"),
     seen: { en: "Undo brings a cord back, also one taken out by mistake.", ar: "زر التراجع يعيد السلك، حتى الذي أُزيل بالخطأ." },
   },
@@ -118,10 +118,10 @@ const STEPS: Step[] = [
   {
     id: "trace",
     title: { en: "Read the trace", ar: "قراءة الموجة" },
-    say: { en: "One square up is V/div, one square along is time/div. Now the waves are squeezed together: make time/div smaller with −, or press Auto.", ar: "المربع الواحد عموديًا هو \u2066V/div\u2069 وأفقيًا هو \u2066time/div\u2069. الموجات الآن متلاصقة: صغّر \u2066time/div\u2069 بزر − أو اضغط \u2066Auto\u2069." },
+    say: { en: "One square up is V/div, one square along is time/div. Now the waves are squeezed together: make time/div smaller with −, or press Auto set.", ar: "ارتفاع المربع الواحد هو «فولت/قسم» وعرضه «زمن/قسم». الموجات الآن متلاصقة: صغّر «زمن/قسم» بزر − أو اضغط «ضبط تلقائي»." },
     marks: ["[data-tdiv]"],
     done: (s, was) => s.scope.tdiv !== was.scope.tdiv || s.scope.ch[0].vdiv !== was.scope.ch[0].vdiv,
-    seen: { en: "Peak to peak = squares × V/div. The screen also prints it, with the frequency.", ar: "من القمة إلى القمة = عدد المربعات × \u2066V/div\u2069. والشاشة تكتبها أيضًا مع التردد." },
+    seen: { en: "Peak to peak = squares × V/div. The screen also prints it, with the frequency.", ar: "من القمة إلى القمة = عدد المربعات × «فولت/قسم». والشاشة تكتبها أيضًا مع التردد." },
     leave: closePanel,
   },
   {

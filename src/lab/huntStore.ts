@@ -88,6 +88,7 @@ export function benchAsFound() {
   set({ check: null });
 }
 export function leaveHunt() {
+  useUi.setState({ mark: null });
   set({ id: null, ...FRESH });
   bench().returnBench();
   coolParts();

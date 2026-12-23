@@ -89,7 +89,7 @@ export function CoachCard({ title, sub, name, onClose, closeLabel, stay, lift, c
       ? `${drawing ? "start-[calc(52vw+0.9rem)]" : "start-2"} bottom-[4.3rem] w-[min(23rem,46vw)] max-h-[calc(100dvh-8.5rem)]`
       : `${drawing ? "start-[calc(max(21rem,min(44rem,46vw))+1.4rem)]" : "start-3"} bottom-[calc(var(--dock-h,4rem)+2.7rem)] w-[23rem] max-h-[60dvh]`;
   return (
-    <section ref={ref} data-coach={name} aria-label={title} dir={dir} className={`glass sheet-in pointer-events-auto absolute z-[26] flex flex-col rounded-2xl ${place} ${phone && panel && !stay ? "hidden" : ""}`}>
+    <section ref={ref} data-coach={name} aria-label={title} dir={dir} className={`glass sheet-in pointer-events-auto absolute z-[26] flex flex-col rounded-2xl ${place} ${stay && !phone ? "!z-40" : ""} ${phone && panel && !stay ? "hidden" : ""}`}>
       <header className="flex shrink-0 items-center gap-2 pe-1 ps-3.5 pt-1">
         <Icon name="target" size={17} className="shrink-0 text-[var(--color-accent)]" />
         <span className="min-w-0 flex-1 py-1">

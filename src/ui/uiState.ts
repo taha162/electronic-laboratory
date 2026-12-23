@@ -46,6 +46,7 @@ interface UiState {
   setGuide(v: boolean): void;
   setPartsOpen(v: boolean): void;
 }
+/** while a fault is hidden (`veil`) nothing opens a view that would show it */
 export const useUi = create<UiState>((set) => ({
   hover: null,
   ctrl: null,
@@ -66,11 +67,11 @@ export const useUi = create<UiState>((set) => ({
   setCtrl: (ctrl) => set({ ctrl }),
   view: (name) => set({ viewCmd: { name, t: Date.now() } }),
   setReady: (ready) => set({ ready }),
-  setInsight: (insight) => set((s) => ({ insight, inspect: s.inspect && (insight || s.flow || s.schematic), partsOpen: s.partsOpen && !insight })),
-  setFlow: (flow) => set((s) => ({ flow, inspect: s.inspect && (flow || s.insight || s.schematic), partsOpen: s.partsOpen && !flow })),
-  setSchematic: (schematic) => set((s) => ({ schematic, inspect: s.inspect && (schematic || s.insight || s.flow), partsOpen: s.partsOpen && !schematic })),
-  setInspect: (inspect) => set({ inspect }),
-  setGuide: (guide) => set({ guide }),
+  setInsight: (insight) => set((s) => (s.veil && insight ? {} : { insight, inspect: s.inspect && (insight || s.flow || s.schematic), partsOpen: s.partsOpen && !insight })),
+  setFlow: (flow) => set((s) => (s.veil && flow ? {} : { flow, inspect: s.inspect && (flow || s.insight || s.schematic), partsOpen: s.partsOpen && !flow })),
+  setSchematic: (schematic) => set((s) => (s.veil && schematic ? {} : { schematic, inspect: s.inspect && (schematic || s.insight || s.flow), partsOpen: s.partsOpen && !schematic })),
+  setInspect: (inspect) => set((s) => (s.veil && inspect ? {} : { inspect })),
+  setGuide: (guide) => set((s) => (s.veil && guide ? {} : { guide })),
   setPartsOpen: (partsOpen) => set({ partsOpen }),
 }));
 

@@ -56,7 +56,8 @@ function reveal(ids: string[]) {
     const top = x > 0 && y > 0 && x < innerWidth && y < innerHeight ? document.elementFromPoint(x, y) : null;
     return !!top && !top.closest(".glass, aside, [data-coach]");
   };
-  if (ids.length && !ids.every(seen)) requestAnimationFrame(() => useUi.getState().view(`@${ids.join()}`));
+  // once the card has taken its new height
+  requestAnimationFrame(() => ids.length && !ids.every(seen) && useUi.getState().view(`@${ids.join()}`));
 }
 
 export function GuideCard() {

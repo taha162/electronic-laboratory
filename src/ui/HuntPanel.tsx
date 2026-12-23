@@ -7,7 +7,9 @@ import { formatDmm } from "@/lab/dmm";
 import { EXPERIMENT_BY_ID, type L10n } from "@/lab/experiments";
 import { jackLabel } from "@/lab/experimentActions";
 import { assess, MAX, ruledOut, markRight, showsSymptom, type HuntReading, type Inst, type Obs, type Score } from "@/lab/hunt";
-import { BRIDGE, CONTROLS, HUNTS, METERS, placesOf, SUPPLIES, whatsOf, type Hunt, type Places, type What } from "@/lab/hunts";
+import { BRIDGE, CONTROLS, foundBench, HUNTS, METERS, placesOf, SUPPLIES, whatsOf, type Hunt, type Places, type What } from "@/lab/hunts";
+import { useLive } from "@/lab/live";
+import type { LeadId } from "@/lab/types";
 import { answer, benchAsFound, checkNow, diagnose, dropReading, finish, healthy, HUNT_TABS, huntInstruments, leaveHunt, markReading, moreHints, recordReading, settled, startHunt, swap, useHunt, type HuntTab } from "@/lab/huntStore";
 import { useSim } from "@/lab/simController";
 import type { DmmMode } from "@/store/bench";
@@ -24,6 +26,27 @@ const st = () => useBench.getState();
 const card = "rounded-xl border border-[var(--color-edge)] bg-white p-3";
 /** Latin names and numbers keep their own order inside Arabic */
 const iso = (s: string) => s.replace(/[+−±-]?[A-Za-z0-9][\w+−.-]*(?: [A-Za-z0-9][\w+−.-]*)*/g, (x) => `\u2066${x}\u2069`);
+
+/** after the end: the cause itself, ringed on the bench or picked out in the schematic */
+function pointAt(hunt: Hunt) {
+  const at = hunt.truth.where.slice(2),
+    u = useUi.getState();
+  st().setPanel("none");
+  const rings = (sels: string[], view: string) => (useUi.setState({ mark: { sels, pair: null, ghost: false } }), u.view(view));
+  if (hunt.truth.where.startsWith("m.")) {
+    u.setSchematic(true);
+    useLive.getState().select(null);
+    useLive.getState().select({ kind: "part", id: hunt.truth.where });
+  } else if (hunt.truth.where.startsWith("w.")) {
+    const c = foundBench(hunt).wires.find((x) => x.id === at);
+    if (c) rings([c.a, c.b].map((j) => `[data-jack="${j}"]`), `@${c.a},${c.b}`);
+  } else if (hunt.truth.where.startsWith("k.")) rings([`[data-knob="${at}"]`], at.startsWith("vr") ? "pots" : "generator");
+  else if (at === "ch1" || at === "ch2") rings(["[data-scope-screen]"], "scope");
+  else if (hunt.truth.what === "leads") {
+    const pins = Object.keys(foundBench(hunt).leads).filter((l) => l.startsWith(`${at}.`) && st().leads[l as LeadId]);
+    rings(pins.map((l) => `[data-lead="${l}"]`), pins.length ? `@${pins.join()}` : "dmm");
+  } else rings([`[data-dial="${at}"]`], "dmm");
+}
 
 export function HuntPanel() {
   const id = useHunt((s) => s.id);
@@ -106,6 +129,8 @@ function Challenge({ hunt }: { hunt: Hunt }) {
   const low = useUi((s) => s.low);
   const { phone, landscape } = usePhone();
   const [ask, setAsk] = useState(false);
+  // rings of an earlier look at the cause
+  useEffect(() => useUi.setState({ mark: null }), []);
   // measuring and repairing need the bench in view
   useEffect(() => useUi.setState({ low: tab === "evidence" || tab === "repair" }), [tab]);
   const upright = phone && !landscape;
@@ -636,6 +661,9 @@ function Result({ hunt }: { hunt: Hunt }) {
       <p className="text-[13.5px] leading-relaxed" data-cause>
         <b>{name(hunt.truth.where)}: {h(`w_${hunt.truth.what}`)}.</b> <Rich s={hunt.cause[lang]} />
       </p>
+      <button className="btn mt-2" data-point onClick={() => pointAt(hunt)}>
+        <Icon name="target" size={16} /> {h("pointAt")}
+      </button>
       <h3 className="mb-1 mt-4 text-[13.5px] font-semibold">{h("others")}</h3>
       <ul className="flex flex-col gap-1.5 text-[13px]">
         {hunt.suspects.map((c, k) => (

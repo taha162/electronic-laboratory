@@ -105,6 +105,207 @@ async function walk(kind, ids) {
   await ctx.close();
 }
 
+const LAST = { desktop: "click", phone: "tap" };
+/** the middle of an element, wherever it is on the bench */
+const press = async (page, kind, sel) => {
+  const r = await page.locator(sel).last().boundingBox();
+  const p = [r.x + r.width / 2, r.y + r.height / 2];
+  await (kind === "phone" ? page.touchscreen.tap(...p) : page.mouse.click(...p));
+  await page.waitForTimeout(150);
+};
+const fits = (page, sel) => page.evaluate((sel) => { const r = document.querySelector(sel).getBoundingClientRect(); return r.left >= 0 && r.top >= 0 && r.right <= innerWidth + 0.5 && r.bottom <= innerHeight + 0.5; }, sel);
+/** buttons of a card that a finger could miss */
+const narrow = (page, sel) => page.evaluate((sel) => [...document.querySelectorAll(`${sel} button, ${sel} select`)].map((e) => [e.textContent.trim() || e.ariaLabel, e.getBoundingClientRect()]).filter(([, r]) => r.width && (r.width < 43.5 || r.height < 43.5)).map(([t, r]) => `${t} ${Math.round(r.width)}×${Math.round(r.height)}`), sel);
+
+/** a Fault Hunt from the first reading to the marks, and the student's own bench afterwards */
+async function hunt(kind, lang) {
+  const { ctx, page, problems } = await open(kind);
+  const tag = `${kind}/${lang} hunt`;
+  await ready(page);
+  await lab(page, (l) => { const b = window.__lab.bench.getState(); b.setLang(l); b.addWire("tr:ps.p5", "tr:dvm.v"); b.setPanel("experiment"); }, lang);
+  await page.locator("[data-open-hunt]")[LAST[kind]]();
+  await page.waitForSelector("[data-hunt]");
+  check((await page.locator("[data-hunt]").count()) >= 6, `${tag}: at least six challenges are offered`);
+  const go = (sel) => page.locator(sel).first()[LAST[kind]]();
+  await go('[data-hunt="gain"]');
+  await page.waitForSelector('[data-hunt-tab="evidence"]');
+  const shown = await lab(page, () => [(() => { const c = document.querySelector("[data-hunt-page]").cloneNode(true); c.querySelectorAll("svg").forEach((x) => x.remove()); return c.textContent; })(), window.__lab.ui.getState().veil, window.__lab.ui.getState().guide, document.querySelector("[data-cause]")]);
+  check(shown[1] && !shown[2] && !shown[3] && !/C2/.test(shown[0] ?? ""), `${tag}: the first page names the symptom and not the fault`, shown);
+  await lab(page, () => (window.__lab.ui.getState().setInsight(true), window.__lab.ui.getState().setSchematic(true)));
+  await page.waitForTimeout(150);
+  check(await lab(page, () => !document.querySelector("[data-analysis-dock]")), `${tag}: X-ray and schematic stay shut while the fault is hidden`);
+  await lab(page, () => (window.__lab.ui.getState().setInsight(false), window.__lab.ui.getState().setSchematic(false)));
+  await go('[data-hunt-tab="evidence"]');
+  const rec = async (inst) => { await page.waitForFunction((i) => { const x = document.querySelector(`[data-now="${i}"] button`); return x && !x.disabled; }, inst); await page.waitForTimeout(150); await go(`[data-now="${inst}"] button`); };
+  const leads = async (x) => { await lab(page, (x) => window.__lab.bench.setState((s) => ({ leads: { ...s.leads, ...x } })), x); await page.waitForTimeout(80); await settled(page); };
+  await rec("ch2");
+  await leads({ "dmm.v": "m:a.qc", "dmm.com": "m:a.tp3" });
+  await rec("dmm");
+  await leads({ "osc.ch1": "m:a.tp3" });
+  await rec("ch1");
+  check(await soon(async () => (await page.locator("[data-reading]").count()) === 3), `${tag}: three readings are kept as evidence`);
+  const claim = async (where, what) => { await go('[data-hunt-tab="diagnose"]'); await page.waitForSelector("#hunt-where"); await page.selectOption("#hunt-where", where); await page.locator(`input[value="${what}"]`).check({ force: true }); await go("[data-hunt-page] button.btn-primary"); };
+  await claim("m.R7", "open");
+  await page.waitForSelector("[data-verdict-kind]");
+  check((await page.getAttribute("[data-verdict-kind]", "data-verdict-kind")) !== "right", `${tag}: a wrong diagnosis is answered from the readings`);
+  await claim("m.C2", "open");
+  check(await soon(async () => (await page.getAttribute("[data-verdict-kind]", "data-verdict-kind").catch(() => "")) === "right"), `${tag}: the right one is accepted`, await page.getAttribute("[data-verdict-kind]", "data-verdict-kind").catch(() => null));
+  // reload in the middle: the challenge and its evidence go on
+  await page.reload();
+  await ready(page);
+  await lab(page, () => window.__lab.bench.getState().panel !== "hunt" && window.__lab.bench.getState().setPanel("hunt"));
+  await page.waitForSelector('[data-hunt-tab="evidence"]');
+  await go('[data-hunt-tab="evidence"]');
+  check(await soon(async () => (await page.locator("[data-reading]").count()) === 3), `${tag}: a reload keeps the readings`);
+  await go('[data-hunt-tab="repair"]');
+  await page.waitForSelector("#hunt-swap");
+  await page.selectOption("#hunt-swap", "m.C2");
+  await page.locator("#hunt-swap >> xpath=../../button")[LAST[kind]]();
+  await page.waitForTimeout(200);
+  await page.locator("[data-hunt-page] button").filter({ hasText: /افحص|Check/ }).first()[LAST[kind]]();
+  await page.waitForSelector("[data-repair]");
+  await go('[data-hunt-tab="result"]');
+  await go('[data-answer="0"]');
+  await go("[data-finish]");
+  await page.waitForSelector("[data-score]");
+  const score = Number(await page.getAttribute("[data-score]", "data-score"));
+  check(score > 50 && score < 100, `${tag}: the marks count the whole work, not the click (unmarked readings cost)`, score);
+  check(/C2/.test(await page.locator("[data-cause]").textContent()), `${tag}: the cause is explained at the end`);
+  if (kind === "phone") check(!(await narrow(page, "[data-hunt-page]")).length, `${tag}: every button is 44 px or more`, await narrow(page, "[data-hunt-page]"));
+  await go("[data-point]");
+  check(await soon(() => lab(page, () => window.__lab.live.getState().sel?.id === "m.C2" && !!document.querySelector("[data-analysis-dock]"))), `${tag}: the broken part is then shown in the schematic`);
+  await lab(page, () => (window.__lab.ui.getState().setSchematic(false), window.__lab.bench.getState().setPanel("hunt")));
+  await page.waitForSelector("[data-hunt-leave]");
+  await go("[data-hunt-leave]");
+  const own = () => lab(page, () => { const s = window.__lab.bench.getState(); return [s.wires.length, s.stash, s.hidden ?? null, window.__lab.ui.getState().veil]; });
+  check(await soon(async () => JSON.stringify(await own()) === "[1,null,null,false]"), `${tag}: the student's own bench is back`, await own());
+  check(!problems.length, `${tag}: no console errors`, problems.slice(0, 5));
+  await ctx.close();
+}
+
+/** "Guide me": what it says follows the bench, and grows only on request */
+async function guide(kind, lang) {
+  const { ctx, page, problems } = await open(kind);
+  const tag = `${kind}/${lang} guide`;
+  await ready(page);
+  await lab(page, (l) => { const b = window.__lab.bench.getState(); b.setLang(l); }, lang);
+  if (kind === "phone") await page.locator("button").filter({ hasText: /(المزيد|More)\s*$/ }).tap();
+  await page.locator('[data-tour="guide"]')[LAST[kind]]();
+  const key = () => page.getAttribute("[data-issue]", "data-issue");
+  const go = (sel) => page.locator(sel).first()[LAST[kind]]();
+  const is = async (start) => { const ok = await soon(async () => ((await key()) ?? "").startsWith(start)); check(ok, `${tag}: ${start}`, await key()); };
+  await page.waitForSelector("[data-issue]");
+  await is("none");
+  await lab(page, () => window.__lab.bench.getState().setExperiment("ex3"));
+  await is("board/");
+  await go("[data-guide-act]");
+  await is("wire/tr:ac.a");
+  const said = () => page.locator("[data-issue] p").count();
+  const marks = () => lab(page, () => [!!window.__lab.ui.getState().mark?.pair, !!window.__lab.ui.getState().mark?.ghost]);
+  check((await said()) === 1 && !(await marks())[0], `${tag}: the first hint points at nothing yet`, [await said(), await marks()]);
+  await go("[data-guide-more]");
+  check((await said()) === 2 && (await marks()).join() === "true,false", `${tag}: the second shows the sockets`, [await said(), await marks()]);
+  await go("[data-guide-more]");
+  check((await marks()).join() === "true,true" && (await page.locator("[data-ghost]").count()) > 0, `${tag}: the third shows the cord's way`);
+  await page.waitForTimeout(500);
+  const clear = await lab(page, () => window.__lab.ui.getState().mark.pair.map((j) => { const r = document.querySelector(`[data-jack="${j}"]`).getBoundingClientRect(); const e = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return !!e && !e.closest(".glass"); }));
+  check(clear.every(Boolean), `${tag}: both sockets are in view and not under a card`, clear);
+  check(await fits(page, "[data-coach]"), `${tag}: the card is on the screen`);
+  if (kind === "phone") check(!(await narrow(page, "[data-coach]")).length, `${tag}: every button is 44 px or more`, await narrow(page, "[data-coach]"));
+  await go("[data-guide-act]");
+  await is("wire/tr:ac.ct");
+  check(await lab(page, () => window.__lab.bench.getState().wires[0].by === "app") && (await page.locator("[data-by-app]").count()) > 0, `${tag}: a cord it laid is marked as the app's`);
+  await lab(page, () => window.__lab.bench.getState().addWire("tr:ac.a", "m:c.tp4"));
+  await is("wrong/");
+  await go("[data-guide-more]");
+  await go("[data-guide-schematic]");
+  check(await soon(() => lab(page, () => !!document.querySelector("[data-analysis-dock]") && !!window.__lab.live.getState().sel)), `${tag}: the place is shown in the schematic`);
+  await lab(page, () => (window.__lab.ui.getState().setSchematic(false), window.__lab.live.getState().select(null)));
+  await go("[data-guide-more]");
+  await go("[data-guide-act]");
+  await is("wire/");
+  // "Show me" beside the student's own work
+  await lab(page, () => { const b = window.__lab.bench.getState(); b.addWire("tr:ps.p5", "tr:vr1.a"); b.setPanel("experiment"); b.setWork("ex3", () => ({ stage: "build" })); });
+  const showMe = page.locator("aside button").filter({ hasText: /^\s*(أرني|Show me)/ }).first();
+  await showMe[LAST[kind]]();
+  await page.waitForSelector("[data-own]");
+  const n = () => lab(page, () => window.__lab.bench.getState().wires.map((w) => `${w.a}>${w.b}`));
+  const before = await n();
+  check(before.includes("tr:ps.p5>tr:vr1.a"), `${tag}: Show me asks before it touches the student's cord`);
+  await go("[data-keep]");
+  await page.waitForSelector("[data-shown]");
+  const after = await n();
+  check(before.every((w) => after.includes(w)) && after.length > before.length, `${tag}: it adds what is missing and keeps the rest`, [before, after]);
+  await go("[data-shown] button");
+  check((await n()).join() === before.join(), `${tag}: one Undo takes it all back`, await n());
+  await showMe[LAST[kind]]();
+  await go("[data-replace]");
+  check(await soon(async () => !(await n()).includes("tr:ps.p5>tr:vr1.a")), `${tag}: Replace leaves only the step's wiring`);
+  if (kind === "phone") await lab(page, () => window.__lab.bench.setState({ panel: "none" }));
+  await settled(page);
+  await is("cell/");
+  await lab(page, () => window.__lab.bench.getState().setPower(false));
+  await is("power");
+  await page.locator("[data-coach] header button").last()[LAST[kind]]();
+  check(await soon(() => lab(page, () => !document.querySelector("[data-coach], [data-ring], [data-guide-pair]"))), `${tag}: closed, it leaves nothing behind`);
+  check(!problems.length, `${tag}: no console errors`, problems.slice(0, 5));
+  await ctx.close();
+}
+
+/** the introduction: offered once, done by hand, left at any time, taken again */
+async function tour(kind, lang) {
+  const { ctx, page, problems } = await open(kind, { enter: false, prepare: (p) => p.addInitScript(() => sessionStorage.setItem("mosul-elab-entered", "1")) });
+  const tag = `${kind}/${lang} tour`;
+  await ready(page);
+  await lab(page, (l) => { const b = window.__lab.bench.getState(); b.setLang(l); b.addWire("tr:ps.p5", "tr:vr2.a"); }, lang);
+  const go = (sel) => page.locator(sel).first()[LAST[kind]]();
+  await page.waitForSelector("[data-tour-start]");
+  check(await fits(page, "[data-coach]"), `${tag}: the offer is on the screen`);
+  await go("[data-tour-start]");
+  const done = [];
+  const step = async (id, act) => {
+    await page.waitForSelector(`[data-tour-step="${id}"][data-done="false"]`);
+    await page.waitForTimeout(800); // the view moves to the place
+    const ok = await fits(page, "[data-coach]");
+    await act();
+    const did = await page.waitForSelector(`[data-tour-step="${id}"][data-done="true"]`, { timeout: 4000 }).then(() => true, () => false);
+    done.push([id, did, ok]);
+    await go("[data-tour-next]");
+  };
+  await step("move", async () => {
+    if (kind === "phone") return page.touchscreen.tap(195, 200).then(() => page.touchscreen.tap(195, 200));
+    await page.mouse.move(500, 300);
+    await page.mouse.wheel(0, -500);
+  });
+  await step("cord", async () => { await press(page, kind, '[data-jack="tr:ps.p5"]'); await press(page, kind, '[data-jack="tr:vr1.a"]'); });
+  await step("remove", async () => { await lab(page, () => window.__lab.bench.setState({ selectedWire: "T2" })); await page.waitForTimeout(150); await press(page, kind, "[data-del]"); });
+  await step("meter", async () => { await press(page, kind, '[data-lead="dmm.v"]'); await press(page, kind, '[data-jack="tr:vr1.b"]'); });
+  await step("knob", async () => { await press(page, kind, '[data-knob="vr1"]'); for (let k = 0; k < 12; k++) await page.keyboard.press("Tab"); await lab(page, () => window.__lab.bench.getState().setKnob("vr1", 0.8)); });
+  await settled(page);
+  const v = await lab(page, () => window.__lab.sim.getState().readings.dmm.value);
+  check(Math.abs(v - 1) < 0.05, `${tag}: the practice circuit is a real one (0.2 × 5 V)`, v);
+  await step("scope", () => press(page, kind, "[data-scope-screen]"));
+  await step("trace", () => go("[data-tdiv] button"));
+  await step("experiments", () => go('[data-tour="experiments"]'));
+  await step("views", () => go('[data-tour="xray"]'));
+  await step("saves", () => go('[data-tour="saves"]'));
+  check(done.length === 10 && done.every((x) => x[1] && x[2]), `${tag}: every step is done by hand and seen by the card`, done);
+  await go("[data-tour-end]");
+  const own = () => lab(page, () => { const s = window.__lab.bench.getState(); return [s.stash, s.wires.map((w) => w.b), s.panel, window.__lab.ui.getState().mark]; });
+  check(await soon(async () => JSON.stringify(await own()) === '[null,["tr:vr2.a"],"none",null]'), `${tag}: the student's own bench is back`, await own());
+  await lab(page, () => window.__lab.bench.getState().setPanel("help"));
+  await go("[data-tour-again]");
+  await page.waitForSelector('[data-tour-step="move"]');
+  await page.waitForTimeout(500); // the card has come in
+  if (kind === "phone") check(!(await narrow(page, "[data-coach]")).length, `${tag}: every button is 44 px or more`, await narrow(page, "[data-coach]"));
+  await page.reload();
+  await ready(page);
+  await page.waitForTimeout(500);
+  check(JSON.stringify(await own()) === '[null,["tr:vr2.a"],"none",null]' && !(await page.locator("[data-coach]").count()), `${tag}: a reload in the middle gives the bench back and does not ask again`, await own());
+  check(!problems.length, `${tag}: no console errors`, problems.slice(0, 5));
+  await ctx.close();
+}
+
 /** tapping: the way a finger wires, measures and undoes */
 async function hands(kind) {
   const { ctx, page, problems } = await open(kind);
@@ -878,9 +1079,19 @@ async function visit() {
   await ctx.close();
 }
 
+const LEARN = {
+  hunt: () => Promise.all([hunt("desktop", "en"), hunt("phone", "ar")]),
+  guide: () => Promise.all([guide("desktop", "ar"), guide("phone", "ar"), guide("phone", "en")]),
+  tour: () => Promise.all([tour("desktop", "en"), tour("desktop", "ar"), tour("phone", "ar")]),
+};
+const learn = async () => {
+  for (const part of Object.values(LEARN)) await part();
+};
 try {
   if (process.env.ONLY === "workspace") await Promise.all([workspace("desktop", "en"), workspace("phone", "ar"), workspace("phone", "en")]);
   else if (process.env.ONLY === "visit") await visit();
+  else if (process.env.ONLY === "learn") await learn();
+  else if (LEARN[process.env.ONLY]) await LEARN[process.env.ONLY]();
   else if (process.env.ONLY === "instruments") await Promise.all([instruments("desktop", "en"), instruments("phone", "ar")]);
   else {
     await Promise.all([walk("desktop", ["ex1", "ex2", "ex3", "ex7"]), walk("desktop", ["ex4", "ex5", "ex6", "rc"]), walk("phone", ["ex1", "ex2", "ex3", "ex4", "ex5", "ex6", "ex7", "rc"])]);
@@ -888,6 +1099,7 @@ try {
     await Promise.all([views("desktop", "en"), views("phone", "ar"), calm()]);
     await Promise.all([instruments("desktop", "en"), instruments("phone", "ar")]);
     await Promise.all([workspace("desktop", "en"), workspace("phone", "ar"), workspace("phone", "en")]);
+    await learn();
     await visit(); // alone, it measures time
   }
 } catch (e) {

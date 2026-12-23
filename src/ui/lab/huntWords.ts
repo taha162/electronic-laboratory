@@ -131,6 +131,7 @@ const H = {
   outBy: { en: "ruled out by", ar: "استبعدته" },
   notOut: { en: "not ruled out by your readings", ar: "لم تستبعده قراءاتك" },
   unlocked: { en: "X-ray, current and schematic are open now: look at the fault with them.", ar: "الرؤية السينية والتيار والمخطط مفتوحة الآن: انظر إلى العطل من خلالها." },
+  pointAt: { en: "Show it on the bench", ar: "أرني مكانه على الطاولة" },
   again: { en: "Do it again", ar: "أعد التحدي" },
   other: { en: "Another challenge", ar: "تحدٍّ آخر" },
   reading: { en: "reading", ar: "القراءة" },
