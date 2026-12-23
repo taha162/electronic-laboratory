@@ -34,7 +34,10 @@ export interface Wave {
   tdiv: number;
   vdiv: [number, number];
   coupling: [string, string];
+  /** what the scope measured over its whole record: [max, min, mean, frequency] */
+  meas: [WaveMeas | null, WaveMeas | null];
 }
+export type WaveMeas = [max: number, min: number, mean: number, freq: number];
 
 export interface Work {
   stage: Stage;
@@ -98,7 +101,7 @@ function readWave(x: unknown): Wave | null {
   if (!ch[0] && !ch[1]) return null;
   const pair = (p: unknown, d: number): [number, number] => (Array.isArray(p) && p.length === 2 && p.every((v) => time(v) > 0) ? (p as [number, number]) : [d, d]);
   const cp = Array.isArray(x.coupling) && x.coupling.length === 2 ? x.coupling.map((c) => text(c, 4)) : ["", ""];
-  return { at: time(x.at), mode: x.mode === "real" ? "real" : "teach", dt: x.dt as number, t0: time(x.t0), ch, tdiv: time(x.tdiv) || 1e-3, vdiv: pair(x.vdiv, 1), coupling: cp as [string, string] };
+  return { at: time(x.at), mode: x.mode === "real" ? "real" : "teach", dt: x.dt as number, t0: time(x.t0), ch, tdiv: time(x.tdiv) || 1e-3, vdiv: pair(x.vdiv, 1), coupling: cp as [string, string], meas: [0, 1].map((i) => ((m) => (Array.isArray(m) && m.length === 4 && m.every((v) => typeof v === "number" && Number.isFinite(v)) ? (m as WaveMeas) : null))(Array.isArray(x.meas) ? x.meas[i] : null)) as Wave["meas"] };
 }
 
 export function readWork(x: unknown, readSnap: (s: unknown) => Snapshot | null): Work {

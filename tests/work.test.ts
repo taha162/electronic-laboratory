@@ -97,7 +97,7 @@ test("a file exported by phase 3 imports, and a new export comes back the same",
   st().importSaves(f.ok ? f.saves : []);
   const second = st().saves[1];
   st().loadSave(second.id);
-  st().setWork(second.experimentId!, () => ({ conclusion: "نص", answers: { q0: "a" }, waves: { "2": { at: 1, mode: "teach", dt: 1e-5, t0: 0, ch: [[0, 1, 2], null], tdiv: 1e-3, vdiv: [1, 1], coupling: ["DC", "DC"] } } }));
+  st().setWork(second.experimentId!, () => ({ conclusion: "نص", answers: { q0: "a" }, waves: { "2": { at: 1, mode: "teach", dt: 1e-5, t0: 0, ch: [[0, 1, 2], null], tdiv: 1e-3, vdiv: [1, 1], coupling: ["DC", "DC"], meas: [[2, 0, 1, 0], null] } } }));
   st().setCell(second.experimentId!, "t12", 3, 1, "0.001", "i");
   st().saveExperiment("mine");
   const text = saveFileText([st().saves[0]]);

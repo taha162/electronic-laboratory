@@ -5,9 +5,17 @@
  */
 import type { L10n } from "./experiments";
 
-/** where a value came from: an instrument, the student's hand, a calculation, or a theoretical formula; "" = unknown (saved before phase 4) */
-export type CellSource = "" | "i" | "h" | "c" | "th";
-export const readSource = (x: unknown): CellSource => (x === "i" || x === "h" || x === "c" || x === "th" ? x : "");
+/**
+ * Where a value came from: an instrument (in Real Lab mode with the instrument's error limit in the
+ * column's unit, "i0.02"), the student's hand, a calculation, or a theoretical formula;
+ * "" = unknown (saved before phase 4).
+ */
+export type CellSource = "" | "h" | "c" | "th" | `i${string}`;
+export type SourceKind = "" | "i" | "h" | "c" | "th";
+export const readSource = (x: unknown): CellSource => (x === "h" || x === "c" || x === "th" || (typeof x === "string" && /^i(\d+(\.\d+)?(e-?\d+)?)?$/.test(x)) ? (x as CellSource) : "");
+export const sourceKind = (s: CellSource | undefined): SourceKind => (!s ? "" : s[0] === "i" ? "i" : (s as SourceKind));
+/** the instrument's error limit kept with a value, in the column's unit */
+export const sourceErr = (s: CellSource | undefined) => (s && s[0] === "i" ? Number(s.slice(1)) || 0 : 0);
 
 export type Dim = "V" | "A" | "Ω" | "Hz" | "s" | "°" | "dB" | "";
 /** units used by the tables: the dimension and the size of one unit */
@@ -66,7 +74,7 @@ export const show = (x: number, sig = 3) => num(x, sig).replace("-", "−");
 
 /** a reading of an instrument that can be put into a cell */
 export interface LiveReading {
-  /** which instrument, as shown on its button */
+  /** which instrument and quantity, as shown on its button */
   name: string;
   /** in base units (V, A, Ω, Hz); null = the display shows OL */
   value: number | null;
@@ -76,7 +84,11 @@ export interface LiveReading {
   /** unit on the display */
   unit: string;
   volt?: "pp" | "rms" | "";
+  /** Real Lab mode: how far this instrument may be off, in base units */
+  err?: number;
 }
+/** the source to keep with a reading written into a column of this unit */
+export const sourceOf = (r: LiveReading, unit: string): CellSource => (r.err ? `i${+(r.err / UNITS[unit].k).toPrecision(2)}` : "i");
 
 /** the text a reading gives in a column of this unit, or null when it does not belong there */
 export function toCell(r: LiveReading, unit: string): string | null {
@@ -94,11 +106,11 @@ export function toCell(r: LiveReading, unit: string): string | null {
 }
 
 /** sources in words */
-export const SOURCE_NAMES: Record<Exclude<CellSource, "">, L10n> = {
+export const SOURCE_NAMES: Record<Exclude<SourceKind, "">, L10n> = {
   i: { en: "read from an instrument", ar: "مقروءة من جهاز" },
   h: { en: "written by hand", ar: "مكتوبة باليد" },
   c: { en: "calculated from other cells", ar: "محسوبة من خلايا أخرى" },
   th: { en: "theoretical formula", ar: "من المعادلة النظرية" },
 };
 /** the mark beside a value of each source (never colour alone) */
-export const SOURCE_MARK: Record<CellSource, string> = { "": "", i: "", h: "✎", c: "ƒ", th: "T" };
+export const SOURCE_MARK: Record<SourceKind, string> = { "": "", i: "", h: "✎", c: "ƒ", th: "T" };
