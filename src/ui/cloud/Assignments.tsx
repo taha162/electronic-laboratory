@@ -8,7 +8,7 @@ import { clock, say } from "../task/say";
 import { Breaches, card, Marks } from "./Marks";
 import { Go, Loading, useW } from "./parts";
 import { useCloud } from "./store";
-import { closeResult, goFrom, goOn, loadMine, openOnBench, openResult, seeOnBench, takeNewer, type MyTask } from "./tasks";
+import { closeResult, goFrom, goOn, loadMine, openGroup, openOnBench, openResult, seeOnBench, takeNewer, type MyTask } from "./tasks";
 
 const Tag = ({ tone, children }: { tone: "ok" | "warn" | "mute"; children: React.ReactNode }) => (
   <span className={`rounded-md border px-1.5 py-0.5 text-[11.5px] font-medium ${tone === "ok" ? "border-current text-ok-ink" : tone === "warn" ? "border-current text-warn-ink" : "border-[var(--color-edge)] text-[var(--color-mute)]"}`}>{children}</span>
@@ -17,7 +17,7 @@ const Tag = ({ tone, children }: { tone: "ok" | "warn" | "mute"; children: React
 function One({ a, course, now }: { a: MyTask; course: string; now: number }) {
   const { w, lang } = useW();
   const tw = say(lang);
-  const task = useBench((s) => (s.stash ? null : s.task));
+  const task = useBench((s) => s.task);
   const kept = useBench((s) => s.saves.find((x) => x.task?.id === a.id && x.task.user === useCloud.getState().me?.id)?.id);
   const waiting = useOutbox((s) => s.items.some((i) => i.assignment === a.id && !i.why));
   const here = task?.id === a.id;
@@ -38,7 +38,7 @@ function One({ a, course, now }: { a: MyTask; course: string; now: number }) {
         {here && <Tag tone="mute">{w("st_on")}</Tag>}
       </div>
       <p className="mt-1.5 text-[12.5px] leading-relaxed text-[var(--color-mute)]">
-        {a.due_at ? `${tw("due")}: ${clock(lang, a.due_at)} (${tw("baghdad")})` : tw("noDue")} · {tw("points", { n: a.points })} · {a.attempts === null ? w("attemptsFree") : w("attemptsOf", { a: a.sent.length, b: a.attempts })}
+        {a.due_at ? `${tw("due")}: ${clock(lang, a.due_at)} (${tw("baghdad")})` : tw("noDue")} · {tw("points", { n: a.points })} · {a.group > 1 && <>{w("groupOf", { n: a.group })} · </>}{a.attempts === null ? w("attemptsFree") : w("attemptsOf", { a: a.sent.length, b: a.attempts })}
       </p>
       {waiting && <p className="mt-1.5 text-[12.5px] font-medium text-warn-ink">{w("waitingHere")}</p>}
       {here && task.n < a.version && (
@@ -58,13 +58,18 @@ function One({ a, course, now }: { a: MyTask; course: string; now: number }) {
           </button>
         ) : (
           <>
+            {a.bench && can && (
+              <Go on={`group:${a.id}`} primary data-group-open onClick={() => void openGroup(a)}>
+                {w("groupBench")}
+              </Go>
+            )}
             {kept && can && (
               <button className="btn btn-primary min-h-11" data-go-on onClick={() => goOn(kept, before)}>
                 {w("goOn")}
               </button>
             )}
             {can && (
-              <Go on={`task:${a.id}`} primary={!kept} onClick={() => void openOnBench(a, course, before)}>
+              <Go on={`task:${a.id}`} primary={!kept && !a.bench} onClick={() => void openOnBench(a, course, before)}>
                 {w("openTask")}
               </Go>
             )}
@@ -144,6 +149,11 @@ export function MyResult() {
             {r.feedback}
           </p>
         </div>
+      )}
+      {r.group !== null && r.group > 1 && (
+        <p className="mb-3 text-[12.5px] leading-relaxed" data-group-was={r.group}>
+          {w("groupWas", { n: r.group })}
+        </p>
       )}
       <Marks spec={r.spec} work={r.work} g={r} comments={r.comments} shown={shown && r.marked} />
       <Breaches g={r} />

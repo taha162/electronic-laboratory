@@ -14,9 +14,11 @@ import { currentSave, snapshotOf, useBench } from "@/store/bench";
 import { Icon } from "../icons";
 import { useT } from "../i18n";
 import { Panel } from "../Panel";
+import { part } from "../part";
 import { flush, forget, handIn, useOutbox } from "./outbox";
 import { breachText, clock, joined, measureText, say, typed } from "./say";
 
+const Group = part<{ t: TaskRecord }>(() => import("../share/Group").then((m) => m.Group));
 const st = () => useBench.getState();
 const card = "rounded-xl border border-[var(--color-edge)] bg-card p-3";
 const useSay = () => {
@@ -57,6 +59,7 @@ function Rules({ t }: { t: TaskRecord }) {
         {x.range.R && <li>{w("r_R", { a: ohm(x.range.R[0]), b: ohm(x.range.R[1]) })}</li>}
         {x.range.C && <li>{w("r_C", { a: farad(x.range.C[0]), b: farad(x.range.C[1]) })}</li>}
         {x.added !== null && <li>{w("r_added", { n: x.added })}</li>}
+        {x.group > 1 && <li>{w("r_group", { n: x.group })}</li>}
         {x.mode !== "any" && <li>{w("r_mode", { m: w(x.mode) })}</li>}
         {off.length > 0 && <li>{w("r_aids", { a: joined(lang, off) })}</li>}
       </ul>
@@ -167,6 +170,7 @@ function HandIn({ t }: { t: TaskRecord }) {
   const { sending, hold } = useOutbox();
   const done = useOutbox((s) => s.done[t.id]);
   const [ask, setAsk] = useState(false);
+  const shared = useBench((s) => s.stash?.by === "shared");
   const [room, setRoom] = useState(true);
   const late = t.due !== null && Date.now() > Date.parse(t.due);
   const go = () => {
@@ -239,7 +243,7 @@ function HandIn({ t }: { t: TaskRecord }) {
       )}
       {ask && !item && (
         <div role="alertdialog" aria-label={w("handIn")} className={`${card} mt-3 text-[13px] leading-relaxed`}>
-          <p>{w("handInSure")}</p>
+          <p>{w(shared ? "handInShared" : "handInSure")}</p>
           {(missing.length > 0 || late) && (
             <p className="mt-1.5 font-medium text-warn-ink">
               {missing.length > 0 && w("incomplete")} {late && w("passed")}
@@ -262,7 +266,8 @@ function HandIn({ t }: { t: TaskRecord }) {
 export function TaskPanel() {
   const { lang, w } = useSay();
   const { t: tt } = useT();
-  const t = useBench((s) => (s.stash ? null : s.task));
+  const t = useBench((s) => s.task);
+  const shared = useBench((s) => s.stash?.by === "shared");
   const [put, setPut] = useState(false);
   useEffect(() => void flush(), []);
   const close = () => st().setPanel("none");
@@ -329,6 +334,7 @@ export function TaskPanel() {
             )}
           </div>
         )}
+        {x.group > 1 && <Group t={t} />}
         <h3 className="sec">{w("tasks")}</h3>
         <ol className="flex flex-col gap-2">
           {x.tasks.map((q, i) => (
@@ -340,9 +346,11 @@ export function TaskPanel() {
           <button className="btn min-h-11" onClick={() => void toCourse(t.course)}>
             {w("results")}
           </button>
-          <button className="btn min-h-11" onClick={() => setPut(true)}>
-            {w("close")}
-          </button>
+          {!shared && (
+            <button className="btn min-h-11" onClick={() => setPut(true)}>
+              {w("close")}
+            </button>
+          )}
         </div>
         {put && (
           <div role="alertdialog" aria-label={w("close")} className={`${card} mt-2 text-[13px] leading-relaxed`}>

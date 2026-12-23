@@ -195,6 +195,8 @@ test("an assignment is read back as it was written, and nonsense is thrown away"
   const back = readSpec(JSON.parse(JSON.stringify(s)));
   assert.deepEqual(JSON.parse(JSON.stringify(back)), JSON.parse(JSON.stringify(s)));
   assert.equal(total(s), 30);
+  // written before groups existed, or by somebody who asks for sixty
+  assert.deepEqual([{}, { group: 3 }, { group: 60 }, { group: -1 }, { group: "x" }].map((x) => readSpec(x)!.group), [1, 3, 6, 1, 1]);
   assert.equal(readSpec(null), null);
   assert.equal(readSpec({ format: 99 }), null);
   const odd = readSpec({ title: 5, tasks: [{ id: "x", kind: "value" }, { id: "y y", kind: "answer" }, { id: "z", kind: "answer", points: -5 }, { id: "z", kind: "answer" }, { id: "p", kind: "value", m: { where: { by: "part", id: "m.r1" }, unit: "V" } }], range: { R: [5, 1] }, way: "?" })!;

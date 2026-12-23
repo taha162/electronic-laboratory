@@ -74,7 +74,7 @@ export function Sent({ id }: { id: string }) {
                     <bdi>{name(x.user)}</bdi> {person(x.user)?.grp && <span className="text-[12px] font-normal text-[var(--color-mute)]">· <bdi>{person(x.user)!.grp}</bdi></span>}
                   </div>
                   <div className="text-[12px] leading-snug text-[var(--color-mute)]">
-                    {s("attempt", { n: x.attempt })} · {clock(lang, x.sent_at)} {x.late && <b className="text-warn-ink">({s("late")})</b>}
+                    {s("attempt", { n: x.attempt })} · {clock(lang, x.sent_at)} {x.late && <b className="text-warn-ink">({s("late")})</b>} {x.session && <> · {s("inGroup")}</>}
                     <span className="block">{x.final === null ? s("s_judge") : s(x.released_at ? "s_shown" : "s_ready", { m: w("of", { a: x.final, b: x.points }) })}</span>
                   </div>
                 </div>
@@ -200,6 +200,16 @@ function One({ h }: { h: Handed }) {
           </span>
         )}
       </p>
+      {h.people && (
+        <div className="mt-2 rounded-lg bg-[var(--color-wash)] p-2.5 text-[12.5px] leading-relaxed" data-partners={h.people.length}>
+          {s("groupWas")}
+          <ul className="list-disc ps-5">
+            {h.people.map((q) => (
+              <li key={q.id}>{s("groupRow", { n: board.people.find((x) => x.id === q.id)?.name || s("left"), r: s(`g_${q.role ?? "gone"}`), c: q.changes })}</li>
+            ))}
+          </ul>
+        </div>
+      )}
       {h.work ? (
         <button className="btn mt-2 min-h-11" data-see onClick={() => seeOnBench(h.work!)}>
           <Icon name="inspect" size={16} /> {s("putBench")}

@@ -33,6 +33,27 @@ test("opening keeps unsaved work and puts the prepared circuit on the bench", ()
   assert.deepEqual([st().task?.answers.a, st().task?.spec.title, st().wires.length], ["because", "Divider", 1]);
 });
 
+test("the shared bench of a group carries the assignment and its rules; one's own bench waits with its own", () => {
+  st().openTask(task({ group: 3, aids: { design: false, micro: true, show: true, theory: true }, range: { R: [100, 1e4], C: null } }), "x");
+  st().setTask(() => ({ answers: { a: "alone" } }));
+  const mine = st().task!;
+  st().borrowBench("shared", prepared());
+  assert.equal(st().task, null, "until the group's own record is laid beside it");
+  assert.equal(st().may({ k: "design" }), true);
+  useBench.setState({ task: { ...mine, answers: {} } });
+  assert.equal(st().may({ k: "design" }), false);
+  assert.equal(st().may({ k: "value", kind: "R", value: 2e4 }), false);
+  st().setTask(() => ({ answers: { a: "together" } }));
+  st().using("micro");
+  assert.deepEqual([st().task!.answers.a, st().task!.used], ["together", ["micro"]]);
+  // neither closed nor replaced while the bench is common
+  st().closeTask("x");
+  st().openTask(task({ title: "Another" }), "x");
+  assert.equal(st().task!.spec.title, "Divider");
+  st().returnBench();
+  assert.deepEqual([st().task!.answers.a, st().stash], ["alone", null]);
+});
+
 test("what an assignment does not allow is refused and said; the rest works", () => {
   st().openTask(task({ way: "complete", fixed: true, range: { R: [100, 1e4], C: null }, mode: "teach", aids: { design: false, micro: true, show: false, theory: true } }), "x");
   st().setModule("kl23001");

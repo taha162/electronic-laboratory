@@ -5,6 +5,7 @@ import type { TaskRecord } from "@/assign/record";
 import { readSpec, type Spec } from "@/assign/spec";
 import * as api from "@/cloud/api";
 import { CloudError } from "@/cloud/api";
+import { specOf } from "@/cloud/task";
 import { useBench } from "@/store/bench";
 import { act, load, say, useCloud } from "./store";
 
@@ -28,6 +29,10 @@ export interface MyTask {
   attempts: number | null;
   results: "now" | "released";
   points: number;
+  /** how many may work together */
+  group: number;
+  /** the shared bench of one's group, if one is in a group */
+  bench: string | null;
   sent: Sent[];
 }
 export interface Mine {
@@ -46,6 +51,8 @@ export interface Result {
   late: boolean;
   marked: boolean;
   released_at: string | null;
+  /** people at the shared bench it was made on */
+  group: number | null;
   spec: Spec;
   work: Submission | null;
   auto?: Graded | null;
@@ -82,14 +89,6 @@ async function later(ids: string[]) {
   }
 }
 
-/** the requirements of one version */
-export async function specOf(id: string, n: number): Promise<Spec> {
-  const [v] = await api.read<{ spec: unknown }[]>(`assignment_versions?select=spec&assignment_id=eq.${id}&n=eq.${n}`);
-  if (!v) throw new CloudError("denied");
-  const s = readSpec(v.spec);
-  if (!s) throw new CloudError("newer");
-  return s;
-}
 const FRESH = { answers: {}, readings: {}, used: [] };
 const put = (a: Pick<MyTask, "id" | "version" | "due_at">, course: string, spec: Spec, before: string, own: Pick<TaskRecord, "answers" | "readings" | "used"> = FRESH) => {
   if (bench().stash) throw new CloudError("busy_bench");
@@ -100,6 +99,14 @@ export const openOnBench = (a: MyTask, course: string, before: string) =>
     const spec = await specOf(a.id, a.version);
     if (!still()) return;
     put(a, course, spec, before);
+    bench().setPanel("task");
+  });
+/** the shared bench of one's group, with one's own readings and answers for the assignment */
+export const openGroup = (a: MyTask) =>
+  act(`group:${a.id}`, async (still) => {
+    const share = await import("../share/store");
+    if (!still()) return;
+    await share.open(a.bench!);
     bench().setPanel("task");
   });
 /** new requirements for work that is under way: the bench, readings and answers stay */
@@ -134,6 +141,8 @@ export const closeResult = () => set({ result: null, said: null });
 export function seeOnBench(w: Submission) {
   if (bench().stash) return say("busyBench", undefined, false);
   bench().borrowBench("review", w.save.snapshot);
+  // a designed circuit comes with what it was meant to do, so it can be checked against that
+  if (w.save.design) useBench.setState({ design: w.save.design });
   bench().setPanel("none");
 }
 /** another attempt that begins where this one ended, under the requirements that hold now */

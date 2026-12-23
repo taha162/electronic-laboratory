@@ -578,7 +578,7 @@ export const useBench = create<BenchState>()(
           return { ...EMPTY_TABLE, ...(x.start ?? {}), labMode: x.mode === "any" ? s.labMode : x.mode, damaged: [], fuses: [], hidden: undefined, task, design: null, experimentId: x.experiment, step: x.experiment ? (s.work[x.experiment]?.step ?? 0) : 0, past: [], future: [], ...HANDS_FREE };
         });
       },
-      setTask: (fn) => set((s) => (s.task && !s.stash ? { task: { ...s.task, ...fn(s.task) } } : {})),
+      setTask: (fn) => set((s) => (s.task ? { task: { ...s.task, ...fn(s.task) } } : {})),
       closeTask: (saveName) => {
         const now = get();
         if (now.stash || !now.task) return;
@@ -592,7 +592,7 @@ export const useBench = create<BenchState>()(
         if (no && !(s.toast?.text === no[s.lang] && Date.now() - s.toast.t < 2500)) s.notify(no[s.lang]);
         return !no;
       },
-      using: (what) => set((s) => (s.task && !s.stash && !s.task.used.includes(what) ? { task: { ...s.task, used: [...s.task.used, what] } } : {})),
+      using: (what) => set((s) => (s.task && !s.task.used.includes(what) ? { task: { ...s.task, used: [...s.task.used, what] } } : {})),
       movePart: (id) =>
         set((s) => {
           const p = s.customParts.find((q) => q.id === id);

@@ -45,6 +45,8 @@ export interface SentRow {
   accepted: boolean;
   final: number | null;
   released_at: string | null;
+  /** the shared bench it was made on */
+  session: string | null;
   /** by task; null = to be decided by a person */
   marks: Record<string, number | null>;
 }

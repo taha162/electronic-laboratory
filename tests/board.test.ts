@@ -12,7 +12,7 @@ import { snapshotOf, useBench } from "../src/store/bench";
 
 const a = (id: string, x: Partial<AssignmentRow> = {}): AssignmentRow => ({ id, title: id, status: "published", version: 1, due_at: null, attempts: null, results: "released", created_at: "2026-12-01T00:00:00Z", points: 10, experiment: null, changed: false, tasks: [{ id: "t1", text: "", kind: "value", points: 6 }, { id: "t2", text: "", kind: "answer", points: 4 }], ...x });
 let k = 0;
-const s = (assignment: string, user: string, final: number | null, x: Partial<SentRow> = {}): SentRow => ({ id: `s${k++}`, assignment, n: 1, user, attempt: 1, sent_at: "2026-12-10T00:00:00Z", late: false, points: 10, marked: true, breaches: 0, accepted: false, final, released_at: null, marks: { t1: 6, t2: null }, ...x });
+const s = (assignment: string, user: string, final: number | null, x: Partial<SentRow> = {}): SentRow => ({ id: `s${k++}`, assignment, n: 1, user, attempt: 1, sent_at: "2026-12-10T00:00:00Z", late: false, points: 10, marked: true, breaches: 0, accepted: false, final, released_at: null, session: null, marks: { t1: 6, t2: null }, ...x });
 const people = (n: number) => Array.from({ length: n }, (_, i) => ({ id: `u${i}`, name: `S${i}`, student_no: "", grp: "", joined_at: "2026-12-01T00:00:00Z" }));
 const board = (x: Partial<Board>): Board => ({ now: "2026-12-20T00:00:00Z", people: [], assignments: [], sent: [], ...x });
 

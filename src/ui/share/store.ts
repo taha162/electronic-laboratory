@@ -12,10 +12,13 @@ import { coolParts } from "@/lab/heat";
 import { benchOf, diff, enqueue, entriesOf, fits, isSetting, newReplica, same, stepOf, takeBack, takeOps, takeState, takeVerdicts, viewOf, wireKey, type Clash, type Done, type Entries, type Op, type Pair, type Replica, type State, type Step, type Verdict } from "@/share/core";
 import type { Target } from "@/lab/analysis";
 import { openLine, type Line } from "@/share/live";
+import { readDesign } from "@/design/record";
+import type { TaskRecord } from "@/assign/record";
 import { ownSteps, SAVE_VERSION, snapshotOf, useBench, type BenchState } from "@/store/bench";
 import { useCloud } from "../cloud/store";
 import { t } from "../i18n";
 import { useUi } from "../uiState";
+import { keepRecord, recordOf } from "./group";
 import { W, type Word } from "./words";
 
 export type Role = "owner" | "editor" | "viewer";
@@ -41,6 +44,11 @@ export interface Info {
   title: string;
   course: string | null;
   experiment: string | null;
+  /** the assignment a group works on here, and the version of its requirements */
+  assignment: string | null;
+  assignment_n: number | null;
+  /** what a designed circuit is meant to do; the same for everybody and as long as the bench stands */
+  design: unknown;
   topic: string;
   ended_at: string | null;
   role: Role;
@@ -234,6 +242,7 @@ const WATCHED = ["moduleId", "wires", "customParts", "leads", "knobs", "power", 
 function watch(s: BenchState, p: BenchState) {
   if (painting) return;
   if (s.stash?.by !== "shared") return void (get().now && shut());
+  if (s.task !== p.task) keepSoon();
   if (noticed || WATCHED.every((k) => s[k] === p[k])) return;
   noticed = true;
   // one action may write several times before it is done
@@ -491,6 +500,7 @@ function keep() {
     localStorage.setItem(`${KEPT}${now.id}:${client}`, JSON.stringify(k));
     localStorage.setItem(`${KEPT}open`, now.id);
   } catch {}
+  keepRecord(me, now.id, bench().task);
 }
 const keepSoon = () => void (keepAt ??= setTimeout(keep, 400));
 const keys = (head = KEPT) => {
@@ -521,7 +531,7 @@ const forget = () => keys().forEach((k) => localStorage.removeItem(k));
 
 // ───────────── opening and closing
 
-function begin(info: Info, replica: Replica) {
+function begin(info: Info, replica: Replica, task: TaskRecord | null) {
   turn++;
   pumping = pulling = wanted = noticed = false;
   sent = fails = last = 0;
@@ -538,7 +548,7 @@ function begin(info: Info, replica: Replica) {
     // the parts of one's own bench were as warm as they were
     coolParts();
   }
-  useBench.setState((s) => ({ stash: { ...s.stash!, title: info.title } }));
+  useBench.setState((s) => ({ stash: { ...s.stash!, title: info.title }, task, design: readDesign(info.design) }));
   set({ ...NOTHING, now: info, unsent: r.queue.length, seen: seenOf(info.id) });
   paint();
   steps();
@@ -577,7 +587,12 @@ function shut() {
 /** back to one's own bench; what was not sent yet waits on the device until the shared one is opened again */
 export function close() {
   shut();
-  if (bench().stash?.by === "shared") bench().returnBench();
+  const { stash, task } = bench();
+  if (stash?.by === "shared") {
+    // the same assignment on one's own bench: what was written at the group's goes on there
+    if (task && stash.task?.id === task.id && stash.task.user === task.user) useBench.setState({ stash: { ...stash, task } });
+    bench().returnBench();
+  }
   coolParts();
 }
 
@@ -590,7 +605,8 @@ export async function open(id: string): Promise<void> {
   me = user;
   client = crypto.randomUUID();
   const { state, seq, ops: _o, ...info } = x;
-  begin({ ...info, id }, { ...takeState(newReplica(), seq, state), queue: leftOver(id, me).queue });
+  const task = await recordOf({ ...info, id }, me, bench().task, false);
+  begin({ ...info, id }, { ...takeState(newReplica(), seq, state), queue: leftOver(id, me).queue }, task);
   dial(info.topic);
   if (r.queue.length) pumpSoon(0);
 }
@@ -610,7 +626,7 @@ export async function resume(): Promise<void> {
   client = crypto.randomUUID();
   // the table still shows it; what stands there and what was kept are the same thing
   if (bench().stash?.by === "shared") bench().returnBench();
-  begin(kept.info, { ...takeState(newReplica(), kept.seq, kept.conf), queue });
+  begin(kept.info, { ...takeState(newReplica(), kept.seq, kept.conf), queue }, await recordOf(kept.info, me, bench().task, true));
   await again();
 }
 let arriving = false;
@@ -674,14 +690,17 @@ export async function loadList() {
     say(word(whyOf(e)), undefined, false);
   }
 }
-export const makeBench = (title: string, fromHere: boolean) =>
+/** makes a shared bench and opens it. For an assignment it is the bench of a group; somebody who is in a group already gets to that one */
+export const makeBench = (title: string, fromHere: boolean, assignment: string | null = null) =>
   act("make", async () => {
     const b = bench();
     if (b.stash && b.stash.by !== "shared") throw new api.CloudError("busy_bench");
     const id = crypto.randomUUID();
+    const design = fromHere && b.design ? { kind: b.design.kind, form: b.design.form, given: b.design.given, at: b.design.at } : null;
     const from = fromHere ? entriesOf({ ...snapshotOf(b), hidden: undefined }) : new Map<string, unknown>([["module", b.moduleId], ["power", true], ["mode", b.labMode ?? "teach"]]);
-    need(await api.rpc("create_bench", { p_id: id, p_title: title.trim(), p_course: null, p_experiment: b.experimentId, p_client: crypto.randomUUID(), p_state: [...from] }));
-    await open(id);
+    const x = await api.rpc<{ ok: boolean; why?: string; session?: string }>("create_bench", { p_id: id, p_title: title.trim(), p_course: null, p_experiment: b.experimentId, p_client: crypto.randomUUID(), p_state: [...from], p_assignment: assignment, p_design: design });
+    if (!x.session) need(x);
+    await open(x.session ?? id);
     set({ page: "people" });
   });
 export const openRow = (id: string) => act(`open:${id}`, () => open(id));
@@ -769,7 +788,7 @@ export async function loadLog(more = false) {
 /** the circuit as it stands, among one's own saved work */
 export function copy(name: string) {
   const b = bench();
-  return useBench.getState().importSaves([{ v: SAVE_VERSION, id: "", name, date: Date.now(), experimentId: b.experimentId, step: b.step, snapshot: snapshotOf(b), results: {} }]) === 1;
+  return useBench.getState().importSaves([{ v: SAVE_VERSION, id: "", name, date: Date.now(), experimentId: b.experimentId, step: b.step, snapshot: snapshotOf(b), results: {}, ...(b.design ? { design: b.design } : {}) }]) === 1;
 }
 
 const SEEN = "mosul-elab-share-seen";

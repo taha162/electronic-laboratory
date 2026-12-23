@@ -75,6 +75,8 @@ export interface Spec {
   added: number | null;
   aids: Record<Aid, boolean>;
   mode: "any" | "teach" | "real";
+  /** how many may work at one shared bench; 1 = everybody alone. Readings, answers and marks stay each student's own */
+  group: number;
   tasks: Task[];
 }
 /** for instructors and the marker only */
@@ -83,11 +85,12 @@ export interface Key {
   notes: Record<string, string>;
 }
 export const MAX_TASKS = 30;
+export const MAX_GROUP = 6;
 export const TOLERANCE = 0.05;
 
 export const EMPTY_SPEC: Spec = {
   format: SPEC_FORMAT, title: "", about: "", goals: [], steps: "", way: "free", start: null, experiment: null, fixed: false,
-  range: { R: null, C: null }, added: null, aids: { design: true, micro: true, show: true, theory: true }, mode: "any", tasks: [],
+  range: { R: null, C: null }, added: null, aids: { design: true, micro: true, show: true, theory: true }, mode: "any", group: 1, tasks: [],
 };
 export const EMPTY_KEY: Key = { wiring: {}, notes: {} };
 export const total = (s: Pick<Spec, "tasks">) => +s.tasks.reduce((n, t) => n + t.points, 0).toFixed(2);
@@ -156,6 +159,7 @@ export function readSpec(x: unknown): Spec | null {
     added: added !== null && added >= 0 ? Math.round(added) : null,
     aids: Object.fromEntries(AIDS.map((a) => [a, aids[a] !== false])) as Spec["aids"],
     mode: x.mode === "teach" || x.mode === "real" ? x.mode : "any",
+    group: Math.min(Math.max(Math.round(num(x.group) ?? 1), 1), MAX_GROUP),
     tasks: (Array.isArray(x.tasks) ? x.tasks : []).slice(0, MAX_TASKS).map(readTask).filter((t): t is Task => !!t && !ids.has(t.id) && !!ids.add(t.id)),
   };
 }

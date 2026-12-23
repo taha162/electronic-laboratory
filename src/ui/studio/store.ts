@@ -42,6 +42,11 @@ export interface LogRow {
   new: string | null;
   reason: string;
 }
+export interface Partner {
+  id: string;
+  role: "owner" | "editor" | "viewer" | null;
+  changes: number;
+}
 export interface Handed {
   id: string;
   assignment: string;
@@ -54,6 +59,8 @@ export interface Handed {
   spec: Spec;
   key: Key;
   work: Submission | null;
+  /** who was at the shared bench, by the server's count when it arrived */
+  people: Partner[] | null;
   auto: Graded | null;
   manual: Record<string, number>;
   comments: Record<string, string>;
@@ -285,11 +292,11 @@ export const tryOut = () =>
   });
 
 // ───────────── marking
-type SubRow = { id: string; assignment_id: string; user_id: string; n: number; attempt: number; sent_at: string; device_at: string | null; data: unknown };
+type SubRow = { id: string; assignment_id: string; user_id: string; n: number; attempt: number; sent_at: string; device_at: string | null; data: unknown; people: Partner[] | null };
 type GradeDbRow = Pick<Handed, "auto" | "manual" | "comments" | "feedback" | "accepted" | "final" | "released_at" | "revision">;
 async function handed(id: string): Promise<Handed> {
   const [[s], [g], log] = await Promise.all([
-    api.read<SubRow[]>(`submissions?select=id,assignment_id,user_id,n,attempt,sent_at,device_at,data&id=eq.${id}`),
+    api.read<SubRow[]>(`submissions?select=id,assignment_id,user_id,n,attempt,sent_at,device_at,data,people&id=eq.${id}`),
     api.read<GradeDbRow[]>(`grades?select=auto,manual,comments,feedback,accepted,final,released_at,revision&submission_id=eq.${id}`),
     api.read<LogRow[]>(`grade_log?select=at,actor,what,task,old,new,reason&submission_id=eq.${id}&order=id.desc&limit=100`),
   ]);
@@ -298,7 +305,7 @@ async function handed(id: string): Promise<Handed> {
   const [[v], [k]] = await Promise.all([api.read<{ spec: unknown }[]>(`assignment_versions?select=spec&${at}`), api.read<{ key: unknown }[]>(`assignment_keys?select=key&${at}`)]);
   const spec = readSpec(v?.spec);
   if (!spec) throw new CloudError("newer");
-  return { id, assignment: s.assignment_id, user: s.user_id, n: s.n, attempt: s.attempt, sent_at: s.sent_at, device_at: s.device_at, late: get().board?.sent.find((x) => x.id === id)?.late ?? false, spec, key: readKey(k?.key), work: readSubmission(s.data), ...g, log };
+  return { id, assignment: s.assignment_id, user: s.user_id, n: s.n, attempt: s.attempt, sent_at: s.sent_at, device_at: s.device_at, late: get().board?.sent.find((x) => x.id === id)?.late ?? false, spec, key: readKey(k?.key), work: readSubmission(s.data), people: s.people, ...g, log };
 }
 export const openHand = (id: string) =>
   act(`hand:${id}`, async (still) => {
