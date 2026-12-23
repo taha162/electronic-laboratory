@@ -5,7 +5,7 @@
  * ASSUMED: accuracy of AC current, resistance and diode test, the 4.7 Ω shunt, the test sources,
  * and that the AC ranges respond to the average (the panel does not say "true RMS").
  */
-import type { DmmMode } from "@/store/bench";
+import type { DmmMode } from "@/store/saved";
 import type { DmmId } from "./types";
 import { scatter } from "./realism";
 

@@ -5,7 +5,7 @@
 import { measure } from "@/sim/measure";
 import type { SimResult } from "@/sim/types";
 import { DIV_X, type ScopeFrame } from "@/scope/renderScope";
-import { SEQ_TDIV, vdivSteps, type ScopeSettings } from "@/store/bench";
+import { SEQ_TDIV, vdivSteps, type ScopeSettings } from "@/store/saved";
 import type { Act } from "./guide";
 import { reading } from "./units";
 

@@ -3,80 +3,10 @@
  *   npx supabase start && npm run test:cloud:browser      builds the lab for it into .next-cloud first
  *   KEEP_BUILD=1 …                                        uses the build that is there
  */
-import { execSync, spawn, type ChildProcess } from "node:child_process";
-import { mkdirSync } from "node:fs";
 import { API, KEY, mailCode, PASSWORD, person, sql, uuid } from "../cloud/lib";
+import { check, device, HOME, main, SHOTS, soon } from "./kit";
 // @ts-expect-error plain JavaScript
 import { audit, PRINTED } from "./surfaces.mjs";
-
-const { chromium, devices } = require(`${execSync("npm root -g").toString().trim()}/playwright`);
-const PORT = 3124,
-  HOME = `http://localhost:${PORT}/`;
-const env = { ...process.env, LAB_DIST: ".next-cloud", NEXT_PUBLIC_SUPABASE_URL: API, NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: KEY };
-if (!process.env.KEEP_BUILD) execSync("npx next build", { env, stdio: ["ignore", "ignore", "inherit"] });
-const server: ChildProcess = spawn("npx", ["next", "start", "-p", String(PORT)], { env, stdio: "ignore", detached: true });
-async function ready() {
-  for (let k = 0; !(await fetch(HOME).then((r) => r.ok, () => false)); k++) {
-    if (k > 100) throw new Error("the server did not start");
-    await new Promise((r) => setTimeout(r, 200));
-  }
-}
-const SHOTS = process.env.SHOTS;
-if (SHOTS) mkdirSync(SHOTS, { recursive: true });
-
-let failed = 0;
-const check = (ok: unknown, what: string, info?: unknown) => {
-  if (!ok) failed++;
-  console.log(`${ok ? "PASS" : "FAIL"} ${what}${info !== undefined && !ok ? " " + JSON.stringify(info) : ""}`);
-};
-const soon = async (f: () => Promise<unknown>, tries = 100) => {
-  for (let k = 0; k < tries; k++) {
-    if (await f()) return true;
-    await new Promise((r) => setTimeout(r, 50));
-  }
-  return false;
-};
-let browser: any;
-const SCREEN: Record<string, object> = { desktop: { viewport: { width: 1440, height: 900 } }, phone: { ...devices["iPhone 13"] } };
-
-async function device(kind: string, lang: string, ctx?: any) {
-  ctx ??= await browser.newContext({ ...SCREEN[kind] });
-  const page = await ctx.newPage();
-  const problems: string[] = [];
-  page.on("pageerror", (e: Error) => problems.push(`exception: ${e.message}`));
-  page.on("console", (m: any) => ["error", "warning"].includes(m.type()) && problems.push(m.text()));
-  // what the TypeScript runner wraps functions in, for those that are sent into the page
-  await page.addInitScript("globalThis.__name = (f) => f");
-  await page.addInitScript(() => {
-    // the offline copy belongs to the other build and has its own suite
-    delete (Navigator.prototype as any).serviceWorker;
-    localStorage.setItem("mosul-elab-welcomed", "1");
-    sessionStorage.setItem("mosul-elab-entered", "1");
-  });
-  const go = async (hash = "") => {
-    await page.goto(HOME + hash);
-    await page.waitForFunction(() => (window as any).__lab?.ui.getState().ready, null, { timeout: 30000 });
-    await page.evaluate((l: string) => (window as any).__lab.bench.getState().setLang(l), lang);
-  };
-  await go();
-  const open = async () => {
-    if (await page.locator("[data-who]").count()) return;
-    if (await page.locator("[data-more]").count()) await page.locator("[data-more]").click();
-    await page.locator("[data-account]").click();
-    await page.locator("[data-who]:not([data-who=asking])").waitFor();
-  };
-  const who = (x: string) => soon(() => page.locator(`[data-who=${x}]`).count());
-  const said = (k: string) => soon(() => page.locator(`[data-said=${k}]`).count());
-  const act = (k: string) => page.locator(`[data-do="${k}"]`).first().click();
-  const tab = (k: string) => page.locator(`#acc-${k}`).click();
-  const signIn = async (mail: string, pass = PASSWORD) => {
-    await page.fill("[data-form=in] input[name=email]", mail);
-    await page.fill("[data-form=in] input[name=password]", pass);
-    await act("door");
-  };
-  return { ctx, page, problems, go, open, who, said, act, tab, signIn };
-}
-const field = (page: any, form: string, label: RegExp) => page.locator(`[data-form=${form}]`).getByLabel(label);
 
 /** a new student on a phone: account, code, name; work kept and opened on another device; password; leaving */
 async function student(kind: string, lang: string) {
@@ -397,21 +327,7 @@ async function route() {
   check(junk.every((x) => x === null) && bad.every((r) => r.status === 400), `${say} nonsense signs nobody in`);
 }
 
-async function main() {
-  try {
-    await ready();
-    browser = await chromium.launch();
-    const only = process.env.ONLY;
-    if (!only || only === "use") await Promise.all([route(), student("phone", "ar"), student("desktop", "en"), course()]);
-    if (!only || only === "look") await Promise.all([look("phone", "ar"), look("phone", "en"), look("desktop", "ar"), look("desktop", "en")]);
-  } catch (e) {
-    failed++;
-    console.log("FAIL the suite stopped:", e);
-  } finally {
-    await browser?.close();
-    process.kill(-server.pid!);
-  }
-  console.log(failed ? `\n${failed} FAILURE(S)` : "\nALL PASS");
-  process.exit(failed ? 1 : 0);
-}
-void main();
+void main({
+  use: { route, "student-ar": () => student("phone", "ar"), "student-en": () => student("desktop", "en"), course },
+  look: Object.fromEntries(["phone", "desktop"].flatMap((k) => ["ar", "en"].map((l) => [`look-${k}-${l}`, () => look(k, l)]))),
+});

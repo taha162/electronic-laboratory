@@ -10,7 +10,7 @@ import { TRAINER_JACKS, VR_VALUES, adjVoltage, fgAmplitudeVpp, fgFrequency } fro
 import { getModule } from "./modules";
 import { DMM_INPUT, DMM_SHUNT } from "./dmm";
 import { deviation, SCOPE_LIMITS, sourceFactor, type LabMode } from "./realism";
-import type { DmmMode, Snapshot } from "@/store/bench";
+import type { DmmMode, Snapshot } from "@/store/saved";
 
 export const AC_FREQ = 50; // mains frequency (Iraq)
 /**

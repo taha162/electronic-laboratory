@@ -1,5 +1,6 @@
 "use client";
 import { useBench, newId, snapshotOf, DEFAULT_SCOPE, type ScopeSettings, type Snapshot } from "@/store/bench";
+import { refusal } from "@/assign/rules";
 import type { CustomPart, LeadId, Wire } from "./types";
 import type { StepDef } from "./experiments";
 import { buildCircuit } from "./netlist";
@@ -57,7 +58,8 @@ export function applyStep(module: string, step: StepDef, keep = false) {
     }
   }
   if (step.leads) patch.leads = { ...useBench.getState().leads, ...(step.leads as Record<LeadId, string | null>) };
-  if (step.knobs) patch.knobs = { ...useBench.getState().knobs, ...step.knobs };
+  // sources an assignment keeps as they are stay
+  if (step.knobs) patch.knobs = { ...useBench.getState().knobs, ...Object.fromEntries(Object.entries(step.knobs).filter(([id]) => !refusal(s, { k: "knob", id }))) };
   if (step.dmmMode) patch.dmmMode = step.dmmMode;
   if (step.dmm2Mode) patch.dmm2Mode = step.dmm2Mode;
   if (step.parts) {

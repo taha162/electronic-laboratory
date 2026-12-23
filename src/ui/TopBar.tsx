@@ -1,6 +1,7 @@
 "use client";
 import { Icon } from "./icons";
 import { useEffect, useRef, useState } from "react";
+import { aidOff, boardFixed } from "@/assign/rules";
 import { CLOUD } from "@/cloud/config";
 import { useBench } from "@/store/bench";
 import { EXPERIMENT_BY_ID } from "@/lab/experiments";
@@ -27,6 +28,7 @@ function Nameplate({ compact, bare }: { compact: boolean; bare: boolean }) {
   const expId = useBench((s) => s.experimentId);
   const step = useBench((s) => s.step);
   const hunting = useBench((s) => s.stash?.by === "hunt");
+  const task = useBench((s) => (s.stash ? null : s.task?.spec.title));
   const exp = expId ? EXPERIMENT_BY_ID[expId] : null;
   return (
     <div className={`glass pointer-events-auto flex min-w-0 shrink items-center rounded-[1.1rem] ${bare ? "p-1.5" : compact ? "gap-2 py-1.5 pe-3 ps-1.5" : "gap-2.5 py-1.5 pe-4 ps-1.5"}`}>
@@ -36,7 +38,7 @@ function Nameplate({ compact, bare }: { compact: boolean; bare: boolean }) {
         <div className={`truncate font-semibold ${compact ? "text-[12.5px]" : "text-[13.5px]"}`}>{compact ? (lang === "ar" ? "مختبر الدوائر" : "Circuits Lab") : t("appTitle")}</div>
         {!compact && (
           <div className="truncate text-[11px] text-[var(--color-mute)]">
-            {hunting ? t("hunt") : exp ? `${lang === "ar" ? "التجربة" : "Exp."} ${exp.no} · ${exp.title[lang]} · ${t("step")} ${step + 1}/${exp.steps.length}` : t("appSub")}
+            {hunting ? t("hunt") : task ? `${t("task")}: ${task}` : exp ? `${lang === "ar" ? "التجربة" : "Exp."} ${exp.no} · ${exp.title[lang]} · ${t("step")} ${step + 1}/${exp.steps.length}` : t("appSub")}
           </div>
         )}
       </div>
@@ -53,6 +55,10 @@ export function TopBar() {
   const st = useBench.getState();
   const hunting = useBench((s) => s.stash?.by === "hunt");
   const veil = useUi((s) => s.veil);
+  const task = useBench((s) => !s.stash && !!s.task);
+  const noDesign = useBench((s) => aidOff(s, "design") || boardFixed(s)),
+    noMicro = useBench((s) => aidOff(s, "micro"));
+  const dim = (off: boolean) => (off ? { "aria-disabled": true, style: { opacity: 0.45 } } : {});
   /** a view that would give the fault of a challenge away stays shut until the challenge is over */
   const view = (open: () => void) => () => (veil ? st.notify(t("huntVeil")) : open());
   const [more, setMore] = useState(false);
@@ -73,18 +79,23 @@ export function TopBar() {
   const dark = useTheme((s) => s.now === "dark");
   const extras = (
     <>
+      {task && !hunting && (
+        <button className="btn btn-ghost" data-on={panel === "experiment"} aria-label={t("experiments")} title={t("experiments")} onClick={() => st.setPanel("experiment")}>
+          <Icon name="book" /> <span className={phone ? "" : "hidden 2xl:inline"}>{t("experiments")}</span>
+        </button>
+      )}
       {!hunting && (
         <button className="btn btn-ghost" data-on={guide} aria-pressed={guide} data-tour="guide" aria-label={t("guide")} title={t("guideTip")} onClick={() => (guide ? useUi.setState({ guide: false, mark: null }) : useUi.getState().setGuide(true))}>
           <Icon name="target" /> <span className={phone ? "" : "hidden lg:inline"}>{t("guide")}</span>
         </button>
       )}
       {!hunting && (
-        <button className="btn btn-ghost" data-design data-on={panel === "design"} aria-label={t("design")} title={t("design")} onClick={() => (panel === "design" ? closeDesign() : openDesign())}>
+        <button className="btn btn-ghost" data-design {...dim(noDesign)} data-on={panel === "design"} aria-label={t("design")} title={t("design")} onClick={() => (panel === "design" ? closeDesign() : openDesign())}>
           <Icon name="design" /> <span className={phone ? "" : "hidden 2xl:inline"}>{phone ? t("design") : t("s_design")}</span>
         </button>
       )}
       {!hunting && (
-        <button className="btn btn-ghost" data-micro data-on={panel === "micro"} aria-label={t("micro")} title={t("micro")} onClick={() => (panel === "micro" ? closeMicro() : openMicro())}>
+        <button className="btn btn-ghost" data-micro {...dim(noMicro)} data-on={panel === "micro"} aria-label={t("micro")} title={t("micro")} onClick={() => (panel === "micro" ? closeMicro() : openMicro())}>
           <Icon name="micro" /> <span className={phone ? "" : "hidden 2xl:inline"}>{phone ? t("micro") : t("s_micro")}</span>
         </button>
       )}
@@ -123,6 +134,10 @@ export function TopBar() {
         {hunting ? (
           <button className={cap} data-on={panel === "hunt"} data-hunt-open onClick={() => st.setPanel("hunt")}>
             <Icon name="inspect" /> <span>{phone ? t("s_hunt") : t("hunt")}</span>
+          </button>
+        ) : task ? (
+          <button className={cap} data-task data-on={panel === "task"} data-tour="experiments" onClick={() => st.setPanel("task")}>
+            <Icon name="flask" /> <span>{phone ? t("s_task") : t("task")}</span>
           </button>
         ) : (
           <button className={cap} data-on={panel === "experiment"} data-tour="experiments" onClick={() => st.setPanel("experiment")}>

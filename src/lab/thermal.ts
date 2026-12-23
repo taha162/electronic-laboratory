@@ -7,7 +7,7 @@
  * source are published; every time constant and the failure threshold are ASSUMED. A temperature in
  * °C is estimated only for parts with a published thermal figure.
  */
-import type { PartDef } from "./types";
+import type { DmmId, PartDef } from "./types";
 
 export interface Heat {
   /** rated power (W) */
@@ -78,3 +78,18 @@ export function timeToFail(h: number, load: number, tau: number): number | null 
  * Both figures are ASSUMED; the rating is the manual's. Its time is never accelerated.
  */
 export const FUSE = { fail: 2.56, tau: 1 } as const;
+
+/** what one part dissipates now, against what it may */
+export interface Load {
+  id: string;
+  label: string;
+  power: number;
+  rating: number;
+  tau: number;
+}
+export interface Loads {
+  parts: Record<string, Load>;
+  /** rms current through each multimeter's mA socket (A) */
+  fuse: Record<DmmId, number>;
+}
+export const NO_LOADS: Loads = { parts: {}, fuse: { dmm: 0, dmm2: 0 } };

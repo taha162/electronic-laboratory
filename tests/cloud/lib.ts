@@ -30,7 +30,7 @@ export async function call(method: string, path: string, o: { token?: string; bo
   return { status: r.status, body };
 }
 /** what only the owner of the server can do */
-export const sql = (q: string): string => execFileSync("psql", [DB, "-v", "ON_ERROR_STOP=1", "-qAt", "-c", q], { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }).trim();
+export const sql = (q: string): string => execFileSync("psql", [DB, "-v", "ON_ERROR_STOP=1", "-qAt1", "-f", "-"], { input: q, encoding: "utf8", stdio: ["pipe", "pipe", "pipe"] }).trim();
 
 /** the six digits in the newest mail to an address */
 export async function mailCode(email: string): Promise<string> {
@@ -72,3 +72,9 @@ export async function person(name: string, role: "student" | "instructor" | "adm
   return asPerson({ id: v.body.user.id, email, name, token: v.body.access_token, refresh: v.body.refresh_token });
 }
 export const uuid = () => randomUUID();
+/** The key of the marking service on this local copy. It is the same for every suite, so that they can run side by side. */
+export function graderKey(): string {
+  const k = "grader_of_this_local_copy_only";
+  sql(`insert into private.grader (hash) values (sha256(convert_to('${k}', 'utf8'))) on conflict (one) do update set hash = excluded.hash`);
+  return k;
+}

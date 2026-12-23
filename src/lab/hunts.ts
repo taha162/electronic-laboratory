@@ -4,7 +4,7 @@
  * instrument that is used wrongly on a healthy circuit. Everything the student then reads comes from
  * the simulation of that bench; nothing here holds a reading.
  */
-import { DEFAULT_LEADS, DEFAULT_SCOPE, defaultKnobs, type DmmMode, type ScopeSettings, type Snapshot } from "@/store/bench";
+import { DEFAULT_LEADS, DEFAULT_SCOPE, defaultKnobs, type DmmMode, type ScopeSettings, type Snapshot } from "@/store/saved";
 import type { Analysis } from "./analysis";
 import { EXPERIMENT_BY_ID, effectiveStep, type L10n } from "./experiments";
 import { getModule } from "./modules";
@@ -59,7 +59,7 @@ const l = (en: string, ar: string): L10n => ({ en, ar });
 
 /* ---- building the bench ---- */
 const cord = (id: string, a: string, b: string, color: WireColor = "red", kind: Wire["kind"] = "wire"): Wire => ({ id, a, b, color, kind });
-/** the step's reference bench with fixed cord names (H0, H1 …), so that a challenge always starts the same */
+/** the step's reference bench with fixed cord names (H0, H1 …), so that it always starts the same */
 function bench(exp: string, i: number): Snapshot {
   const e = EXPERIMENT_BY_ID[exp];
   const st = effectiveStep(e, i);

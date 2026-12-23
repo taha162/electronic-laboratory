@@ -1,6 +1,6 @@
 # Progress
 
-Current stage: **V2 Stage 3 – Server: identity, roles, storage.** Implemented and tested against a real Supabase on this computer; **not yet connected to a hosted project**, which only the owner can create ([docs/BACKEND.md](docs/BACKEND.md)). Until then the live site has no account button and works as before. The owner allowed merging and going on from stage to stage on 2026-12-23.
+Current stage: **V2 Stage 4 – Instructor Studio.** Implemented and tested against a real Supabase on this computer; **not yet connected to a hosted project**, which only the owner can create ([docs/BACKEND.md](docs/BACKEND.md)). Until then the live site has no account button and works as before. The owner allowed merging and going on from stage to stage on 2026-12-23.
 
 The first mission (P1 to P6) is finished, merged and on the live site. Its history follows below the V2 part.
 
@@ -8,9 +8,9 @@ The first mission (P1 to P6) is finished, merged and on the live site. Its histo
 | --- | --- |
 | V2 Stage 1 audit, foundation, Physics Microscope | merged on 2026-12-23 (PR #28) |
 | V2 Stage 2 Circuit Design Intelligence | merged on 2026-12-23 (PR #29), checked on the live site |
-| V2 Stage 3 server: identity, roles, storage | done and tested locally; the hosted project is still to be created by the owner |
-| V2 Stage 4 Instructor Studio | not started; needs Stage 3 |
-| V2 Stage 5 Collaborative Lab | not started; needs Stage 3 |
+| V2 Stage 3 server: identity, roles, storage | merged on 2026-12-23 (PR #30); tested locally, the hosted project is still to be created by the owner |
+| V2 Stage 4 Instructor Studio | done and tested locally; needs the same hosted project |
+| V2 Stage 5 Collaborative Lab | not started |
 | V2 Stage 6 integration and quality | not started |
 
 | Phase of the first mission | State |
@@ -125,6 +125,69 @@ Problems found and corrected:
 | Resistor, capacitor, inductor inside (3.3) | the document asks for two levels only | – |
 | Editing values of printed parts from the microscope (3.4) | a printed board has fixed parts; the hypothesis shows the effect | – |
 | Linting (12) | the project has no linter; the type check is strict | a lint configuration, if wanted |
+
+## V2 Stage 4: completed
+
+**State before any change** (commit `14f7bfc`, the merged Stage 3): `npm test` 630 / 630, browser 719 / 719, `test:cloud` 19 / 19, `test:cloud:browser` 82 / 82, first load 262 kB.
+
+**What was found**
+- A mark that a browser calculates can be forged, so marking had to move to a server. The solver has no interface in it and runs there unchanged.
+- A reading alone proves nothing: it must belong to a circuit. Each reading therefore carries the bench it was taken on, and the server calculates that bench.
+- The student's own work must not be lost to an assignment. Opening one keeps the bench as a saved experiment first.
+
+**What was built**
+- **Assignments as data** (`src/assign`): title, description, aims, instructions, prepared circuit, freedom (free, from a prepared circuit, complete it, reach a goal), ranges for R and C, a limit for added parts, fixed sources, aids allowed or not (design, microscope, *Show me*, theory), mode, and tasks of seven kinds. Five are marked by rules: a value of the circuit, also at another frequency or supply; a reading; the wiring compared with a reference circuit; the number of parts; nothing overloaded. Two, an answer in words and anything the instructor wants to judge, are never marked by themselves.
+- **Marking on the server** (`/api/grade`): every value again from the circuit that was handed in, 5 % tolerance unless the instructor chose another, with the reason for every mark and the version of the solver.
+- **Student:** the assignment beside the bench, what is missing, what is not allowed, readings taken from the instruments, handing in with a receipt; without a connection the work waits on the device and is sent later, late if it arrives late. Results and words when the instructor shows them.
+- **Instructor:** a builder that keeps the draft by itself, measures the wanted value on the instructor's own bench and tries the marking before publishing; versions; deadline in Baghdad time; hand-ins with their circuit on the bench, points, comments, a log of changes; an overview with the rule beside every list.
+- Two instructors at one draft or one mark do not overwrite each other.
+
+**Main files:** `src/assign/`, `src/app/api/grade/route.ts`, `src/ui/task/`, `src/ui/studio/`, `src/ui/cloud/`, `supabase/migrations/20261224090000_assignments.sql`, `tests/{assign,board,task-store}.test.ts`, `tests/cloud/{assign,many}.test.ts`, `tests/browser/assign.ts`. New environment variable: `LAB_GRADER_KEY`, secret, read by the server only. One migration, run on the local copy only.
+
+### Behaviour that changed in V2 Stage 4
+
+The accepted readings of the 58 steps are unchanged.
+
+| Before | Now | Why |
+| --- | --- | --- |
+| Save format 3, browser storage 7 | format 4, storage 8; older files and storage are migrated (tested with files made by the released version) | a saved experiment may belong to an assignment |
+| The first key of the top bar is *Experiments* | *Assignment* while one is on the bench; *Experiments* moves under *More* | the work at hand comes first |
+| Help and *My data* named what leaves the device | they also name what is handed in and the marks | it is now stored |
+
+### Test results of V2 Stage 4
+
+| Check | Result |
+| --- | --- |
+| Type check, build with and without the backend | clean |
+| `npm test` | 657 / 657 (27 new) |
+| `test:sim`, `test:boards` | all pass |
+| Browser, build without a backend | 719 / 719 |
+| `test:cloud`: rights, limits, forged and repeated hand-ins, late work, retention | 30 / 30 (11 new) |
+| `test:cloud:browser`: accounts | 82 / 82; the course of an assignment on phone and desktop, two instructors at one draft, 176 views checked for contrast, size, names and language: 112 / 112 |
+| Sixty students handing in in the same moment, each sent twice | all taken once and marked; half within 0.65 s, the last after 0.7 s, on this computer |
+| First load | 267 kB (+5 kB; +11 kB since V2 began, limit +30 kB). The instructor's pages are a separate file |
+| CPU slowed 4×, 90th percentile | knob 32–57 ms, cord 45–91 ms (limit 100 ms) |
+
+Problems found by these tests and corrected:
+- After a published assignment was edited, the page still said that nothing had changed and offered no publishing.
+- The deadline field had no frame, and two fields had no name for a screen reader.
+- A check of the workspace measured a panel that was still growing when the machine was busy; it now waits until the panel stands.
+
+### Not verified in V2 Stage 4
+
+- **The real service**: the migration, the marking route with its key on Vercel, its time limit and first start, 60 people through the real network. The local figures say nothing about the free plan.
+- A real iPhone and Safari; a real instructor using the builder.
+
+### Requirements of Stage 4 skipped or reduced
+
+| Requirement | Reason | Needed to implement |
+| --- | --- | --- |
+| Which aids were used, as a proof | the browser reports it and can be deceived; the instructor's page says so | nothing can prove it without supervised computers |
+| Group assignments linked to a shared bench | the shared bench is Stage 5 | Stage 5, then Stage 6 |
+| Later deadlines for single students | not asked for; late work is accepted and marked as late, and an instructor may count it fully | a table of exceptions |
+| Marking the tables of an experiment by rules | the values in them come from the browser without the circuit they belong to; they are shown to the instructor as unchecked | a bench kept with every cell |
+| Messages when something was published or marked | needs mail or push messages, which leave the lab | the owner's mail service and a choice for students |
+| Export of the marks as a table | not asked for | a small addition to the overview |
 
 ## V2 Stage 3: completed
 

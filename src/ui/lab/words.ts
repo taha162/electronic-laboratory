@@ -89,6 +89,7 @@ const W = {
   showTheory: { en: "Show theory without predicting", ar: "اعرض النظرية دون توقع" },
   predictions: { en: "Your predictions", ar: "توقعاتك" },
   given: { en: "Your prediction:", ar: "توقعك:" },
+  noTheory: { en: "Your assignment keeps theory and theoretical values hidden here.", ar: "يُبقي واجبك النظرية والقيم النظرية مخفية هنا." },
   theoryIs: { en: "theory", ar: "النظري" },
   matches: { en: "agrees with theory", ar: "يوافق النظرية" },
   misses: { en: "differs from theory", ar: "يخالف النظرية" },

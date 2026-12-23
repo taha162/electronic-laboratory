@@ -2,9 +2,13 @@
 /** Courses: joining, one's own place in them, and for instructors their code and their people. */
 import { useEffect, useState } from "react";
 import { Icon } from "../icons";
+import { part } from "../part";
+import { MyAssignments, MyResult } from "./Assignments";
 import { addTeacher, closeCourse, createCourse, deleteCourse, join, leaveCourse, loadCourse, loadCourses, openCourse, ownGroup, removeMember, rename, setCode, setGroup, useCloud, type Course, type Member } from "./store";
 import { Check, Go, isMail, Loading, sending, Sure, Text, useW } from "./parts";
 
+// only an instructor's browser fetches this
+const Studio = part(() => import("../studio/Studio").then((m) => m.Studio));
 const card = "rounded-xl border border-[var(--color-edge)] bg-card p-3";
 
 function Join() {
@@ -249,6 +253,7 @@ function OneCourse({ c }: { c: Course }) {
   const [term, setTerm] = useState(c.term);
   const [grp, setGrp] = useState(c.grp);
   const teaches = c.role === "instructor";
+  const view = useCloud((s) => s.view);
   useEffect(() => {
     if (teaches) void loadCourse(c.id);
   }, [c.id, teaches]);
@@ -261,7 +266,18 @@ function OneCourse({ c }: { c: Course }) {
         <bdi>{c.title}</bdi>
       </h3>
       <p className="mb-3 text-[12.5px] text-[var(--color-mute)]">{[c.term, w(teaches ? "asTeacher" : "asStudent"), c.closed_at && w("finished")].filter(Boolean).join(" · ")}</p>
-      {teaches ? (
+      {teaches && (
+        <nav aria-label={w("views")} className="mb-3 flex gap-1 rounded-xl bg-[var(--color-wash)] p-1">
+          {(["class", "tasks", "overview"] as const).map((v) => (
+            <button key={v} data-view={v} data-on={view === v} aria-current={view === v ? "page" : undefined} className="btn min-h-11 flex-1 justify-center !px-1.5" onClick={() => useCloud.setState({ view: v, said: null })}>
+              {w(`v_${v}`)}
+            </button>
+          ))}
+        </nav>
+      )}
+      {teaches && view !== "class" ? (
+        <Studio />
+      ) : teaches ? (
         <>
           {!c.closed_at && <CodeCard c={c} />}
           <People c={c} />
@@ -282,6 +298,8 @@ function OneCourse({ c }: { c: Course }) {
         </>
       ) : (
         <>
+          <MyAssignments course={c.id} />
+          <h3 className="sec">{w("myPlace")}</h3>
           <form
             onSubmit={(e) => {
               e.preventDefault();
@@ -306,9 +324,11 @@ export function Courses() {
   const { w } = useW();
   const courses = useCloud((s) => s.courses),
     open = useCloud((s) => s.course),
-    role = useCloud((s) => s.me!.role);
+    role = useCloud((s) => s.me!.role),
+    result = useCloud((s) => !!s.result);
   useEffect(() => void loadCourses(), []);
   if (!courses) return <Loading />;
+  if (result) return <MyResult />;
   const c = courses.find((x) => x.id === open);
   if (c) return <OneCourse key={c.id} c={c} />;
   return (

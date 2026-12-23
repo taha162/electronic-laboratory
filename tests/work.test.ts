@@ -87,7 +87,7 @@ test("the storage of the present release (phase 3) loads, and nothing in it is l
   }
   // what is written now is the new version
   const now = JSON.parse(storage.mem.get("mosul-elab-bench-v2")!);
-  assert.equal(now.version, 7);
+  assert.equal(now.version, 8);
   assert.equal(st().design, null, "a bench from before has no design");
 });
 

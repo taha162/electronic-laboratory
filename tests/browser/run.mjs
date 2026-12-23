@@ -835,6 +835,8 @@ async function workspace(kind, lang) {
   const sound = async (what) => {
     await page.locator("aside").first().waitFor();
     await page.waitForTimeout(250);
+    // on a busy machine the panel may still be growing into its place
+    await lab(page, () => Promise.all(document.querySelector("aside").getAnimations().map((x) => x.finished.catch(() => {}))));
     const s = await lab(page, () => {
       const a = document.querySelector("aside"), r = a.getBoundingClientRect(), body = a.querySelector(".overflow-y-auto");
       const c = [...a.querySelectorAll("button, input:not([type=file]), select, textarea, summary")].filter((e) => e.getClientRects().length);

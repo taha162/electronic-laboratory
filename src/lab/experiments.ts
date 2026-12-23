@@ -3,7 +3,7 @@
  * Each step carries reference wiring so the bench can be auto-wired or checked.
  */
 import type { LeadId, PartKind, WireColor } from "./types";
-import type { DmmMode, ScopeSettings } from "@/store/bench";
+import type { DmmMode, ScopeSettings } from "@/store/saved";
 
 export type L10n = { en: string; ar: string };
 
