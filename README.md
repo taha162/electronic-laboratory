@@ -64,6 +64,7 @@ The KL-23001, KL-23002 and KL-23003 boards are laid out from photographs of the 
 * **Tour** – about two minutes on a practice circuit, offered once and always there under Help.
 * **Without a connection** – after the first visit the lab is stored on the device and opens offline, with your work. Nothing is uploaded by itself; to move work to another device, export it as a file or keep it in an account. Help shows the state and offers to install the app.
 * **Account and courses** (if the lab has a backend) – never needed for the bench. Sign up with the code from an e-mail, join a course with your instructor's code, keep chosen experiments in the account and open them on another device, download your data or have the account deleted. Instructors create courses, see who has joined and in which group; administrators name instructors, and every change is logged.
+* **Assignments** (if the lab has a backend) – an instructor writes one from the circuit on the bench, from an experiment of the manual or from nothing: aims, instructions, a prepared circuit, what may be changed, which aids are allowed, tasks with points, a deadline and a number of attempts. The student works on it at the bench, also without a connection, and hands it in. Values, readings and wiring are calculated again on the server and marked by rules; explanations are always judged by the instructor, who can change any mark, with a record of it. The overview shows who handed in, what is late, results by task, and who may need help, each with the rule it follows.
 * **Light or dark** – or as the device, under Help or the sun/moon button. The equipment keeps its real colours, the report stays white.
 * **Keyboard** – Tab to the bench, arrows from socket to socket, Enter to plug in or turn, Delete to remove a cord, + − 0 to zoom, Esc to leave.
 
@@ -111,6 +112,12 @@ src/design/         designs a circuit from a specification, without any interfac
   record.ts         what is saved with the bench: the wishes, the last result, who built it
 src/cloud/          talks to the backend; src/app/api/session keeps the sign-in in a cookie no script can read
 src/ui/cloud/       the account page, fetched only when it is opened
+src/assign/         assignments without any interface: what one consists of (spec.ts), the student's record (record.ts),
+                    what was handed in (handed.ts), limits, the marking (grade.ts, the same in browser and
+                    server), the figures of a course (board.ts)
+src/app/api/grade   marks a hand-in on the server with the lab's own solver
+src/ui/task/        the assignment beside the bench, and the outbox for work handed in without a connection
+src/ui/studio/      the instructor's pages, fetched only by instructors
 supabase/           the database: tables, who may do what, retention; mail texts; settings of the local copy
 src/scope/          FNIRSI screen renderer, trigger/acquisition, AUTO SET
 src/draw/           printed faces as canvas-API drawings (panel, boards, meter scales, instrument

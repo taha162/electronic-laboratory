@@ -1,15 +1,15 @@
 # The backend: accounts, courses, saved work
 
-The lab needs no backend. Without the two variables below there is no account button and nothing leaves the device. With them the button *Account* appears; the bench works the same, also while the backend is down.
+The lab needs no backend. Without the two public variables below there is no account button and nothing leaves the device. With them the button *Account* appears; the bench works the same, also while the backend is down.
 
 It is a [Supabase](https://supabase.com) project: a PostgreSQL database with sign-in and an API in front of it. The whole of it is in `supabase/migrations`; nothing is clicked together by hand except the settings listed here.
 
 ## Setting it up (once, by the owner)
 
-Do these in order. **Never write a password, a secret key or a connection string into a chat, an issue or a file of the repository.** The lab does not need a secret key.
+Do these in order. **Never write a password, a secret key or a connection string into a chat, an issue or a file of the repository.** The lab does not need Supabase's secret key; the only secret it uses is the key of step 9.
 
 1. **Project.** Create an account at supabase.com and a new project on the free plan. Region: *Central EU (Frankfurt)* is the nearest one usually offered for Iraq. Keep the database password in a password manager.
-2. **Database.** Dashboard → SQL Editor → New query. Paste the whole of [`supabase/migrations/20261223120000_identity_courses_storage.sql`](../supabase/migrations/20261223120000_identity_courses_storage.sql) and press Run. Later files are run once each, in the order of their names. On a computer the same is `npx supabase login`, `npx supabase link`, `npx supabase db push`; use one way or the other, not both.
+2. **Database.** Dashboard → SQL Editor → New query. Paste the whole of [`supabase/migrations/20261223120000_identity_courses_storage.sql`](../supabase/migrations/20261223120000_identity_courses_storage.sql) and press Run. Then the same with [`20261224090000_assignments.sql`](../supabase/migrations/20261224090000_assignments.sql). Files are run once each, in the order of their names. On a computer the same is `npx supabase login`, `npx supabase link`, `npx supabase db push`; use one way or the other, not both.
 3. **Mail.** Authentication → Emails → SMTP settings. The built-in sender delivers only to members of the project and only a few mails an hour, so students would get no code. Enter an SMTP service there (for example Brevo; its free plan is enough for a course) with a sender address you own.
 4. **Mail texts.** Authentication → Emails → Templates. For *Confirm signup* and *Reset password* set the subject to `{{ .Token }} – مختبر الدوائر الإلكترونية · Electronics Lab` and paste [`confirmation.html`](../supabase/templates/confirmation.html) and [`recovery.html`](../supabase/templates/recovery.html). The lab asks for the six digits; the default texts send a link and do not work here.
 5. **Sign-in settings.** Authentication → Sign In / Providers → Email: *Confirm email* on, minimum password length 8, OTP length 6, OTP expiry 3600 s.
@@ -23,9 +23,10 @@ Do these in order. **Never write a password, a secret key or a connection string
    | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | the *publishable* key, `sb_publishable_…` | no |
 
    They are read when the lab is built: redeploy afterwards. Never enter the `sb_secret_…` key under a name that begins with `NEXT_PUBLIC_`.
-9. **First administrator.** Create your account in the lab and confirm it with the code. Then in the SQL editor: `select private.make_first_admin('your address');` It works once. Further administrators and all instructors are named in the lab under *Account → Roles*; everybody else is a student.
+9. **Key of the marking service.** Marks by rules are calculated on the lab's server, not in the student's browser, and only the holder of this key may write them. In the SQL editor run `select private.new_grader_key();`. It prints the key once; the database keeps only a fingerprint. Enter it in Vercel as `LAB_GRADER_KEY`, type *Sensitive*, for Production and Preview, and redeploy. Running the command again makes a new key and the old one is worth nothing, which is also what to do if it was ever seen by somebody else. Without the key assignments work, but every task waits for the instructor.
+10. **First administrator.** Create your account in the lab and confirm it with the code. Then in the SQL editor: `select private.make_first_admin('your address');` It works once. Further administrators and all instructors are named in the lab under *Account → Roles*; everybody else is a student.
 
-**Check:** sign up with a second address, sign in on another device, keep an experiment, open it there. Sign in as administrator, name an instructor, create a course, join it with the code.
+**Check:** sign up with a second address, sign in on another device, keep an experiment, open it there. Sign in as administrator, name an instructor, create a course, join it with the code. Publish an assignment with one measurement, hand it in as the student: the instructor finds it already marked by rules.
 
 ### Limits of the free plan
 
@@ -40,9 +41,12 @@ As reported by several sites in 2026 and **not confirmed on Supabase's own page 
 | Role, and who changed it, when and why | the person: the role; administrators: all | the log stays; a deleted person's name disappears from it |
 | Courses, groups | members: the course and their own place; instructors: everybody in it | 12 months after the course is finished, or until an instructor deletes it |
 | Experiments kept in the account | the owner only | until deleted by the owner or with the account |
+| Assignments, their published versions, reference circuits and notes | instructors of the course; students see what was published, never the reference circuit or the notes | with the course |
+| What was handed in: circuit, settings, tables, readings, answers, aids used, time | the student; instructors of the course | with the course, or with the student's account |
+| Marks, comments, and who changed which mark when and why | instructors of the course; the student sees marks and comments once they are shown | as the hand-in |
 | Shared benches and invitations | their members | 90 days after their end |
 
-An account is deleted seven days after its owner asks for it and can be kept until then. `private.purge()` does all of this every night (`pg_cron`, 01:17 UTC). The numbers stand in one place, `private.keep`. *Download my data* gives a person everything the first four rows and their experiments hold about them.
+An account is deleted seven days after its owner asks for it and can be kept until then. `private.purge()` does all of this every night (`pg_cron`, 01:17 UTC). The numbers stand in one place, `private.keep`. *Download my data* gives a person everything these rows hold about them.
 
 ## Who may do what
 
@@ -52,6 +56,13 @@ Every table refuses everything that no policy allows. Changes that involve more 
 - An instructor may create courses, and sees and changes only courses they teach. The right ends with the role, also on a page left open.
 - A course code has eight characters and can be closed or renewed. Ten wrong ones in ten minutes stop the guessing. Removing somebody renews it.
 - An invitation to a shared bench is a random link valid for 24 hours unless the owner chose otherwise; only a fingerprint of it is stored. (The benches themselves come with V2 Stage 5.)
+
+- Drafts, reference circuits, notes and marks that were not shown yet are never sent to a student's browser. Nothing published or handed in can be changed by anybody; a later edit makes a new version.
+- Marks by rules come only from the lab's server, which has the key of step 9 and calculates every value again from the circuit that was handed in. A number, a mark or a time that the browser sends counts for nothing. Points given by an instructor are checked against the task and written into a log with name, time and, once the student has seen the mark, a reason.
+
+**Marks and deadlines.** The server's clock decides: late is what it receives after the deadline, also if the student pressed the button before without a connection (the time of the device is shown beside it). An extension helps those who were late; an earlier deadline makes nobody late who was in time. Late work is accepted and marked as late until the instructor closes the assignment. Of several attempts the best finished mark counts. A result carries the version of the solver (`src/sim/version.ts`); after a correction of the solver an instructor can have a hand-in marked again, which is logged.
+
+**What cannot be known.** Which aids were used, and how readings were found, is told by the student's browser. The page says so to the instructor. The circuit and its values are calculated again; honesty is not.
 
 **Signing in.** The password goes from the browser to Supabase and never through the lab's server. The long-lived half of the sign-in is exchanged at once by `/api/session` and stands only in a cookie that scripts cannot read, bound to the lab's address, sent only by the lab's own pages. The page holds a token of one hour, in memory. *Stay signed in* keeps the cookie for 30 days, otherwise it ends with the browser. A new password signs out all other devices; their one-hour tokens run out by themselves.
 
@@ -78,8 +89,8 @@ Needs Docker. Nothing here touches a real project; the tests refuse any address 
 ```bash
 npx supabase start                 # database, sign-in, a mailbox at http://127.0.0.1:54324
 npx supabase db reset --local      # empty, and built anew from the migrations
-npm run test:cloud                 # permissions, limits, retention: by calling the API
-npm run test:cloud:browser         # accounts, courses and roles in Chromium (builds into .next-cloud)
+npm run test:cloud                 # permissions, limits, marking, forged hand-ins, 60 at once: by calling the API
+npm run test:cloud:browser         # accounts, courses, roles, assignments in Chromium (builds into .next-cloud)
 npm run test:cloud:restore         # backup and restore; empties the local database
 cp .env.example .env.local         # then the publishable key that `npx supabase status` shows, and npm run dev
 ```
