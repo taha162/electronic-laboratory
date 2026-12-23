@@ -207,6 +207,8 @@ export function renderScope(ctx: CanvasRenderingContext2D, o: RenderOpts) {
   const { s, frame } = o;
   const k = ctx.canvas.width / SCREEN_W;
   ctx.save();
+  // the instrument is English; on an Arabic page the canvas would turn "RUN/" into "/RUN"
+  ctx.direction = "ltr";
   ctx.setTransform(k, 0, 0, k, 0, 0);
   ctx.fillStyle = "#000";
   ctx.fillRect(0, 0, SCREEN_W, SCREEN_H);

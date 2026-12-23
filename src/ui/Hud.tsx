@@ -71,7 +71,12 @@ export function StatusHint() {
       {hint && <div className="max-w-[92vw] rounded-full bg-inv px-4 py-1.5 text-center text-xs text-on-inv shadow-lg">{hint}</div>}
       <div className={`items-center gap-2 text-[11px] text-[var(--color-mute)] ${phone ? "hidden" : "hidden lg:flex"}`} dir="ltr">
         <span className="inline-block h-1.5 w-1.5 rounded-full" style={{ background: err ? "var(--color-bad)" : busy ? "#d9a21b" : "var(--color-lamp)" }} />
-        {err ? t(`simFail_${err}`) : busy ? t("simBusy") : stats ? `MNA ${stats.unknowns}×${stats.unknowns} · ${stats.steps} ${t("simSteps")} · ${stats.ms.toFixed(0)} ms` : ""}
+        {err ? t(`simFail_${err}`) : busy ? t("simBusy") : stats ? (
+          // each piece in its own direction, or the Arabic word pulls the next number to itself
+          <>
+            <bdi>{`MNA ${stats.unknowns}×${stats.unknowns}`}</bdi>·<bdi data-steps>{`${stats.steps} ${t("simSteps")}`}</bdi>·<bdi>{`${stats.ms.toFixed(0)} ms`}</bdi>
+          </>
+        ) : null}
       </div>
     </div>
   );

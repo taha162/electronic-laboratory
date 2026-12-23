@@ -651,7 +651,8 @@ async function views(kind, lang) {
   const steps = await lab(page, () => window.__lab.EXPERIMENTS.flatMap((e) => e.steps.map((_, i) => [e.id, i])));
   for (const [id, i] of steps.filter((_, k) => k % 3 === (lang === "en" ? 0 : 1))) {
     await step(id, i);
-    await page.waitForTimeout(80);
+    // the drawing follows just after the solution; if it stays hidden, that is found below
+    await soon(() => lab(page, () => !/Calculating|جارٍ/.test(document.querySelector("[data-analysis-dock]").textContent)));
     const s = await lab(page, (phone) => {
       const d = document.querySelector("[data-analysis-dock]"),
         r = d.getBoundingClientRect();
@@ -1152,6 +1153,12 @@ async function keys(lang) {
   await ready(page);
   await lab(page, (l) => window.__lab.bench.getState().setLang(l), lang);
   const say = `keyboard ${lang}:`;
+  // in Arabic a number stays with its word: "MNA 6×6 · 120 steps · 9 ms", not "120 9 steps · ms"
+  check(await soon(() => lab(page, () => {
+    const steps = document.querySelector("[data-steps]")?.getBoundingClientRect();
+    const ms = document.querySelector("[data-steps] ~ bdi")?.getBoundingClientRect();
+    return !!steps && !!ms && steps.width > 0 && steps.right <= ms.left;
+  })), `${say} the pieces of the solver's line stay apart and in order`);
   // every stop of the Tab key is visible and shows where it is
   const dim = [];
   let bench = -1;
