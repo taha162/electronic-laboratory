@@ -1,0 +1,100 @@
+# Design decisions
+
+State: **24 December 2026. No direction is approved. The production interface has not been changed.**
+
+The four prototypes live outside this repository, on the owner's private review page "ElecLab: four ways around your bench". They were built from commit `9008c30`.
+
+## Decisions
+
+### D1. The equipment stays exactly as it is
+**Decided by the owner on 24 December 2026.** The oscilloscope, the multimeters, the bench, the kits and the boards are not redesigned. An earlier round had redrawn them and is not continued.
+*Consequence:* every concept mounts the lab's real bench component. Design work is limited to what stands around it: the way in, guidance, camera, feedback, missions, analysis, report.
+*Check:* the drawing of the bench was compared with the live site: 2,640 elements and nine printed fronts, the same in all four.
+
+### D2. One engine
+All numbers come from the lab's solver, its verdict on the wiring, its Fault Hunt, its "what if" and its report. A concept may show them differently but may not calculate anything of its own.
+
+### D3. Four directions that differ in how one moves
+Four colour schemes for one layout would not have been a choice. Each direction therefore answers the question "what do I move through?" in its own way.
+
+| Direction | One moves through | Look | Prediction | Progress |
+| --- | --- | --- | --- | --- |
+| Closer | distance | realistic | a number | a row of ticks |
+| The page | a text | editorial | a blank in a sentence | what is blue |
+| Tape | time | instrument | a line on the chart | left of the pen |
+| Case | evidence | bold | a bet on one of four | answers still standing |
+
+### D4. Help follows the work done by hand
+See the table in [interaction-patterns.md](interaction-patterns.md). It can always be overruled by the student.
+
+### D5. Interest comes from the subject
+Predictions, looking inside, what if, faults. No points, streaks, mascots or timers. Reason: decoration costs attention (see [reference-library.md](reference-library.md)), and the aim is that students come back for the lab, not for a counter.
+
+### D6. The approval comes before the production work
+Nothing of this enters `src/` until the owner names a direction or a combination.
+
+## How the known problems are answered
+
+Most important first. "Today" is the live site on 24 December 2026, after pull request 34.
+
+| Problem | Today | In the concepts |
+| --- | --- | --- |
+| Readings: lost minus sign, wrong digits | Solved. Sign and digits are right; 92 selected tests on readings, wiring and reports pass | Same engine and same displays |
+| Report claims more than was done | Solved. Open items are listed | Same report; it also says whether the wiring was done by hand or by the app |
+| Instructions cover the sockets | Solved on a computer. On a phone, bars and a strip still lie over the bench | Text has its own ground; nothing lies on the bench while wiring |
+| Wiring lost | Solved for each experiment | Kept, also after closing the browser and after a mission |
+| Several signs of progress | A list "Done: 2 of 10" and four stages above it | One sign in each direction |
+| Too many controls | 35 visible while wiring on a computer, 18 on a phone | 12 to 24 and 10 to 12 |
+| Hard to use on a phone | Bench cropped by bars | Camera goes from socket to socket; undo beside the sentence |
+
+Measured at the same step, before the first cord:
+
+| | Controls, computer | Controls, phone | Bench, computer | Bench, phone |
+| --- | --- | --- | --- | --- |
+| Live lab | 35 | 18 | 70 % | 71 % |
+| Closer | 16 | 12 | 65 % | 50 % |
+| The page | 24 | 11 | 54 % | 42 % |
+| Tape | 12 | 10 | 63 % | 55 % |
+| Case | 15 | 10 | 45 % | 36 % |
+
+The live lab shows more bench because its bars float over it. The concepts give up some of that area so that nothing covers a socket.
+
+## Trade-offs, without a ranking
+
+| Direction | Strongest at | Pays with |
+| --- | --- | --- |
+| Closer | the least to learn; the bench is the interface | long explanations have little room; the camera moves often |
+| The page | explaining; the report writes itself | asks for reading; needs a well-written page for every experiment |
+| Tape | AC, going back, seeing how a result was reached | the densest; long sessions need a way to fold the paper |
+| Case | a reason to go on; teaches how to conclude | the smallest bench; needs good wrong answers for every circuit |
+
+## What was tested
+
+In Chrome only, by scripts that touch the screen as a finger would, and by looking at the pictures they took. No person other than the designer has used the prototypes.
+
+- The full-wave experiment by touching sockets, from prediction to report (14 acts; 9.00 V AC, 3.714 V DC, 4.61 V ripple), on a computer and on a phone, in Arabic and in English. Tape was run on a phone in Arabic only.
+- Three fault missions (negative output, no output, half the output), each in at least two directions, from the first reading to the repair. The student's own bench came back each time.
+- The six rectifier circuits and the diode test: same readings in all four.
+- Work kept after closing the browser and after changing experiment.
+- Looking inside, one instant of the period, what if, rewinding the tape.
+- Automatic accessibility check, overflow, text size and targets at 1440, 820 and 390 px and on a phone held sideways. One exception: the strip printed in Tape's report is 12 px on a phone.
+
+## What is simulated or missing in the prototypes
+
+- Experiment 3 is complete and Experiment 1 has its diode test. The others are listed and say that they are not in the prototype.
+- The drawing inside the diode follows the calculated state but is not to scale.
+- Not included: the large control panels of the oscilloscope and the instruments, named saves, accounts, print, the Teaching and Real Lab switch. The chosen direction must give each of them a place.
+- The four answers in Case were written by the designer, not collected from students.
+- Tape keeps the last 90 marks.
+
+## What only students and teachers can tell
+
+1. Can someone who has never seen the lab make the first connection without help? Two or three students per direction, ten minutes each, are enough to see it.
+2. Does help recede too early or too late? (thresholds 1 and 3)
+3. Which wrong answers do students of this course really give?
+4. Do they come back without being told to?
+5. Does it work on the phones they own, in Safari, in sunlight, and with a screen reader? None of this has been tried.
+
+## Next step
+
+The owner names one direction, or one with parts from others. Then, in this order: a list of every function of the present lab with its place in the new interface; Experiment 3 in production behind a switch; a trial with students; the other experiments.
