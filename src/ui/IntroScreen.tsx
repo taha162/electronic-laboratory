@@ -50,7 +50,7 @@ function InstagramGlyph() {
  * It doubles as the loading curtain: the scope window traces the real load progress
  * and the key unlocks once the bench is drawn.
  */
-export function IntroScreen({ onGone }: { onGone: () => void }) {
+export function IntroScreen({ onGone }: { onGone: (again: boolean) => void }) {
   const lang = useBench((s) => s.lang);
   const ready = useUi((s) => s.ready);
   const retry = useLoad((s) => s.retry);
@@ -86,7 +86,7 @@ export function IntroScreen({ onGone }: { onGone: () => void }) {
     } catch {}
     sfx("tick");
     setLeaving(true);
-    setTimeout(() => (setGone(true), onGone()), 600);
+    setTimeout(() => (setGone(true), onGone(false)), 600);
   };
 
   // already entered in this tab: open the bench by itself as soon as it is ready
@@ -98,7 +98,7 @@ export function IntroScreen({ onGone }: { onGone: () => void }) {
     } catch {}
     if (again) {
       setLeaving(true);
-      const id = setTimeout(() => (setGone(true), onGone()), 600);
+      const id = setTimeout(() => (setGone(true), onGone(true)), 600);
       return () => clearTimeout(id);
     }
   }, [ready]);

@@ -6,8 +6,10 @@
 import type { Snapshot } from "@/store/saved";
 import type { LabMode } from "./realism";
 
-export const STAGES = ["goal", "predict", "build", "measure", "analyze", "explain", "report"] as const;
+export const STAGES = ["prepare", "do", "analyze", "report"] as const;
 export type Stage = (typeof STAGES)[number];
+/** work kept before there were four stages names one of seven */
+const WAS: Record<string, Stage> = { goal: "prepare", predict: "prepare", build: "do", measure: "do", explain: "analyze" };
 
 export interface Prediction {
   v: string;
@@ -65,7 +67,7 @@ export interface Student {
 export const NO_STUDENT: Student = { name: "", group: "", partners: "", date: "" };
 
 export const EMPTY_WORK: Work = {
-  stage: "goal",
+  stage: "prepare",
   circuit: null,
   step: 0,
   predictions: {},
@@ -104,7 +106,7 @@ function readWave(x: unknown): Wave | null {
 export function readWork(x: unknown, readSnap: (s: unknown) => Snapshot | null): Work {
   if (!isObj(x)) return EMPTY_WORK;
   return {
-    stage: STAGES.includes(x.stage as Stage) ? (x.stage as Stage) : "goal",
+    stage: STAGES.includes(x.stage as Stage) ? (x.stage as Stage) : (typeof x.stage === "string" && WAS[x.stage]) || "prepare",
     circuit: typeof x.circuit === "string" ? x.circuit : null,
     step: Number.isInteger(x.step) && (x.step as number) >= 0 ? (x.step as number) : 0,
     predictions: entries(x.predictions, (p) => (isObj(p) && typeof p.v === "string" && p.v ? { v: text(p.v, 200), at: time(p.at), ...(p.late === true ? { late: true } : {}) } : null)),

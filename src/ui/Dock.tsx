@@ -1,4 +1,5 @@
 "use client";
+import { changeBoard } from "./board";
 import { Icon } from "./icons";
 import { StatusHint } from "./Hud";
 import { useEffect, useRef, useState } from "react";
@@ -96,7 +97,7 @@ export function Dock() {
             <Icon name="clear" size={18} />
             {t("s_clear")} {nWires}
           </button>
-          <select data-board disabled={borrowed} value={moduleId} onChange={(e) => st.setModule(e.target.value)} className={`ms-1 !h-11 !text-[12px] ${landscape && !docked ? "w-40" : "min-w-0 flex-1"}`} title={t("module")} aria-label={t("module")}>
+          <select data-board disabled={borrowed} value={moduleId} onChange={(e) => changeBoard(e.target.value)} className={`ms-1 !h-11 !text-[12px] ${landscape && !docked ? "w-40" : "min-w-0 flex-1"}`} title={t("module")} aria-label={t("module")}>
             {MODULES.map((m) => (
               <option key={m.id} value={m.id}>
                 {m.name[lang]}
@@ -137,7 +138,7 @@ export function Dock() {
           <Icon name="power" size={16} />
           {t("power")}
         </button>
-        <select data-board disabled={borrowed} value={moduleId} onChange={(e) => st.setModule(e.target.value)} className="max-w-[12rem]" title={t("module")} aria-label={t("module")}>
+        <select data-board disabled={borrowed} value={moduleId} onChange={(e) => changeBoard(e.target.value)} className="max-w-[12rem]" title={t("module")} aria-label={t("module")}>
           {MODULES.map((m) => (
             <option key={m.id} value={m.id}>
               {m.name[lang]}

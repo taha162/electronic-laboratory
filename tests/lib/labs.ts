@@ -57,7 +57,7 @@ export function checkLab(ex: string, mode: LabMode) {
     for (const v of filled) assert.ok(text.includes(v), v);
     // the report keeps the circuit as it was wired
     for (const c of rep.circuits) for (const q of c.setups) assert.ok(settingsOf(q.setup.snap).length >= 3 && q.setup.snap.wires.length > 0);
-    assert.ok(rep.open.some((o) => o.stage === "explain"), "unwritten answers are listed");
+    assert.ok(rep.open.some((o) => o.stage === "analyze"), "unwritten answers are listed");
     assert.equal(mode === "real" ? rep.taken.teach : rep.taken.real, 0);
     void parseNum;
     void derivedOf;

@@ -7,7 +7,7 @@ import { JackChooser } from "./JackChooser";
 import { useUi } from "./uiState";
 import { applyStep, boardJoins as joined } from "@/lab/experimentActions";
 import { effectiveStep, EXPERIMENTS } from "@/lab/experiments";
-import { offerTour, useTour } from "./tourStore";
+import { enterLab, useTour } from "./tourStore";
 import { TopBar } from "./TopBar";
 import { Dock } from "./Dock";
 import { HoverTip, Readings, Toast } from "./Hud";
@@ -43,7 +43,6 @@ const TaskPanel = part(() => import("./task/TaskPanel").then((m) => m.TaskPanel)
 const GuideCard = part(() => import("./GuideCard").then((m) => m.GuideCard));
 const Spotlight = part(() => import("./Coach").then((m) => m.Spotlight));
 const TourCard = part(() => import("./TourCard").then((m) => m.TourCard));
-const TourOffer = part(() => import("./TourCard").then((m) => m.TourOffer));
 // the start screen shows its progress and says when it cannot be fetched
 const LabScene = part(() => import("@/bench2d/Bench2D").then((m) => m.default), "quiet", (retry) => useLoad.setState({ retry }));
 
@@ -134,7 +133,6 @@ export default function AppShell() {
           <Toast />
           <JackChooser />
           {guide && <GuideCard />}
-          {tour.offer && !tour.on && <TourOffer />}
           {tour.on && <TourCard />}
           {marked && <Spotlight />}
           {panel === "experiment" && <ExperimentPanel />}
@@ -153,7 +151,7 @@ export default function AppShell() {
           {(panel === "parts" || (panel === "none" && moduleId === "breadboard")) && <PartsPanel />}
         </>
       )}
-      {intro && <IntroScreen onGone={() => (setIntro(false), offerTour())} />}
+      {intro && <IntroScreen onGone={(again) => (setIntro(false), again || enterLab())} />}
     </main>
   );
 }

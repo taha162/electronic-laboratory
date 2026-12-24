@@ -152,7 +152,7 @@ test("opening, predicting or writing alone does not begin an experiment; every o
     assert.equal(started(e, x), false, e.id);
     const items = openItems(e, x);
     assert.equal(items.filter((o) => o.circuit).length, circuitsOf(e).length, e.id);
-    assert.equal(items.filter((o) => o.stage === "explain").length, 3);
+    assert.equal(items.filter((o) => o.stage === "analyze").length, 3);
     // everything filled in: nothing is left open
     const full = Object.fromEntries(e.tables.map((t) => [t.id, t.rows.map(() => t.cols.map(() => "1"))]));
     const wave = { at: 1, mode: "teach" as const, dt: 1e-5, t0: 0, ch: [[0, 1], null] as [number[], null], tdiv: 1e-3, vdiv: [1, 1] as [number, number], coupling: ["DC", "DC"] as [string, string], meas: [null, null] as [null, null] };

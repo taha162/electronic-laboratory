@@ -12,11 +12,11 @@ import { readDvm, useSim, type DmmReading } from "./simController";
 const DIM: Record<string, Dim> = { V: "V", mV: "V", A: "A", mA: "A", µA: "A", "μA": "A", Ω: "Ω", kΩ: "Ω", MΩ: "Ω" };
 const K: Record<string, number> = { V: 1, mV: 1e-3, A: 1, mA: 1e-3, µA: 1e-6, Ω: 1, kΩ: 1e3, MΩ: 1e6 };
 
-function meter(name: string, d: DmmReading, real: boolean): LiveReading | null {
+function meter(from: string, name: string, d: DmmReading, real: boolean): LiveReading | null {
   const unit = d.unit.replace("μ", "µ");
   if (d.mode === "off" || !(unit in DIM)) return null;
   const ol = d.value === null || d.text === "OL";
-  return { name, dim: DIM[unit], unit, text: d.text, value: ol ? null : Number(d.text) * K[unit], volt: d.mode === "acv" ? "rms" : "", ...(real && !ol && d.limit ? { err: d.limit.abs * (DIM[unit] === "A" ? 1e-3 : 1) } : {}) };
+  return { from, name, dim: DIM[unit], unit, text: d.text, value: ol ? null : Number(d.text) * K[unit], volt: d.mode === "acv" ? "rms" : "", ...(real && !ol && d.limit ? { err: d.limit.abs * (DIM[unit] === "A" ? 1e-3 : 1) } : {}) };
 }
 
 /** `ready` false: the display still belongs to the circuit as it was before the last change */
@@ -30,13 +30,13 @@ export function instrumentReadings(): { ready: boolean; list: LiveReading[] } {
   const add = (x: LiveReading | null) => x && list.push(x);
   // a meter that is connected to nothing has nothing to offer
   const wired = (id: string) => b.wires.some((w) => w.a.startsWith(id) || w.b.startsWith(id));
-  if (b.leads["dmm.v"] && b.leads["dmm.com"]) add(meter(ar ? "ملتيميتر 1" : "DMM 1", s.readings.dmm, real));
-  if (b.leads["dmm2.v"] && b.leads["dmm2.com"]) add(meter(ar ? "ملتيميتر 2" : "DMM 2", s.readings.dmm2, real));
+  if (b.leads["dmm.v"] && b.leads["dmm.com"]) add(meter("dmm", ar ? "ملتيميتر 1" : "DMM 1", s.readings.dmm, real));
+  if (b.leads["dmm2.v"] && b.leads["dmm2.com"]) add(meter("dmm2", ar ? "ملتيميتر 2" : "DMM 2", s.readings.dmm2, real));
   const d = readDvm(s.readings, b.knobs, b.power);
-  if (d.text && wired("tr:dvm.")) add({ name: ar ? "المقياس الرقمي للجهاز" : "KL-21001 meter", dim: d.unit === "mA" ? "A" : "V", unit: d.unit, text: d.text, value: Number(d.text) * K[d.unit], volt: "", ...(real ? { err: ((d.unit === "mA" ? 0.01 : 0.005) * Math.abs(Number(d.text)) + 10 ** -(d.text.split(".")[1]?.length ?? 0)) * K[d.unit] } : {}) });
+  if (d.text && wired("tr:dvm.")) add({ from: "dvm", name: ar ? "المقياس الرقمي للجهاز" : "KL-21001 meter", dim: d.unit === "mA" ? "A" : "V", unit: d.unit, text: d.text, value: Number(d.text) * K[d.unit], volt: "", ...(real ? { err: ((d.unit === "mA" ? 0.01 : 0.005) * Math.abs(Number(d.text)) + 10 ** -(d.text.split(".")[1]?.length ?? 0)) * K[d.unit] } : {}) });
   // a needle against its stop is not a reading
   const m2 = s.readings.meters.m2;
-  if (wired("tr:m2.") && m2 >= 0 && m2 <= 100) add({ name: ar ? "مقياس mA" : "mA meter", dim: "A", unit: "mA", text: m2.toFixed(1), value: +m2.toFixed(1) / 1e3, ...(real ? { err: (0.025 * m2 + 0.5) / 1e3 } : {}) });
+  if (wired("tr:m2.") && m2 >= 0 && m2 <= 100) add({ from: "m2", name: ar ? "مقياس mA" : "mA meter", dim: "A", unit: "mA", text: m2.toFixed(1), value: +m2.toFixed(1) / 1e3, ...(real ? { err: (0.025 * m2 + 0.5) / 1e3 } : {}) });
   const f = getFrame();
   f.meas.forEach((m, i) => {
     if (!m || !b.scope.ch[i].on || !f.connected[i]) return;
@@ -47,20 +47,20 @@ export function instrumentReadings(): { ready: boolean; list: LiveReading[] } {
     // the noise's peaks and the 8-bit steps, both in proportion to the volts per division
     const noise = scopeNoise(vdiv),
       avg = ar ? "متوسط" : "avg";
-    const v = (name: string, x: number, volt: LiveReading["volt"] = "") => list.push({ name: `${ch} ${name}`, dim: "V", unit: "V", text: fixed(x, dec), value: +x.toFixed(dec), volt, ...(real ? { err: SCOPE_LIMITS.accuracy * Math.abs(x) + (volt === "pp" ? 2 : volt === "rms" || name === avg ? 0.5 : 1) * noise } : {}) });
-    v("Vpp", m.vpp, "pp");
-    v(ar ? "أعلى" : "max", m.max);
-    v(ar ? "أدنى" : "min", m.min);
-    v(avg, m.mean);
-    v("RMS~", m.acRms, "rms");
-    if (m.freq > 0) list.push({ name: `${ch} f`, dim: "Hz", unit: "Hz", text: num(m.freq, 4), value: m.freq });
+    const v = (kind: string, name: string, x: number, volt: LiveReading["volt"] = "") => list.push({ from: `ch${i + 1}.${kind}`, name: `${ch} ${name}`, dim: "V", unit: "V", text: fixed(x, dec), value: +x.toFixed(dec), volt, ...(real ? { err: SCOPE_LIMITS.accuracy * Math.abs(x) + (volt === "pp" ? 2 : volt === "rms" || name === avg ? 0.5 : 1) * noise } : {}) });
+    v("pp", "Vpp", m.vpp, "pp");
+    v("max", ar ? "أعلى" : "max", m.max);
+    v("min", ar ? "أدنى" : "min", m.min);
+    v("avg", avg, m.mean);
+    v("rms", "RMS~", m.acRms, "rms");
+    if (m.freq > 0) list.push({ from: `ch${i + 1}.f`, name: `${ch} f`, dim: "Hz", unit: "Hz", text: num(m.freq, 4), value: m.freq });
   });
   // the phase the student set up with the time cursors: the scope only gives Δt
   const fr = f.meas[0]?.freq || f.meas[1]?.freq || 0;
   if (b.scope.cursors === "t" && fr > 0) {
     const dt = Math.abs(b.scope.cur.t2 - b.scope.cur.t1) * b.scope.tdiv;
     const ph = (360 * dt * fr) % 360;
-    list.push({ name: ar ? "360°·f·Δt" : "360°·f·Δt", dim: "°", unit: "°", text: ph.toFixed(0), value: Math.round(ph) });
+    list.push({ from: "phase", name: ar ? "360°·f·Δt" : "360°·f·Δt", dim: "°", unit: "°", text: ph.toFixed(0), value: Math.round(ph) });
   }
   return { ready: !s.busy && !!s.built && s.built.snap.knobs === b.knobs && wiringKey(s.built.snap) === wiringKey(b), list };
 }

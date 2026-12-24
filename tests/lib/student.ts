@@ -43,7 +43,7 @@ const base = (f: LiveReading | undefined) => f?.value ?? null;
 export function read(name: string): LiveReading {
   // the range switch of the panel meter, and the volts per division, as the signal needs them
   if (name === "KL-21001") {
-    const fine = Math.abs(useSim.getState().readings.dvm.v) < 9.9 ? 1 : 0;
+    const fine = Math.abs(useSim.getState().readings.dvm.v) < 9.995 ? 1 : 0;
     if ((st().knobs["dvm.rng"] ?? 0) !== fine) knob("dvm.rng", fine);
   }
   const ch = name.startsWith("CH1") ? 0 : name.startsWith("CH2") ? 1 : null;
@@ -90,8 +90,12 @@ const exact = {
   dmm: () => useSim.getState().readings.dmm.value,
   dmm2: () => useSim.getState().readings.dmm2.value,
 };
+/** a suite can look at the bench each time a reading is about to be written down */
+let onWrite: ((ex: string, table: string, r: number, c: number, x: LiveReading) => void) | null = null;
+export const watchWrites = (f: typeof onWrite) => void (onWrite = f);
 /** write a reading into a cell the way the table's buttons do */
 export function write(ex: string, table: string, r: number, c: number, x: LiveReading) {
+  onWrite?.(ex, table, r, c, x);
   const text = toCell(x, unitOf(table, c));
   if (text === null) throw new Error(`${x.name} (${x.unit}) does not belong in ${table} column ${c}`);
   st().setCell(ex, table, r, c, text, sourceOf(x, unitOf(table, c)));

@@ -39,11 +39,11 @@ An independent usability audit of commit `14f7bfc` listed 26 faults of the inter
 | 7 the readouts stay beside the panel | done |
 | 8 wiring on a phone | done |
 | 9 the panel on a phone | done |
-| 10 steps as checklists | open |
-| 11 one bench per experiment | open |
-| 12 four stages | open |
-| 13 finding the way | open |
-| 14 the first reading in nine clicks | open |
+| 10 steps as checklists | done |
+| 11 one bench per experiment | done |
+| 12 four stages | done |
+| 13 finding the way | done |
+| 14 the first reading in nine clicks | done |
 | 15 the top bar | open |
 | 16 the bottom bar | open |
 | 17 one button for help | open |
@@ -71,6 +71,14 @@ An independent usability audit of commit `14f7bfc` listed 26 faults of the inter
 - **Readouts.** They become a line beside the page. The browser check asks for all 58 steps at 1280×720, 1366×768, 1440×900 and 1920×1080 whether a page or readout lies over a needed socket or lead.
 - **Phone, wiring.** The page is a strip with the connection of the moment, Back, Next and Expand, made from the step's own data (`src/lab/checklist.ts`). It moves to the next open line by itself, and the bench goes to its first socket, at least 24 px wide. The half sheet shows the step before the diagram; held sideways, the strip leaves all of the bench in view.
 - **Phone, taps.** When a finger comes down almost equally near to two sockets a list asks which one is meant; sockets that the board itself joins count as one. The picked socket is named, with Cancel. A second tap at once still zooms in. Hints speak of Esc only where there is a keyboard.
+
+### Phase 3: a shorter path
+
+- **Checklist.** Each step is a list made from its own data; `checkStep()` says what is open and every line ticks itself. A pressed line rings its sockets; on a phone the page folds to the strip. The full text is folded below, and Check wiring is gone because the list is the check. Where the screen is low the list stands before the drawing.
+- **One bench per experiment.** The store (version 9) keeps `benches` beside the one on the table, by `owner`: an experiment, free work, or an assignment. A bench comes back with its cords, dials, design and undo history; the history alone is not stored. A new bench starts with its experiment's board. Opening a save or a design puts the present bench aside, and one Undo goes back. Changing the board on one bench still empties it; a message says what went and that Undo brings it back.
+- **Four stages.** Prepare, Do, Analyze, Report. The names of the seven old ones are read as the four new ones (`WAS` in `work.ts`), so older files open at the right page; saves are format 5.
+- **Finding the way.** A circuit opens at its first unfinished stage (`firstStage`). One line says *Circuit 2 of 5 · Step 1 of 2*; the counters of the top bar and of the step buttons are gone. *Experiments* stands in the head of every stage. The circuits of Experiment 2 stand in four groups.
+- **First reading.** Entering opens the list, with *Continue where you stopped* and, on the first visit, the tour. A new experiment opens at its first circuit. `offers.ts` knows which reading belongs in which cell; when exactly one empty cell fits, one button saves it, and the values of a row together. In the browser check the first reading of Experiment 1 takes 9 presses wired by hand (five of them lab work) and 7 with *Wire it for me*. `tests/offers.test.ts` compares every offer with what a careful student writes, in all tables.
 
 
 # V2

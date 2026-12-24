@@ -8,7 +8,7 @@ import { usePhone } from "./usePhone";
  * The sheet every page beside the bench stands in; `low`: on an upright phone it leaves the bench above it in view.
  * `slim`: while wiring it takes less of the bench's width. What it takes is told to the bench and the readouts (`--side-w`).
  */
-export function Panel({ children, onClose, title, scrollKey, bar, actions, low, slim }: { children: React.ReactNode; onClose: () => void; title: string; scrollKey?: string; bar?: React.ReactNode; actions?: React.ReactNode; low?: boolean; slim?: boolean }) {
+export function Panel({ children, onClose, title, scrollKey, bar, lead, actions, low, slim }: { children: React.ReactNode; onClose: () => void; title: string; scrollKey?: string; bar?: React.ReactNode; lead?: React.ReactNode; actions?: React.ReactNode; low?: boolean; slim?: boolean }) {
   const body = useRef<HTMLDivElement>(null);
   const { t } = useT();
   const { phone } = usePhone();
@@ -29,7 +29,8 @@ export function Panel({ children, onClose, title, scrollKey, bar, actions, low, 
       className={`glass sheet-in pointer-events-auto absolute end-3 ${low ? "top-[40%]" : "top-[var(--top-h,4.4rem)]"} bottom-[7.9rem] sm:bottom-[calc(var(--dock-h,4.4rem)+0.8rem)] z-20 [@media(max-height:519px)]:top-2 [@media(max-height:519px)]:bottom-2 [@media(max-height:519px)]:z-30 flex ${slim && !phone ? "w-[22.5rem]" : "w-[min(30rem,calc(100vw-1.5rem))]"} flex-col rounded-[1.25rem]`}
     >
       <header className={`flex items-center justify-between gap-1 border-b border-[var(--color-edge)] ${low ? "py-0.5" : "py-2.5"} pe-2.5 ps-4 [@media(max-height:519px)]:py-0.5`}>
-        <h2 className="silk min-w-0 flex-1 text-balance !text-[clamp(0.84rem,3.7vw,0.95rem)] leading-snug">{title}</h2>
+        {lead}
+        <h2 className="silk line-clamp-2 min-w-0 flex-1 text-balance !text-[clamp(0.84rem,3.7vw,0.95rem)] leading-snug">{title}</h2>
         {actions}
         <button className="btn btn-ghost icon-btn !rounded-full" onClick={onClose} aria-label={t("close")}>
           <Icon name="close" />

@@ -538,6 +538,52 @@ textarea {
   outline: 2px solid var(--accent-ink);
   outline-offset: -3px;
 }
+.task {
+  display: flex;
+  width: 100%;
+  min-height: 34px;
+  align-items: flex-start;
+  gap: 0.55rem;
+  padding: 0.4rem 0.4rem;
+  border-radius: 0.6rem;
+  text-align: start;
+  line-height: 1.35;
+  cursor: pointer;
+}
+@media (pointer: coarse) {
+  .task {
+    min-height: 44px;
+    padding-block: 0.7rem;
+  }
+}
+.task:hover {
+  background: var(--color-wash);
+}
+.task[data-done] {
+  color: var(--color-mute);
+}
+.task[aria-current="step"] {
+  background: color-mix(in srgb, var(--color-accent) 14%, transparent);
+  font-weight: 600;
+}
+.task:focus-visible {
+  outline: 2px solid var(--accent-ink);
+  outline-offset: -2px;
+}
+.tick {
+  display: grid;
+  width: 1.05rem;
+  height: 1.05rem;
+  flex-shrink: 0;
+  place-items: center;
+  margin-top: 0.05rem;
+  border: 1.5px solid var(--color-mute);
+  border-radius: 0.3rem;
+}
+.task[data-done] .tick {
+  border-color: transparent;
+  color: var(--color-ok);
+}
 .sec {
   margin: 1.1rem 0 0.4rem;
   font-size: 0.82rem;

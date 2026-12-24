@@ -9,7 +9,7 @@ import type { L10n } from "@/lab/experiments";
 import { buildCircuit } from "@/lab/netlist";
 import { CoachCard } from "./Coach";
 import { Icon } from "./icons";
-import { setWelcomed, startTour, useTour } from "./tourStore";
+import { useTour } from "./tourStore";
 import { useUi } from "./uiState";
 
 /** VR1 as a divider still without its supply, the generator on the scope, and one cord too many; no lead covers a socket that a step needs */
@@ -126,7 +126,7 @@ const STEPS: Step[] = [
   {
     id: "experiments",
     title: { en: "Experiments and tables", ar: "التجارب والجداول" },
-    say: { en: "Open Experiments. Each one goes from the goal to the report. In its Measure stage a click on a cell of the table offers the live readings.", ar: "افتح «التجارب». كل تجربة تمضي من الهدف إلى التقرير. وفي مرحلة «قِس» يعرض عليك النقر على خانة الجدول القراءات الحية." },
+    say: { en: "Open Experiments. Each one goes from the goal to the report. At the bench a list ticks off what you have connected, and a reading that belongs in the table is saved with one button.", ar: "افتح «التجارب». كل تجربة تمضي من الهدف إلى التقرير. وأثناء العمل تُعلَّم في قائمة كل وصلة أنجزتها، وتُحفظ القراءة التي مكانها في الجدول بزر واحد." },
     marks: ['[data-tour="experiments"]'],
     view: "seat",
     done: (s) => s.panel === "experiment",
@@ -169,32 +169,7 @@ const W = {
   done: { en: "Well done.", ar: "أحسنت." },
   finish: { en: "To my bench", ar: "إلى طاولتي" },
   first: { en: "Start with an experiment", ar: "ابدأ بتجربة" },
-  offer: { en: "New here?", ar: "أول مرة هنا؟" },
-  offerSay: { en: "A tour of about two minutes shows you the bench: you do each thing once yourself. It is optional.", ar: "جولة من نحو دقيقتين تعرّفك على الطاولة: تجرّب كل شيء مرة بنفسك. وهي اختيارية." },
-  start: { en: "Start the tour", ar: "ابدأ الجولة" },
-  later: { en: "Not now", ar: "ليس الآن" },
-  laterNote: { en: "You find it again under Help (?).", ar: "تجدها لاحقًا في المساعدة (؟)." },
 } as const;
-
-/** asked once, over the bench, without covering it */
-export function TourOffer() {
-  const lang = useBench((s) => s.lang);
-  const w = (k: keyof typeof W) => W[k][lang];
-  return (
-    <CoachCard name="offer" title={w("offer")} onClose={setWelcomed} closeLabel={w("later")}>
-      <p className="text-[13.5px] leading-relaxed">{w("offerSay")}</p>
-      <div className="mt-2.5 flex flex-wrap gap-1.5">
-        <button className="btn btn-primary" data-tour-start onClick={startTour}>
-          {w("start")}
-        </button>
-        <button className="btn" data-tour-later onClick={setWelcomed}>
-          {w("later")}
-        </button>
-      </div>
-      <p className="mt-2 text-[11.5px] text-[var(--color-mute)]">{w("laterNote")}</p>
-    </CoachCard>
-  );
-}
 
 export function TourCard() {
   const lang = useBench((s) => s.lang);

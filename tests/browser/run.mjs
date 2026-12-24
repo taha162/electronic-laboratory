@@ -78,7 +78,7 @@ const ready = (page) => page.waitForFunction(() => window.__lab?.ui.getState().r
 const settled = (page) => page.waitForTimeout(60).then(() => page.waitForFunction(() => !window.__lab.sim.getState().busy, null, { timeout: 30000 }));
 const lab = (page, f, a) => page.evaluate(f, a);
 
-/** every step through the experiment panel: Show me, Check, and what the instruments then say */
+/** every step through the experiment panel: "Wire it for me", the list of what is to do, and what the instruments then say */
 async function walk(kind, ids) {
   const { ctx, page, problems } = await open(kind);
   await ready(page);
@@ -90,18 +90,18 @@ async function walk(kind, ids) {
       await lab(page, ([id, i]) => {
         const { bench } = window.__lab;
         bench.getState().setExperiment(id);
-        bench.getState().setWork(id, () => ({ stage: "goal", circuit: null }));
+        bench.getState().setWork(id, () => ({ stage: "prepare", circuit: null }));
       }, [id, i]);
       // open the card that holds the step, as a student does
       await page.locator(`[data-card][data-steps~="${i}"]`).first().click();
       await lab(page, (i) => window.__lab.bench.getState().setStep(i), i);
+      await page.locator('[data-stage="do"]').click();
       const v = await lab(page, () => window.__lab.sim.getState().version);
       await unfold(page);
-      await page.locator("button").filter({ hasText: /^\s*(أرني|Show me)/ }).first().click();
+      await wireIt(page);
       await page.waitForFunction((v) => window.__lab.sim.getState().version > v, v, { timeout: 5000 }).catch(() => {});
       await settled(page);
-      await page.locator("button").filter({ hasText: /افحص|Check/ }).first().click();
-      const ok = await page.getByText(/جميع التوصيلات المطلوبة موجودة|All required connections/).first().isVisible().catch(() => false);
+      const ok = await soon(async () => (await page.locator("[data-checklist]").getAttribute("data-left")) === "0");
       const s = await lab(page, () => {
         const x = window.__lab.sim.getState();
         return { error: x.error, unsettled: x.unsettled, overload: x.readings.overload, stress: x.readings.stress.map((q) => q.id), ms: x.result?.stats.ms, wide: document.documentElement.scrollWidth > innerWidth };
@@ -109,7 +109,7 @@ async function walk(kind, ids) {
       if (!ok || s.error || s.unsettled || s.overload.length || s.stress.length || s.wide) bad.push({ step: i, check: ok, ...s });
       if (SHOTS) await page.screenshot({ path: `${SHOTS}/${kind}-${id}-${i}.png` });
     }
-    check(!bad.length, `${kind}: ${id}, ${n} steps wired by Show me, checked and simulated`, bad);
+    check(!bad.length, `${kind}: ${id}, ${n} steps wired by "Wire it for me", ticked off by the list and simulated`, bad);
   }
   check(!problems.length, `${kind}: no console errors in ${ids.join(", ")}`, problems.slice(0, 5));
   await ctx.close();
@@ -121,6 +121,17 @@ const unfold = async (page) => {
   await page.locator("[data-strip], aside").first().waitFor();
   if (await page.locator("[data-strip]").count()) await page.locator("[data-strip] [data-expand]").click();
   await page.locator("aside").first().waitFor();
+};
+/** the page at the bench, from whichever page a circuit opened at */
+const toDo = async (page) => {
+  await page.locator('[data-strip], [data-stage="do"]').first().waitFor();
+  if (!(await page.locator("[data-strip]").count())) await page.locator('[data-stage="do"]').click();
+  await unfold(page);
+};
+/** the last of the ways to be helped with a step */
+const wireIt = async (page, act = "click") => {
+  await page.locator("aside [data-help]")[act]();
+  await page.locator("aside [data-autowire]")[act]();
 };
 /** the middle of an element, wherever it is on the bench */
 const press = async (page, kind, sel) => {
@@ -235,7 +246,8 @@ async function guide(kind, lang) {
   const is = async (start) => { const ok = await soon(async () => ((await key()) ?? "").startsWith(start)); check(ok, `${tag}: ${start}`, await key()); };
   await page.waitForSelector("[data-issue]");
   await is("none");
-  await lab(page, () => window.__lab.bench.getState().setExperiment("ex3"));
+  // an experiment comes with its board; another one is noticed
+  await lab(page, () => (window.__lab.bench.getState().setExperiment("ex3"), window.__lab.bench.getState().setModule("kl23001")));
   await is("board/");
   await go("[data-guide-act]");
   await is("wire/tr:ac.a");
@@ -263,23 +275,22 @@ async function guide(kind, lang) {
   await go("[data-guide-more]");
   await go("[data-guide-act]");
   await is("wire/");
-  // "Show me" beside the student's own work
-  await lab(page, () => { const b = window.__lab.bench.getState(); b.addWire("tr:ps.p5", "tr:vr1.a"); b.setPanel("experiment"); b.setWork("ex3", () => ({ stage: "build" })); });
+  // "Wire it for me" beside the student's own work
+  await lab(page, () => { const b = window.__lab.bench.getState(); b.addWire("tr:ps.p5", "tr:vr1.a"); b.setPanel("experiment"); b.setWork("ex3", () => ({ stage: "do" })); });
   // on a phone the guide's card stands in the place of the experiment's strip: closed for the page
   if (kind === "phone") await lab(page, () => window.__lab.ui.setState({ sheet: "half" }));
-  const showMe = page.locator("aside button").filter({ hasText: /^\s*(أرني|Show me)/ }).first();
-  await showMe[LAST[kind]]();
+  await wireIt(page, LAST[kind]);
   await page.waitForSelector("[data-own]");
   const n = () => lab(page, () => window.__lab.bench.getState().wires.map((w) => `${w.a}>${w.b}`));
   const before = await n();
-  check(before.includes("tr:ps.p5>tr:vr1.a"), `${tag}: Show me asks before it touches the student's cord`);
+  check(before.includes("tr:ps.p5>tr:vr1.a"), `${tag}: "Wire it for me" asks before it touches the student's cord`);
   await go("[data-keep]");
   await page.waitForSelector("[data-shown]");
   const after = await n();
   check(before.every((w) => after.includes(w)) && after.length > before.length, `${tag}: it adds what is missing and keeps the rest`, [before, after]);
   await go("[data-shown] button");
   check((await n()).join() === before.join(), `${tag}: one Undo takes it all back`, await n());
-  await showMe[LAST[kind]]();
+  await wireIt(page, LAST[kind]);
   await go("[data-replace]");
   check(await soon(async () => !(await n()).includes("tr:ps.p5>tr:vr1.a")), `${tag}: Replace leaves only the step's wiring`);
   if (kind === "phone") await lab(page, () => window.__lab.bench.setState({ panel: "none" }));
@@ -295,13 +306,15 @@ async function guide(kind, lang) {
 
 /** the introduction: offered once, done by hand, left at any time, taken again */
 async function tour(kind, lang) {
-  const { ctx, page, problems } = await open(kind, { enter: false, prepare: (p) => p.addInitScript(() => sessionStorage.setItem("mosul-elab-entered", "1")) });
+  const { ctx, page, problems } = await open(kind, { enter: false });
   const tag = `${kind}/${lang} tour`;
   await ready(page);
   await lab(page, (l) => { const b = window.__lab.bench.getState(); b.setLang(l); b.addWire("tr:ps.p5", "tr:vr2.a"); }, lang);
   const go = (sel) => page.locator(sel).first()[LAST[kind]]();
-  await page.waitForSelector("[data-tour-start]");
-  check(await fits(page, "[data-coach]"), `${tag}: the offer is on the screen`);
+  await page.getByRole("button", { name: /ادخل|Enter/ }).first()[LAST[kind]]();
+  await page.waitForSelector("aside [data-tour-start]");
+  await page.waitForTimeout(900); // the first page has gone
+  check((await fits(page, "[data-tour-start]")) && (await page.locator("aside [data-experiment]").count()) === (await lab(page, () => window.__lab.EXPERIMENTS.length)), `${tag}: entering opens the experiments, with the tour offered there`);
   await go("[data-tour-start]");
   const done = [];
   const step = async (id, act) => {
@@ -432,13 +445,15 @@ async function hands(kind) {
   await lab(page, () => {
     const b = window.__lab.bench.getState();
     b.setLang("en");
+    // the experiment has a bench of its own: the 12 V circuit is laid on it too
+    const { wires, leads } = b;
     b.setExperiment("ex1");
+    window.__lab.bench.setState({ wires, leads });
     if (b.panel !== "experiment") b.setPanel("experiment");
   });
   await page.waitForTimeout(300);
   await page.locator("[data-card]").first().click();
-  await unfold(page);
-  await page.locator('[data-stage="measure"]').click();
+  await toDo(page);
   const cells = page.locator("table input");
   for (const [k, v] of [[0, "0.5"], [1, "0.6"], [2, "0.7"]]) await cells.nth(k).fill(v);
   await cells.nth(0).focus();
@@ -447,6 +462,8 @@ async function hands(kind) {
   check((await cells.nth(0).inputValue()) === "12.00", `${kind}: a live reading drops into the table cell`, await cells.nth(0).inputValue());
   // values typed into the forward table are plotted
   await page.locator("[data-circuit]").selectOption("fwd");
+  await page.locator("[data-skip]").click(); // it opens at its prediction
+  await unfold(page);
   for (const [k, v] of [["0,0", "0.1"], ["0,1", "0.001"], ["1,0", "0.2"], ["1,1", "0.002"], ["2,0", "0.3"], ["2,1", "0.004"]]) await page.locator(`[data-cell="${k}"]`).first().fill(v);
   await page.locator('[data-stage="analyze"]').click();
   check(await soon(async () => (await page.locator("aside [data-chart] circle[data-point]").count()) > 0), `${kind}: the chart plots the typed values`);
@@ -771,8 +788,7 @@ async function instruments(kind, lang) {
     b.setPanel("experiment");
   });
   await page.locator("[data-card]").first().click();
-  await unfold(page);
-  await page.locator('[data-stage="measure"]').click();
+  await toDo(page);
   check(await soon(async () => (await page.locator('[data-taken="real"]').count()) === 1), `${say}: of two results only the one taken in Real Lab mode is marked`, await page.locator('[data-taken="real"]').count());
 
   // the oscilloscope with nothing to measure, and with a level that is never reached
@@ -870,35 +886,37 @@ async function workspace(kind, lang) {
   // goal
   await lab(page, () => window.__lab.bench.getState().panel !== "experiment" && window.__lab.bench.getState().setPanel("experiment"));
   await page.locator("aside button").filter({ hasText: "KL-23001" }).nth(1).click();
-  await sound("goal");
+  await sound("prepare");
   check((await page.locator("[data-card]").count()) === 19 && (await page.locator('[data-progress="none"]').count()) === 19, `${say}: 19 circuits, none begun`);
   await stage("report");
   check((await page.locator("[data-finish]").isDisabled()) && (await page.locator("[data-open-items] button").count()) > 19, `${say}: an experiment that was only opened cannot be finished`);
 
   // predict
-  await stage("predict");
+  await stage("prepare");
+  await page.locator('[data-card="s-a"]').click();
+  await page.locator("[data-predict-now]").waitFor();
   await sound("predict");
   check((await page.locator("aside [data-verdict], aside [data-guess]").count()) === 0, `${say}: the prediction page gives no answers`);
   await page.locator("aside input[type=radio]").nth(1).check();
   await press("Keep my predictions", "ثبّت توقعاتي");
   const p = await work();
-  check(p.closed["s-a"] === "kept" && Object.values(p.predictions)[0].v === "1" && !Object.values(p.predictions)[0].late && p.stage === "build", `${say}: the prediction is kept and building begins`, p);
+  check(p.closed["s-a"] === "kept" && Object.values(p.predictions)[0].v === "1" && !Object.values(p.predictions)[0].late && p.stage === "do", `${say}: the prediction is kept and building begins`, p);
 
   // build: a wrong circuit is possible and is told as such
   await unfold(page);
-  await sound("build");
+  await sound("do");
   await lab(page, () => (window.__lab.bench.getState().clearWires(), window.__lab.bench.getState().setStep(1)));
-  await page.locator("aside button").filter({ hasText: /افحص|Check/ }).first().click();
-  check((await page.locator("aside [role=status] li").count()) > 0, `${say}: missing connections are named`);
+  await page.waitForTimeout(150);
+  await unfold(page);
+  check((await page.locator("aside [data-task]:not([data-done])").count()) > 0, `${say}: missing connections are named`);
   const v0 = await lab(page, () => window.__lab.sim.getState().version);
-  await page.locator("aside button").filter({ hasText: /^\s*(أرني|Show me)/ }).first().click();
+  await wireIt(page);
   await page.waitForFunction((v) => window.__lab.sim.getState().version > v, v0, { timeout: 5000 }).catch(() => {});
   await settled(page);
-  check(await lab(page, () => window.__lab.bench.getState().wires.every((x) => x.by === "app")), `${say}: the cords laid by Show me are marked as its own`);
+  check(await lab(page, () => window.__lab.bench.getState().wires.every((x) => x.by === "app")), `${say}: the cords laid by the app are marked as its own`);
 
-  // measure
-  await stage("measure");
-  await sound("measure");
+  // measure, on the same page
+  await sound("readings");
   const bench = await page.evaluate(() => { const a = document.querySelector("aside").getBoundingClientRect(); return a.top / innerHeight; });
   check(kind !== "phone" || bench > 0.35, `${say}: the bench stays in view while measuring`, bench);
   const cell = (c) => page.locator(`[data-cell="0,${c}"]`);
@@ -933,11 +951,11 @@ async function workspace(kind, lang) {
   await page.locator('aside [data-chart="wave1"]').getByRole("button", { name: "CSV" }).click();
   check((await dl).suggestedFilename() === "chart-wave1.csv", `${say}: chart data are exported`);
   // a value that is wrong is said to differ, and the cell keeps it
-  await stage("measure");
+  await stage("do");
   await cell(1).fill("9");
   await stage("analyze");
   check((await soon(async () => (await page.locator('aside [data-verdict="differs"]').count()) >= 1)) && (await lab(page, () => window.__lab.bench.getState().results.ex2.t2[0][1])) === "9", `${say}: a wrong value is shown as different and is not replaced`);
-  await stage("measure");
+  await stage("do");
   await drop(1, T("CH2 max", "CH2 أعلى"));
 
   // another circuit: its theory waits
@@ -946,8 +964,7 @@ async function workspace(kind, lang) {
   check((await page.locator("[data-hidden-theory]").count()) === 1 && (await page.locator("aside [data-verdict]").count()) === 0, `${say}: the next circuit's theory is hidden until predicted or skipped`);
 
   // explain and report
-  await stage("explain");
-  await sound("explain");
+  await page.locator("[data-explain]").scrollIntoViewIfNeeded();
   await page.locator("[data-write]").first().fill("<b>x</b> & VD = 0.7V");
   await page.locator('[data-write="conclusion"]').fill(T("The clipper removes the bottom.", "القاطع يزيل الأسفل."));
   await stage("report");
@@ -1055,7 +1072,8 @@ async function visit() {
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/intro.png` });
   await go.click();
   await ready(page);
-  check(true, "first visit: the intro leads into the lab");
+  check(await page.locator("aside [data-experiment]").first().waitFor().then(() => true, () => false), "first visit: the intro leads to the experiments");
+  await lab(page, () => window.__lab.bench.getState().setPanel("none"));
   const cdp = await ctx.newCDPSession(page);
   await cdp.send("Emulation.setCPUThrottlingRate", { rate: 4 });
   await lab(page, () => {
@@ -1128,8 +1146,12 @@ async function visit() {
     u.setSchematic(false), u.setInsight(false), u.setFlow(false);
     b.setExperiment("ex4");
     for (let r = 0; r < 6; r++) for (let c = 0; c < 9; c++) b.setCell("ex4", "t42", r, c, String(r * 1.7 + c * 0.05));
-    b.setWork("ex4", () => ({ stage: "measure", circuit: "out", closed: { out: "skipped" } }));
-    b.setPanel("experiment");
+    b.setWork("ex4", () => ({ stage: "do", circuit: "out", closed: { out: "skipped" } }));
+    // its circuit is wired: a phone then shows the tables, not the strip
+    const e = window.__lab.EXPERIMENTS.find((x) => x.id === "ex4"), i = window.__lab.circuitsOf(e).find((c) => c.id === "out").idx[0];
+    b.setStep(i);
+    window.__lab.applyStep(e.steps[i].module ?? e.module, window.__lab.effectiveStep(e, i));
+    window.__lab.bench.setState({ panel: "experiment" });
   });
   await page.locator('[data-table="t42"]').waitFor();
   await page.waitForTimeout(1500);
@@ -1140,7 +1162,7 @@ async function visit() {
     for (let k = 0; k < 20; k++) {
       const t = performance.now();
       if (k < 10) b.setCell("ex4", "t42", 2, 4, String(3 + k / 10));
-      else document.querySelector(`[data-stage="${k % 2 ? "measure" : "analyze"}"]`).click();
+      else document.querySelector(`[data-stage="${k % 2 ? "do" : "analyze"}"]`).click();
       (k < 10 ? cell : stage).push((await painted()) - t);
       await new Promise((r) => setTimeout(r, k < 10 ? 150 : 400));
     }

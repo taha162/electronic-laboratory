@@ -4,7 +4,8 @@ import { useBench } from "@/store/bench";
 import { currentSetup, currentWave } from "./readings";
 import { sourceOf, toCell, type LiveReading } from "./results";
 import { partsOf, pid, predictionsOf } from "./study";
-import { unitOf } from "./theory";
+import { ctxOf, unitOf } from "./theory";
+import { circuitProgress, done } from "./evaluate";
 import { EXPERIMENT_BY_ID } from "./experiments";
 import type { Stage } from "./work";
 
@@ -54,5 +55,12 @@ export function closePrediction(exp: string, circuit: string) {
     const some = predictionsOf(EXPERIMENT_BY_ID[exp], circuit).some((p) => w.predictions[pid(circuit, p.id)]);
     return w.closed[circuit] ? {} : { closed: { ...w.closed, [circuit]: some ? "kept" : "skipped" } };
   });
+}
+/** where a circuit is taken up: its predictions, then the bench, then the comparison with theory */
+export function firstStage(exp: string, circuit: string): Stage {
+  const s = st(),
+    e = EXPERIMENT_BY_ID[exp];
+  if (predictionsOf(e, circuit).length && !seen(exp, circuit)) return "prepare";
+  return done(circuitProgress(e, circuit, ctxOf(s.results[exp], s.resultSources[exp], s.work[exp]))) ? "analyze" : "do";
 }
 export const goStage = (exp: string, stage: Stage) => st().setWork(exp, () => ({ stage }));

@@ -31,7 +31,7 @@ export const T = {
   r_aids: l("Switched off for this assignment: {a}.", "مطفأ في هذا الواجب: {a}."),
   a_design: l("circuit design", "تصميم الدائرة"),
   a_micro: l("the Physics Microscope", "المجهر الفيزيائي"),
-  a_show: l("“Show me” wiring", "التوصيل الآلي «أرني»"),
+  a_show: l("“Wire it for me”", "«وصّلها بدلاً عني»"),
   a_theory: l("theory and theoretical values", "النظرية والقيم النظرية"),
   noted: l("Which of these aids you use is handed in with your work.", "يُرسل مع عملك أي من هذه المساعدات استعملت."),
   usedNow: l("Used so far: {a}.", "استُعمل حتى الآن: {a}."),

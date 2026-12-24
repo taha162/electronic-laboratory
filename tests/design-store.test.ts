@@ -114,7 +114,7 @@ test("save, export, import and reload bring the design back; a changed record is
   st().loadSave(st().saves[0].id);
   assert.deepEqual(st().design, own);
   const stored = storage.mem.get("mosul-elab-bench-v2")!;
-  assert.equal(JSON.parse(stored).version, 8);
+  assert.equal(JSON.parse(stored).version, 9);
   useBench.setState({ ...initial }, true);
   storage.mem.set("mosul-elab-bench-v2", stored);
   await useBench.persist.rehydrate();

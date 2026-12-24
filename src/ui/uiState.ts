@@ -31,6 +31,8 @@ interface UiState {
   follow: { at: string[]; focus: number; zoom: boolean; t: number } | null;
   /** how much of a phone's screen the open page takes: all of it, the lower half, or (an experiment while wiring) one strip */
   sheet: "strip" | "half" | "full";
+  /** the page of experiments shows their list, also while one of them is open */
+  expList: boolean;
   /** a tap that could have meant several sockets: the student says which */
   choose: { x: number; y: number; ids: string[]; /** a second tap at once was meant to zoom in */ again?: () => void } | null;
   /** the free breadboard's parts drawer is open; it stands where the analysis dock does, so opening a view closes it */
@@ -65,6 +67,7 @@ export const useUi = create<UiState>((set) => ({
   mark: null,
   follow: null,
   sheet: "full",
+  expList: false,
   choose: null,
   partsOpen: true,
   instTab: "meters",
@@ -80,6 +83,9 @@ export const useUi = create<UiState>((set) => ({
   setGuide: (guide) => set((s) => (s.veil && guide ? {} : { guide })),
   setPartsOpen: (partsOpen) => set({ partsOpen }),
 }));
+
+// opened again, the page is where the student was working
+useBench.subscribe((s, p) => p.panel === "experiment" && s.panel !== "experiment" && useUi.setState({ expList: false }));
 
 /** pages that stand beside the bench (the scope's floats over it, the parts drawer is on the other side) */
 export const besideBench = (p: PanelId) => p !== "none" && p !== "scope" && p !== "parts";

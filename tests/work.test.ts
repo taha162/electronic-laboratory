@@ -25,7 +25,7 @@ test("a value is shown with its significant digits, never as a fabricated zero",
 });
 
 test("a reading enters a column in the column's unit, and only where it belongs", () => {
-  const r = (o: Partial<LiveReading>): LiveReading => ({ name: "DMM 1", value: 813e-6, dim: "A", text: "813", unit: "µA", ...o });
+  const r = (o: Partial<LiveReading>): LiveReading => ({ from: "dmm", name: "DMM 1", value: 813e-6, dim: "A", text: "813", unit: "µA", ...o });
   assert.equal(toCell(r({}), "mA"), "0.813", "813 µA is 0.813 mA");
   assert.equal(toCell(r({}), "µA"), "813");
   assert.equal(toCell(r({}), "V"), null, "a current is not offered for a voltage");
@@ -53,7 +53,7 @@ test("an experiment opens where it was left, with its written work", () => {
   reset();
   st().setExperiment("ex3");
   st().setStep(4);
-  st().setWork("ex3", (w) => ({ predictions: { ...w.predictions, a: { v: "3.8", at: 1 } }, stage: "measure", circuit: "br" }));
+  st().setWork("ex3", (w) => ({ predictions: { ...w.predictions, a: { v: "3.8", at: 1 } }, stage: "do", circuit: "br" }));
   st().setExperiment("ex1");
   assert.equal(st().step, 0);
   st().setExperiment("ex3");
@@ -87,7 +87,7 @@ test("the storage of the present release (phase 3) loads, and nothing in it is l
   }
   // what is written now is the new version
   const now = JSON.parse(storage.mem.get("mosul-elab-bench-v2")!);
-  assert.equal(now.version, 8);
+  assert.equal(now.version, 9);
   assert.equal(st().design, null, "a bench from before has no design");
 });
 

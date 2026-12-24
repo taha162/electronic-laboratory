@@ -1297,8 +1297,8 @@ function rewire(base: StepDef, swaps: [string, string, W | null][], add: W[] = [
   ): StepDef => ({
     title: { en: `Extra circuit (${letter})`, ar: `الدائرة الإضافية (${letter})` },
     text: {
-      en: `Free breadboard (the board menu, or "Show me"). Generator output → column 1 of the top strip, generator GND → the top − rail. ${en} CH1 on column 1 (Vi), CH2 on the output (Vo). ${square ? "Square" : "Sine"} wave 10 Vp-p, 1 kHz; the sheet asks for both waves, so switch the FUNCTION knob to the ${square ? "sine" : "square"} wave afterwards and compare.`,
-      ar: `لوحة التجميع الحرة (من قائمة اللوحة، أو «أرني»). خرج المولد إلى العمود 1 في الشريط العلوي، وأرضي المولد إلى الخط السالب العلوي. ${ar} المجس CH1 على العمود 1 ‏(Vi)، والمجس CH2 على الخرج (Vo). موجة ${square ? "مربعة" : "جيبية"} 10Vp-p و 1kHz؛ والشيت يطلب الموجتين، لذا حوّل مفتاح FUNCTION بعدها إلى الموجة ${square ? "الجيبية" : "المربعة"} وقارن.`,
+      en: `Free breadboard (the board menu, or “Wire it for me”). Generator output → column 1 of the top strip, generator GND → the top − rail. ${en} CH1 on column 1 (Vi), CH2 on the output (Vo). ${square ? "Square" : "Sine"} wave 10 Vp-p, 1 kHz; the sheet asks for both waves, so switch the FUNCTION knob to the ${square ? "sine" : "square"} wave afterwards and compare.`,
+      ar: `لوحة التجميع الحرة (من قائمة اللوحة، أو «وصّلها بدلاً عني»). خرج المولد إلى العمود 1 في الشريط العلوي، وأرضي المولد إلى الخط السالب العلوي. ${ar} المجس CH1 على العمود 1 ‏(Vi)، والمجس CH2 على الخرج (Vo). موجة ${square ? "مربعة" : "جيبية"} 10Vp-p و 1kHz؛ والشيت يطلب الموجتين، لذا حوّل مفتاح FUNCTION بعدها إلى الموجة ${square ? "الجيبية" : "المربعة"} وقارن.`,
     },
     module: "breadboard",
     parts,

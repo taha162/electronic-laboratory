@@ -5,11 +5,20 @@
 import type { El, Fig, Pt, TwoKind } from "./schematicTypes";
 import type { ExperimentDef, L10n } from "./experiments";
 
+export const GROUPS = {
+  series: { en: "Series clippers", ar: "دوائر القطع المتوالية" },
+  parallel: { en: "Parallel clippers", ar: "دوائر القطع المتوازية" },
+  clamp: { en: "Clampers", ar: "دوائر المسك" },
+  extra: { en: "Extra circuits", ar: "دوائر إضافية" },
+} as const;
+
 export interface CircuitDef {
   id: string;
   /** the sheet's figure number, if it has one */
   fig?: string;
   title: L10n;
+  /** a sheet with many circuits lists them in groups */
+  group?: keyof typeof GROUPS;
   /** one line under the drawing */
   note?: L10n;
   draw: Fig;
@@ -197,6 +206,7 @@ const bat = (a: Pt, b: Pt, l = "V", v = "3V") => BAT(a, b, l, v);
 const EX2: CircuitDef[] = [
   {
     id: "s-a",
+    group: "series",
     fig: "2.15 (a)",
     title: { en: "Series clipper (a)", ar: "القاطع المتوالي (a)" },
     note: { en: "Figure 2.15 (a) · 10 Vp-p, 1 kHz", ar: "الشكل 2.15 (a) · ‏10Vp-p و 1kHz" },
@@ -206,6 +216,7 @@ const EX2: CircuitDef[] = [
   },
   {
     id: "s-b",
+    group: "series",
     fig: "2.15 (b)",
     title: { en: "Series clipper (b)", ar: "القاطع المتوالي (b)" },
     note: { en: "Figure 2.15 (b)", ar: "الشكل 2.15 (b)" },
@@ -215,6 +226,7 @@ const EX2: CircuitDef[] = [
   },
   {
     id: "p1",
+    group: "parallel",
     title: { en: "Parallel clipper 1: diode down", ar: "القاطع المتوازي 1: الدايود للأسفل" },
     note: { en: "Parallel clipping table, circuit 1", ar: "جدول القاطع المتوازي، الدائرة 1" },
     draw: parallelClipper([D([7, 0], [7, 5], "CR12")]),
@@ -223,6 +235,7 @@ const EX2: CircuitDef[] = [
   },
   {
     id: "p2",
+    group: "parallel",
     title: { en: "Parallel clipper 2: diode up", ar: "القاطع المتوازي 2: الدايود للأعلى" },
     note: { en: "Parallel clipping table, circuit 2", ar: "جدول القاطع المتوازي، الدائرة 2" },
     draw: parallelClipper([D([7, 5], [7, 0], "CR12")]),
@@ -231,6 +244,7 @@ const EX2: CircuitDef[] = [
   },
   {
     id: "p3",
+    group: "parallel",
     title: { en: "Parallel clipper 3: diode down, +V", ar: "القاطع المتوازي 3: الدايود للأسفل و +V" },
     note: { en: "Parallel clipping table, circuit 3 · V = 3 V", ar: "جدول القاطع المتوازي، الدائرة 3 · ‏V = 3V" },
     draw: parallelClipper([D([7, 0], [7, 2.7], "CR12"), bat([7, 2.7], [7, 5])]),
@@ -239,6 +253,7 @@ const EX2: CircuitDef[] = [
   },
   {
     id: "p4",
+    group: "parallel",
     title: { en: "Parallel clipper 4: diode up, −V", ar: "القاطع المتوازي 4: الدايود للأعلى و −V" },
     note: { en: "Parallel clipping table, circuit 4 (Multisim)", ar: "جدول القاطع المتوازي، الدائرة 4 (Multisim)" },
     draw: parallelClipper([D([7, 2.7], [7, 0], "CR12"), bat([7, 5], [7, 2.7])]),
@@ -247,6 +262,7 @@ const EX2: CircuitDef[] = [
   },
   {
     id: "p5",
+    group: "parallel",
     title: { en: "Parallel clipper 5: diode down, −V", ar: "القاطع المتوازي 5: الدايود للأسفل و −V" },
     note: { en: "Parallel clipping table, circuit 5 (Multisim)", ar: "جدول القاطع المتوازي، الدائرة 5 (Multisim)" },
     draw: parallelClipper([D([7, 0], [7, 2.7], "CR12"), bat([7, 5], [7, 2.7])]),
@@ -255,6 +271,7 @@ const EX2: CircuitDef[] = [
   },
   {
     id: "p6",
+    group: "parallel",
     title: { en: "Parallel clipper 6: diode up, +V", ar: "القاطع المتوازي 6: الدايود للأعلى و +V" },
     note: { en: "Parallel clipping table, circuit 6 (Multisim)", ar: "جدول القاطع المتوازي، الدائرة 6 (Multisim)" },
     draw: parallelClipper([D([7, 2.7], [7, 0], "CR12"), bat([7, 2.7], [7, 5])]),
@@ -263,6 +280,7 @@ const EX2: CircuitDef[] = [
   },
   {
     id: "zc",
+    group: "parallel",
     title: { en: "Zener clipper (block c)", ar: "القاطع بالزينر (block c)" },
     note: { en: "On the board, beside the parallel clipper", ar: "على اللوحة بجانب القاطع المتوازي" },
     draw: seriesFig([R([2, 0], [6, 0], "R4", "10K")], [Z([7, 2.5], [7, 0], "CR10", "5.1V"), Z([7, 2.5], [7, 5], "CR11", "5.1V"), dot(7, 0), dot(7, 5)], 11.5),
@@ -271,6 +289,7 @@ const EX2: CircuitDef[] = [
   },
   {
     id: "c-a",
+    group: "clamp",
     fig: "2.19 (a)",
     title: { en: "Clamper (a)", ar: "دائرة المسك (a)" },
     note: { en: "Figure 2.19 (a) · square wave Vp = 5 V", ar: "الشكل 2.19 (a) · موجة مربعة Vp = 5V" },
@@ -280,6 +299,7 @@ const EX2: CircuitDef[] = [
   },
   {
     id: "c-b",
+    group: "clamp",
     fig: "2.19 (b)",
     title: { en: "Clamper (b)", ar: "دائرة المسك (b)" },
     note: { en: "Figure 2.19 (b)", ar: "الشكل 2.19 (b)" },
@@ -289,6 +309,7 @@ const EX2: CircuitDef[] = [
   },
   {
     id: "bc1",
+    group: "clamp",
     title: { en: "Biased clamper: CR13, E = +3 V", ar: "ماسك منحاز: CR13، ‏E = +3V" },
     note: { en: "Repeated circuits (a) and (b)", ar: "الدوائر المكررة (a) و (b)" },
     draw: clamper([D([9, 0], [9, 2.7], "CR13"), bat([9, 2.7], [9, 5], "E", "3V")]),
@@ -297,6 +318,7 @@ const EX2: CircuitDef[] = [
   },
   {
     id: "bc2",
+    group: "clamp",
     title: { en: "Biased clamper: CR13, E = −3 V", ar: "ماسك منحاز: CR13، ‏E = −3V" },
     note: { en: "Repeated circuits (a) and (b)", ar: "الدوائر المكررة (a) و (b)" },
     draw: clamper([D([9, 0], [9, 2.7], "CR13"), bat([9, 5], [9, 2.7], "E", "3V")]),
@@ -305,6 +327,7 @@ const EX2: CircuitDef[] = [
   },
   {
     id: "bc3",
+    group: "clamp",
     title: { en: "Biased clamper: CR14, E = +3 V", ar: "ماسك منحاز: CR14، ‏E = +3V" },
     note: { en: "Repeated circuits (c) and (d)", ar: "الدوائر المكررة (c) و (d)" },
     draw: clamper([D([9, 2.7], [9, 0], "CR14"), bat([9, 2.7], [9, 5], "E", "3V")]),
@@ -313,6 +336,7 @@ const EX2: CircuitDef[] = [
   },
   {
     id: "bc4",
+    group: "clamp",
     title: { en: "Biased clamper: CR14, E = −3 V", ar: "ماسك منحاز: CR14، ‏E = −3V" },
     note: { en: "Repeated circuits (c) and (d)", ar: "الدوائر المكررة (c) و (d)" },
     draw: clamper([D([9, 2.7], [9, 0], "CR14"), bat([9, 5], [9, 2.7], "E", "3V")]),
@@ -321,6 +345,7 @@ const EX2: CircuitDef[] = [
   },
   {
     id: "ms-a",
+    group: "extra",
     fig: "(a)",
     title: { en: "Extra circuit (a): clipper with a 47 µF filter", ar: "الدائرة الإضافية (a): قاطع مع متسعة 47µF" },
     note: { en: "Multisim page · sine 10 Vp-p, 1 kHz · free breadboard", ar: "صفحة Multisim · جيبية 10Vp-p و 1kHz · لوحة التجميع الحرة" },
@@ -335,6 +360,7 @@ const EX2: CircuitDef[] = [
   },
   {
     id: "ms-b",
+    group: "extra",
     fig: "(b)",
     title: { en: "Extra circuit (b): shunt diode with a 47 µF filter", ar: "الدائرة الإضافية (b): دايود على التوازي مع متسعة 47µF" },
     note: { en: "Multisim page · sine 10 Vp-p, 1 kHz · free breadboard", ar: "صفحة Multisim · جيبية 10Vp-p و 1kHz · لوحة التجميع الحرة" },
@@ -349,6 +375,7 @@ const EX2: CircuitDef[] = [
   },
   {
     id: "ms-c",
+    group: "extra",
     fig: "(c)",
     title: { en: "Extra circuit (c): C–R with a series diode", ar: "الدائرة الإضافية (c): ‏C–R مع دايود متوالٍ" },
     note: { en: "Multisim page · square 10 Vp-p, 1 kHz · free breadboard", ar: "صفحة Multisim · مربعة 10Vp-p و 1kHz · لوحة التجميع الحرة" },
@@ -374,6 +401,7 @@ const EX2: CircuitDef[] = [
   },
   {
     id: "ms-d",
+    group: "extra",
     fig: "(d)",
     title: { en: "Extra circuit (d): C–R with the diode reversed", ar: "الدائرة الإضافية (d): ‏C–R مع دايود معكوس" },
     note: { en: "Multisim page · square 10 Vp-p, 1 kHz · free breadboard", ar: "صفحة Multisim · مربعة 10Vp-p و 1kHz · لوحة التجميع الحرة" },
@@ -936,4 +964,15 @@ export function circuitsOf(exp: ExperimentDef): (CircuitDef & { idx: number[] })
     ...c,
     idx: c.steps.map((p) => exp.steps.findIndex((s) => s.title.en.startsWith(p))).filter((i) => i >= 0),
   }));
+}
+
+/** the same circuits in their groups; null = this sheet has none */
+export function grouped<T extends CircuitDef>(list: T[]): { group: keyof typeof GROUPS | null; list: T[] }[] {
+  const out: { group: keyof typeof GROUPS | null; list: T[] }[] = [];
+  for (const c of list) {
+    const g = c.group ?? null;
+    if (out.at(-1)?.group === g && out.length) out.at(-1)!.list.push(c);
+    else out.push({ group: g, list: [c] });
+  }
+  return out;
 }

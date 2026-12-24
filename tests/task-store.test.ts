@@ -28,7 +28,8 @@ test("opening keeps unsaved work and puts the prepared circuit on the bench", ()
   assert.equal(st().task?.answers.a, "because");
   assert.ok(worthKeeping(st()));
   st().closeTask("Divider");
-  assert.deepEqual([st().task, st().wires.length, st().saves[0].name], [null, 0, "Divider"]);
+  // the bench from before the assignment is back, with its cord
+  assert.deepEqual([st().task, st().wires.map((w) => w.b), st().saves[0].name], [null, ["tr:vr1.a"], "Divider"]);
   st().loadSave(st().saves[0].id, "x");
   assert.deepEqual([st().task?.answers.a, st().task?.spec.title, st().wires.length], ["because", "Divider", 1]);
 });
@@ -104,7 +105,7 @@ test("saves, files and storage bring the assignment back with its readings", asy
   assert.deepEqual([file.saves[0].task?.answers.a, file.saves[0].task?.readings.r.text, file.saves[0].task?.readings.r.snap.customParts.length], ["other words", "4.98", 1]);
   await new Promise((r) => setTimeout(r, 700));
   const kept = JSON.parse(storage.mem.get("mosul-elab-bench-v2")!);
-  assert.equal(kept.version, 8);
+  assert.equal(kept.version, 9);
   assert.equal(kept.state.task.spec.title, "Divider");
   // a damaged one costs the assignment, not the bench
   const bad = JSON.parse(saveFileText([{ ...currentSave(st()), id: "s", name: "n", date: 1 }]));

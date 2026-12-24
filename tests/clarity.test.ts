@@ -138,8 +138,8 @@ test("a current judged by a voltage of one decimal is unresolved, and the range 
 });
 
 test("a reading of another setting than the row's is noticed before it is saved", () => {
-  const V = (name: string, v: number): LiveReading => ({ name, dim: "V", unit: "V", text: v.toFixed(2), value: v, volt: "" });
-  const A = (name: string, mA: number): LiveReading => ({ name, dim: "A", unit: "mA", text: mA.toFixed(3), value: mA / 1e3 });
+  const V = (name: string, v: number): LiveReading => ({ from: name, name, dim: "V", unit: "V", text: v.toFixed(2), value: v, volt: "" });
+  const A = (name: string, mA: number): LiveReading => ({ from: name, name, dim: "A", unit: "mA", text: mA.toFixed(3), value: mA / 1e3 });
   const list = [A("DMM 1", 0.4), V("KL-21001 meter", 0.5)];
   assert.deepEqual(misfit("t12", 2, 0, list[1], list), { shown: "0.50", wants: "0.3", unit: "V" });
   assert.deepEqual(misfit("t12", 2, 1, list[0], list), { shown: "0.50", wants: "0.3", unit: "V" }, "the current of 0.5 V does not go into the 0.3 V row either");

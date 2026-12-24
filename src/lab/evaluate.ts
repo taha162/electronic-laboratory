@@ -354,7 +354,7 @@ export const questionsOf = (exp: ExperimentDef): { key: string; q: L10n; sheet: 
 
 export interface OpenItem {
   text: L10n;
-  stage: "measure" | "explain";
+  stage: "do" | "analyze";
   circuit?: string;
 }
 /** everything the report would show as not done */
@@ -365,7 +365,7 @@ export function openItems(exp: ExperimentDef, x: Ctx): OpenItem[] {
     if (done(p)) continue;
     out.push({
       circuit: c.id,
-      stage: "measure",
+      stage: "do",
       text: p.waveOnly
         ? l(`${c.title.en}: no waveform recorded`, `${c.title.ar}: لم تُسجل موجة`)
         : l(`${c.title.en}: ${p.need - p.have} of ${p.need} values missing`, `${c.title.ar}: ينقص ${p.need - p.have} من ${p.need} قيمة`),
@@ -374,9 +374,9 @@ export function openItems(exp: ExperimentDef, x: Ctx): OpenItem[] {
   const w = x.work;
   const qs = questionsOf(exp),
     empty = qs.filter((q) => !w?.answers[q.key]?.trim()).length;
-  if (empty) out.push({ stage: "explain", text: l(`${empty} of ${qs.length} questions unanswered`, `${empty} من ${qs.length} سؤالاً بلا إجابة`) });
-  if (!w?.discussion.trim()) out.push({ stage: "explain", text: l("No discussion of the results", "لا توجد مناقشة للنتائج") });
-  if (!w?.conclusion.trim()) out.push({ stage: "explain", text: l("No conclusion", "لا يوجد استنتاج") });
+  if (empty) out.push({ stage: "analyze", text: l(`${empty} of ${qs.length} questions unanswered`, `${empty} من ${qs.length} سؤالاً بلا إجابة`) });
+  if (!w?.discussion.trim()) out.push({ stage: "analyze", text: l("No discussion of the results", "لا توجد مناقشة للنتائج") });
+  if (!w?.conclusion.trim()) out.push({ stage: "analyze", text: l("No conclusion", "لا يوجد استنتاج") });
   return out;
 }
 /** any result, waveform or written word: opening the experiment alone is not enough to finish it */

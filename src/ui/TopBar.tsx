@@ -26,7 +26,6 @@ export function LabMark({ size = 26 }: { size?: number }) {
 function Nameplate({ compact, bare }: { compact: boolean; bare: boolean }) {
   const { t, lang } = useT();
   const expId = useBench((s) => s.experimentId);
-  const step = useBench((s) => s.step);
   const hunting = useBench((s) => s.stash?.by === "hunt");
   const task = useBench((s) => s.task?.spec.title);
   const shared = useBench((s) => (s.stash?.by === "shared" ? s.stash.title : undefined));
@@ -39,7 +38,7 @@ function Nameplate({ compact, bare }: { compact: boolean; bare: boolean }) {
         <div className={`truncate font-semibold ${compact ? "text-[12.5px]" : "text-[13.5px]"}`}>{compact ? (lang === "ar" ? "مختبر الدوائر" : "Circuits Lab") : t("appTitle")}</div>
         {!compact && (
           <div className="truncate text-[11px] text-[var(--color-mute)]">
-            {hunting ? t("hunt") : shared !== undefined ? `${t("share")}: ${shared}` : task ? `${t("task")}: ${task}` : exp ? `${lang === "ar" ? "التجربة" : "Exp."} ${exp.no} · ${exp.title[lang]} · ${t("step")} ${step + 1}/${exp.steps.length}` : t("appSub")}
+            {hunting ? t("hunt") : shared !== undefined ? `${t("share")}: ${shared}` : task ? `${t("task")}: ${task}` : exp ? `${lang === "ar" ? "التجربة" : "Exp."} ${exp.no} · ${exp.title[lang]}` : t("appSub")}
           </div>
         )}
       </div>

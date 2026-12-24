@@ -5,15 +5,17 @@ import { Icon } from "../icons";
 import { iso } from "../iso";
 import { useUi } from "../uiState";
 import { usePhone } from "../usePhone";
+import { SaveOffer, useOffers } from "./Do";
 import { useChecklist, useFollowBench } from "./useChecklist";
 import { useW } from "./words";
 
-export function Strip({ id, step, toTable }: { id: string; step: number; toTable: () => void }) {
+export function Strip({ id, step }: { id: string; step: number }) {
   const { w, ar } = useW();
   const { landscape } = usePhone();
   const list = useChecklist(id, step);
   useFollowBench(list, true);
   const { tasks, at, left, go } = list;
+  const offer = useOffers(id, step, tasks);
   const t = tasks[at];
   const box = useRef<HTMLElement>(null);
   // the line that names a picked socket stands above the strip
@@ -36,8 +38,9 @@ export function Strip({ id, step, toTable }: { id: string; step: number; toTable
       <Icon name={ar ? "prev" : "next"} size={18} />
     </button>
   );
+  const open = () => useUi.setState({ sheet: landscape ? "full" : "half" });
   const more = (
-    <button className="btn icon-btn shrink-0" data-expand aria-label={w("expand")} onClick={() => useUi.setState({ sheet: landscape ? "full" : "half" })}>
+    <button className="btn icon-btn shrink-0" data-expand aria-label={w("expand")} onClick={open}>
       <Icon name="up" size={18} />
     </button>
   );
@@ -49,13 +52,15 @@ export function Strip({ id, step, toTable }: { id: string; step: number; toTable
           <span className="block text-[11px] text-[var(--color-mute)]" data-count>
             {w("doneOf", { n: tasks.length - left, m: tasks.length })}
           </span>
-          {t ? (
+          {t && !offer.list.length ? (
             <span className="block text-[13.5px] font-medium leading-snug" data-current={t.id} data-done={t.done || undefined}>
               {t.done && <Icon name="check" size={14} className="me-1 inline align-[-2px] text-ok-ink" />}
               {ar ? iso(t.text) : t.text}
             </span>
+          ) : offer.list.length ? (
+            <SaveOffer id={id} offer={offer} />
           ) : (
-            <button className="btn btn-primary mt-0.5 w-full justify-center" data-to-table onClick={toTable}>
+            <button className="btn btn-primary mt-0.5 w-full justify-center" data-to-table onClick={open}>
               {w("allIn")}
             </button>
           )}

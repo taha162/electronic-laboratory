@@ -76,6 +76,8 @@ export const show = (x: number, sig = 3) => num(x, sig).replace("-", "−");
 export interface LiveReading {
   /** which instrument and quantity, as shown on its button */
   name: string;
+  /** the same for the program, in every language: dmm, dmm2, dvm, m2, ch1.pp, ch1.max, ch1.min, ch1.avg, ch1.rms, ch1.f, phase */
+  from: string;
   /** in base units (V, A, Ω, Hz); null = the display shows OL */
   value: number | null;
   dim: Dim;
