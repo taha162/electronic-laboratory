@@ -49,7 +49,7 @@ One rule carries the whole design: **above the line is dry, below it is water.**
 
 *The bench in the relief is the bench itself*, not a picture of it: the same live drawing is tilted by the camera, and the columns are drawn over it. The displays go on working. The board's print shows through clear shallow water where the circuit is; the rest lies in deep water, so attention goes where it is needed.
 *Moving between dry and flooded* is one gesture: pull the edge of the water up or down. It can be stopped half way and let go.
-*Checked:* the source of the lab in the prototype is identical to `9008c30`, and the nine printed fronts are the same. The half-wave, full-wave and bridge-with-capacitor circuits were wired, measured and reported by hand by scripts, on phone and computer, in Arabic and English; three fault missions were solved in it; no automatic accessibility finding at four sizes.
+*Checked:* the source of the lab in the prototype is identical to `9008c30`, and the nine printed fronts are the same. The half-wave, full-wave and bridge-with-capacitor circuits were wired, measured and reported by hand by scripts, on phone and computer, in Arabic and English; three fault missions were solved in it; no automatic accessibility finding at 1440, 820 and 390 px.
 *Open:* tried in Chrome only and without a graphics card, so how smooth it is on students' phones is not known. A device without WebGL gets the same steps, flat. Only Experiment 3 is complete, and Experiment 1 has its diode test.
 
 ## How the known problems are answered
