@@ -309,6 +309,7 @@ async function away() {
   // other uses of the table wait
   await does(ali, "b.setPanel('design')");
   await ali.page.evaluate(() => (window as any).__lab.bench.setState({ panel: "none" }));
+  await ali.page.locator('[data-tour="experiments"]').click();
   await ali.page.locator("[data-design]").click();
   check(/الطاولة المشتركة مفتوحة/.test(await bench(ali, "b.toast.text")), "designing, challenges and the tour ask for one's own bench");
   // signing out ends it on this device

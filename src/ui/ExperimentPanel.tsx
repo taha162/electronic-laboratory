@@ -1,6 +1,7 @@
 "use client";
 import dynamic from "next/dynamic";
 import { memo, useCallback, useDeferredValue, useEffect, useMemo, useState } from "react";
+import { aidOff, boardFixed } from "@/assign/rules";
 import { FREE, useBench } from "@/store/bench";
 import { checkStep } from "@/lab/experimentActions";
 import { effectiveStep, EXPERIMENTS, EXPERIMENT_BY_ID } from "@/lab/experiments";
@@ -11,6 +12,7 @@ import { buildReport, resultsCsv } from "@/lab/report";
 import { firstStage, goStage } from "@/lab/record";
 import { ctxOf, type Ctx } from "@/lab/theory";
 import { STAGES, type Stage } from "@/lab/work";
+import { openDesign } from "./design/open";
 import { saveFile } from "./download";
 import { changeBoard } from "./board";
 import { Icon } from "./icons";
@@ -64,6 +66,7 @@ function Experiments() {
   const last = useBench((s) => s.experimentId ?? (EXPERIMENT_BY_ID[s.owner] ? s.owner : null));
   const lentOut = useBench((s) => !!s.stash || !!s.task);
   const board = useBench((s) => (s.owner === FREE ? s.moduleId : s.benches[FREE]?.snap.moduleId ?? s.moduleId));
+  const noDesign = useBench((s) => aidOff(s, "design") || boardFixed(s));
   const tour = useTour((s) => s.offer);
   const free = (id?: string) => {
     st().openFree();
@@ -126,15 +129,23 @@ function Experiments() {
             </button>
           );
         })}
-        <button className={`${CARD} mt-1 bg-[var(--color-wash)]`} data-open-hunt onClick={() => st().setPanel("hunt")}>
-          <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-inv text-on-inv">
-            <Icon name="target" size={18} />
-          </span>
-          <span className="min-w-0 flex-1">
-            <span className="block text-sm font-medium">{t("hunt")}</span>
-            <span className="mt-0.5 block text-[11px] text-[var(--color-mute)]">{t("huntSub")}</span>
-          </span>
-        </button>
+        <h3 className="sec">{w("beyond")}</h3>
+        {(
+          [
+            ["target", t("hunt"), t("huntSub"), false, { "data-open-hunt": "" }, () => st().setPanel("hunt")],
+            ["design", t("design"), w("designSub"), noDesign, { "data-design": "" }, openDesign],
+          ] as const
+        ).map(([icon, title, sub, off, mark, run]) => (
+          <button key={icon} className={`${CARD} bg-[var(--color-wash)]`} {...mark} aria-disabled={off || undefined} style={off ? { opacity: 0.45 } : undefined} onClick={run}>
+            <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-inv text-on-inv">
+              <Icon name={icon} size={18} />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-sm font-medium">{title}</span>
+              <span className="mt-0.5 block text-[11px] text-[var(--color-mute)]">{sub}</span>
+            </span>
+          </button>
+        ))}
         {!lentOut && (
           <div className={`${CARD} flex-wrap bg-[var(--color-wash)]`}>
             <button className="flex min-w-0 flex-1 basis-56 items-start gap-3 text-start focus-visible:outline-2 focus-visible:outline-accent-ink" data-free onClick={() => free()}>

@@ -233,8 +233,8 @@ export class Analysis {
     const two = (id: string, kind: AnyKind, label: string, a: string, b: string, el = id, el2?: string) =>
       this.part(id, kind, label, "", [a, b], { into: el2 ? [[[el, 1], [el2, 1]], [[el, -1], [el2, -1]]] : [[[el, 1]], [[el, -1]]] });
     two("spk", "SPK", "Speaker", "tr:spk.p", "tr:spk.n");
-    two("dvm.v", "VM", "DVM", "tr:dvm.v", "tr:dvm.com", "dvm.r");
-    two("dvm.a", "AMM", "DVM", "tr:dvm.a", "tr:dvm.com", "dvm.am");
+    two("dvm.v", "VM", "DC VOLTAGE meter", "tr:dvm.v", "tr:dvm.com", "dvm.r");
+    two("dvm.a", "AMM", "DC VOLTAGE meter", "tr:dvm.a", "tr:dvm.com", "dvm.am");
     two("m1", "VM", "DC V", "tr:m1.p", "tr:m1.n", "m1.r");
     two("m2", "AMM", "DC mA", "tr:m2.p", "tr:m2.n", "m2.am");
     two("m2.1a", "AMM", "DC 1A", "tr:m2.p1a", "tr:m2.n", "m2.am1");

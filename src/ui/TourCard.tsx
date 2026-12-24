@@ -136,17 +136,17 @@ const STEPS: Step[] = [
   {
     id: "views",
     title: { en: "Look inside the circuit", ar: "النظر داخل الدائرة" },
-    say: { en: "Press X-ray: every point takes a colour by its voltage. Schematic draws the circuit that you have really wired. Guide me looks at your circuit and helps as far as you ask.", ar: "اضغط «الرؤية السينية»: تأخذ كل نقطة لونًا بحسب جهدها. و«المخطط» يرسم الدائرة التي وصّلتها فعلًا. و«أرشدني» ينظر إلى دائرتك ويساعدك بقدر ما تطلب." },
-    touch: { en: "Press X-ray: every point takes a colour by its voltage. Circuit draws what you have really wired. Guide me, under More, looks at your circuit and helps as far as you ask.", ar: "اضغط «سينية»: تأخذ كل نقطة لونًا بحسب جهدها. و«المخطط» يرسم ما وصّلته فعلًا. و«أرشدني» في «المزيد» ينظر إلى دائرتك ويساعدك بقدر ما تطلب." },
-    marks: ['[data-tour="xray"]'],
+    say: { en: "Press Inside View. It draws the circuit that you have really wired, and gives every point a colour by its voltage, on the drawing and on the bench. One switch changes the colours to current. Tap a part to read its values.", ar: "اضغط «داخل الدائرة». يرسم لك الدائرة التي وصّلتها فعلًا، ويعطي كل نقطة لونًا بحسب جهدها على الرسم وعلى الطاولة. ومفتاح واحد يحوّل الألوان إلى التيار. اضغط أي قطعة لترى قيمها." },
+    touch: { en: "Press Inside. It draws the circuit that you have really wired, and gives every point a colour by its voltage, on the drawing and on the bench. One switch changes the colours to current. Tap a part to read its values.", ar: "اضغط «الداخل». يرسم لك الدائرة التي وصّلتها فعلًا، ويعطي كل نقطة لونًا بحسب جهدها على الرسم وعلى الطاولة. ومفتاح واحد يحوّل الألوان إلى التيار. اضغط أي قطعة لترى قيمها." },
+    marks: ['[data-tour="inside"]'],
     done: () => useUi.getState().insight || useUi.getState().schematic,
-    leave: () => (useUi.getState().setInsight(false), useUi.getState().setSchematic(false)),
+    leave: () => useUi.getState().setInside(false),
   },
   {
     id: "saves",
     title: { en: "Keep your work", ar: "حفظ عملك" },
     say: { en: "What you do stays in this browser by itself. Open Saved work to keep separate copies, or a file to carry to another device.", ar: "ما تفعله يبقى في هذا المتصفح من تلقاء نفسه. افتح «الأعمال المحفوظة» لحفظ نسخ مستقلة، أو ملف تنقله إلى جهاز آخر." },
-    touch: { en: "What you do stays in this browser by itself. Open Saves to keep separate copies, or a file to carry to another device.", ar: "ما تفعله يبقى في هذا المتصفح من تلقاء نفسه. افتح «الحفظ» لحفظ نسخ مستقلة، أو ملف تنقله إلى جهاز آخر." },
+    touch: { en: "What you do stays in this browser by itself. Open Saved to keep separate copies, or a file to carry to another device.", ar: "ما تفعله يبقى في هذا المتصفح من تلقاء نفسه. افتح «المحفوظ» لحفظ نسخ مستقلة، أو ملف تنقله إلى جهاز آخر." },
     marks: ['[data-tour="saves"]'],
     done: (s) => s.panel === "saves",
     leave: closePanel,
@@ -154,7 +154,7 @@ const STEPS: Step[] = [
   {
     id: "end",
     title: { en: "That is all", ar: "هذا كل شيء" },
-    say: { en: "Your own bench comes back now. This tour is always there under Help (?).", ar: "ستعود الآن طاولتك أنت. وهذه الجولة متاحة دائمًا في المساعدة (؟)." },
+    say: { en: "Your own bench comes back now. This tour is always there under Help.", ar: "ستعود الآن طاولتك أنت. وهذه الجولة متاحة دائمًا في «المساعدة»." },
     view: "seat",
   },
 ];
@@ -194,9 +194,7 @@ export function TourCard() {
   useEffect(() => {
     const u = useUi.getState();
     useUi.setState({ guide: false, mark: null });
-    if (u.insight) u.setInsight(false);
-    if (u.flow) u.setFlow(false);
-    if (u.schematic) u.setSchematic(false);
+    u.setInside(false);
     closePanel();
     useBench.getState().borrowBench("tour", practice(useBench.getState().labMode));
     // another borrower (a challenge) took the table

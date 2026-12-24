@@ -490,7 +490,7 @@ export const EXPERIMENTS: ExperimentDef[] = [
       {
         title: { en: "Measure IB, IC, IE (NPN Q2, Fig. 4.3)", ar: "قياس IB و IC و IE (NPN Q2، الشكل 4.3)" },
         text: {
-          en: "+12V of the KL-21001 to the module's +12V supply socket. Patch the KL-21001 VR2 (10KΩ) into A, B, C of block a and clip B to the socket beside it. Multimeter 1 (μA) from there to R1 (IB); the DC CURRENT METER of the main unit from R3 (1K) to the Q2 collector (IC); multimeter 2 (mA) from the Q2 emitter to the GND rail (IE). DC VOLTAGE (digital) across C–E. Adjust VR2 for IB = 10 … 50 μA (Table 1).",
+          en: "+12V of the KL-21001 to the module's +12V supply socket. Patch the KL-21001 VR2 (10KΩ) into A, B, C of block a and clip B to the socket beside it. Multimeter 1 (μA) from there to R1 (IB); the DC CURRENT METER of the main unit from R3 (1K) to the Q2 collector (IC); multimeter 2 (mA) from the Q2 emitter to the GND rail (IE). DC VOLTAGE meter across C–E. Adjust VR2 for IB = 10 … 50 μA (Table 1).",
           ar: "وصّل +12V من جهاز KL-21001 إلى مقبس +12V في صف التغذية للبورد. اربط VR2 (10KΩ) من جهاز KL-21001 بالمقابس A و B و C في block a، واربط B بمشبك مع المقبس المجاور. الملتيميتر 1 (μA) من هناك إلى R1 (IB)، ومقياس التيار المستمر للجهاز من R3 (1K) إلى جامع Q2 (IC)، والملتيميتر 2 (mA) من باعث Q2 إلى خط الأرضي (IE). الفولتميتر الرقمي بين C و E. اضبط VR2 ليكون IB = 10 … 50 μA (الجدول 1).",
         },
         wires: [
@@ -1062,7 +1062,7 @@ function rewire(base: StepDef, swaps: [string, string, W | null][], add: W[] = [
   addStep("ex1", "3.4 LED characteristic", {
     title: { en: "3.4 LED reverse bias (Table 1.6)", ar: "3.4 الثنائي الضوئي بانحياز عكسي (الجدول 1.6)" },
     text: {
-      en: "Turn off and re-locate the connections so the LED is reverse biased: VR3 now works as a voltage divider — A to the R2 side (VR place), C to the GND socket of block e and the wiper B to the CR4 cathode. Multimeter (μA) from the CR4 anode to the bottom bar, bar to GND. DC VOLTAGE meter across CR4 (red on the cathode). Turn VR3 for VR = 1 … 5 V (Table 1.6). The LED stays dark and the current is tiny: the multimeter mostly reads the ≈ 0.1 μA per volt drawn by the 10 MΩ DC voltmeter.",
+      en: "Turn off and re-locate the connections so the LED is reverse biased: VR3 now works as a voltage divider — A to the R2 side (VR place), C to the GND socket of block e and the wiper B to the CR4 cathode. Multimeter (μA) from the CR4 anode to the bottom bar, bar to GND. DC VOLTAGE meter across CR4 (red on the cathode). Turn VR3 for VR = 1 … 5 V (Table 1.6). The LED stays dark and the current is tiny: the multimeter mostly reads the ≈ 0.1 μA per volt drawn by the 10 MΩ DC VOLTAGE meter.",
       ar: "أطفئ الأجهزة وأعد ترتيب التوصيلات ليكون الثنائي بانحياز عكسي: تعمل VR3 الآن كمقسم جهد — A إلى جهة R2 (مكان VR)، و C إلى مقبس الأرضي في block e، والطرف الأوسط B إلى كاثود CR4. الملتيميتر (μA) من أنود CR4 إلى القضيب السفلي، والقضيب إلى الأرضي. مقياس الفولتية الرقمي على طرفي CR4 (الأحمر على الكاثود). دوّر VR3 لتكون VR = 1 … 5V (الجدول 1.6). يبقى الثنائي مطفأً والتيار ضئيل جداً: يقرأ الملتيميتر غالباً ≈ 0.1μA لكل فولت يسحبها مقياس الفولتية (10MΩ).",
     },
     wires: [

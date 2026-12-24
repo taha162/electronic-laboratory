@@ -13,9 +13,10 @@ interface UiState {
   viewCmd: { name: string; t: number } | null;
   /** first frame drawn */
   ready: boolean;
-  /** "X-ray": show node voltages on every connected socket */
+  // the Inside View: the bench coloured by its voltages or by its currents, one of the two, beside the drawing of the circuit
+  /** the voltage of every point */
   insight: boolean;
-  /** show the current in every cord, printed line and component */
+  /** the current in every cord, printed line and component */
   flow: boolean;
   /** the live schematic is open beside the bench */
   schematic: boolean;
@@ -48,6 +49,7 @@ interface UiState {
   setInsight(v: boolean): void;
   setFlow(v: boolean): void;
   setSchematic(v: boolean): void;
+  setInside(v: boolean): void;
   setInspect(v: boolean): void;
   setGuide(v: boolean): void;
   setPartsOpen(v: boolean): void;
@@ -76,9 +78,10 @@ export const useUi = create<UiState>((set) => ({
   setCtrl: (ctrl) => set({ ctrl }),
   view: (name) => set({ viewCmd: { name, t: Date.now() } }),
   setReady: (ready) => set({ ready }),
-  setInsight: (insight) => set((s) => (s.veil && insight ? {} : { insight, inspect: s.inspect && (insight || s.flow || s.schematic), partsOpen: s.partsOpen && !insight })),
-  setFlow: (flow) => set((s) => (s.veil && flow ? {} : { flow, inspect: s.inspect && (flow || s.insight || s.schematic), partsOpen: s.partsOpen && !flow })),
+  setInsight: (insight) => set((s) => (s.veil && insight ? {} : { insight, flow: s.flow && !insight, inspect: s.inspect && (insight || s.flow || s.schematic), partsOpen: s.partsOpen && !insight })),
+  setFlow: (flow) => set((s) => (s.veil && flow ? {} : { flow, insight: s.insight && !flow, inspect: s.inspect && (flow || s.insight || s.schematic), partsOpen: s.partsOpen && !flow })),
   setSchematic: (schematic) => set((s) => (s.veil && schematic ? {} : { schematic, inspect: s.inspect && (schematic || s.insight || s.flow), partsOpen: s.partsOpen && !schematic })),
+  setInside: (on) => set((s) => (s.veil && on ? {} : on ? { schematic: true, insight: !s.flow, partsOpen: false } : { schematic: false, insight: false, flow: false, inspect: false })),
   setInspect: (inspect) => set((s) => (s.veil && inspect ? {} : { inspect })),
   setGuide: (guide) => set((s) => (s.veil && guide ? {} : { guide })),
   setPartsOpen: (partsOpen) => set({ partsOpen }),

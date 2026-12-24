@@ -1,8 +1,8 @@
 "use client";
 /**
- * The analysis tools beside the bench: what to show (voltage, current, schematic), which quantity of
- * a varying circuit, the legends, the schematic itself (or the same values as tables) and the
- * inspector. Docked at the start side; on an upright phone above the bottom bar.
+ * The Inside View beside the bench: the drawing of the circuit that is really wired (or the same values as tables), one
+ * switch that colours it and the bench by voltage or by current, which quantity of a varying circuit, the legends, and
+ * the values of the part, point or cord that was tapped. Docked at the start side; on an upright phone above the bottom bar.
  */
 import { useEffect, useState } from "react";
 import { useBench } from "@/store/bench";
@@ -205,7 +205,8 @@ function Tables({ an }: { an: Analysis | null }) {
 
 export function AnalysisDock() {
   const { t, dir } = useT();
-  const { phone, landscape } = usePhone();
+  const { phone, landscape, narrow } = usePhone();
+  const caps = phone || narrow;
   const xray = useUi((s) => s.insight),
     flow = useUi((s) => s.flow),
     open = useUi((s) => s.schematic),
@@ -247,29 +248,37 @@ export function AnalysisDock() {
   const tools = (
     [
       ["schematic", "schematic", open, () => U.setSchematic(!open), "schematicTip"],
-      ["xrayV", "xray", xray, () => U.setInsight(!xray), "insightTip"],
-      ["flowI", "flow", flow, () => U.setFlow(!flow), "flowTip"],
       ["inspect", "inspect", inspect, () => U.setInspect(!inspect), "inspectTip"],
     ] as const
-  )
-    // on a phone on its side the first two stand in the bar beside this sheet anyway
-    .filter(([k]) => words || (k !== "schematic" && k !== "xrayV"))
-    .map(([k, icon, active, run, tip]) => (
-    <button key={k} className={phone ? `btn key-cap shrink-0 ${words ? "" : "!min-w-[2.75rem]"}` : `btn ${active ? "" : "btn-ghost"} shrink-0 !px-2.5`} data-on={active} aria-pressed={active} aria-label={t(k)} title={t(tip)} onClick={run}>
+  ).map(([k, icon, active, run, tip]) => (
+    <button key={k} data-tool={k} className={caps ? `btn key-cap shrink-0 ${words ? "" : "!min-w-[2.75rem]"}` : `btn ${active ? "" : "btn-ghost"} shrink-0 !px-2.5`} data-on={active} aria-pressed={active} aria-label={t(k)} title={t(tip)} onClick={run}>
       <Icon name={icon} size={17} />
       {words && <span>{t(k)}</span>}
     </button>
   ));
+  const colours = (
+    <div role="radiogroup" aria-label={t("colours")} data-colours className="flex shrink-0 rounded-[0.7rem] bg-[var(--color-wash)] p-0.5">
+      {(
+        [
+          ["xrayV", "xray", xray, () => U.setInsight(true), "insightTip"],
+          ["flowI", "flow", flow, () => U.setFlow(true), "flowTip"],
+        ] as const
+      ).map(([k, icon, active, run, tip]) => (
+        <button key={k} role="radio" aria-checked={active} data-on={active} data-colour={k} className="btn slim" aria-label={t(k)} title={t(tip)} onClick={run}>
+          {(!words || !caps) && <Icon name={icon} size={17} />}
+          {words && <span>{t(k)}</span>}
+        </button>
+      ))}
+    </div>
+  );
   const drawer = breadboard && (
-    <button className={phone ? `btn key-cap shrink-0 ${words ? "" : "!min-w-[2.75rem]"}` : "btn btn-ghost shrink-0 !px-2.5"} aria-label={t("parts")} title={t("parts")} onClick={() => U.setPartsOpen(true)}>
+    <button className={caps ? `btn key-cap shrink-0 ${words ? "" : "!min-w-[2.75rem]"}` : "btn btn-ghost shrink-0 !px-2.5"} aria-label={t("parts")} title={t("parts")} onClick={() => U.setPartsOpen(true)}>
       <Icon name="part" size={17} />
       {words && <span>{t("parts")}</span>}
     </button>
   );
   const close = () => {
-    U.setInsight(false);
-    U.setFlow(false);
-    U.setSchematic(false);
+    U.setInside(false);
     useLive.getState().select(null);
   };
   const end = (
@@ -312,18 +321,22 @@ export function AnalysisDock() {
   );
   const inspector = sel && <Inspector an={an} path={path} />;
   return (
-    <section data-analysis-dock data-circuit={an ? circuitVersion(an.built.snap) : ""} aria-label={t("analysis")} dir={dir} className={`glass pointer-events-auto absolute z-10 flex flex-col overflow-hidden rounded-[1.1rem] ${place}`}>
+    <section data-analysis-dock data-circuit={an ? circuitVersion(an.built.snap) : ""} aria-label={t("inside")} dir={dir} className={`glass pointer-events-auto absolute z-10 flex flex-col overflow-hidden rounded-[1.1rem] ${place}`}>
       {upright || (open && !phone) ? (
         <>
-          <div className="no-bar flex shrink-0 items-center gap-1 overflow-x-auto p-1.5">
-            {tools}
-            {drawer}
+          <div className="flex shrink-0 items-center p-1.5">
+            <div className="no-bar flex min-w-0 flex-1 items-center gap-1 overflow-x-auto">
+              {colours}
+              {tools}
+              {drawer}
+            </div>
             {end}
           </div>
           <div className="flex shrink-0 flex-wrap items-center gap-1.5 px-2 pb-1.5">{values}</div>
         </>
       ) : (
         <div className={`flex shrink-0 items-center gap-1 p-1.5 ${phone ? "no-bar overflow-x-auto" : "flex-wrap"}`}>
+          {colours}
           {tools}
           {drawer}
           {values}

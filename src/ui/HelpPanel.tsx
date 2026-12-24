@@ -5,14 +5,13 @@ import { Panel } from "./Panel";
 import { Icon } from "./icons";
 import { useT } from "./i18n";
 import { useOffline } from "./offline";
-import { useTheme, type ThemeChoice } from "./theme";
 import { startTour } from "./tourStore";
-
-const LOOKS: ThemeChoice[] = ["auto", "light", "dark"];
+import { useUi } from "./uiState";
+import { usePhone } from "./usePhone";
 
 export function HelpPanel() {
   const { t, tl } = useT();
-  const { choice, choose } = useTheme();
+  const { phone } = usePhone();
   const { state, online, installed, install } = useOffline();
   // a challenge keeps the table as it is
   const hunting = useBench((s) => s.stash?.by === "hunt");
@@ -23,16 +22,12 @@ export function HelpPanel() {
       </button>
       <p className="text-[12px] leading-relaxed text-[var(--color-mute)]">{t(hunting ? "tourNotNow" : "tourAbout")}</p>
 
-      <h3 className="sec" id="look">
-        {t("look")}
-      </h3>
-      <div role="radiogroup" aria-labelledby="look" className="grid grid-cols-3 gap-1 rounded-xl bg-[var(--color-wash)] p-1">
-        {LOOKS.map((x) => (
-          <button key={x} role="radio" aria-checked={choice === x} data-look={x} data-on={choice === x} className="btn min-h-11 justify-center" onClick={() => choose(x)}>
-            {t(`look_${x}`)}
-          </button>
-        ))}
-      </div>
+      {!hunting && (
+        <button className="btn mt-3 w-full" data-guide onClick={() => (useUi.getState().setGuide(true), phone && useBench.getState().setPanel("none"))}>
+          <Icon name="target" size={16} /> {t("guide")}
+        </button>
+      )}
+      {!hunting && <p className="mt-1.5 text-[12px] leading-relaxed text-[var(--color-mute)]">{t("guideTip")}</p>}
 
       <h3 className="sec">{t("howTo")}</h3>
       <ul className="flex flex-col gap-2 text-[13px] leading-relaxed">

@@ -44,12 +44,12 @@ An independent usability audit of commit `14f7bfc` listed 26 faults of the inter
 | 12 four stages | done |
 | 13 finding the way | done |
 | 14 the first reading in nine clicks | done |
-| 15 the top bar | open |
-| 16 the bottom bar | open |
-| 17 one button for help | open |
-| 18 one name for one thing | open |
-| 19 every socket has its own name | open |
-| 20 solver details leave the bench | open |
+| 15 the top bar | done |
+| 16 the bottom bar | done |
+| 17 one button for help | done |
+| 18 one name for one thing | done |
+| 19 every socket has its own name | done |
+| 20 solver details leave the bench | done |
 | 21 addresses | open |
 | 22 text size | open |
 | 23 the first screen as a dialog | open |
@@ -79,6 +79,18 @@ An independent usability audit of commit `14f7bfc` listed 26 faults of the inter
 - **Four stages.** Prepare, Do, Analyze, Report. The names of the seven old ones are read as the four new ones (`WAS` in `work.ts`), so older files open at the right page; saves are format 5.
 - **Finding the way.** A circuit opens at its first unfinished stage (`firstStage`). One line says *Circuit 2 of 5 · Step 1 of 2*; the counters of the top bar and of the step buttons are gone. *Experiments* stands in the head of every stage. The circuits of Experiment 2 stand in four groups.
 - **First reading.** Entering opens the list, with *Continue where you stopped* and, on the first visit, the tour. A new experiment opens at its first circuit. `offers.ts` knows which reading belongs in which cell; when exactly one empty cell fits, one button saves it, and the values of a row together. In the browser check the first reading of Experiment 1 takes 9 presses wired by hand (five of them lab work) and 7 with *Wire it for me*. `tests/offers.test.ts` compares every offer with what a careful student writes, in all tables.
+
+### Phase 4: fewer, clearer controls
+
+**Rule for later stages: a new feature goes into one of the six places of the top bar (Experiments, Inside View, Saved work, Help, More, or the panel of the step), never onto a bar of its own. The top bar stays at 6 buttons and the bottom bar at 8; `bars` in `tests/browser/clarity.mjs` counts them.**
+
+- **Top bar.** Experiments, Inside View, Saved work, Help, More, language; each has a word at every size. Fault Hunt, the design page and the free bench with its board list stand at the end of the list of experiments. More holds the lab mode, the instruments, the account, the shared bench, the appearance and the sound.
+- **Inside View.** Schematic, X-ray and current were three buttons and could disagree. It is one view with one switch, voltage or current, for the drawing and the bench. A tapped part of the board shows its values, and from there the Physics Microscope opens; sockets still take cords. *Inspect* stays for reading sockets and cords.
+- **Bottom bar.** Undo, Redo, Clear, wire colour, Power, Whole bench, Board, Instruments. The seven views are the menu of Instruments.
+- **Help with this step.** A hint, what you should see, explain this reading, wire it for me, in that order. An entry that has nothing to say in a step (29 of the 58 have an expected picture) is left out. *Guide me* without a step is on the Help page.
+- **Names.** The red meter is the *DC VOLTAGE meter* (مقياس الفولتية الرقمي) everywhere, as its panel and the step texts have it. The button and the page it opens are both *Lab mode*.
+- **Sockets.** Sockets that would share a name are numbered in reading order: *socket 2 near CR1*. `tests/access.test.ts` compares all names of every board with the trainer, in both languages. The name shows under the mouse and when a socket is picked.
+- **Solver.** Equations, steps and time stand at the foot of the Instruments page; the bench speaks only when something is wrong or takes long.
 
 
 # V2

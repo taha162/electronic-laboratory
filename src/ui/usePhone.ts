@@ -20,10 +20,12 @@ export function useRoomy() {
   return s;
 }
 
+/** `narrow`: a phone or an upright tablet, where the words of the two bars stand under their icons */
+const screenNow = () => ({ phone: isPhoneScreen(), landscape: typeof window !== "undefined" && window.innerWidth > window.innerHeight, narrow: typeof window !== "undefined" && window.innerWidth < 1024 });
 export function usePhone() {
-  const [s, setS] = useState(() => ({ phone: isPhoneScreen(), landscape: typeof window !== "undefined" && window.innerWidth > window.innerHeight }));
+  const [s, setS] = useState(screenNow);
   useEffect(() => {
-    const f = () => setS({ phone: isPhoneScreen(), landscape: window.innerWidth > window.innerHeight });
+    const f = () => setS(screenNow());
     f();
     window.addEventListener("resize", f);
     window.addEventListener("orientationchange", f);

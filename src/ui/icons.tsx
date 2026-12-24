@@ -22,6 +22,13 @@ const P: Record<string, ReactNode> = {
       <path d="M4 13.5l1.6-3.2h2.2M20 13.5l-1.6-3.2h-2.2M4 13.5V19a1.5 1.5 0 0 0 1.5 1.5h13A1.5 1.5 0 0 0 20 19v-5.5h-4.6a3.4 3.4 0 0 1-6.8 0z" />
     </>
   ),
+  // the other language: a globe
+  lang: (
+    <>
+      <circle cx="12" cy="12" r="8.7" />
+      <path d="M3.5 12h17M12 3.3c2.6 2.5 3.8 5.4 3.8 8.7s-1.2 6.2-3.8 8.7c-2.6-2.5-3.8-5.4-3.8-8.7S9.4 5.8 12 3.3z" />
+    </>
+  ),
   // X-ray: scope screen with a live trace and a node dot
   xray: (
     <>

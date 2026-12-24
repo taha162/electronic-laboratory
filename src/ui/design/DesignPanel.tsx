@@ -377,7 +377,7 @@ function OnBench() {
         ))}
       </ul>
       <div className="mt-3 flex flex-wrap gap-2">
-        <button className="btn min-h-11" onClick={() => useUi.getState().setSchematic(true)}>
+        <button className="btn min-h-11" onClick={() => useUi.getState().setInside(true)}>
           <Icon name="schematic" size={17} /> {w("schematic")}
         </button>
         <button className="btn min-h-11" onClick={() => openMicro(parts.some((p) => p.id === "Q1") ? "u.Q1" : `u.${parts[0]?.id}`)} disabled={!parts.length}>

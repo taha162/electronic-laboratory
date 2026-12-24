@@ -33,7 +33,7 @@ export function instrumentReadings(): { ready: boolean; list: LiveReading[] } {
   if (b.leads["dmm.v"] && b.leads["dmm.com"]) add(meter("dmm", ar ? "ملتيميتر 1" : "DMM 1", s.readings.dmm, real));
   if (b.leads["dmm2.v"] && b.leads["dmm2.com"]) add(meter("dmm2", ar ? "ملتيميتر 2" : "DMM 2", s.readings.dmm2, real));
   const d = readDvm(s.readings, b.knobs, b.power);
-  if (d.text && wired("tr:dvm.")) add({ from: "dvm", name: ar ? "المقياس الرقمي للجهاز" : "KL-21001 meter", dim: d.unit === "mA" ? "A" : "V", unit: d.unit, text: d.text, value: Number(d.text) * K[d.unit], volt: "", ...(real ? { err: ((d.unit === "mA" ? 0.01 : 0.005) * Math.abs(Number(d.text)) + 10 ** -(d.text.split(".")[1]?.length ?? 0)) * K[d.unit] } : {}) });
+  if (d.text && wired("tr:dvm.")) add({ from: "dvm", name: ar ? "مقياس الفولتية الرقمي" : "DC VOLTAGE meter", dim: d.unit === "mA" ? "A" : "V", unit: d.unit, text: d.text, value: Number(d.text) * K[d.unit], volt: "", ...(real ? { err: ((d.unit === "mA" ? 0.01 : 0.005) * Math.abs(Number(d.text)) + 10 ** -(d.text.split(".")[1]?.length ?? 0)) * K[d.unit] } : {}) });
   // a needle against its stop is not a reading
   const m2 = s.readings.meters.m2;
   if (wired("tr:m2.") && m2 >= 0 && m2 <= 100) add({ from: "m2", name: ar ? "مقياس mA" : "mA meter", dim: "A", unit: "mA", text: m2.toFixed(1), value: +m2.toFixed(1) / 1e3, ...(real ? { err: (0.025 * m2 + 0.5) / 1e3 } : {}) });

@@ -239,8 +239,9 @@ async function guide(kind, lang) {
   const tag = `${kind}/${lang} guide`;
   await ready(page);
   await lab(page, (l) => { const b = window.__lab.bench.getState(); b.setLang(l); }, lang);
-  if (kind === "phone") await page.locator("button").filter({ hasText: /(المزيد|More)\s*$/ }).tap();
-  await page.locator('[data-tour="guide"]')[LAST[kind]]();
+  await page.locator('[data-tour="help"]')[LAST[kind]]();
+  await page.locator("[data-guide]")[LAST[kind]]();
+  await lab(page, () => window.__lab.bench.getState().setPanel("none"));
   const key = () => page.getAttribute("[data-issue]", "data-issue");
   const go = (sel) => page.locator(sel).first()[LAST[kind]]();
   const is = async (start) => { const ok = await soon(async () => ((await key()) ?? "").startsWith(start)); check(ok, `${tag}: ${start}`, await key()); };
@@ -304,6 +305,11 @@ async function guide(kind, lang) {
   await ctx.close();
 }
 
+/** the design page, from the list of the experiments */
+async function toDesign(page) {
+  await lab(page, () => (window.__lab.ui.setState({ expList: true }), window.__lab.bench.setState({ panel: "experiment" })));
+  await page.locator("[data-design]").click();
+}
 /** the introduction: offered once, done by hand, left at any time, taken again */
 async function tour(kind, lang) {
   const { ctx, page, problems } = await open(kind, { enter: false });
@@ -341,7 +347,7 @@ async function tour(kind, lang) {
   await step("scope", () => press(page, kind, "[data-scope-screen]"));
   await step("trace", () => go("[data-tdiv] button"));
   await step("experiments", () => go('[data-tour="experiments"]'));
-  await step("views", () => go('[data-tour="xray"]'));
+  await step("views", () => go('[data-tour="inside"]'));
   await step("saves", () => go('[data-tour="saves"]'));
   check(done.length === 10 && done.every((x) => x[1] && x[2]), `${tag}: every step is done by hand and seen by the card`, done);
   await go("[data-tour-end]");
@@ -391,11 +397,16 @@ async function hands(kind) {
   check((await lab(page, () => window.__lab.sim.getState().readings.overload.length)) === 0, `${kind}: and the overload is gone`);
 
   if (kind === "desktop") {
-    const over = await page.evaluate(() => {
-      const s = [...document.querySelectorAll("div")].filter((d) => /MNA \d/.test(d.textContent) && !d.querySelector("div"))[0].getBoundingClientRect();
-      return [...document.querySelectorAll("button, select")].filter((b) => { const r = b.getBoundingClientRect(); return r.width && r.left < s.right && r.right > s.left && r.top < s.bottom && r.bottom > s.top; }).length;
+    // the line speaks while a cord is in the hand
+    await lab(page, () => window.__lab.bench.getState().clickJack("tr:vr1.a"));
+    const line = page.locator("[data-picked]");
+    await line.waitFor();
+    const over = await line.evaluate((e) => {
+      const s = e.getBoundingClientRect();
+      return [...document.querySelectorAll("button, select")].filter((b) => !e.contains(b)).filter((b) => { const r = b.getBoundingClientRect(); return r.width && r.left < s.right && r.right > s.left && r.top < s.bottom && r.bottom > s.top; }).length;
     });
-    check(!over, "desktop: the solver's status line covers no control", over);
+    check(!over, "desktop: the status line covers no control", over);
+    await lab(page, () => window.__lab.bench.getState().cancel());
   }
 
   // the multimeter's red lead alone reads nothing; with COM it reads the supply
@@ -601,7 +612,7 @@ async function views(kind, lang) {
 
   await step("ex2", 2);
   check((await page.locator("[data-live2d], [data-analysis-dock]").count()) === 0, `${say}: with the views off the bench looks as ever`);
-  await page.getByRole("button", { name: T("Schematic", "المخطط"), exact: true }).first().click();
+  await page.locator("[data-inside]").click();
   await page.locator("[data-schematic] svg").waitFor();
   await page.waitForTimeout(500);
 
@@ -632,9 +643,12 @@ async function views(kind, lang) {
   check((await lab(page, () => window.__lab.live.getState().sel?.kind)) === "wire", `${say}: a cord selected on the bench is selected in the schematic`);
   await lab(page, () => window.__lab.live.getState().select(null));
 
-  // voltages and currents: RMS first, without direction; then the mean, with it
-  await press("Voltage", "الجهد");
-  await press("Current", "التيار");
+  // one switch: voltages or currents, on the drawing and on the bench
+  const by = () => lab(page, () => { const u = window.__lab.ui.getState(); return [u.insight, u.flow, document.querySelectorAll("[data-colours] [aria-checked=true]").length].join(); });
+  check((await by()) === "true,false,1", `${say}: the view opens coloured by voltage`, await by());
+  await page.getByRole("radio", { name: T("Current", "التيار"), exact: true }).click();
+  check((await by()) === "false,true,1", `${say}: one press colours it by current instead`, await by());
+  // currents: RMS first, without direction; then the mean, with it
   await page.waitForTimeout(200);
   check((await page.locator("[data-flow]").count()) === 0 && (await page.getByRole("radio", { name: "RMS" }).getAttribute("aria-checked")) === "true", `${say}: a varying circuit starts with RMS, which shows no direction`);
   await page.getByRole("radio", { name: T("DC mean", "المتوسط DC") }).click();
@@ -675,6 +689,7 @@ async function views(kind, lang) {
   check(!t.txt.includes("VR4") || !t.txt.includes("Q1"), `${say}: another board leaves nothing of the last circuit`, t);
 
   // every step: it opens, it fits, its buttons are named and large enough for a finger
+  await page.getByRole("radio", { name: T("Voltage", "الجهد"), exact: true }).click();
   const bad = [];
   const steps = await lab(page, () => window.__lab.EXPERIMENTS.flatMap((e) => e.steps.map((_, i) => [e.id, i])));
   for (const [id, i] of steps.filter((_, k) => k % 3 === (lang === "en" ? 0 : 1))) {
@@ -768,7 +783,7 @@ async function instruments(kind, lang) {
     b.setDmmMode("dcv"), b.attachLead("dmm.v", "tr:ps.p12"), b.attachLead("dmm.com", "tr:ps.gnd");
   });
   await settled(page);
-  await tab("Mode", "الوضع");
+  await tab("Lab mode", "وضع المختبر");
   const kept = () => lab(page, () => { const b = window.__lab.bench.getState(); return JSON.stringify([b.wires, b.leads, b.knobs, b.results]); });
   const before = await kept();
   await page.locator('[data-mode="real"]').click();
@@ -1243,11 +1258,13 @@ async function keys(lang) {
   await lab(page, (l) => window.__lab.bench.getState().setLang(l), lang);
   const say = `keyboard ${lang}:`;
   // in Arabic a number stays with its word: "MNA 6×6 · 120 steps · 9 ms", not "120 9 steps · ms"
-  check(await soon(() => lab(page, () => {
+  await lab(page, () => (window.__lab.ui.setState({ instTab: "meters" }), window.__lab.bench.getState().setPanel("dmm")));
+  check(await soon(() => lab(page, (l) => {
     const steps = document.querySelector("[data-steps]")?.getBoundingClientRect();
     const ms = document.querySelector("[data-steps] ~ bdi")?.getBoundingClientRect();
-    return !!steps && !!ms && steps.width > 0 && steps.right <= ms.left;
-  })), `${say} the pieces of the solver's line stay apart and in order`);
+    return !!steps && !!ms && steps.width > 0 && (l === "ar" ? ms.right <= steps.left : steps.right <= ms.left);
+  }, lang)), `${say} the pieces of the solver's line stay apart and in order`);
+  await lab(page, () => window.__lab.bench.getState().setPanel("none"));
   // every stop of the Tab key is visible and shows where it is
   const dim = [];
   let bench = -1;
@@ -1454,9 +1471,9 @@ async function appearance() {
     version = await lab(page, () => window.__lab.sim.getState().version);
   await page.emulateMedia({ colorScheme: "light" });
   check(await soon(async () => (await now()) === "light"), "appearance: it follows the device while it is open");
-  await lab(page, () => window.__lab.bench.getState().setPanel("help"));
+  await page.locator("[data-more]").click();
   await page.locator('[data-look="dark"]').click();
-  check((await now()) === "dark", "appearance: a choice in Help goes before the device");
+  check((await now()) === "dark", "appearance: a choice under More goes before the device");
   await page.waitForTimeout(300);
   check((await work()) === before && (await lab(page, () => window.__lab.bench.getState().past.length)) === past, "appearance: cords, knobs, readings and results stay as they are");
   check((await lab(page, () => window.__lab.sim.getState().version)) === version, "appearance: nothing is simulated again");
@@ -1478,7 +1495,7 @@ async function still() {
   const { ctx, page } = await open("phone");
   await ready(page);
   await lab(page, () => window.__lab.bench.getState().setPanel("help"));
-  await page.locator("[data-look]").first().waitFor();
+  await page.locator("[data-tour-again]").waitFor();
   const cdp = await ctx.newCDPSession(page);
   const swipe = async (y0, y1) => {
     const at = (y) => [{ x: 195, y }];
@@ -1546,11 +1563,10 @@ async function micro(kind, lang) {
     return JSON.stringify([b.wires, b.leads, b.knobs, b.customParts, b.moduleId, b.experimentId, b.step]);
   });
 
-  // opened from the bar without a part: a list of what is there
+  // opened without a part: a list of what is there
   await step("ex5", 0);
   await lab(page, () => window.__lab.live.getState().select(null));
-  if (!(await page.locator("[data-micro]").count())) await page.locator("[data-more]").click();
-  await page.locator("[data-micro]").first().click();
+  await lab(page, () => window.__lab.bench.getState().setPanel("micro"));
   await page.locator("[data-pick]").first().waitFor();
   check((await page.locator("[data-pick='m.Q1']").count()) === 1, `${say} opens on a list with the transistor of the circuit`);
   await page.locator("[data-pick='m.Q1']").click();
@@ -1719,8 +1735,7 @@ async function design(kind, lang) {
     b.addWire("tr:ps.p5", "tr:vr1.a"); // work of the student's own
   }, lang);
   const openIt = async () => {
-    if (await page.locator("[data-more]").count()) await page.locator("[data-more]").click();
-    await page.locator("[data-design]").click();
+    await toDesign(page);
     await page.locator("[data-design-page]").waitFor();
   };
   const bench = (f) => lab(page, f);
@@ -1856,7 +1871,8 @@ async function design(kind, lang) {
   await lab(page, () => window.__lab.bench.getState().setPanel("hunt"));
   await page.locator("[data-hunt]").first().click();
   await page.waitForFunction(() => window.__lab.bench.getState().stash);
-  if (await page.locator("[data-more]").count()) await page.locator("[data-more]").click();
+  await lab(page, () => window.__lab.bench.getState().setPanel("experiment"));
+  await page.locator("aside h2").first().waitFor();
   check(await soon(() => page.locator("[data-design]").count().then((n) => n === 0)), `${say} during a challenge no design can be made`);
   await lab(page, () => window.__lab.bench.getState().returnBench());
   check((await bench(() => window.__lab.bench.getState().design?.built?.by)) === "Student A", `${say} and it is back afterwards`);
@@ -1868,7 +1884,7 @@ async function nine() {
   const { ctx, page, problems } = await open("desktop");
   await ready(page);
   await lab(page, () => window.__lab.bench.getState().setLang("en"));
-  await page.locator("[data-design]").click();
+  await toDesign(page);
   const wishes = {
     divider: { vs: "9", vo: "3.3", rl: "10k" }, led: { vs: "5" }, lowpass: { fc: "1000" }, highpass: { fc: "300" }, zener: { vs: "12", vo: "5.1", i: "10" },
     half: { i: "5" }, bridge: { i: "20" }, ce: { vs: "12", gain: "30", rl: "10000" }, switch: { vs: "12" },
@@ -1927,6 +1943,8 @@ async function designKeys(lang) {
   const { ctx, page } = await open("desktop");
   await ready(page);
   await lab(page, (l) => window.__lab.bench.getState().setLang(l), lang);
+  await page.locator('[data-tour="experiments"]').focus();
+  await page.keyboard.press("Enter");
   await page.locator("[data-design]").focus();
   await page.keyboard.press("Enter");
   await page.locator("[data-choose=led]").focus();

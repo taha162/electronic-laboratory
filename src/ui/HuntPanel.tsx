@@ -33,7 +33,7 @@ function pointAt(hunt: Hunt) {
   st().setPanel("none");
   const rings = (sels: string[], view: string) => (useUi.setState({ mark: { sels, pair: null, ghost: false } }), u.view(view));
   if (hunt.truth.where.startsWith("m.")) {
-    u.setSchematic(true);
+    u.setInside(true);
     useLive.getState().select(null);
     useLive.getState().select({ kind: "part", id: hunt.truth.where });
   } else if (hunt.truth.where.startsWith("w.")) {

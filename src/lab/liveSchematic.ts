@@ -430,9 +430,9 @@ function stands(id: string): { label: string; value: string; list: Stand[]; id: 
     case "m4.1a":
       return { id, label: id === "m2.1a" ? "DC 1A" : "AC 1A", value: "", list: two("M", `tr:${id.slice(0, 2)}.p1a`, `tr:${id.slice(0, 2)}.n`) };
     case "dvm.v":
-      return { id, label: "DVM", value: "", list: two("M", "tr:dvm.v", "tr:dvm.com") };
+      return { id, label: "DC VOLTAGE", value: "", list: two("M", "tr:dvm.v", "tr:dvm.com") };
     case "dvm.a":
-      return { id, label: "DVM", value: "", list: two("M", "tr:dvm.a", "tr:dvm.com") };
+      return { id, label: "DC VOLTAGE", value: "", list: two("M", "tr:dvm.a", "tr:dvm.com") };
   }
   return null;
 }

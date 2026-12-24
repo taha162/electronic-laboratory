@@ -28,7 +28,7 @@ async function enter(d: Dev, p: Person) {
   await near(d, "[data-open-course]").click();
 }
 async function top(d: Dev, k: string) {
-  if (await d.page.locator("[data-more]").count()) await d.page.locator("[data-more]").click();
+  if (k !== "design") await d.page.locator("[data-more]").click();
   await d.page.locator(`[data-${k}]`).first().click({ force: true });
 }
 const partOf = async (d: Dev, id: string) => {

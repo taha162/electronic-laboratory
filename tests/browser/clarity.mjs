@@ -354,7 +354,114 @@ export function clarity({ open, ready, settled, lab, soon, check }) {
     await ctx.close();
   }
 
+  /** the two bars: how many controls, each with a word, and where everything else went */
+  async function bars(kind, lang) {
+    const say = `${kind}/${lang} bars`;
+    const { ctx, page, problems } = await open(kind);
+    await ready(page);
+    await lab(page, (l) => (window.__lab.bench.getState().setLang(l), window.__lab.bench.getState().addWire("tr:ps.p5", "tr:vr1.a")), lang);
+    await page.waitForTimeout(200);
+    const controls = (sel) => page.evaluate((sel) => [...document.querySelectorAll(`${sel} button, ${sel} select`)].map((e) => { const r = e.getBoundingClientRect(); const w = e.querySelector("span:last-child"); return { word: e.tagName === "SELECT" ? e.selectedOptions[0].text : (w && w.getBoundingClientRect().width > 8 ? w.innerText.trim() : ""), in: r.left >= 0 && r.right <= innerWidth && r.width > 0, h: r.height, w: r.width }; }), sel);
+    const [top, dock] = [await controls("[data-topbar]"), await controls("[data-dock]")];
+    check(top.length === 6 && top.every((x) => x.word && x.in), `${say}: six buttons on top, each with a word`, top);
+    check(dock.length === 8 && dock.every((x) => x.word && x.in), `${say}: eight controls below, each with a word`, dock);
+    if (kind === "phone") check([...top, ...dock].every((x) => x.h >= 43.5 && x.w >= 43.5), `${say}: all large enough for a finger`, [...top, ...dock].filter((x) => x.h < 43.5 || x.w < 43.5));
+    const open_ = (sel) => page.locator(sel).first().click();
+    const panel = () => lab(page, () => window.__lab.bench.getState().panel);
+    const shut = () => lab(page, () => window.__lab.bench.getState().setPanel("none"));
+
+    // More: Esc closes it and the bench keeps what it holds; its pages open
+    await lab(page, () => window.__lab.bench.getState().clickJack("tr:vr2.a"));
+    await open_("[data-more]");
+    check((await page.locator("[data-more-menu] :is([data-lab-mode], [data-instruments], [data-look], [data-sound])").count()) === 6, `${say}: More holds the lab mode, the instruments, the appearance and the sound`);
+    await page.keyboard.press("Escape");
+    check(!(await page.locator("[data-more-menu]").count()) && (await lab(page, () => window.__lab.bench.getState().pending)) === "tr:vr2.a" && (await page.evaluate(() => document.activeElement.hasAttribute("data-more"))), `${say}: Esc closes the menu only`);
+    await lab(page, () => window.__lab.bench.getState().cancel());
+    await open_("[data-more]");
+    const mode = (await page.locator("[data-lab-mode] span").first().innerText()).trim();
+    await open_("[data-lab-mode]");
+    check((await panel()) === "dmm" && (await page.locator("aside h2").innerText()).trim() === mode, `${say}: "${mode}" opens the page of that name`);
+    await shut();
+    await open_("[data-more]");
+    const sound = await lab(page, () => window.__lab.bench.getState().sound);
+    await open_("[data-sound]");
+    check((await lab(page, () => window.__lab.bench.getState().sound)) === !sound, `${say}: the sound is switched there`);
+    await page.locator("[data-more]").click();
+    check(!(await page.locator("[data-more-menu]").count()), `${say}: a second press closes it`);
+
+    // Experiments: the challenge, the design page and the free bench with its boards
+    await lab(page, () => (window.__lab.ui.setState({ expList: true }), window.__lab.bench.setState({ panel: "experiment" })));
+    check((await page.locator("aside [data-open-hunt]").count()) + (await page.locator("aside [data-design]").count()) + (await page.locator("aside [data-free]").count()) + (await page.locator("aside [data-free-board] option").count()) === 8, `${say}: Fault Hunt, the design page and the free bench stand under Experiments`);
+    await shut();
+
+    // the views of the instruments
+    const frame = () => lab(page, () => { const r = document.querySelector('[data-jack="tr:ps.p5"]').getBoundingClientRect(); return [r.x, r.y, r.width].map(Math.round).join(); });
+    await open_("[data-seat]");
+    await page.waitForTimeout(700);
+    const f0 = await frame();
+    await open_("[data-views]");
+    check((await page.locator("[data-dock] [data-view]").count()) === 7, `${say}: the other views are in the menu under Instruments`);
+    await open_('[data-view="dmm"]');
+    await page.waitForTimeout(700);
+    check((await frame()) !== f0 && !(await page.locator("[data-dock] [data-view]").count()), `${say}: one of them goes there and closes the menu`);
+    await open_("[data-seat]");
+    await page.waitForTimeout(700);
+    check((await frame()) === f0, `${say}: Whole bench comes back`, [f0, await frame()]);
+    await open_("[data-palette]");
+    await open_('[data-swatch="blue"]');
+    check((await lab(page, () => window.__lab.bench.getState().wireColor)) === "blue" && !(await page.locator("[data-swatch]").count()), `${say}: a colour is chosen in two presses`);
+
+    // the Inside View: one press for both, and a part leads to the microscope
+    await at(page, "ex1", 2);
+    await shut();
+    await settled(page);
+    await open_("[data-inside]");
+    check(await soon(async () => (await page.locator("[data-schematic] svg").count()) === 1 && (await page.locator("[data-live2d]").count()) === 1), `${say}: Inside View draws the circuit and colours the bench`);
+    const head = await page.locator("[data-analysis-dock]").evaluate((d) => { const box = d.getBoundingClientRect(); return [...d.querySelectorAll("[data-colour], [data-tool], .icon-btn")].filter((e) => { const r = e.getBoundingClientRect(); return r.left < box.left || r.right > box.right; }).map((e) => e.getAttribute("aria-label")); });
+    check(!head.length, `${say}: all its buttons are inside its frame, Close too`, head);
+    if (kind === "phone") await open_('[data-tool="schematic"]');
+    await page.waitForTimeout(700);
+    const n = await lab(page, () => window.__lab.bench.getState().wires.length);
+    // the diode itself, between its two sockets
+    const p = await page.evaluate(() => { const c = (id) => { const r = document.querySelector(`[data-jack="${id}"]`).getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }; const [a, b] = [c("m:a.d1a"), c("m:a.d1k")]; return [0, 1].map((k) => a[k] + (b[k] - a[k]) * 0.62); });
+    {
+      await (kind === "phone" ? page.touchscreen.tap(...p) : page.mouse.click(...p));
+      check(await soon(async () => (await lab(page, () => window.__lab.live.getState().sel?.kind)) === "part"), `${say}: a tapped part of the board shows its values`, [p, await lab(page, () => window.__lab.live.getState().sel)]);
+      check((await lab(page, () => window.__lab.bench.getState().wires.length)) === n && !(await lab(page, () => window.__lab.bench.getState().pending)), `${say}: and nothing is wired by it`);
+      await page.locator("[data-open-micro]").click();
+      check(await soon(() => page.locator("[data-micro-part]").count()), `${say}: and leads to the Physics Microscope`);
+      await shut();
+    }
+    await open_("[data-inside]");
+    check(await soon(async () => !(await page.locator("[data-live2d], [data-analysis-dock]").count())), `${say}: a second press closes all of it`);
+
+    // help with the step, in its order; the figures of the solver are not on the bench
+    await at(page, "ex1", await lab(page, () => window.__lab.EXPERIMENTS[0].steps.findIndex((s) => s.expect)));
+    if (await page.locator("[data-strip]").count()) await page.locator("[data-expand]").click();
+    await open_("[data-help]");
+    const help = await page.locator("[data-help-list] button").evaluateAll((l) => l.map((b) => Object.keys(b.dataset).join()).join(" "));
+    check(help === "hint expect why autowire", `${say}: one button holds the help, in order`, help);
+    check(!/MNA/.test(await page.evaluate(() => document.body.innerText)), `${say}: no solver details on the bench`);
+    await open_("[data-why]");
+    check(/MNA \d+×\d+/.test(await page.locator("[data-solver]").innerText()), `${say}: they are on the instruments page`);
+    await shut();
+    if (kind === "desktop") {
+      // a socket's own name, under the mouse and when it is picked
+      await lab(page, () => window.__lab.bench.getState().clearWires());
+      const jack = page.locator('[data-jack="m:a.m3"]').first();
+      await jack.hover();
+      const plain = (s) => s.replace(/[\u2066-\u2069]/g, "").trim();
+      const tip = plain((await page.locator("[data-tip]").innerText()).split("\n")[0]);
+      await jack.click();
+      const picked = plain(await page.locator("[data-picked] b").innerText());
+      check(/\d (near|قرب) CR2/.test(tip) && tip === picked, `${say}: a socket is called the same when it is pointed at and when it is picked`, [tip, picked]);
+    }
+    check(!problems.length, `${say}: no console errors`, problems.slice(0, 5));
+    await ctx.close();
+  }
+
   return {
+    bars: () => Promise.all([bars("desktop", "ar"), bars("desktop", "en"), bars("phone", "ar"), bars("phone", "en"), bars("tablet", "ar"), bars("tablet", "en")]),
     path: () => Promise.all([first("desktop", "en", true), first("phone", "ar", true), first("phone", "en", false), path("ar"), path("en")]),
     clarity: () => Promise.all([meter("desktop", "en"), meter("desktop", "ar"), list("ar"), list("en")]),
     room: () => Promise.all([clear("ar"), clear("en")]),

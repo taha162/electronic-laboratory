@@ -413,7 +413,7 @@ export function MicroPanel() {
     const U = useUi.getState();
     // beside the page there is room for the drawing only on a wide screen
     if (U.schematic && window.innerWidth < 1180) useBench.getState().setPanel("none");
-    U.setSchematic(true);
+    U.setInside(true);
     useUi.setState({ schematicView: "drawing" });
   };
   return (

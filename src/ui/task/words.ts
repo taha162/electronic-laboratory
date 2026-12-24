@@ -136,7 +136,7 @@ export const T = {
   m_vp: l("with the adjustable supply at {v}", "والمصدر المتغير على {v}"),
   i_dmm: l("multimeter 1", "الملتيميتر 1"),
   i_dmm2: l("multimeter 2", "الملتيميتر 2"),
-  i_dvm: l("the trainer's digital meter", "المقياس الرقمي للجهاز"),
+  i_dvm: l("the DC VOLTAGE meter", "مقياس الفولتية الرقمي"),
   i_m2: l("the trainer's mA meter", "مقياس mA في الجهاز"),
   i_ch1: l("scope channel 1", "القناة 1 للراسم"),
   i_ch2: l("scope channel 2", "القناة 2 للراسم"),

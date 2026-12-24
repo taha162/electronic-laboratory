@@ -131,7 +131,7 @@ export function GuideCard() {
               onClick={() => {
                 const L = useLive.getState(),
                   [a, b] = issue.points!;
-                useUi.getState().setSchematic(true);
+                useUi.getState().setInside(true);
                 L.select(null);
                 L.select(a);
                 if (b) (L.setPicking(true), L.select(b));

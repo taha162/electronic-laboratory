@@ -192,7 +192,13 @@ body {
 }
 
 /* a floating sheet: opaque (no backdrop blur, which phones redraw on every frame) */
-.glass {
+/* a menu that hangs on its button */
+.popover {
+  padding: 0.4rem;
+  border-radius: 1rem;
+}
+.glass,
+.popover {
   background: var(--color-panel);
   color: var(--color-ink);
   border: 1px solid var(--color-edge);
@@ -359,7 +365,6 @@ textarea:focus-visible,
 summary:focus-visible,
 a:focus-visible,
 [tabindex]:focus-visible,
-.seg:focus-visible,
 input:focus-visible {
   outline: 2px solid var(--accent-ink);
   outline-offset: 2px;
@@ -394,23 +399,6 @@ input:focus-visible {
   background: color-mix(in srgb, var(--color-accent) 14%, transparent);
   color: var(--accent-ink);
 }
-/* view chips: a quiet segmented row */
-.seg {
-  display: inline-flex;
-  align-items: center;
-  height: 1.9rem;
-  padding: 0 0.75rem;
-  border-radius: 999px;
-  font-size: 0.75rem;
-  font-weight: 500;
-  color: var(--ink2);
-  white-space: nowrap;
-  transition: background-color 0.12s, color 0.12s;
-}
-.seg[data-on="true"] {
-  background: var(--inv);
-  color: var(--on-inv);
-}
 .btn.slim {
   min-height: 1.9rem;
   padding-inline: 0.65rem;
@@ -425,7 +413,6 @@ input:focus-visible {
   .btn,
   .value-chip,
   .chip,
-  .seg,
   select,
   input[type="text"],
   input[type="email"],
@@ -441,21 +428,6 @@ input:focus-visible {
   .chip,
   table input {
     min-width: 44px;
-  }
-  /* the row of view chips keeps its slim look inside the taller target */
-  .seg,
-  .seg[data-on="true"] {
-    position: relative;
-    z-index: 0;
-    background: none;
-  }
-  .seg[data-on="true"]::before {
-    content: "";
-    position: absolute;
-    inset: 7px 0;
-    z-index: -1;
-    border-radius: 999px;
-    background: var(--inv);
   }
   .btn.slim,
   .pill,

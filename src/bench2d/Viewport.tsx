@@ -599,11 +599,13 @@ class ViewCtl {
       } else s.attachLead(l, G.from);
     }
   }
-  /** the Inspect tool: a tap reads what it lands on instead of wiring it */
+  /** in the Inside View a tap on a part shows its values; with Inspect on it also reads sockets and cords instead of wiring them */
   tapInspect(e: { target: EventTarget | null; clientX: number; clientY: number }) {
     const t = e.target as Element | null;
     const s = useBench.getState();
-    if (!useUi.getState().inspect || s.pending || s.heldLead || s.placing || t?.closest?.("[data-del],[data-knob],[data-wheel]")) return false;
+    const u = useUi.getState();
+    if (!u.inspect && (u.insight || u.flow || u.schematic)) return this.tapPart(e);
+    if (!u.inspect || s.pending || s.heldLead || s.placing || t?.closest?.("[data-del],[data-knob],[data-wheel]")) return false;
     // the instruments' own buttons keep working
     const own = t?.closest?.("[data-hit]");
     if (own && !own.matches("[data-jack],[data-wire],[data-lead],[data-part]")) return false;
@@ -614,6 +616,22 @@ class ViewCtl {
     if (cord && !(at?.kind === "net" && this.nearest(p, this.snapR(true)))) useLive.getState().select({ kind: "wire", id: cord });
     else if (at) useLive.getState().select(at);
     else useLive.getState().select(null);
+    sfx("tick");
+    return true;
+  }
+  /** a part of the board, or one of the student's own (which is also picked up for its tools); sockets and cords stay for wiring */
+  tapPart(e: { target: EventTarget | null; clientX: number; clientY: number }) {
+    const t = e.target as Element | null;
+    const s = useBench.getState();
+    if (s.pending || s.heldLead || s.placing || t?.closest?.("[data-del],[data-knob],[data-wheel],[data-jack],[data-wire],[data-lead]")) return false;
+    const own = t?.closest?.("[data-hit]");
+    if (own && !own.matches("[data-part]")) return false;
+    const p = this.toWorld(e.clientX, e.clientY);
+    if (!own && this.nearest(p, this.snapR(true))) return false;
+    const at = benchPick.at?.(p, clamp(22 / this.v.s, 4, 14));
+    if (at?.kind !== "part") return false;
+    useLive.getState().select(at);
+    if (own) return false;
     sfx("tick");
     return true;
   }

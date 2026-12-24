@@ -154,9 +154,32 @@ export function boardJoins(a: string, b: string) {
 /** a lead of an instrument as it is marked there */
 export const leadName = (l: string) => ({ "osc.ch1": "CH1", "osc.ch2": "CH2", "osc.ch1g": "CH1 ⏚", "osc.ch2g": "CH2 ⏚", "dmm.v": "DMM 1 V/Ω", "dmm.com": "DMM 1 COM", "dmm2.v": "DMM 2 V/Ω", "dmm2.com": "DMM 2 COM" })[l] ?? l;
 
-/** a socket described the way a student reads it on the board, in the app's language */
+const numbered = new Map<string, Map<string, string>>();
+/**
+ * A socket described the way a student reads it on the board, in the app's language. No two sockets on the table
+ * share a name: those that would are numbered in reading order, row by row.
+ */
 function jackLabel(id: string, module: string): string {
   const ar = useBench.getState().lang === "ar";
+  if (!/^(tr|m):/.test(id)) return plainLabel(id, module, ar);
+  const key = `${id.startsWith("m:") ? module : "tr"} ${ar}`;
+  let names = numbered.get(key);
+  if (!names) {
+    const all = id.startsWith("m:") ? getModule(module).jacks.map((j) => ({ ...j, id: `m:${j.id}` })) : TRAINER_JACKS.map((j) => ({ ...j, id: `tr:${j.id}` }));
+    // sockets of one row are drawn a hair apart in height
+    const sorted = all.filter((j) => !("hidden" in j && j.hidden)).sort((a, b) => Math.round(a.y / 4) - Math.round(b.y / 4) || a.x - b.x);
+    const same = new Map<string, string[]>();
+    for (const j of sorted) {
+      const n = plainLabel(j.id, module, ar);
+      same.set(n, [...(same.get(n) ?? []), j.id]);
+    }
+    names = new Map();
+    for (const [n, ids] of same) ids.forEach((x, k) => names!.set(x, ids.length === 1 ? n : /(socket|المقبس) (near|on|قرب|على)/.test(n) ? n.replace(/(socket|المقبس) (?=near|on|قرب|على)/, `$1 ${k + 1} `) : `${n} (${k + 1})`));
+    numbered.set(key, names);
+  }
+  return names.get(id) ?? plainLabel(id, module, ar);
+}
+function plainLabel(id: string, module: string, ar: boolean): string {
   if (id.startsWith("tr:")) {
     const j = TRAINER_JACKS.find((x) => `tr:${x.id}` === id);
     const sec = id.split(":")[1].split(".")[0];
@@ -165,7 +188,7 @@ function jackLabel(id: string, module: string): string {
       ps: ["DC supply", "مجهز القدرة"],
       adj: ["Adjust power", "ADJUST POWER"],
       ac: ["AC source", "مصدر AC"],
-      dvm: ["DC meter", "مقياس الفولتية الرقمي"],
+      dvm: ["DC VOLTAGE meter", "مقياس الفولتية الرقمي"],
       vr1: ["VR1", "VR1"],
       vr2: ["VR2", "VR2"],
       vr3: ["VR3", "VR3"],
@@ -177,6 +200,8 @@ function jackLabel(id: string, module: string): string {
       spk: ["Speaker", "السماعة"],
     };
     const n = names[sec];
+    // the red meter's own name stands on its first socket; its sockets are told apart as its display tells its two functions
+    if (sec === "dvm") return `${n[ar ? 1 : 0]} · ${{ v: "V", a: "mA", com: "COM" }[id.split(".")[1]] ?? ""}`;
     return `${n ? n[ar ? 1 : 0] : sec} ${j?.label ?? ""}`.trim();
   }
   if (id.startsWith("m:")) {

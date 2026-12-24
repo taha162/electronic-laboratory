@@ -38,7 +38,7 @@ export function InstrumentsPanel() {
   const tab = tabs.includes(asked) ? asked : "meters";
   const exp = useBench((s) => s.experimentId);
   return (
-    <Panel title={t("instruments")} onClose={() => useBench.getState().setPanel("none")} scrollKey={tab}>
+    <Panel title={t(tab === "mode" ? "modeBtn" : "instruments")} onClose={() => useBench.getState().setPanel("none")} scrollKey={tab}>
       {exp && (
         <button className="btn mb-2 !text-[12px]" onClick={() => useBench.getState().setPanel("experiment")}>
           <Icon name="flask" size={16} /> {t("backToExp")}
@@ -54,7 +54,21 @@ export function InstrumentsPanel() {
       <div role="tabpanel" aria-label={t(`tab_${tab}`)}>
         {tab === "meters" ? <Meters /> : tab === "sources" ? <Sources /> : tab === "heat" ? <HeatList /> : <ModePage />}
       </div>
+      {tab !== "mode" && <Calculation />}
     </Panel>
+  );
+}
+
+/** the figures of the last calculation, for who wants to know where the readings come from */
+function Calculation() {
+  const { t } = useT();
+  const stats = useSim((s) => (s.error ? undefined : s.result?.stats));
+  if (!stats) return null;
+  // each piece in its own direction, or the Arabic word pulls the next number to itself
+  return (
+    <p className="mt-3 border-t border-[var(--color-edge)] pt-2 text-[11.5px] text-[var(--color-mute)]" data-solver>
+      {t("simOf")} <bdi>{`MNA ${stats.unknowns}×${stats.unknowns}`}</bdi> · <bdi data-steps>{`${stats.steps.toLocaleString("en-US")} ${t("simSteps")}`}</bdi> · <bdi>{`${stats.ms.toFixed(0)} ms`}</bdi>
+    </p>
   );
 }
 

@@ -120,7 +120,7 @@ test("Table 1.2 measured at its nine voltages draws a curve, not a vertical line
   // as "Show me" leaves the meter: two decimals, so each row keeps its own voltage
   const e = EXPERIMENT_BY_ID.ex1;
   applyStep(e.module, effectiveStep(e, 2));
-  const seen = e.tables.find((t) => t.id === "t12")!.rows.map((v) => (turn("vr2", () => useSim.getState().readings.dvm.v, Number(v)), instrumentReadings().list.find((q) => q.name.startsWith("KL-21001"))!.text));
+  const seen = e.tables.find((t) => t.id === "t12")!.rows.map((v) => (turn("vr2", () => useSim.getState().readings.dvm.v, Number(v)), instrumentReadings().list.find((q) => q.name.startsWith("DC VOLTAGE"))!.text));
   assert.equal(new Set(seen).size, 9, seen.join());
 });
 
@@ -140,7 +140,7 @@ test("a current judged by a voltage of one decimal is unresolved, and the range 
 test("a reading of another setting than the row's is noticed before it is saved", () => {
   const V = (name: string, v: number): LiveReading => ({ from: name, name, dim: "V", unit: "V", text: v.toFixed(2), value: v, volt: "" });
   const A = (name: string, mA: number): LiveReading => ({ from: name, name, dim: "A", unit: "mA", text: mA.toFixed(3), value: mA / 1e3 });
-  const list = [A("DMM 1", 0.4), V("KL-21001 meter", 0.5)];
+  const list = [A("DMM 1", 0.4), V("DC VOLTAGE meter", 0.5)];
   assert.deepEqual(misfit("t12", 2, 0, list[1], list), { shown: "0.50", wants: "0.3", unit: "V" });
   assert.deepEqual(misfit("t12", 2, 1, list[0], list), { shown: "0.50", wants: "0.3", unit: "V" }, "the current of 0.5 V does not go into the 0.3 V row either");
   assert.equal(misfit("t12", 4, 0, list[1], list), null);
@@ -148,8 +148,8 @@ test("a reading of another setting than the row's is noticed before it is saved"
   assert.equal(misfit("t31", 0, 0, list[1], list), null, "a table without settings asks nothing");
   // the drain voltage must not be taken for the gate's
   assert.equal(misfit("t71", 0, 6, A("DMM 1", 2), [A("DMM 1", 2), V("DMM 2", 5)]), null);
-  assert.equal(misfit("t71", 2, 6, A("DMM 1", 2), [A("DMM 1", 2), V("DMM 2", 5), V("KL-21001 meter", -1)]), null);
-  assert.ok(misfit("t71", 2, 6, A("DMM 1", 2), [A("DMM 1", 2), V("DMM 2", 5), V("KL-21001 meter", -2)]));
+  assert.equal(misfit("t71", 2, 6, A("DMM 1", 2), [A("DMM 1", 2), V("DMM 2", 5), V("DC VOLTAGE meter", -1)]), null);
+  assert.ok(misfit("t71", 2, 6, A("DMM 1", 2), [A("DMM 1", 2), V("DMM 2", 5), V("DC VOLTAGE meter", -2)]));
 });
 
 /* ---------- 3: Check wiring in Arabic ---------- */

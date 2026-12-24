@@ -75,8 +75,8 @@ export function CoachCard({ title, sub, name, onClose, closeLabel, stay, childre
   const lift = useUi((s) => s.ctrl !== null) && phone;
   const over = !!stay && panel && phone;
   const [small, setSmall] = useState(false);
-  // over a phone's schematic only its headline stays, so that the drawing can be seen
-  useEffect(() => setSmall(upright && drawing), [upright, drawing]);
+  // over a phone's schematic only the headline of the guide stays; the tour goes on with its Next in sight
+  useEffect(() => setSmall(upright && drawing && !stay), [upright, drawing, stay]);
   // what else stands above the bottom bar of a phone moves up by the height of this card
   useEffect(() => {
     const root = document.documentElement.style;

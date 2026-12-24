@@ -1,16 +1,15 @@
 "use client";
 import { Icon } from "./icons";
-import { useEffect, useRef, useState } from "react";
-import { aidOff, boardFixed } from "@/assign/rules";
+import { useEffect, useRef } from "react";
 import { CLOUD } from "@/cloud/config";
 import { useBench } from "@/store/bench";
 import { EXPERIMENT_BY_ID } from "@/lab/experiments";
+import { useLive } from "@/lab/live";
 import { useT } from "./i18n";
 import { openInstruments, useUi } from "./uiState";
 import { usePhone } from "./usePhone";
-import { useTheme } from "./theme";
-import { closeDesign, openDesign } from "./design/open";
-import { closeMicro, openMicro } from "./micro/store";
+import { useTheme, type ThemeChoice } from "./theme";
+import { useMenu } from "./useMenu";
 
 /** the lab's mark: a sine on a screen, the same trace the scope shows */
 export function LabMark({ size = 26 }: { size?: number }) {
@@ -33,7 +32,7 @@ function Nameplate({ compact, bare }: { compact: boolean; bare: boolean }) {
   return (
     <div className={`glass pointer-events-auto flex min-w-0 shrink items-center rounded-[1.1rem] ${bare ? "p-1.5" : compact ? "gap-2 py-1.5 pe-3 ps-1.5" : "gap-2.5 py-1.5 pe-4 ps-1.5"}`}>
       <LabMark size={compact ? 28 : 30} />
-      {/* an upright phone has room for the mark or for four keys with their names */}
+      {/* an upright phone has no room beside six keys with their names */}
       <div className={`min-w-0 leading-tight ${bare ? "sr-only" : ""}`}>
         <div className={`truncate font-semibold ${compact ? "text-[12.5px]" : "text-[13.5px]"}`}>{compact ? (lang === "ar" ? "مختبر الدوائر" : "Circuits Lab") : t("appTitle")}</div>
         {!compact && (
@@ -46,25 +45,62 @@ function Nameplate({ compact, bare }: { compact: boolean; bare: boolean }) {
   );
 }
 
+const LOOKS: ThemeChoice[] = ["auto", "light", "dark"];
+
+/** what is set once and then left alone, and the pages that few steps need */
+function More({ close }: { close: () => void }) {
+  const { t } = useT();
+  const st = useBench.getState();
+  const panel = useBench((s) => s.panel),
+    sound = useBench((s) => s.sound),
+    mode = useBench((s) => s.labMode ?? "teach"),
+    hunting = useBench((s) => s.stash?.by === "hunt");
+  const tab = useUi((s) => s.instTab);
+  const { choice, choose } = useTheme();
+  const item = (id: string, icon: string, text: string, run: () => void, on: boolean, value?: string) => (
+    <button className="task" {...{ [`data-${id}`]: "" }} aria-current={on ? "page" : undefined} onClick={() => (run(), close())}>
+      <Icon name={icon} size={18} className="shrink-0" /> <span className="min-w-0 flex-1">{text}</span>
+      {value && <span className="text-[12px] text-[var(--color-mute)]">{value}</span>}
+    </button>
+  );
+  return (
+    <div role="group" aria-label={t("more")} data-more-menu className="popover absolute end-0 top-[calc(100%+6px)] z-40 flex w-[17rem] flex-col gap-0.5">
+      {item("lab-mode", "flask", t("modeBtn"), () => openInstruments("mode"), panel === "dmm" && tab === "mode", t(`mode_${mode}`))}
+      {item("instruments", "gauge", t("instruments"), () => openInstruments("meters"), panel === "dmm" && tab !== "mode")}
+      {CLOUD && item("account", "account", t("account"), () => panel !== "account" && st.setPanel("account"), panel === "account")}
+      {CLOUD && !hunting && item("share", "share", t("share"), () => panel !== "share" && st.setPanel("share"), panel === "share")}
+      <div className="mt-1 border-t border-[var(--color-edge)] px-2.5 pb-1 pt-2">
+        <span id="look" className="flex items-center gap-2 text-[13px]">
+          <Icon name="moon" size={18} className="shrink-0" /> {t("look")}
+        </span>
+        <div role="radiogroup" aria-labelledby="look" className="mt-1.5 grid grid-cols-3 gap-1 rounded-xl bg-[var(--color-wash)] p-1">
+          {LOOKS.map((x) => (
+            <button key={x} role="radio" aria-checked={choice === x} data-look={x} data-on={choice === x} className="btn justify-center !px-1 !text-[12px]" onClick={() => choose(x)}>
+              {t(`look_${x}`)}
+            </button>
+          ))}
+        </div>
+      </div>
+      <button className="task border-t border-[var(--color-edge)]" role="switch" data-sound aria-checked={sound} onClick={() => st.setSound(!sound)}>
+        <Icon name={sound ? "soundOn" : "soundOff"} size={18} className="shrink-0" /> <span className="min-w-0 flex-1">{t("sound")}</span>
+        <span className="text-[12px] text-[var(--color-mute)]">{t(sound ? "isOn" : "isOff")}</span>
+      </button>
+    </div>
+  );
+}
+
+/** six places, each with its word. Whatever is added to the lab goes into one of them, not onto the bar (PROGRESS.md) */
 export function TopBar() {
   const { t, lang } = useT();
   const panel = useBench((s) => s.panel);
-  const sound = useBench((s) => s.sound);
-  const insight = useUi((s) => s.insight);
+  const inside = useUi((s) => s.schematic || s.insight || s.flow);
   const schematic = useUi((s) => s.schematic);
   const st = useBench.getState();
   const hunting = useBench((s) => s.stash?.by === "hunt");
   const veil = useUi((s) => s.veil);
   const task = useBench((s) => !!s.task);
-  const noDesign = useBench((s) => aidOff(s, "design") || boardFixed(s)),
-    noMicro = useBench((s) => aidOff(s, "micro"));
-  const dim = (off: boolean) => (off ? { "aria-disabled": true, style: { opacity: 0.45 } } : {});
-  /** a view that would give the fault of a challenge away stays shut until the challenge is over */
-  const view = (open: () => void) => () => (veil ? st.notify(t("huntVeil")) : open());
-  const [more, setMore] = useState(false);
-  const { phone, landscape } = usePhone();
-  const cap = phone ? "btn key-cap" : "btn btn-ghost";
-  const mode = useBench((s) => s.labMode ?? "teach");
+  const { phone, landscape, narrow } = usePhone();
+  const cap = phone || narrow ? "btn key-cap" : "btn btn-ghost";
   // on a tablet the bar takes two rows; what hangs below it asks for its height
   const bar = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -75,107 +111,36 @@ export function TopBar() {
     ro.observe(el);
     return () => ro.disconnect();
   }, [phone]);
-  const guide = useUi((s) => s.guide);
-  const dark = useTheme((s) => s.now === "dark");
-  const extras = (
-    <>
-      {task && !hunting && (
-        <button className="btn btn-ghost" data-on={panel === "experiment"} aria-label={t("experiments")} title={t("experiments")} onClick={() => st.setPanel("experiment")}>
-          <Icon name="book" /> <span className={phone ? "" : "hidden 2xl:inline"}>{t("experiments")}</span>
-        </button>
-      )}
-      {!hunting && (
-        <button className="btn btn-ghost" data-on={guide} aria-pressed={guide} data-tour="guide" aria-label={t("guide")} title={t("guideTip")} onClick={() => (guide ? useUi.setState({ guide: false, mark: null }) : useUi.getState().setGuide(true))}>
-          <Icon name="target" /> <span className={phone ? "" : "hidden lg:inline"}>{t("guide")}</span>
-        </button>
-      )}
-      {!hunting && (
-        <button className="btn btn-ghost" data-design {...dim(noDesign)} data-on={panel === "design"} aria-label={t("design")} title={t("design")} onClick={() => (panel === "design" ? closeDesign() : openDesign())}>
-          <Icon name="design" /> <span className={phone ? "" : "hidden 2xl:inline"}>{phone ? t("design") : t("s_design")}</span>
-        </button>
-      )}
-      {!hunting && (
-        <button className="btn btn-ghost" data-micro {...dim(noMicro)} data-on={panel === "micro"} aria-label={t("micro")} title={t("micro")} onClick={() => (panel === "micro" ? closeMicro() : openMicro())}>
-          <Icon name="micro" /> <span className={phone ? "" : "hidden 2xl:inline"}>{phone ? t("micro") : t("s_micro")}</span>
-        </button>
-      )}
-      <button className="btn btn-ghost" data-on={panel === "dmm"} aria-label={`${t("modeBtn")}: ${t(`mode_${mode}`)}`} title={t("modeBtn")} onClick={() => openInstruments("mode")}>
-        <Icon name="gauge" /> <span className={phone ? "" : "hidden xl:inline"}>{t(`mode_${mode}`)}</span>
-      </button>
-      {!hunting && (
-        <button className="btn btn-ghost" data-on={panel === "hunt"} aria-label={t("hunt")} title={t("hunt")} onClick={() => st.setPanel("hunt")}>
-          <Icon name="inspect" /> <span className={phone ? "" : "hidden 2xl:inline"}>{t("hunt")}</span>
-        </button>
-      )}
-      <button className="btn btn-ghost" aria-label={t("sound")} aria-pressed={sound} title={t("sound")} onClick={() => st.setSound(!sound)}>
-        <Icon name={sound ? "soundOn" : "soundOff"} /> {phone && <span>{t("sound")}</span>}
-      </button>
-      <button className="btn btn-ghost" data-theme-switch aria-label={t(dark ? "toLight" : "toDark")} title={t(dark ? "toLight" : "toDark")} onClick={() => useTheme.getState().choose(dark ? "light" : "dark")}>
-        <Icon name={dark ? "sun" : "moon"} /> {phone && <span>{t(dark ? "toLight" : "toDark")}</span>}
-      </button>
-      {CLOUD && !hunting && (
-        <button className="btn btn-ghost" data-share data-on={panel === "share"} aria-label={t("share")} title={t("share")} onClick={() => st.setPanel("share")}>
-          <Icon name="share" /> {phone && <span>{t("share")}</span>}
-        </button>
-      )}
-      {CLOUD && (
-        <button className="btn btn-ghost" data-account data-on={panel === "account"} aria-label={t("account")} title={t("account")} onClick={() => st.setPanel("account")}>
-          <Icon name="account" /> {phone && <span>{t("s_account")}</span>}
-        </button>
-      )}
-      <button className="btn btn-ghost" data-on={panel === "help"} aria-label={t("help")} title={t("help")} onClick={() => st.setPanel("help")}>
-        <Icon name="help" /> {phone && <span>{t("help")}</span>}
-      </button>
-      <button className="btn btn-ghost font-semibold" lang={lang === "ar" ? "en" : "ar"} aria-label={lang === "ar" ? "English" : "العربية"} onClick={() => st.setLang(lang === "ar" ? "en" : "ar")}>
-        {lang === "ar" ? "EN" : "عربي"}
-      </button>
-    </>
-  );
+  const menu = useMenu<"more">();
+  /** the page that the first place shows: the challenge or the assignment that is on, or the experiments */
+  const [first, icon, word] = hunting ? (["hunt", "target", phone ? "s_hunt" : "hunt"] as const) : task ? (["task", "flask", phone ? "s_task" : "task"] as const) : (["experiment", "flask", "experiments"] as const);
   return (
-    <div ref={bar} className={`pointer-events-none absolute inset-x-0 top-0 flex items-start justify-between ${phone ? "gap-1.5 p-2" : "flex-wrap gap-2 p-3"}`}>
+    <div ref={bar} className={`pointer-events-none absolute inset-x-0 top-0 flex items-start ${phone && !landscape ? "justify-center" : "justify-between"} ${phone ? "gap-1.5 p-2" : "flex-wrap gap-2 p-3"}`}>
       {/* on a phone on its side the schematic takes this place */}
       {phone && landscape && schematic ? <span /> : <Nameplate compact={phone} bare={phone && !landscape} />}
-      <div className={`glass pointer-events-auto relative flex shrink-0 items-center rounded-[1.1rem] ${phone ? "gap-0.5 p-1" : "gap-1 p-1.5"}`}>
-        {hunting ? (
-          <button className={cap} data-on={panel === "hunt"} data-hunt-open onClick={() => st.setPanel("hunt")}>
-            <Icon name="inspect" /> <span>{phone ? t("s_hunt") : t("hunt")}</span>
-          </button>
-        ) : task ? (
-          <button className={cap} data-task data-on={panel === "task"} data-tour="experiments" onClick={() => st.setPanel("task")}>
-            <Icon name="flask" /> <span>{phone ? t("s_task") : t("task")}</span>
-          </button>
-        ) : (
-          <button className={cap} data-on={panel === "experiment"} data-tour="experiments" onClick={() => st.setPanel("experiment")}>
-            <Icon name="flask" /> <span>{t("experiments")}</span>
-          </button>
-        )}
+      <nav aria-label={t("places")} data-topbar className={`glass pointer-events-auto relative flex shrink-0 items-center rounded-[1.1rem] ${phone ? "gap-0.5 p-1" : "gap-1 p-1.5"}`}>
+        <button className={cap} data-on={panel === first || (first === "experiment" && (panel === "hunt" || panel === "design"))} data-tour="experiments" {...(hunting ? { "data-hunt-open": "" } : task ? { "data-task": "" } : {})} onClick={() => st.setPanel(first)}>
+          <Icon name={icon} /> <span>{t(word)}</span>
+        </button>
+        <button className={cap} data-inside data-tour="inside" data-on={inside} aria-pressed={inside} title={t("insideTip")} aria-disabled={veil || undefined} style={veil ? { opacity: 0.45 } : undefined} onClick={() => (veil ? st.notify(t("huntVeil")) : (useUi.getState().setInside(!inside), inside && useLive.getState().select(null)))}>
+          <Icon name="xray" /> <span>{t(phone ? "s_inside" : "inside")}</span>
+        </button>
         <button className={cap} data-on={panel === "saves"} data-tour="saves" onClick={() => st.setPanel("saves")}>
-          <Icon name="saves" /> <span>{phone ? t("s_saves") : t("saves")}</span>
+          <Icon name="saves" /> <span>{t(phone ? "s_saves" : "saves")}</span>
         </button>
-        <button className={cap} data-on={schematic} aria-pressed={schematic} aria-label={t("schematic")} title={t("schematicTip")} aria-disabled={veil || undefined} style={veil ? { opacity: 0.45 } : undefined} onClick={view(() => useUi.getState().setSchematic(!schematic))}>
-          <Icon name="schematic" /> <span className={phone ? "" : "hidden lg:inline"}>{phone ? t("s_schematic") : t("schematic")}</span>
+        <button className={cap} data-on={panel === "help"} data-tour="help" onClick={() => st.setPanel("help")}>
+          <Icon name="help" /> <span>{t("help")}</span>
         </button>
-        <button className={cap} data-tour="xray" data-on={insight} aria-pressed={insight} aria-label={t("insight")} title={t("insightTip")} aria-disabled={veil || undefined} style={veil ? { opacity: 0.45 } : undefined} onClick={view(() => useUi.getState().setInsight(!insight))}>
-          <Icon name="xray" /> <span className={phone ? "" : "hidden lg:inline"}>{phone ? t("s_xray") : t("insight")}</span>
-        </button>
-        {!phone && (
-          <>
-            <span className="mx-1 h-5 w-px bg-[var(--color-edge)]" />
-            <div className="flex items-center gap-1">{extras}</div>
-          </>
-        )}
-        {/* phones: the rarely used buttons live in a small menu */}
-        {phone && (
-          <button className={cap} data-more data-on={more} aria-expanded={more} aria-label={t("more")} onClick={() => setMore(!more)}>
-            <Icon name="more" /> <span>{t("s_more")}</span>
+        <div ref={menu.box} className="relative">
+          <button className={cap} data-more {...menu.button("more")}>
+            <Icon name="more" /> <span>{t("more")}</span>
           </button>
-        )}
-        {phone && more && (
-          <div className="glass sheet-in absolute end-0 top-[calc(100%+6px)] z-40 flex w-44 flex-col gap-1 rounded-2xl p-1.5 [&>.btn]:justify-start" onClick={() => setMore(false)}>
-            {extras}
-          </div>
-        )}
-      </div>
+          {menu.open && <More close={() => menu.setOpen(null)} />}
+        </div>
+        <button className={`${cap} font-semibold`} data-lang lang={lang === "ar" ? "en" : "ar"} onClick={() => st.setLang(lang === "ar" ? "en" : "ar")}>
+          <Icon name="lang" /> <span>{lang === "ar" ? "English" : "العربية"}</span>
+        </button>
+      </nav>
     </div>
   );
 }

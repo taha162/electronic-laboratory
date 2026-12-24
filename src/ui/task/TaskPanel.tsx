@@ -2,6 +2,7 @@
 /** The assignment on the bench: what is asked for, what is allowed, the readings and answers, and handing in. Works without a connection. */
 import { useEffect, useId, useState } from "react";
 import { submissionOf } from "@/assign/handed";
+import { aidOff, boardFixed } from "@/assign/rules";
 import { breaches } from "@/assign/limits";
 import { sameWork, type TaskRecord } from "@/assign/record";
 import { AIDS, total, type Task } from "@/assign/spec";
@@ -11,10 +12,12 @@ import { instrumentReadings } from "@/lab/readings";
 import { parseNum, toCell } from "@/lab/results";
 import { si } from "@/lab/units";
 import { currentSave, snapshotOf, useBench } from "@/store/bench";
+import { openDesign } from "../design/open";
 import { Icon } from "../icons";
 import { useT } from "../i18n";
 import { Panel } from "../Panel";
 import { part } from "../part";
+import { useUi } from "../uiState";
 import { flush, forget, handIn, useOutbox } from "./outbox";
 import { breachText, clock, joined, measureText, say, typed } from "./say";
 
@@ -268,6 +271,7 @@ export function TaskPanel() {
   const { t: tt } = useT();
   const t = useBench((s) => s.task);
   const shared = useBench((s) => s.stash?.by === "shared");
+  const noDesign = useBench((s) => aidOff(s, "design") || boardFixed(s));
   const [put, setPut] = useState(false);
   useEffect(() => void flush(), []);
   const close = () => st().setPanel("none");
@@ -343,6 +347,12 @@ export function TaskPanel() {
         </ol>
         <HandIn t={t} />
         <div className="mt-4 flex flex-wrap gap-2 border-t border-[var(--color-edge)] pt-3">
+          <button className="btn min-h-11" data-to-experiments onClick={() => (useUi.setState({ expList: true }), st().setPanel("experiment"))}>
+            <Icon name="flask" size={16} /> {tt("experiments")}
+          </button>
+          <button className="btn min-h-11" data-design aria-disabled={noDesign || undefined} style={noDesign ? { opacity: 0.45 } : undefined} onClick={openDesign}>
+            <Icon name="design" size={16} /> {tt("design")}
+          </button>
           <button className="btn min-h-11" onClick={() => void toCourse(t.course)}>
             {w("results")}
           </button>

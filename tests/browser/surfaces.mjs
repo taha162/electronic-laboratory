@@ -69,21 +69,18 @@ export async function tour(p, lang, at) {
     await at("more");
     await more.click();
   }
-  const palette = p.locator("[data-swatch]");
-  if (!(await palette.count())) {
-    const b = p.locator("[data-palette]");
+  for (const [menu, name] of [["palette", "palette"], ["views", "the instruments' menu"]]) {
+    const b = p.locator(`[data-${menu}]`);
     await b.click();
-    await at("palette");
+    await at(name);
     await b.click();
   }
-  await lab(() => {
-    const u = window.__lab.ui.getState();
-    u.setSchematic(true);
-    u.setInsight(true);
-    u.setFlow(true);
-  });
+  await lab(() => window.__lab.ui.getState().setInside(true));
   await wait(700);
   await at("views");
+  await lab(() => window.__lab.ui.getState().setFlow(true));
+  await wait(300);
+  await at("views, by current");
   await lab(() => window.__lab.live.getState().select({ kind: "part", id: "m.R7" }));
   await at("inspector");
   await lab(() => (window.__lab.live.getState().select(null), window.__lab.ui.setState({ schematicView: "table" })));
@@ -91,9 +88,7 @@ export async function tour(p, lang, at) {
   await lab(() => {
     const u = window.__lab.ui.getState();
     window.__lab.ui.setState({ schematicView: "drawing" });
-    u.setSchematic(false);
-    u.setInsight(false);
-    u.setFlow(false);
+    u.setInside(false);
   });
   const panel = async (x) => {
     await lab((x) => {

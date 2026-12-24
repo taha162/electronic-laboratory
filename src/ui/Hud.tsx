@@ -18,7 +18,7 @@ export function HoverTip() {
   const insight = useUi((s) => s.insight);
   const q = useLive((s) => s.quantity);
   const phase = useLive((s) => (hover && insight && s.quantity === "inst" ? s.phase : 0));
-  const { t } = useT();
+  const { t, lang } = useT();
   useSim((s) => (hover && insight ? s.version : 0));
   const [pos, setPos] = useState({ x: 0, y: 0 });
   useEffect(() => {
@@ -47,8 +47,8 @@ export function HoverTip() {
     label = `${k.toUpperCase()} · ${k.includes("range") || k.includes("func") ? v : `${Math.round(v * 100)}%`}`;
   }
   return (
-    <div className="glass pointer-events-none fixed z-50 rounded-md px-2 py-1 font-mono text-[11px]" style={{ left: pos.x + 14, top: pos.y + 14 }} dir="ltr">
-      {label}
+    <div className="glass pointer-events-none fixed z-50 rounded-md px-2 py-1 font-mono text-[11px]" style={{ left: pos.x + 14, top: pos.y + 14 }} dir={lang === "ar" ? "rtl" : "ltr"} data-tip>
+      {lang === "ar" ? iso(label) : label}
       {volt && <div className="text-accent-ink">{volt}</div>}
     </div>
   );
@@ -62,7 +62,6 @@ export function StatusHint() {
   const sel = useBench((s) => s.selectedWire);
   const busy = useSim((s) => s.busy);
   const err = useSim((s) => s.error);
-  const stats = useSim((s) => s.result?.stats);
   // placing a part has its own bar with the leg to place next
   const module = useBench((s) => s.moduleId);
   const picked = placing ? null : (held ?? pending);
@@ -88,14 +87,10 @@ export function StatusHint() {
         </div>
       )}
       {hint && <div className="max-w-[92vw] rounded-full bg-inv px-4 py-1.5 text-center text-xs text-on-inv shadow-lg">{hint}</div>}
-      <div className={`items-center gap-2 text-[11px] text-[var(--color-mute)] ${phone || name ? "hidden" : "hidden lg:flex"}`} dir="ltr">
-        <span className="inline-block h-1.5 w-1.5 rounded-full" style={{ background: err ? "var(--color-bad)" : busy ? "#d9a21b" : "var(--color-lamp)" }} />
-        {err ? t(`simFail_${err}`) : busy ? t("simBusy") : stats ? (
-          // each piece in its own direction, or the Arabic word pulls the next number to itself
-          <>
-            <bdi>{`MNA ${stats.unknowns}×${stats.unknowns}`}</bdi>·<bdi data-steps>{`${stats.steps} ${t("simSteps")}`}</bdi>·<bdi>{`${stats.ms.toFixed(0)} ms`}</bdi>
-          </>
-        ) : null}
+      {/* only what a student can act on or wait for; the figures of the calculation are on the instruments page */}
+      <div className={`items-center gap-2 text-[11px] text-[var(--color-mute)] ${phone || name || !(err || busy) ? "hidden" : "hidden lg:flex"}`}>
+        <span className="inline-block h-1.5 w-1.5 rounded-full" style={{ background: err ? "var(--color-bad)" : "#d9a21b" }} />
+        {err ? t(`simFail_${err}`) : t("simBusy")}
       </div>
     </div>
   );

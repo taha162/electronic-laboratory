@@ -31,6 +31,8 @@ const W = {
   saveIt: { en: "Save", ar: "احفظ" },
   savedIn: { en: "Saved in", ar: "حُفظت في" },
   cont: { en: "Continue where you stopped", ar: "تابع من حيث توقفت" },
+  beyond: { en: "Beyond the experiments", ar: "خارج التجارب" },
+  designSub: { en: "Say what you need: it is calculated, simulated and put on the bench", ar: "اذكر ما تحتاجه، فيُحسب ويُحاكى ويوضع على الطاولة" },
   free: { en: "Free bench", ar: "الطاولة الحرة" },
   freeSub: { en: "Any circuit of your own. It keeps its wiring apart from the experiments.", ar: "أي دائرة من عندك، ويبقى توصيلها منفصلاً عن التجارب." },
   board: { en: "Board", ar: "اللوحة" },
