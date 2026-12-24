@@ -91,12 +91,12 @@ export function GuideCard() {
   return (
     <CoachCard name="guide" title={w("title")} sub={stepTitle()} onClose={closeGuide} closeLabel={w("close")}>
       <div role="status" aria-live="polite" data-issue={issue?.key} data-level={level}>
-        {!issue && <p className="text-[13px] text-[var(--color-mute)]">{w("wait")}</p>}
+        {!issue && <p className="text-[.8125rem] text-[var(--color-mute)]">{w("wait")}</p>}
         {issue && (
           <>
-            <span className={`mb-1.5 inline-block rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${TONE[issue.kind]}`}>{w(`s_${issue.kind}`)}</span>
+            <span className={`mb-1.5 inline-block rounded-full px-2.5 py-0.5 text-[.6875rem] font-semibold ${TONE[issue.kind]}`}>{w(`s_${issue.kind}`)}</span>
             {issue.say.slice(0, level).map((x, k) => k < level - (upright ? 2 : phone ? 1 : 3) ? null : (
-              <p key={k} className={`text-[13.5px] leading-relaxed ${k < level - 1 ? "text-[var(--color-mute)]" : ""} ${k ? "mt-1.5" : ""}`}>
+              <p key={k} className={`text-[.84375rem] leading-relaxed ${k < level - 1 ? "text-[var(--color-mute)]" : ""} ${k ? "mt-1.5" : ""}`}>
                 <Rich s={x} />
               </p>
             ))}

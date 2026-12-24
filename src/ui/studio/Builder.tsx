@@ -18,7 +18,7 @@ function Kept({ d }: { d: Draft }) {
   const { s } = useS();
   const bad = !["new", "kept", "wait", "busy"].includes(d.save);
   return (
-    <div role={bad ? "alert" : "status"} data-save={d.save} className={bad ? "my-2 rounded-lg bg-[var(--color-bad)]/10 p-2.5 text-[13px] leading-relaxed text-bad-ink" : "my-1 text-[12px] text-[var(--color-mute)]"}>
+    <div role={bad ? "alert" : "status"} data-save={d.save} className={bad ? "my-2 rounded-lg bg-[var(--color-bad)]/10 p-2.5 text-[.8125rem] leading-relaxed text-bad-ink" : "my-1 text-[.75rem] text-[var(--color-mute)]"}>
       {s(`sv_${d.save}`)}
       {d.save === "conflict" && (
         <span className="mt-1.5 flex flex-wrap gap-2">
@@ -55,7 +55,7 @@ function Circuit({ d }: { d: Draft }) {
   const at = (k: "R" | "C", i: 0 | 1) => ((v) => (v === undefined || v <= 1e-12 || v >= 1e12 ? null : v))(x.range[k]?.[i]);
   return (
     <>
-      <div data-start={x.start ? "set" : "none"} className="text-[13px] leading-relaxed">
+      <div data-start={x.start ? "set" : "none"} className="text-[.8125rem] leading-relaxed">
         <b>{s("start")}</b>
         <p>{x.start ? s("startIs", { b: boardName(x.start.moduleId, lang), c: x.start.wires.length, p: x.start.customParts.length }) : s("startNone")}</p>
         <div className="mt-1.5 flex flex-wrap gap-2">
@@ -78,7 +78,7 @@ function Circuit({ d }: { d: Draft }) {
       <Check label={s("fixed")} hint={x.start ? undefined : s("fixedNeeds")} on={x.fixed} disabled={!x.start} set={(fixed) => edit({ spec: { fixed } })} />
       {(["R", "C"] as const).map((k) => (
         <fieldset key={k} className="mt-3">
-          <legend className="text-[13px] font-medium">{s(k === "R" ? "rangeR" : "rangeC")}</legend>
+          <legend className="text-[.8125rem] font-medium">{s(k === "R" ? "rangeR" : "rangeC")}</legend>
           <div className="flex gap-2">
             <Num label={s("from")} value={at(k, 0)} k={k === "C" ? 1e-6 : 1} set={(v) => pair(k, 0, v)} />
             <Num label={s("to")} value={at(k, 1)} k={k === "C" ? 1e-6 : 1} set={(v) => pair(k, 1, v)} />
@@ -97,7 +97,7 @@ function Tasks({ d }: { d: Draft }) {
   const tasks = d.spec.tasks;
   return (
     <>
-      <p className="text-[13px]" data-total={total(d.spec)}>
+      <p className="text-[.8125rem]" data-total={total(d.spec)}>
         {tasks.length ? s("totalIs", { n: total(d.spec) }) : s("noTasks")}
       </p>
       <ol className="mt-2 flex flex-col gap-2">
@@ -130,11 +130,11 @@ function Publishing({ d }: { d: Draft }) {
   const terms = row && (row.due_at === null ? t.due !== null : t.due === null || Date.parse(row.due_at) !== Date.parse(t.due)) ? true : !!row && (row.attempts !== t.attempts || row.results !== t.results);
   return (
     <>
-      <label className="mt-2 block text-[13px] font-medium">
+      <label className="mt-2 block text-[.8125rem] font-medium">
         {s("due")}
-        <input type="datetime-local" dir="ltr" className="mt-1 min-h-11 w-full min-w-0 !text-[14.5px]" data-due value={toField(t.due)} onChange={(e) => setTerms({ due: fromField(e.target.value) })} />
+        <input type="datetime-local" dir="ltr" className="mt-1 min-h-11 w-full min-w-0 !text-[.90625rem]" data-due value={toField(t.due)} onChange={(e) => setTerms({ due: fromField(e.target.value) })} />
       </label>
-      <p className="mt-0.5 text-[12px] text-[var(--color-mute)]">{s("dueNote")}</p>
+      <p className="mt-0.5 text-[.75rem] text-[var(--color-mute)]">{s("dueNote")}</p>
       <div className="mt-1.5 flex flex-wrap gap-2">
         <button className="btn min-h-11" onClick={() => setTerms({ due: inAWeek() })}>
           {s("weekDue")}
@@ -146,7 +146,7 @@ function Publishing({ d }: { d: Draft }) {
       <Num int label={s("attempts")} hint={s("attemptsNote")} value={t.attempts} set={(v) => setTerms({ attempts: v === null || v < 1 ? null : Math.min(50, v) })} />
       <Radios name="results" label={s("results")} value={t.results} set={(results) => setTerms({ results })} of={[["released", s("res_released")], ["now", s("res_now")]]} />
       {faults.length > 0 && (
-        <div className="mt-2 rounded-lg border border-warn/50 bg-warn-wash p-2.5 text-[12.5px] leading-relaxed" data-faults={faults.map((f) => f.k).join(" ")}>
+        <div className="mt-2 rounded-lg border border-warn/50 bg-warn-wash p-2.5 text-[.78125rem] leading-relaxed" data-faults={faults.map((f) => f.k).join(" ")}>
           <b>{s("notReady")}</b>
           <ul className="list-disc ps-5">
             {faults.map((f, i) => (
@@ -155,10 +155,10 @@ function Publishing({ d }: { d: Draft }) {
           </ul>
         </div>
       )}
-      {over && <p className="mt-2 text-[13px] text-warn-ink">{s("courseClosed")}</p>}
+      {over && <p className="mt-2 text-[.8125rem] text-warn-ink">{s("courseClosed")}</p>}
       <div className="mt-3 flex flex-wrap gap-2">
         {same && row?.status === "published" ? (
-          <p className="w-full text-[13px] text-ok-ink" data-published={version}>
+          <p className="w-full text-[.8125rem] text-ok-ink" data-published={version}>
             {s("isPublished", { n: version })}
           </p>
         ) : (
@@ -169,7 +169,7 @@ function Publishing({ d }: { d: Draft }) {
           )
         )}
         {ask && (
-          <div role="alertdialog" aria-label={s("publish")} className="w-full rounded-lg border border-[var(--color-edge)] bg-card p-3 text-[13px] leading-relaxed">
+          <div role="alertdialog" aria-label={s("publish")} className="w-full rounded-lg border border-[var(--color-edge)] bg-card p-3 text-[.8125rem] leading-relaxed">
             {s("publishSure")}
             <div className="mt-2 flex flex-wrap gap-2">
               <Go on="publish" primary data-yes-publish onClick={() => (setAsk(false), void publish())}>
@@ -221,12 +221,12 @@ export function Builder() {
       </Section>
       <Section id="aids" title={s("p_aids")}>
         <fieldset>
-          <legend className="text-[13px] font-medium">{s("aidsAllowed")}</legend>
+          <legend className="text-[.8125rem] font-medium">{s("aidsAllowed")}</legend>
           {AIDS.map((a) => (
             <Check key={a} label={w(`a_${a}`)} on={x.aids[a]} set={(v) => set({ aids: { ...x.aids, [a]: v } })} />
           ))}
         </fieldset>
-        <p className="mt-1 text-[12px] leading-snug text-[var(--color-mute)]">{s("aidsNote")}</p>
+        <p className="mt-1 text-[.75rem] leading-snug text-[var(--color-mute)]">{s("aidsNote")}</p>
         <Radios name="mode" label={s("mode")} value={x.mode} set={(mode) => set({ mode })} of={[["any", s("mode_any")], ["teach", w("teach")], ["real", w("real")]]} />
         <Pick label={s("group")} hint={s("groupNote")} value={String(x.group)} set={(n) => set({ group: +n })} of={Array.from({ length: MAX_GROUP }, (_, k) => [String(k + 1), k ? s("group_n", { n: k + 1 }) : s("group_1")] as const)} />
       </Section>
@@ -234,7 +234,7 @@ export function Builder() {
         <Tasks d={d} />
       </Section>
       <Section id="try" title={s("p_try")}>
-        <p className="text-[13px] leading-relaxed">{s("tryNote")}</p>
+        <p className="text-[.8125rem] leading-relaxed">{s("tryNote")}</p>
         <div className="mt-2">
           <Go on="try" disabled={!x.tasks.length} onClick={() => void tryOut()}>
             {s("try")}
@@ -242,7 +242,7 @@ export function Builder() {
         </div>
         {trial && (
           <div className="mt-3" data-trial={autoPoints(trial)}>
-            <p className="mb-2 text-[13px] font-medium">{s("tryIs", { a: autoPoints(trial), b: total(x) })}</p>
+            <p className="mb-2 text-[.8125rem] font-medium">{s("tryIs", { a: autoPoints(trial), b: total(x) })}</p>
             <Marks spec={x} work={null} g={{ auto: trial }} />
           </div>
         )}

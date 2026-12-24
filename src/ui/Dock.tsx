@@ -11,7 +11,8 @@ import { useT } from "./i18n";
 import { Icon } from "./icons";
 import { useUi } from "./uiState";
 import { useMenu } from "./useMenu";
-import { usePhone } from "./usePhone";
+import { useTextSize } from "./textSize";
+import { extraRows, usePhone } from "./usePhone";
 
 const COLORS: WireColor[] = ["red", "black", "yellow", "blue", "green", "white", "greenyellow"];
 const VIEWS = ["module", "meters", "generator", "power", "pots", "scope", "dmm"] as const;
@@ -30,6 +31,7 @@ export function Dock() {
   // on a phone on its side the schematic takes the start half of the screen
   const docked = useUi((s) => s.schematic);
   const { phone, landscape, narrow } = usePhone();
+  const large = useTextSize((s) => s.size > 100);
   const menu = useMenu<"wire" | "views">();
   const go = (v: string) => {
     setView(v);
@@ -40,11 +42,12 @@ export function Dock() {
   const bar = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const el = bar.current;
-    if (!el || phone) return;
+    if (!el) return;
+    if (phone) return extraRows(el, landscape ? 1 : 2, "--dock-x");
     const ro = new ResizeObserver(() => document.documentElement.style.setProperty("--dock-h", `${el.offsetHeight + 12}px`));
     ro.observe(el);
     return () => ro.disconnect();
-  }, [phone]);
+  }, [phone, landscape]);
   const small = phone || narrow;
   const cap = small ? "btn key-cap" : "btn btn-ghost";
   const size = small ? 18 : 17;
@@ -97,11 +100,11 @@ export function Dock() {
   );
   const whole = (
     <button className={`${cap} shrink-0`} data-seat onClick={() => go("seat")}>
-      <Icon name="fit" size={size} /> <span>{t(phone && landscape ? "s_seat" : "v_seat")}</span>
+      <Icon name="fit" size={size} /> <span>{t(phone && (landscape || large) ? "s_seat" : "v_seat")}</span>
     </button>
   );
   const board = (
-    <select data-board disabled={borrowed} value={moduleId} onChange={(e) => changeBoard(e.target.value)} className={phone ? "min-w-11 flex-1 !h-11 !text-[12px]" : "max-w-[13rem] shrink-0"} title={t("module")} aria-label={t("module")}>
+    <select data-board disabled={borrowed} value={moduleId} onChange={(e) => changeBoard(e.target.value)} className={phone ? "min-w-11 flex-1 !h-11 !text-[.75rem]" : "max-w-[13rem] shrink-0"} title={t("module")} aria-label={t("module")}>
       {MODULES.map((m) => (
         <option key={m.id} value={m.id}>
           {m.name[lang]}
@@ -131,7 +134,7 @@ export function Dock() {
     return (
       <>
         <div ref={menu.box} style={landscape && docked ? { insetInlineStart: "calc(52vw + 0.5rem)" } : undefined} className="pointer-events-none absolute inset-x-0 bottom-0 p-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
-          <div ref={bar} data-dock className={`glass pointer-events-auto relative rounded-[1.25rem] p-1.5 ${landscape ? `flex items-center ${docked ? "[&_.key-cap]:!min-w-11 [&_.key-cap]:!px-0" : "gap-0.5"}` : ""}`}>
+          <div ref={bar} data-dock className={`glass pointer-events-auto relative rounded-[1.25rem] p-1.5 ${landscape ? `flex flex-wrap items-center ${docked ? "[&_.key-cap]:!min-w-11 [&_.key-cap]:!px-0" : "gap-0.5"}` : ""}`}>
             {landscape ? (
               <>
                 {undo}
@@ -150,7 +153,7 @@ export function Dock() {
                   {board}
                   {instruments}
                 </div>
-                <div className="flex items-center justify-between gap-0.5 pt-0.5 [&_.key-cap]:min-w-[3.6rem]">
+                <div className="flex flex-wrap items-center justify-between gap-0.5 pt-0.5 [&_.key-cap]:min-w-[min(3.6rem,17vw)]">
                   {undo}
                   {redo}
                   {clear}

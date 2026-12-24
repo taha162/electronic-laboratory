@@ -69,11 +69,11 @@ export function GoalRow({ g }: { g: Goal }) {
   return (
     <li data-goal={g.id} data-ok={g.ok} className="border-b border-[var(--color-edge)] py-2 last:border-0">
       <div className="flex items-baseline justify-between gap-3">
-        <span className="min-w-0 text-[13px] font-medium">{l(g.name)}</span>
-        <Ltr className="shrink-0 font-mono text-[14px] font-semibold">{!g.got ? "—" : a === b ? a : `${a} … ${b}`}</Ltr>
+        <span className="min-w-0 text-[.8125rem] font-medium">{l(g.name)}</span>
+        <Ltr className="shrink-0 font-mono text-[.875rem] font-semibold">{!g.got ? "—" : a === b ? a : `${a} … ${b}`}</Ltr>
       </div>
       <Band g={g} />
-      <div className="flex items-baseline justify-between gap-3 text-[12px] text-[var(--color-mute)]">
+      <div className="flex items-baseline justify-between gap-3 text-[.75rem] text-[var(--color-mute)]">
         <span>
           {w("askedFor")}: {askedText(g, w)}
         </span>
@@ -91,7 +91,7 @@ export function Issues({ issues }: { issues: Issue[] }) {
   return (
     <section data-issues>
       <h3 className="sec">{w("warn")}</h3>
-      <ul className="flex flex-col gap-1.5 text-[13px] leading-relaxed">
+      <ul className="flex flex-col gap-1.5 text-[.8125rem] leading-relaxed">
         {issues.map((x) => (
           <li key={x.id} data-issue={x.id} data-bad={x.bad} className={`rounded-lg border-s-4 px-3 py-1.5 ${x.bad ? "border-[var(--bad-ink)] bg-[var(--color-wash)]" : "border-[var(--color-warn)] bg-[var(--warn-wash)]"}`}>
             <b className={x.bad ? "text-bad-ink" : "text-warn-ink"}>{w(x.bad ? "fault" : "warning")}: </b>
@@ -140,8 +140,8 @@ export function Track({ sim, real }: { sim: SimState; real: boolean }) {
       >
         {st !== "open" && <Icon name={st === "yes" ? "check" : "close"} size={15} />}
       </span>
-      <span className="text-[12px] font-semibold leading-tight">{name}</span>
-      <span className="text-[11px] leading-tight text-[var(--color-mute)]">{text}</span>
+      <span className="text-[.75rem] font-semibold leading-tight">{name}</span>
+      <span className="text-[.6875rem] leading-tight text-[var(--color-mute)]">{text}</span>
     </li>
   );
   return (

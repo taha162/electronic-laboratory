@@ -21,7 +21,7 @@ export const viewport: Viewport = { width: "device-width", initialScale: 1, maxi
  * The page is drawn before its program arrives. If a file of it cannot be fetched, or nothing has
  * started after 20 s, this says so; it needs nothing that could be missing.
  */
-const SLOW_SCRIPT = `(function(){function s(){var e=document.getElementById("lab-slow");if(e&&!window.__lab)e.hidden=false}addEventListener("error",function(e){if(e.target&&e.target.tagName==="SCRIPT")s()},true);setTimeout(s,20000)})()`;
+const SLOW_SCRIPT = `(function(){function s(){var e=document.getElementById("lab-slow");if(e&&!window.__lab&&!document.querySelector("[data-lost]"))e.hidden=false}addEventListener("error",function(e){if(e.target&&e.target.tagName==="SCRIPT")s()},true);setTimeout(s,20000)})()`;
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (

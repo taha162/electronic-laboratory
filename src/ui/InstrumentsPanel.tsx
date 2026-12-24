@@ -40,13 +40,13 @@ export function InstrumentsPanel() {
   return (
     <Panel title={t(tab === "mode" ? "modeBtn" : "instruments")} onClose={() => useBench.getState().setPanel("none")} scrollKey={tab}>
       {exp && (
-        <button className="btn mb-2 !text-[12px]" onClick={() => useBench.getState().setPanel("experiment")}>
+        <button className="btn mb-2 !text-[.75rem]" onClick={() => useBench.getState().setPanel("experiment")}>
           <Icon name="flask" size={16} /> {t("backToExp")}
         </button>
       )}
       <div role="tablist" aria-label={t("instruments")} className="mb-3 grid grid-flow-col auto-cols-fr gap-1 rounded-xl bg-[var(--color-wash)] p-1">
         {tabs.map((x) => (
-          <button key={x} role="tab" aria-selected={tab === x} className="btn min-h-11 justify-center !px-1 !text-[12.5px]" data-on={tab === x} onClick={() => useUi.setState({ instTab: x })}>
+          <button key={x} role="tab" aria-selected={tab === x} className="btn min-h-11 justify-center !px-1 !text-[.78125rem]" data-on={tab === x} onClick={() => useUi.setState({ instTab: x })}>
             {t(`tab_${x}`)}
           </button>
         ))}
@@ -66,7 +66,7 @@ function Calculation() {
   if (!stats) return null;
   // each piece in its own direction, or the Arabic word pulls the next number to itself
   return (
-    <p className="mt-3 border-t border-[var(--color-edge)] pt-2 text-[11.5px] text-[var(--color-mute)]" data-solver>
+    <p className="mt-3 border-t border-[var(--color-edge)] pt-2 text-[.71875rem] text-[var(--color-mute)]" data-solver>
       {t("simOf")} <bdi>{`MNA ${stats.unknowns}×${stats.unknowns}`}</bdi> · <bdi data-steps>{`${stats.steps.toLocaleString("en-US")} ${t("simSteps")}`}</bdi> · <bdi>{`${stats.ms.toFixed(0)} ms`}</bdi>
     </p>
   );
@@ -130,9 +130,9 @@ function Meter({ which, an }: { which: DmmId; an: Analysis | null }) {
   return (
     <section className={card} data-meter={which}>
       <div className="mb-2 flex items-center justify-between gap-3">
-        <h3 className="text-[13px] font-semibold">
+        <h3 className="text-[.8125rem] font-semibold">
           {t("dmm")} {n}
-          <span className="block text-[11px] font-normal text-[var(--color-mute)]">{t(`fn_${mode}`)}</span>
+          <span className="block text-[.6875rem] font-normal text-[var(--color-mute)]">{t(`fn_${mode}`)}</span>
         </h3>
         <output className="lcd rounded-lg px-3 py-1.5 font-mono text-xl font-semibold" dir="ltr" aria-live="polite">
           {mode === "off" ? "OFF" : `${r.text} ${r.unit}`}
@@ -140,18 +140,18 @@ function Meter({ which, an }: { which: DmmId; an: Analysis | null }) {
       </div>
       <div className="grid grid-cols-4 gap-1" role="radiogroup" aria-label={`${t("dmm")} ${n}`}>
         {FUNCS.map(({ m, sign }) => (
-          <button key={m} role="radio" aria-checked={mode === m} aria-label={t(`fn_${m}`)} title={t(`fn_${m}`)} className="btn min-h-11 justify-center !px-1 font-mono !text-[12.5px]" data-on={mode === m} onClick={() => useBench.getState().setDmmMode(m, which)}>
+          <button key={m} role="radio" aria-checked={mode === m} aria-label={t(`fn_${m}`)} title={t(`fn_${m}`)} className="btn min-h-11 justify-center !px-1 font-mono !text-[.78125rem]" data-on={mode === m} onClick={() => useBench.getState().setDmmMode(m, which)}>
             <bdi dir="ltr">{sign}</bdi>
           </button>
         ))}
       </div>
       {mode !== "off" && (
         <>
-          <p className="mt-2 text-[12px] leading-relaxed">
+          <p className="mt-2 text-[.75rem] leading-relaxed">
             <span className="text-lead">● {t("redLead")}:</span> {end(`${which}.v`)} &nbsp; <span>● {t("comLead")}:</span> {end(`${which}.com`)}
           </p>
           {real && !failed && !r.open && r.value !== null && (
-            <p className="mt-1 text-[12px]" data-limit>
+            <p className="mt-1 text-[.75rem]" data-limit>
               {lim ? (
                 <>
                   {t("accuracy")}:{" "}
@@ -176,7 +176,7 @@ function Meter({ which, an }: { which: DmmId; an: Analysis | null }) {
             </button>
           )}
           {show && (
-            <ul className="mt-2 flex flex-col gap-1.5 text-[12.5px] leading-relaxed" data-remarks>
+            <ul className="mt-2 flex flex-col gap-1.5 text-[.78125rem] leading-relaxed" data-remarks>
               {failed ? (
                 <li>{t("noValues")}</li>
               ) : !remarks ? (
@@ -252,7 +252,7 @@ function Sources() {
     <tr key={s.id} data-source={s.id} data-state={s.state} className="border-t border-[var(--color-edge)] align-top">
       <th scope="row" className="py-2 pe-2 text-start font-semibold">
         <bdi dir="ltr">{s.name}</bdi>
-        <span className={`block text-[11px] font-normal ${s.state === "limit" ? "font-semibold text-bad-ink" : "text-[var(--color-mute)]"}`}>{t(`src_${s.state}` as TKey)}</span>
+        <span className={`block text-[.6875rem] font-normal ${s.state === "limit" ? "font-semibold text-bad-ink" : "text-[var(--color-mute)]"}`}>{t(`src_${s.state}` as TKey)}</span>
       </th>
       <td className="py-2 pe-2 font-mono">
         <bdi>{s.set}</bdi>
@@ -262,7 +262,7 @@ function Sources() {
       </td>
       <td className="py-2 font-mono">
         <bdi>{!power ? "0 A" : failed || !an ? "----" : `${reading(s.amps, "A")}${s.ac && s.amps > 1e-6 ? " RMS" : ""}`}</bdi>
-        <span className="block whitespace-nowrap text-[11px] text-[var(--color-mute)]">
+        <span className="block whitespace-nowrap text-[.6875rem] text-[var(--color-mute)]">
           {SOURCE_LIMITS[s.id] && `${t("maxOf")} `}
           <bdi dir="ltr">{SOURCE_LIMITS[s.id] ? `${SOURCE_LIMITS[s.id].lim} A` : "50 Ω"}</bdi>
         </span>
@@ -272,15 +272,15 @@ function Sources() {
   return (
     <div className="flex flex-col gap-3">
       {limited && (
-        <p role="status" className="rounded-lg bg-[var(--color-bad)]/10 px-3 py-2 text-[12.5px] leading-relaxed">
+        <p role="status" className="rounded-lg bg-[var(--color-bad)]/10 px-3 py-2 text-[.78125rem] leading-relaxed">
           <Icon name="bolt" size={14} className="me-1 inline align-[-2px] text-bad-ink" />
           {t("srcLimitNote")}
         </p>
       )}
-      {!power && <p className="rounded-lg bg-[var(--color-wash)] px-3 py-2 text-[12.5px]">{t("powerOff")}</p>}
+      {!power && <p className="rounded-lg bg-[var(--color-wash)] px-3 py-2 text-[.78125rem]">{t("powerOff")}</p>}
       <div className={card}>
-        <table className="w-full text-[12px]">
-          <thead className="text-[11px] text-[var(--color-mute)]">
+        <table className="w-full text-[.75rem]">
+          <thead className="text-[.6875rem] text-[var(--color-mute)]">
             <tr>
               <th className="pb-1.5" />
               <th className="pb-1.5 pe-2 text-start font-medium">{t("srcSet")}</th>
@@ -292,14 +292,14 @@ function Sources() {
         </table>
       </div>
       <section className={card}>
-        <h3 className="mb-2 text-[13px] font-semibold">{t("generator")}</h3>
+        <h3 className="mb-2 text-[.8125rem] font-semibold">{t("generator")}</h3>
         <GeneratorForm />
-        <p className="mt-2 text-[12px] leading-relaxed text-[var(--color-mute)]">{t("fgNote")}</p>
+        <p className="mt-2 text-[.75rem] leading-relaxed text-[var(--color-mute)]">{t("fgNote")}</p>
         <div className="mt-2 border-t border-[var(--color-edge)] pt-1">
           <AdjustSlider />
         </div>
       </section>
-      <p className="text-[11.5px] leading-relaxed text-[var(--color-mute)]">{t("srcAssumed")}</p>
+      <p className="text-[.71875rem] leading-relaxed text-[var(--color-mute)]">{t("srcAssumed")}</p>
     </div>
   );
 }
@@ -335,10 +335,10 @@ function HeatList() {
   const ids = [...new Set([...damaged, ...Object.values(loads).filter((l) => l.power / l.rating > 0.01).map((l) => l.id), ...Object.keys(h).filter((id) => h[id] >= 0.02)])].sort((a, b) => (h[b] ?? 0) - (h[a] ?? 0));
   return (
     <div className="flex flex-col gap-2.5">
-      <p className="text-[12.5px] font-semibold" data-heat-speed>
+      <p className="text-[.78125rem] font-semibold" data-heat-speed>
         {heatSpeedText(mode, t)}
       </p>
-      {!ids.length && <p className="rounded-lg bg-[var(--color-wash)] px-3 py-2 text-[12.5px]">{t(failed ? "noValues" : "heatNone")}</p>}
+      {!ids.length && <p className="rounded-lg bg-[var(--color-wash)] px-3 py-2 text-[.78125rem]">{t(failed ? "noValues" : "heatNone")}</p>}
       {ids.map((id) => {
         const burnt = damaged.includes(id);
         const l = burnt ? undefined : loads[id];
@@ -351,12 +351,12 @@ function HeatList() {
         const lv = burnt ? "failed" : levelOf(x);
         return (
           <section key={id} className={card} data-heat={id} data-level={lv}>
-            <div className="mb-1.5 flex items-baseline justify-between gap-2 text-[13px]">
+            <div className="mb-1.5 flex items-baseline justify-between gap-2 text-[.8125rem]">
               <b dir="ltr">{l?.label ?? label[id] ?? d?.label ?? id.slice(2)}</b>
               <span style={{ color: lv === "normal" ? undefined : LEVEL_COLOR[lv === "elevated" ? "excessive" : lv] }}>{t(`lv_${lv}`)}</span>
             </div>
             <HeatBar h={x} />
-            <p className="mt-1.5 text-[12px] leading-relaxed">
+            <p className="mt-1.5 text-[.75rem] leading-relaxed">
               {l && !failed && (
                 <>
                   {t("powerW")} <bdi className="font-mono font-semibold">{reading(l.power, "W")}</bdi> · {t("rated")} <bdi className="font-mono">{reading(l.rating, "W")}</bdi>
@@ -373,11 +373,11 @@ function HeatList() {
               {Math.abs(load - x) > 0.02 && ` · ${t(load > x ? "heating" : "cooling")}`}
             </p>
             {left !== null && (
-              <p className="mt-1 text-[12px] font-semibold text-bad-ink">
+              <p className="mt-1 text-[.75rem] font-semibold text-bad-ink">
                 {t("heatFailsIn")} <bdi>{Math.max(1, Math.round(left / THERMAL_SPEED[mode ?? "teach"]))}</bdi> {t("sec")}
               </p>
             )}
-            {load > 1 && <p className="mt-1 text-[12px] leading-relaxed">{t("heatAdviceOver")}</p>}
+            {load > 1 && <p className="mt-1 text-[.75rem] leading-relaxed">{t("heatAdviceOver")}</p>}
             {burnt && (
               <button className="btn btn-primary mt-2 min-h-11" onClick={() => useBench.getState().repair(id)}>
                 {t("replace")} <bdi dir="ltr">{d?.label ?? id.slice(2)}</bdi>
@@ -386,7 +386,7 @@ function HeatList() {
           </section>
         );
       })}
-      <p className="text-[11.5px] leading-relaxed text-[var(--color-mute)]">{t("heatNote")}</p>
+      <p className="text-[.71875rem] leading-relaxed text-[var(--color-mute)]">{t("heatNote")}</p>
     </div>
   );
 }
@@ -402,26 +402,26 @@ function ModePage() {
       <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label={t("modeBtn")}>
         {(["teach", "real"] as const).map((m) => (
           <button key={m} role="radio" aria-checked={mode === m} data-mode={m} className={`flex min-h-11 flex-col gap-1 rounded-xl border-2 bg-card p-3 text-start ${mode === m ? "border-[var(--color-accent)]" : "border-[var(--color-edge)]"}`} onClick={() => useBench.getState().setLabMode(m)}>
-            <span className="flex items-center gap-1.5 text-[13.5px] font-semibold">
+            <span className="flex items-center gap-1.5 text-[.84375rem] font-semibold">
               <span aria-hidden className={`grid h-4 w-4 place-items-center rounded-full border-2 ${mode === m ? "border-[var(--color-accent)]" : "border-[var(--color-mute)]"}`}>
                 {mode === m && <span className="h-2 w-2 rounded-full bg-[var(--color-accent)]" />}
               </span>
               {t(`mode_${m}`)}
             </span>
-            <span className="text-[12px] leading-relaxed text-[var(--color-mute)]">{t(m === "teach" ? "modeTeachText" : "modeRealText")}</span>
+            <span className="text-[.75rem] leading-relaxed text-[var(--color-mute)]">{t(m === "teach" ? "modeTeachText" : "modeRealText")}</span>
           </button>
         ))}
       </div>
-      <p className="text-[12.5px] leading-relaxed">{t("modeKeeps")}</p>
-      <h3 className="text-[13px] font-semibold">{t("modeTable")}</h3>
+      <p className="text-[.78125rem] leading-relaxed">{t("modeKeeps")}</p>
+      <h3 className="text-[.8125rem] font-semibold">{t("modeTable")}</h3>
       <ul className="flex flex-col gap-2" data-effects>
         {EFFECTS.map((e) => (
           <li key={e.id} className={card}>
-            <div className="mb-1 flex flex-wrap items-baseline justify-between gap-x-2 text-[13px]">
+            <div className="mb-1 flex flex-wrap items-baseline justify-between gap-x-2 text-[.8125rem]">
               <b>{e.name[lang]}</b>
-              <span className="text-[11px] text-[var(--color-mute)]">{t(`basis_${e.basis}`)}</span>
+              <span className="text-[.6875rem] text-[var(--color-mute)]">{t(`basis_${e.basis}`)}</span>
             </div>
-            <dl className="grid grid-cols-[auto_1fr] gap-x-2 gap-y-0.5 text-[12px] leading-relaxed">
+            <dl className="grid grid-cols-[auto_1fr] gap-x-2 gap-y-0.5 text-[.75rem] leading-relaxed">
               {(["teach", "real"] as const).map((m) => (
                 <div key={m} className={`contents ${mode === m ? "font-medium" : "text-[var(--color-mute)]"}`}>
                   <dt>{t(`mode_${m}`)}:</dt>
@@ -432,7 +432,7 @@ function ModePage() {
           </li>
         ))}
       </ul>
-      <p className="text-[11.5px] leading-relaxed text-[var(--color-mute)]">{t("modeClaim")}</p>
+      <p className="text-[.71875rem] leading-relaxed text-[var(--color-mute)]">{t("modeClaim")}</p>
     </div>
   );
 }

@@ -35,7 +35,7 @@ function stepCount(n: number, ar: boolean) {
   return n <= 10 ? `${n} خطوات` : `${n} خطوة`;
 }
 export const Fold = ({ title, children, open, onToggle }: { title: string; children: React.ReactNode; open?: boolean; onToggle?: React.ReactEventHandler<HTMLDetailsElement> }) => (
-  <details className="fold border-b border-[var(--color-edge)] text-[13px]" open={open} onToggle={onToggle}>
+  <details className="fold border-b border-[var(--color-edge)] text-[.8125rem]" open={open} onToggle={onToggle}>
     <summary>{title}</summary>
     <div className="pb-3 leading-relaxed">{children}</div>
   </details>
@@ -59,8 +59,8 @@ function Goal({ exp, circuits, open }: { exp: ExperimentDef; circuits: Circuit[]
   const noTheory = useNoTheory();
   return (
     <div>
-      <p className="mb-1 text-[13px] leading-relaxed text-[var(--color-mute)]"><Rich s={s.purpose[lang]} /></p>
-      {noTheory && <p className="border-b border-[var(--color-edge)] py-2.5 text-[12.5px]" data-no-theory>{w("noTheory")}</p>}
+      <p className="mb-1 text-[.8125rem] leading-relaxed text-[var(--color-mute)]"><Rich s={s.purpose[lang]} /></p>
+      {noTheory && <p className="border-b border-[var(--color-edge)] py-2.5 text-[.78125rem]" data-no-theory>{w("noTheory")}</p>}
       {!noTheory && <Fold title={w("theory")} onToggle={seesTheory}>
         {s.theory.map((p) => (
           <p key={p.en} className="mb-2">
@@ -73,7 +73,7 @@ function Goal({ exp, circuits, open }: { exp: ExperimentDef; circuits: Circuit[]
               <dt>
                 <Eq s={e.f} />
               </dt>
-              <dd className="mt-0.5 text-[11.5px] text-[var(--color-mute)]"><Rich s={e.means[lang]} /></dd>
+              <dd className="mt-0.5 text-[.71875rem] text-[var(--color-mute)]"><Rich s={e.means[lang]} /></dd>
             </div>
           ))}
         </dl>
@@ -87,10 +87,10 @@ function Goal({ exp, circuits, open }: { exp: ExperimentDef; circuits: Circuit[]
       <h3 className="sec">
         {t("circuits")} ({circuits.length})
       </h3>
-      <p className="mb-2 text-[11.5px] text-[var(--color-mute)]">{t("circuitsHint")}</p>
+      <p className="mb-2 text-[.71875rem] text-[var(--color-mute)]">{t("circuitsHint")}</p>
       {grouped(circuits).map((g) => (
         <section key={g.group ?? ""} data-group={g.group ?? undefined}>
-          {g.group && <h4 className="mt-3 mb-1.5 text-[12.5px] font-semibold">{GROUPS[g.group][lang]}</h4>}
+          {g.group && <h4 className="mt-3 mb-1.5 text-[.78125rem] font-semibold">{GROUPS[g.group][lang]}</h4>}
           <div className="grid grid-cols-2 gap-2">
             {g.list.map((c) => {
               const p = circuitProgress(exp, c.id, x);
@@ -107,9 +107,9 @@ function Goal({ exp, circuits, open }: { exp: ExperimentDef; circuits: Circuit[]
                     <Schematic fig={c.draw} className="h-full w-full" title={c.title[lang]} />
                   </span>
                   <span className="flex flex-1 flex-col p-2">
-                    <span className="text-[12.5px] font-medium leading-snug">{c.title[lang]}</span>
-                    {c.note && <span className="mt-0.5 text-[11px] leading-snug text-[var(--color-mute)]">{c.note[lang]}</span>}
-                    <span className="mt-auto flex flex-wrap items-center gap-x-1.5 pt-1.5 text-[11px] font-medium text-accent-ink">
+                    <span className="text-[.78125rem] font-medium leading-snug">{c.title[lang]}</span>
+                    {c.note && <span className="mt-0.5 text-[.6875rem] leading-snug text-[var(--color-mute)]">{c.note[lang]}</span>}
+                    <span className="mt-auto flex flex-wrap items-center gap-x-1.5 pt-1.5 text-[.6875rem] font-medium text-accent-ink">
                       {stepCount(c.idx.length, ar)}
                       <span className={`flex items-center gap-0.5 ${ok ? "text-ok-ink" : "text-[var(--color-mute)]"}`} data-progress={ok ? "done" : p.have || p.wave ? "part" : "none"}>
                         {ok && <Icon name="check" size={13} />}
@@ -141,10 +141,10 @@ function Predict({ exp, circuit }: { exp: ExperimentDef; circuit: Circuit }) {
       <div className="mb-3 rounded-xl border border-[var(--color-edge)] bg-card p-2">
         <Schematic fig={circuit.draw} className="mx-auto max-h-52 w-full" title={circuit.title[lang]} />
       </div>
-      {!list.length && <p className="text-[13px]">{w("noPredict")}</p>}
-      {list.length > 0 && !closed && <p className="mb-2 text-[12px] leading-relaxed text-[var(--color-mute)]">{w(late ? "predictLate" : "predictIntro")}</p>}
+      {!list.length && <p className="text-[.8125rem]">{w("noPredict")}</p>}
+      {list.length > 0 && !closed && <p className="mb-2 text-[.75rem] leading-relaxed text-[var(--color-mute)]">{w(late ? "predictLate" : "predictIntro")}</p>}
       {closed && (
-        <p className="mb-2 rounded-lg bg-[var(--color-ok)]/10 p-2 text-[12px] text-ok-ink" data-closed={closed}>
+        <p className="mb-2 rounded-lg bg-[var(--color-ok)]/10 p-2 text-[.75rem] text-ok-ink" data-closed={closed}>
           {w(closed)}
         </p>
       )}
@@ -156,10 +156,10 @@ function Predict({ exp, circuit }: { exp: ExperimentDef; circuit: Circuit }) {
             <li key={p.id}>
               {p.options ? (
                 <fieldset>
-                  <legend className="mb-1 text-[13px] font-medium"><Rich s={p.q[lang]} /></legend>
+                  <legend className="mb-1 text-[.8125rem] font-medium"><Rich s={p.q[lang]} /></legend>
                   <div className="grid gap-1">
                     {p.options.map((o, i) => (
-                      <label key={o.en} className={`flex min-h-[44px] cursor-pointer items-center gap-2.5 rounded-lg border px-3 text-[13px] ${v === String(i) ? "border-[var(--color-accent)] bg-[var(--color-accent)]/5" : "border-[var(--color-edge)]"}`}>
+                      <label key={o.en} className={`flex min-h-[44px] cursor-pointer items-center gap-2.5 rounded-lg border px-3 text-[.8125rem] ${v === String(i) ? "border-[var(--color-accent)] bg-[var(--color-accent)]/5" : "border-[var(--color-edge)]"}`}>
                         <input type="radio" name={key} checked={v === String(i)} disabled={!!closed} onChange={() => predict(exp.id, circuit.id, p.id, String(i))} />
                         <bdi><Rich s={o[lang]} /></bdi>
                       </label>
@@ -167,7 +167,7 @@ function Predict({ exp, circuit }: { exp: ExperimentDef; circuit: Circuit }) {
                   </div>
                 </fieldset>
               ) : (
-                <label className="block text-[13px]">
+                <label className="block text-[.8125rem]">
                   <span className="mb-1 block font-medium"><Rich s={p.q[lang]} /></span>
                   <input type="text" dir="ltr" autoComplete="off" className="w-36" data-predict={p.id} value={v} disabled={!!closed} onChange={(e) => predict(exp.id, circuit.id, p.id, e.target.value)} />
                 </label>
@@ -207,7 +207,7 @@ export function Prepare({ exp, circuits, circuit, open }: { exp: ExperimentDef; 
   const predict = circuit && <Predict key={circuit.id} exp={exp} circuit={circuit} />;
   return (
     <>
-      <p className="mb-2 text-[13px] leading-relaxed" data-objective>
+      <p className="mb-2 text-[.8125rem] leading-relaxed" data-objective>
         <b>{t("objective")}: </b>
         {exp.objective[lang]}
       </p>
@@ -238,7 +238,7 @@ const LOOK = {
 export const Verdict = ({ kind }: { kind: keyof typeof LOOK }) => {
   const { w } = useW();
   return (
-    <span className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium ${LOOK[kind].cls}`} data-verdict={kind}>
+    <span className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[.6875rem] font-medium ${LOOK[kind].cls}`} data-verdict={kind}>
       <Icon name={LOOK[kind].icon} size={12} /> {w(kind)}
     </span>
   );
@@ -256,7 +256,7 @@ function Facts({ row }: { row: Pick<Row, "ref" | "err"> & { unit: string } }) {
     </div>
   );
   return (
-    <dl className="space-y-1 rounded-lg bg-[var(--color-wash)] p-2.5 text-[11.5px] leading-relaxed">
+    <dl className="space-y-1 rounded-lg bg-[var(--color-wash)] p-2.5 text-[.71875rem] leading-relaxed">
       {line("equation", <Law s={ref.eq} />)}
       {ref.used && line("usedValues", <Used s={ref.used} />)}
       {ref.ideal !== undefined && line("ideal", <bdi dir="ltr">{withU(show(ref.ideal), ref.unit)}</bdi>)}
@@ -279,11 +279,11 @@ function Line({ name, value, unit, ref_, verdict, err }: { name: string; value: 
   return (
     <details className="border-b border-[var(--color-edge)]" data-compare>
       <summary className="cursor-pointer py-2">
-        <span className="flex items-start justify-between gap-2 text-[12.5px] font-medium">
+        <span className="flex items-start justify-between gap-2 text-[.78125rem] font-medium">
           <bdi className="min-w-0">{name}</bdi>
           {verdict && <Verdict kind={verdict.kind} />}
         </span>
-        <span className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 text-[11.5px]">
+        <span className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 text-[.71875rem]">
           <span>
             <span className="text-[var(--color-mute)]">{w("measured")}</span> <bdi dir="ltr" className="font-mono">{withU(value, unit)}</bdi>
           </span>
@@ -297,7 +297,7 @@ function Line({ name, value, unit, ref_, verdict, err }: { name: string; value: 
           )}
         </span>
         {verdict?.kind === "unresolved" && ref_.why[0] === "range" && (
-          <span className="mt-1 block text-[11.5px] text-warn-ink" data-use-range>
+          <span className="mt-1 block text-[.71875rem] text-warn-ink" data-use-range>
             {w("useFine")}
           </span>
         )}
@@ -312,14 +312,14 @@ function Calculation({ d, theory }: { d: Derived; theory: boolean }) {
   const { lang, w } = useW();
   if (d.value === null)
     return (
-      <div className="border-b border-[var(--color-edge)] py-2 text-[12px] text-[var(--color-mute)]">
+      <div className="border-b border-[var(--color-edge)] py-2 text-[.75rem] text-[var(--color-mute)]">
         {plainEq(d.title[lang])}: {w("needsMore")}
       </div>
     );
   const value = show(d.value);
   if (theory && d.ref) return <Line name={plainEq(d.title[lang])} value={value} unit={d.unit} ref_={d.ref} verdict={d.verdict} err={d.err} />;
   return (
-    <div className="border-b border-[var(--color-edge)] py-2 text-[12px]">
+    <div className="border-b border-[var(--color-edge)] py-2 text-[.75rem]">
       <div className="font-medium">{plainEq(d.title[lang])}</div>
       <div className="mt-0.5 flex flex-wrap gap-x-3">
         <bdi dir="ltr" className="font-mono">
@@ -356,12 +356,12 @@ export function Analyze({ exp, circuit, next }: { exp: ExperimentDef; circuit: C
   return (
     <div>
       {noTheory && (
-        <p className="rounded-xl bg-[var(--color-wash)] p-3 text-[12.5px] leading-relaxed" data-no-theory>
+        <p className="rounded-xl bg-[var(--color-wash)] p-3 text-[.78125rem] leading-relaxed" data-no-theory>
           {w("noTheory")}
         </p>
       )}
       {!theory && !noTheory && (
-        <div className="rounded-xl bg-[var(--color-wash)] p-3 text-[12.5px] leading-relaxed" data-hidden-theory>
+        <div className="rounded-xl bg-[var(--color-wash)] p-3 text-[.78125rem] leading-relaxed" data-hidden-theory>
           {w("hidden")}
           <div className="mt-2 flex flex-wrap gap-2">
             {!has && (
@@ -378,15 +378,15 @@ export function Analyze({ exp, circuit, next }: { exp: ExperimentDef; circuit: C
       {theory && said.some((g) => g.given) && (
         <>
           <h3 className="sec">{w("predictions")}</h3>
-          <ul className="text-[12.5px]">
+          <ul className="text-[.78125rem]">
             {said.map((g) => {
               const opts = predictionsOf(exp, circuit.id).find((q) => q.id === g.id)!.options;
               return (
                 <li key={g.id} className="border-b border-[var(--color-edge)] py-2" data-guess={g.right === null ? "" : g.right ? "right" : "wrong"}>
                   <div className="font-medium">
-                    <Rich s={g.q[lang]} /> {g.late && <span className="text-[11px] font-normal text-[var(--color-mute)]">({w("late")})</span>}
+                    <Rich s={g.q[lang]} /> {g.late && <span className="text-[.6875rem] font-normal text-[var(--color-mute)]">({w("late")})</span>}
                   </div>
-                  <div className="mt-0.5 flex flex-wrap gap-x-3 text-[11.5px]">
+                  <div className="mt-0.5 flex flex-wrap gap-x-3 text-[.71875rem]">
                     <span>
                       <span className="text-[var(--color-mute)]">{w("given")}</span> <bdi>{!g.given ? w("notGiven") : opts ? opts[Number(g.given)][lang] : withU(g.given, g.unit)}</bdi>
                     </span>
@@ -395,18 +395,18 @@ export function Analyze({ exp, circuit, next }: { exp: ExperimentDef; circuit: C
                     </span>
                     {g.right !== null && <span className={g.right ? "text-ok-ink" : "text-warn-ink"}>{w(g.right ? "matches" : "misses")}</span>}
                   </div>
-                  {g.because && <div className="mt-0.5 text-[11.5px] text-[var(--color-mute)]"><bdi><Rich s={g.because[lang]} /></bdi></div>}
+                  {g.because && <div className="mt-0.5 text-[.71875rem] text-[var(--color-mute)]"><bdi><Rich s={g.because[lang]} /></bdi></div>}
                 </li>
               );
             })}
           </ul>
         </>
       )}
-      {!has && <p className="mt-3 text-[12.5px] text-[var(--color-mute)]">{w("nothingYet")}</p>}
+      {!has && <p className="mt-3 text-[.78125rem] text-[var(--color-mute)]">{w("nothingYet")}</p>}
       {theory && rows.length > 0 && (
         <>
           <h3 className="sec">{w("comparison")}</h3>
-          <p className="mb-1 text-[11.5px] text-[var(--color-mute)]" data-summary>
+          <p className="mb-1 text-[.71875rem] text-[var(--color-mute)]" data-summary>
             {w("summary", { a: good, b: rows.length })}
           </p>
           {list.map((r) => (
@@ -430,7 +430,7 @@ export function Analyze({ exp, circuit, next }: { exp: ExperimentDef; circuit: C
       {has && (
         <>
           <h3 className="sec">{w("charts")}</h3>
-          {!charts.length && <p className="text-[12.5px] text-[var(--color-mute)]">{w("noCharts")}</p>}
+          {!charts.length && <p className="text-[.78125rem] text-[var(--color-mute)]">{w("noCharts")}</p>}
           <div className="space-y-5">
             {charts.map((c) => (
               <Chart key={c.id} c={c} />
@@ -456,7 +456,7 @@ export function Analyze({ exp, circuit, next }: { exp: ExperimentDef; circuit: C
 /* ---------- explain ---------- */
 function Writing({ label, hint, value, set, id }: { label: React.ReactNode; hint: string; value: string; set: (v: string) => void; id: string }) {
   return (
-    <label className="block text-[13px]">
+    <label className="block text-[.8125rem]">
       <span className="mb-1 block font-medium leading-relaxed">{label}</span>
       <textarea data-write={id} dir="auto" placeholder={hint} value={value} onChange={(e) => set(e.target.value)} />
     </label>
@@ -471,7 +471,7 @@ function Explain({ exp }: { exp: ExperimentDef }) {
     qs.some((q) => q.sheet === sheet) && (
       <>
         <h3 className="sec">{w(sheet ? "sheetQs" : "guidedQs")}</h3>
-        {!sheet && <p className="mb-2 text-[11.5px] text-[var(--color-mute)]">{w("guidedNote")}</p>}
+        {!sheet && <p className="mb-2 text-[.71875rem] text-[var(--color-mute)]">{w("guidedNote")}</p>}
         <ol className="space-y-3">
           {qs
             .filter((q) => q.sheet === sheet)
@@ -486,7 +486,7 @@ function Explain({ exp }: { exp: ExperimentDef }) {
   return (
     <section data-explain className="mt-6 border-t border-[var(--color-edge)] pt-3">
       <h2 className="text-sm font-semibold">{w("s_explain")}</h2>
-      <p className="mt-1 text-[12px] text-[var(--color-mute)]">{w("explainIntro")}</p>
+      <p className="mt-1 text-[.75rem] text-[var(--color-mute)]">{w("explainIntro")}</p>
       {group(true)}
       {group(false)}
       <div className="mt-5 space-y-3">
@@ -512,7 +512,7 @@ export function Finish({ exp, open, go, csv }: { exp: ExperimentDef; open: () =>
   const left = useMemo(() => openItems(exp, x), [exp, x]);
   const any = started(exp, x);
   const field = (k: "name" | "group" | "partners" | "date") => (
-    <label className="block text-[12.5px]">
+    <label className="block text-[.78125rem]">
       <span className="mb-0.5 block">{w(k)}</span>
       <input type="text" dir="auto" className="w-full" data-student={k} value={student[k]} autoComplete="off" onChange={(e) => st().setStudent({ [k]: e.target.value })} />
     </label>
@@ -520,14 +520,14 @@ export function Finish({ exp, open, go, csv }: { exp: ExperimentDef; open: () =>
   return (
     <div>
       {work.finishedAt && (
-        <p className={`mb-3 flex items-center gap-1.5 rounded-lg p-2.5 text-[13px] font-medium ${left.length ? "bg-warn/15 text-warn-ink" : "bg-[var(--color-ok)]/10 text-ok-ink"}`} data-finished={left.length ? "open" : "full"}>
+        <p className={`mb-3 flex items-center gap-1.5 rounded-lg p-2.5 text-[.8125rem] font-medium ${left.length ? "bg-warn/15 text-warn-ink" : "bg-[var(--color-ok)]/10 text-ok-ink"}`} data-finished={left.length ? "open" : "full"}>
           <Icon name={left.length ? "inspect" : "check"} size={16} />
           {w(left.length ? "finishedOpen" : "finished")} · <bdi>{new Date(work.finishedAt).toLocaleDateString(lang === "ar" ? "ar-IQ-u-nu-latn" : "en-GB")}</bdi>
         </p>
       )}
       <h3 className="sec !mt-0">{w("openWork")}</h3>
       {left.length ? (
-        <ul className="text-[12.5px]" data-open-items={left.length}>
+        <ul className="text-[.78125rem]" data-open-items={left.length}>
           {left.map((o) => (
             <li key={o.text.en}>
               <button className="flex min-h-[44px] w-full items-center justify-between gap-2 border-b border-[var(--color-edge)] py-1.5 text-start hover:bg-[var(--color-wash)] focus-visible:outline-2 focus-visible:outline-accent-ink" onClick={() => go(o.stage, o.circuit)}>
@@ -538,7 +538,7 @@ export function Finish({ exp, open, go, csv }: { exp: ExperimentDef; open: () =>
           ))}
         </ul>
       ) : (
-        <p className="text-[13px] text-ok-ink">{w("allDone")}</p>
+        <p className="text-[.8125rem] text-ok-ink">{w("allDone")}</p>
       )}
       <div className="mt-4 flex flex-wrap gap-2">
         <button className="btn btn-primary" onClick={open} data-open-report>
@@ -557,9 +557,9 @@ export function Finish({ exp, open, go, csv }: { exp: ExperimentDef; open: () =>
           </button>
         )}
       </div>
-      {!any && <p className="mt-1.5 text-[11.5px] text-[var(--color-mute)]">{w("finishNone")}</p>}
+      {!any && <p className="mt-1.5 text-[.71875rem] text-[var(--color-mute)]">{w("finishNone")}</p>}
       <h3 className="sec">{w("student")}</h3>
-      <p className="mb-2 text-[11.5px] text-[var(--color-mute)]">{w("studentNote")}</p>
+      <p className="mb-2 text-[.71875rem] text-[var(--color-mute)]">{w("studentNote")}</p>
       <div className="grid grid-cols-2 gap-2">
         {field("name")}
         {field("group")}
@@ -572,7 +572,7 @@ export function Finish({ exp, open, go, csv }: { exp: ExperimentDef; open: () =>
             {w("restart")}
           </button>
         ) : (
-          <div role="alertdialog" aria-label={w("restart")} className="text-[12.5px] leading-relaxed">
+          <div role="alertdialog" aria-label={w("restart")} className="text-[.78125rem] leading-relaxed">
             {w("restartAsk")}
             <div className="mt-2 flex gap-2">
               <button

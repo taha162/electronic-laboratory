@@ -163,10 +163,11 @@ async function course() {
   check((await t.page.locator("[data-students='0']").count()) === 1, `${say} an empty course says that nobody has joined, with no made-up numbers`);
   // a student with the link, not yet signed in, on a phone
   const s = await device("phone", "ar");
-  await s.go(`#join=${code!.slice(0, 4)}-${code!.slice(4)}`);
-  await s.page.reload();
+  // with a query, so that it is a new visit and not a jump within the page
+  await s.go(`?from=mail#join=${code!.slice(0, 4)}-${code!.slice(4)}`);
   await s.page.locator("[data-who=out]").waitFor();
-  check(!s.page.url().includes("#"), `${say} the link opens the page; its code leaves the address`);
+  await s.page.waitForFunction(() => location.hash === "#/account");
+  check(!s.page.url().includes(code!.slice(4)), `${say} the link opens the page; its code leaves the address`);
   await s.signIn(ali.email);
   await s.page.locator("[data-form=join]").waitFor();
   check((await s.page.locator("[data-form=join] input").first().inputValue()).replace("-", "") === code, `${say} after signing in the code is filled in`);

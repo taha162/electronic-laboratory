@@ -299,7 +299,7 @@ export function Key({ v }: { v: View }) {
     </span>
   );
   return (
-    <p className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-[11.5px]">
+    <p className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-[.71875rem]">
       {item(<Electron x={7} y={7} r={5} />, W.electron[lang])}
       {item(<Hole x={7} y={7} r={5} />, W.hole[lang])}
       {v.kind !== "NMOS" && item(<rect x={1} y={2} width={12} height={10} fill="none" stroke={LINE} strokeDasharray="3 2" />, W.depl[lang])}

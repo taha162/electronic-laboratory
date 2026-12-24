@@ -22,6 +22,8 @@ const P: Record<string, ReactNode> = {
       <path d="M4 13.5l1.6-3.2h2.2M20 13.5l-1.6-3.2h-2.2M4 13.5V19a1.5 1.5 0 0 0 1.5 1.5h13A1.5 1.5 0 0 0 20 19v-5.5h-4.6a3.4 3.4 0 0 1-6.8 0z" />
     </>
   ),
+  // a small and a large letter
+  textSize: <path d="M3 18l3.2-8 3.2 8M4.1 15.4h4.2M11.5 18L16 6l4.5 12M13 14.2h6" />,
   // the other language: a globe
   lang: (
     <>
@@ -233,8 +235,9 @@ export type IconName = keyof typeof P;
 export function Icon({ name, size = 18, className, style }: { name: IconName | string; size?: number; className?: string; style?: CSSProperties }) {
   return (
     <svg
-      width={size}
-      height={size}
+      // in rem, so that it grows with the text beside it
+      width={`${size / 16}rem`}
+      height={`${size / 16}rem`}
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"

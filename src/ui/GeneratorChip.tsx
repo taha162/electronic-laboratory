@@ -30,8 +30,8 @@ export function GeneratorChip() {
   // always at the left; in English that is where the schematic is docked, in Arabic where a page opens
   return (
     <div className="pointer-events-auto absolute start-3 bottom-[calc(var(--dock-h,4rem)+0.8rem)] z-10 hidden md:block" dir="ltr" style={docked && lang === "en" ? { insetInlineStart: "calc(min(44rem, 46vw) + 1.5rem)", bottom: "calc(var(--dock-h, 4rem) + 2.4rem)" } : side && lang === "ar" ? { insetInlineStart: "calc(var(--side-w, 0rem) + 0.5rem)" } : undefined}>
-      <button className="lcd pill flex items-center gap-2 rounded-lg px-2.5 py-1.5 font-mono text-[11px]" aria-expanded={open} onClick={() => setOpen(!open)}>
-        <span className="font-sans text-[11px] text-[#9aa3aa]">FG</span>
+      <button className="lcd pill flex items-center gap-2 rounded-lg px-2.5 py-1.5 font-mono text-[.6875rem]" aria-expanded={open} onClick={() => setOpen(!open)}>
+        <span className="font-sans text-[.6875rem] text-[#9aa3aa]">FG</span>
         <Icon name={WAVES[Math.round(knobs["fg.func"] ?? 0)]} size={16} />
         <span>{fmtEng(fg.freq, "Hz")}</span>
         <span>{fg.vpp.toFixed(fg.vpp < 1 ? 3 : 2)} Vpp</span>

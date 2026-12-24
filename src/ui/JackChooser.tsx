@@ -31,7 +31,7 @@ export function JackChooser() {
     <>
       <div className="fixed inset-0 z-[48]" onClick={() => (close(), c.again?.())} />
       <div ref={box} role="dialog" aria-label={t("whichJack")} data-choose className="glass scroll-thin fixed z-[49] flex flex-col gap-0.5 overflow-y-auto rounded-2xl p-1.5" style={{ left, top, width, maxHeight: height }}>
-        <p className="px-2 py-1 text-[12px] text-[var(--color-mute)]">{t("whichJack")}</p>
+        <p className="px-2 py-1 text-[.75rem] text-[var(--color-mute)]">{t("whichJack")}</p>
         {c.ids.map((id) => (
           <button
             key={id}

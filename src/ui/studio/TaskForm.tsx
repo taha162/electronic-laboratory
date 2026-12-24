@@ -69,7 +69,7 @@ function MeasureForm({ t }: { t: Measured }) {
         of={[...INSTS.map((i) => [`inst.${i}`, s("at_inst", { i: w(`i_${i}`) })] as [string, string]), ["points", s("at_points")], ["part", s("at_part")]]}
       />
       {m.where.by === "points" && (
-        <div className="mt-2 text-[12.5px] leading-relaxed">
+        <div className="mt-2 text-[.78125rem] leading-relaxed">
           <p className="font-medium" data-points-are>
             {m.where.a === m.where.b ? s("noPoints") : measureText(lang, { ...m, when: undefined }, start ?? bench)}
           </p>
@@ -111,7 +111,7 @@ function MeasureForm({ t }: { t: Measured }) {
           </button>
         )}
       </div>
-      <p role="status" className="mt-1 text-[12.5px]" data-measured={shown ? (shown.v ?? "none") : undefined}>
+      <p role="status" className="mt-1 text-[.78125rem]" data-measured={shown ? (shown.v ?? "none") : undefined}>
         {shown && (shown.v === null ? s("noValue") : s("measured", { v: `\u2066${reading(shown.v, m.unit)}\u2069` }))}
       </p>
     </div>
@@ -127,8 +127,8 @@ function Reference({ id }: { id: string }) {
   const key = useStudio((x) => x.draft!.key);
   const ref = key.wiring[id];
   return (
-    <div className="mt-3 text-[12.5px] leading-relaxed" data-reference={ref ? "set" : "none"}>
-      <b className="text-[13px]">{s("refCircuit")}</b>
+    <div className="mt-3 text-[.78125rem] leading-relaxed" data-reference={ref ? "set" : "none"}>
+      <b className="text-[.8125rem]">{s("refCircuit")}</b>
       <p>{ref ? s("startIs", { b: boardName(ref.moduleId, lang), c: ref.wires.length, p: ref.customParts.length }) : s("refNone")}</p>
       <p className="text-[var(--color-mute)]">{s("refNote")}</p>
       <div className="mt-1.5 flex flex-wrap gap-2">
@@ -164,10 +164,10 @@ export function TaskForm({ t, k, last }: { t: Task; k: number; last: boolean }) 
     <li className={card} data-edit-task={t.kind} data-id={t.id}>
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
-          <h4 className="text-[13.5px] font-semibold">
+          <h4 className="text-[.84375rem] font-semibold">
             {k + 1}. {s(`k_${t.kind}`)}
           </h4>
-          <p className="text-[12px] text-[var(--color-mute)]">{s(person ? "byYou" : "byRules")}</p>
+          <p className="text-[.75rem] text-[var(--color-mute)]">{s(person ? "byYou" : "byRules")}</p>
         </div>
         <div className="flex shrink-0">
           <button type="button" className="btn btn-ghost icon-btn" aria-label={s("up")} title={s("up")} disabled={k === 0} onClick={() => move(-1)}>

@@ -32,7 +32,7 @@ function Quantity({ an }: { an: Analysis | null }) {
     phase = useLive((s) => (s.quantity === "inst" ? s.phase : 0));
   const L = useLive.getState();
   if (!an) return null;
-  if (!an.period) return <span className="px-1 text-[11.5px] text-[var(--color-mute)]">{t("dcOnly")}</span>;
+  if (!an.period) return <span className="px-1 text-[.71875rem] text-[var(--color-mute)]">{t("dcOnly")}</span>;
   return (
     <>
       <div role="radiogroup" aria-label={t("quantity")} className="flex shrink-0 rounded-[0.7rem] bg-[var(--color-wash)] p-0.5">
@@ -61,7 +61,7 @@ function Quantity({ an }: { an: Analysis | null }) {
               L.setPhase(+e.target.value);
             }}
           />
-          <span className="shrink-0 font-mono text-[11px]" title={t("slower")}>
+          <span className="shrink-0 font-mono text-[.6875rem]" title={t("slower")}>
             {slowDown(an.period)}
           </span>
         </div>
@@ -86,11 +86,11 @@ function Legends({ an, notes }: { an: Analysis | null; notes: boolean }) {
     </span>
   );
   return (
-    <div className="shrink-0 space-y-1 px-3 pb-1.5 text-[11px] leading-snug text-[var(--color-mute)]" data-legend>
+    <div className="shrink-0 space-y-1 px-3 pb-1.5 text-[.6875rem] leading-snug text-[var(--color-mute)]" data-legend>
       <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5">
         {xray && (
           <>
-            <span className="flex items-center gap-1.5 font-mono text-[11px] text-[var(--color-ink)]" dir="ltr">
+            <span className="flex items-center gap-1.5 font-mono text-[.6875rem] text-[var(--color-ink)]" dir="ltr">
               {rms ? "0" : `−${max}`}
               <span className="inline-block h-2.5 w-20 rounded-full" style={{ background: `linear-gradient(90deg, ${stops.join(",")})` }} />
               {rms ? "" : "+"}
@@ -118,7 +118,7 @@ function Tables({ an }: { an: Analysis | null }) {
   const q = useLive((s) => s.quantity),
     sel = useLive((s) => s.sel);
   const phase = useLive((s) => (s.quantity === "inst" ? s.phase : 0));
-  if (!an) return <p className="p-3 text-[12.5px] text-[var(--color-mute)]">{t(useSim.getState().error ? "noValues" : "stale")}</p>;
+  if (!an) return <p className="p-3 text-[.78125rem] text-[var(--color-mute)]">{t(useSim.getState().error ? "noValues" : "stale")}</p>;
   const wired = new Set<number>();
   const s = an.built.snap;
   for (const w of s.wires) wired.add(an.netOf(w.a)!.id);
@@ -132,10 +132,10 @@ function Tables({ an }: { an: Analysis | null }) {
   const row = "cursor-pointer border-t border-[var(--color-edge)] hover:bg-[var(--color-wash)]";
   const cell = "w-full min-h-[2.1rem] text-start [@media(pointer:coarse)]:min-h-[44px]";
   return (
-    <div className="scroll-thin min-h-0 flex-1 overflow-y-auto bg-card px-3 pb-14 text-[12.5px]" data-analysis-table>
+    <div className="scroll-thin min-h-0 flex-1 overflow-y-auto bg-card px-3 pb-14 text-[.78125rem]" data-analysis-table>
       <table className="w-full">
-        <caption className="pb-1 pt-2 text-start text-[12px] font-bold">{t("nodes")}</caption>
-        <thead className="text-[11px] text-[var(--color-mute)]">
+        <caption className="pb-1 pt-2 text-start text-[.75rem] font-bold">{t("nodes")}</caption>
+        <thead className="text-[.6875rem] text-[var(--color-mute)]">
           <tr>
             <th className="text-start font-medium">{t("point")}</th>
             <th className="text-end font-medium">
@@ -165,8 +165,8 @@ function Tables({ an }: { an: Analysis | null }) {
         </tbody>
       </table>
       <table className="mt-2 w-full">
-        <caption className="pb-1 pt-2 text-start text-[12px] font-bold">{t("branches")}</caption>
-        <thead className="text-[11px] text-[var(--color-mute)]">
+        <caption className="pb-1 pt-2 text-start text-[.75rem] font-bold">{t("branches")}</caption>
+        <thead className="text-[.6875rem] text-[var(--color-mute)]">
           <tr>
             <th className="text-start font-medium">{t("part")}</th>
             <th className="text-start font-medium">{t("direction")}</th>
@@ -187,12 +187,12 @@ function Tables({ an }: { an: Analysis | null }) {
               <tr key={p.id} className={row} style={on ? { background: "var(--warn-wash)" } : undefined} onClick={() => useLive.getState().select({ kind: "part", id: p.id })}>
                 <td>
                   <button className={cell} aria-pressed={on}>
-                    <bdi className="font-semibold">{p.label}</bdi> <bdi className="text-[11px] text-[var(--color-mute)]">{p.value}</bdi>
+                    <bdi className="font-semibold">{p.label}</bdi> <bdi className="text-[.6875rem] text-[var(--color-mute)]">{p.value}</bdi>
                   </button>
                 </td>
-                <td className="text-[11px]">{p.state === "active" && signed && Math.abs(i) >= 1e-7 ? ltr(fwd ? `${a} → ${b}` : `${b} → ${a}`) : ""}</td>
+                <td className="text-[.6875rem]">{p.state === "active" && signed && Math.abs(i) >= 1e-7 ? ltr(fwd ? `${a} → ${b}` : `${b} → ${a}`) : ""}</td>
                 <td className="whitespace-nowrap text-end font-mono">
-                  {p.state === "active" || p.state === "idle" ? <bdi dir="ltr">{`${tr3 ? (p.kind === "NPN" || p.kind === "PNP" ? "Ic " : "Id ") : ""}${reading(tr3 ? i : Math.abs(i), "A")}`}</bdi> : <span className="font-sans text-[11px]">{t(`st_${p.state}`)}</span>}
+                  {p.state === "active" || p.state === "idle" ? <bdi dir="ltr">{`${tr3 ? (p.kind === "NPN" || p.kind === "PNP" ? "Ic " : "Id ") : ""}${reading(tr3 ? i : Math.abs(i), "A")}`}</bdi> : <span className="font-sans text-[.6875rem]">{t(`st_${p.state}`)}</span>}
                 </td>
               </tr>
             );
@@ -296,17 +296,17 @@ export function AnalysisDock() {
   const values = (
     <>
       <Quantity an={an} />
-      {!an && <span className="px-1 text-[11.5px] text-[var(--color-mute)]">{t(error ? "noValues" : "stale")}</span>}
+      {!an && <span className="px-1 text-[.71875rem] text-[var(--color-mute)]">{t(error ? "noValues" : "stale")}</span>}
     </>
   );
   const place = upright
-    ? `inset-x-2 bottom-[calc(7.3rem+env(safe-area-inset-bottom))] ${open ? (sel ? "h-[54dvh]" : "h-[46dvh]") : "max-h-[46dvh]"}`
+    ? `inset-x-2 bottom-[calc(7.3rem+var(--dock-x,0px)+env(safe-area-inset-bottom))] ${open ? (sel ? "h-[54dvh]" : "h-[46dvh]") : "max-h-[46dvh]"}`
     : phone
       ? open
         ? "start-2 top-2 bottom-2 w-[52vw]"
         : "start-2 top-[3.2rem] max-w-[60vw] max-h-[calc(100dvh-7.6rem)]"
       : `start-3 top-[var(--top-h,4.4rem)] ${open ? "bottom-[calc(var(--dock-h,4rem)+0.8rem)] w-[min(44rem,46vw)] min-w-[21rem]" : `max-h-[calc(100dvh-10rem)] ${sel ? "w-[26rem]" : "max-w-[min(48rem,calc(100vw-13.5rem))]"}`}`;
-  const tab = "btn shrink-0 border border-[var(--color-edge)] !px-2.5 !text-[12px]";
+  const tab = "btn shrink-0 border border-[var(--color-edge)] !px-2.5 !text-[.75rem]";
   const tabs = (
     <>
       <button className={tab} style={{ background: "color-mix(in srgb, var(--raised) 94%, transparent)" }} onClick={() => useUi.setState({ schematicView: view === "table" ? "drawing" : "table" })}>
@@ -343,9 +343,9 @@ export function AnalysisDock() {
           {end}
         </div>
       )}
-      {inspect && <p className="shrink-0 bg-inv px-3 py-1.5 text-[11.5px] text-on-inv">{t("inspectOn")}</p>}
+      {inspect && <p className="shrink-0 bg-inv px-3 py-1.5 text-[.71875rem] text-on-inv">{t("inspectOn")}</p>}
       <Legends an={an} notes={notes || wide} />
-      {open && (nothing || !power) && <p className="shrink-0 border-t border-[var(--color-edge)] px-3 py-1.5 text-[11.5px] text-[var(--color-mute)]">{nothing ? t(breadboard ? "emptyBoard" : "nothingWired") : t("powerOff")}</p>}
+      {open && (nothing || !power) && <p className="shrink-0 border-t border-[var(--color-edge)] px-3 py-1.5 text-[.71875rem] text-[var(--color-mute)]">{nothing ? t(breadboard ? "emptyBoard" : "nothingWired") : t("powerOff")}</p>}
       {open ? (
         <div className={`flex min-h-0 flex-1 ${phone && landscape ? "flex-row" : "flex-col"}`}>
           <div className="flex min-h-0 min-w-0 flex-1 flex-col">
@@ -353,7 +353,7 @@ export function AnalysisDock() {
               {view === "drawing" ? <SchematicView an={an} path={path} all={all} /> : <Tables an={an} />}
               <div className="absolute bottom-1.5 start-1.5 flex gap-1">{tabs}</div>
               {view === "drawing" && !used && !nothing && (
-                <p className="pointer-events-none absolute inset-x-0 bottom-[3.4rem] mx-auto w-fit max-w-[90%] rounded-full bg-inv px-3 py-1 text-center text-[11px] text-on-inv">{t("tapToInspect")}</p>
+                <p className="pointer-events-none absolute inset-x-0 bottom-[3.4rem] mx-auto w-fit max-w-[90%] rounded-full bg-inv px-3 py-1 text-center text-[.6875rem] text-on-inv">{t("tapToInspect")}</p>
               )}
             </div>
           </div>

@@ -75,8 +75,8 @@ function CodeCard({ c }: { c: Course }) {
   const shown = `${code.code.slice(0, 4)}-${code.code.slice(4)}`;
   return (
     <section className={card} data-code={code.code}>
-      <h4 className="text-[12.5px] font-semibold">{w("joinCode")}</h4>
-      <p dir="ltr" className={`my-1 text-center font-mono text-[26px] font-semibold tracking-[0.12em] ${code.open ? "" : "text-[var(--color-mute)] line-through"}`}>
+      <h4 className="text-[.78125rem] font-semibold">{w("joinCode")}</h4>
+      <p dir="ltr" className={`my-1 text-center font-mono text-[1.625rem] font-semibold tracking-[0.12em] ${code.open ? "" : "text-[var(--color-mute)] line-through"}`}>
         {shown}
       </p>
       <Check label={w("codeOpen")} on={code.open} set={(v) => void setCode(c.id, v, false)} />
@@ -96,7 +96,7 @@ function CodeCard({ c }: { c: Course }) {
           {w("renew")}
         </Go>
       </div>
-      <p role="status" className="mt-1 text-[12px]">
+      <p role="status" className="mt-1 text-[.75rem]">
         {copied !== null && w(copied ? "copied" : "copyFail")}
       </p>
     </section>
@@ -113,11 +113,11 @@ function Person({ c, m }: { c: Course; m: Member }) {
     <li className="mb-1 rounded-xl bg-card px-3 py-2" data-member={m.user_id}>
       <div className="flex items-center justify-between gap-2">
         <div className="min-w-0">
-          <div className="break-words text-[13.5px] font-medium">
+          <div className="break-words text-[.84375rem] font-medium">
             <bdi>{name}</bdi>
-            {m.role === "instructor" && <span className="ms-1.5 rounded border border-[var(--color-edge)] px-1.5 text-[11px] font-normal">{w("asTeacher")}</span>}
+            {m.role === "instructor" && <span className="ms-1.5 rounded border border-[var(--color-edge)] px-1.5 text-[.6875rem] font-normal">{w("asTeacher")}</span>}
           </div>
-          <div className="break-all text-[12px] text-[var(--color-mute)]">
+          <div className="break-all text-[.75rem] text-[var(--color-mute)]">
             <bdi dir="ltr">{m.email}</bdi>
             {m.student_no && (
               <>
@@ -172,7 +172,7 @@ function People({ c }: { c: Course }) {
           <Person key={m.user_id} c={c} m={m} />
         ))}
       </ul>
-      <p className="mb-1 mt-3 text-[12.5px] font-semibold" data-students={students.length}>
+      <p className="mb-1 mt-3 text-[.78125rem] font-semibold" data-students={students.length}>
         {students.length ? w("students", { n: students.length }) : <span className="font-normal text-[var(--color-mute)]">{w("noStudents")}</span>}
       </p>
       {/* one list, so that somebody put into another group keeps their open row */}
@@ -180,7 +180,7 @@ function People({ c }: { c: Course }) {
         {groups.flatMap((g) => {
           const of = students.filter((m) => m.grp === g);
           return [
-            <li key={`g:${g}`} className="mt-2 pb-1 text-[12px] text-[var(--color-mute)]">
+            <li key={`g:${g}`} className="mt-2 pb-1 text-[.75rem] text-[var(--color-mute)]">
               {g ? (
                 <>
                   {w("group")} <bdi>{g}</bdi>
@@ -220,7 +220,7 @@ function EndOfCourse({ c }: { c: Course }) {
   return (
     <>
       <h3 className="sec">{w(c.closed_at ? "finished" : "finish")}</h3>
-      <p className="text-[13px] leading-relaxed">{c.closed_at ? w("finishedOn", { d: day(c.closed_at), e: day(gone) }) : w("finishNote")}</p>
+      <p className="text-[.8125rem] leading-relaxed">{c.closed_at ? w("finishedOn", { d: day(c.closed_at), e: day(gone) }) : w("finishNote")}</p>
       <div className="mt-2">
         <Go on="close" onClick={() => void closeCourse(c.id, !c.closed_at)}>
           {w(c.closed_at ? "reopen" : "finish")}
@@ -262,10 +262,10 @@ function OneCourse({ c }: { c: Course }) {
       <button className="btn btn-ghost min-h-11" onClick={() => openCourse(null)}>
         <Icon name="prev" size={16} className="rtl:-scale-x-100" /> {w("back")}
       </button>
-      <h3 className="mt-1 break-words text-[16px] font-semibold">
+      <h3 className="mt-1 break-words text-[1rem] font-semibold">
         <bdi>{c.title}</bdi>
       </h3>
-      <p className="mb-3 text-[12.5px] text-[var(--color-mute)]">{[c.term, w(teaches ? "asTeacher" : "asStudent"), c.closed_at && w("finished")].filter(Boolean).join(" · ")}</p>
+      <p className="mb-3 text-[.78125rem] text-[var(--color-mute)]">{[c.term, w(teaches ? "asTeacher" : "asStudent"), c.closed_at && w("finished")].filter(Boolean).join(" · ")}</p>
       {teaches && (
         <nav aria-label={w("views")} className="mb-3 flex gap-1 rounded-xl bg-[var(--color-wash)] p-1">
           {(["class", "tasks", "overview"] as const).map((v) => (
@@ -333,16 +333,16 @@ export function Courses() {
   if (c) return <OneCourse key={c.id} c={c} />;
   return (
     <>
-      {courses.length === 0 && role === "student" && <p className="mt-2 text-[13px] leading-relaxed">{w("noCourses")}</p>}
+      {courses.length === 0 && role === "student" && <p className="mt-2 text-[.8125rem] leading-relaxed">{w("noCourses")}</p>}
       <ul className="mt-2 flex flex-col gap-2">
         {courses.map((x) => (
           <li key={x.id}>
             <button data-open-course={x.id} className="btn min-h-14 w-full justify-between gap-2 border border-[var(--color-edge)] !bg-card text-start" onClick={() => openCourse(x.id)}>
               <span className="min-w-0">
-                <span className="block break-words text-[13.5px] font-semibold">
+                <span className="block break-words text-[.84375rem] font-semibold">
                   <bdi>{x.title}</bdi>
                 </span>
-                <span className="block text-[12px] font-normal text-[var(--color-mute)]">{[x.term, w(x.role === "instructor" ? "asTeacher" : "asStudent"), x.grp, x.closed_at && w("finished")].filter(Boolean).join(" · ")}</span>
+                <span className="block text-[.75rem] font-normal text-[var(--color-mute)]">{[x.term, w(x.role === "instructor" ? "asTeacher" : "asStudent"), x.grp, x.closed_at && w("finished")].filter(Boolean).join(" · ")}</span>
               </span>
               <Icon name="next" size={16} className="shrink-0 rtl:-scale-x-100" />
             </button>

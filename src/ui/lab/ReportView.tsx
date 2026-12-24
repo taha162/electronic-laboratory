@@ -215,25 +215,25 @@ function CircuitPart({ c, r, n }: { c: CircuitReport; r: Report; n: number }) {
 const CSS = `
 #lab-report{position:fixed;inset:0;z-index:80;overflow:auto;background:var(--table-c);color:var(--color-ink);-webkit-user-select:text;user-select:text;overscroll-behavior:contain}
 #lab-report .r-bar{position:sticky;top:0;z-index:2;display:flex;gap:.5rem;align-items:center;justify-content:space-between;padding:.5rem .75rem;padding-top:max(.5rem,env(safe-area-inset-top));background:var(--color-panel);border-bottom:1px solid var(--color-edge)}
-#lab-report .r-page{max-width:800px;margin:1rem auto 2rem;padding:2.4rem clamp(1rem,5vw,3rem);background:#fff;color:#111820;font-size:13.5px;line-height:1.7}
+#lab-report .r-page{max-width:800px;margin:1rem auto 2rem;padding:2.4rem clamp(1rem,5vw,3rem);background:#fff;color:#111820;font-size:.84375rem;line-height:1.7}
 #lab-report header{text-align:center;border-bottom:2px solid #111820;padding-bottom:1rem;margin-bottom:1.2rem}
 #lab-report h1{font-size:1.35rem;font-weight:700;margin:.7rem 0 .2rem;line-height:1.4}
 #lab-report h2{font-size:1.08rem;font-weight:700;margin:1.6rem 0 .5rem;border-bottom:1px solid #b8bec7;padding-bottom:.2rem}
 #lab-report h3{font-size:.98rem;font-weight:700;margin:1.4rem 0 .5rem}
 #lab-report .r-none{margin:.35rem 0}
 #lab-report .r-none h3,#lab-report .r-none p{display:inline;margin:0}
-#lab-report .r-none p{color:#4b5563;font-size:12px;margin-inline-start:.4rem}
+#lab-report .r-none p{color:#4b5563;font-size:.75rem;margin-inline-start:.4rem}
 #lab-report h5{font-size:.82rem;font-weight:700;margin:.8rem 0 .3rem}
 #lab-report ul{list-style:disc;padding-inline-start:1.3rem}
 #lab-report ol{list-style:decimal;padding-inline-start:1.3rem}
 #lab-report figure{margin:.4rem 0}
-#lab-report figcaption{text-align:center;font-size:11.5px;color:#4b5563}
-#lab-report .chart figcaption{color:#111820;text-align:start;font-size:12px}
-#lab-report .r-mute{color:#4b5563;font-size:12px}
-#lab-report .r-settings{font-size:11.5px;line-height:1.6}
-#lab-report .r-tag{display:inline-block;border:1px solid #8a4a00;color:#8a4a00;border-radius:4px;padding:0 .4rem;font-size:11px;font-weight:600;margin-inline-start:.4rem;vertical-align:middle}
+#lab-report figcaption{text-align:center;font-size:.71875rem;color:#4b5563}
+#lab-report .chart figcaption{color:#111820;text-align:start;font-size:.75rem}
+#lab-report .r-mute{color:#4b5563;font-size:.75rem}
+#lab-report .r-settings{font-size:.71875rem;line-height:1.6}
+#lab-report .r-tag{display:inline-block;border:1px solid #8a4a00;color:#8a4a00;border-radius:4px;padding:0 .4rem;font-size:.6875rem;font-weight:600;margin-inline-start:.4rem;vertical-align:middle}
 #lab-report .r-scroll{overflow-x:auto}
-#lab-report table{width:100%;border-collapse:collapse;font-size:11.5px;line-height:1.45}
+#lab-report table{width:100%;border-collapse:collapse;font-size:.71875rem;line-height:1.45}
 #lab-report th,#lab-report td{border:1px solid #8d95a1;padding:.18rem .4rem;text-align:center;font-variant-numeric:tabular-nums}
 #lab-report thead th{background:#eef0f3;font-weight:600}
 #lab-report tbody th{font-weight:500;text-align:start}
@@ -241,13 +241,14 @@ const CSS = `
 #lab-report .r-results{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));column-gap:1.2rem;align-items:start}
 #lab-report .r-results>[data-wide]{grid-column:1/-1}
 #lab-report td>bdi[dir]{white-space:nowrap}
-#lab-report .r-eq{text-align:start;font-size:10.5px}
+#lab-report .r-eq{text-align:start;font-size:.65625rem}
 #lab-report .r-charts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:1rem;margin:.8rem 0}
 #lab-report .r-written{white-space:pre-wrap}
-#lab-report .r-who{display:flex;flex-wrap:wrap;justify-content:center;gap:.1rem 1.4rem;margin-top:.6rem;font-size:13px}
+#lab-report .r-who{display:flex;flex-wrap:wrap;justify-content:center;gap:.1rem 1.4rem;margin-top:.6rem;font-size:.8125rem}
 @media (max-width:560px){#lab-report .r-page{margin:0;padding:1.2rem 1rem 3rem}}
 @page{size:A4;margin:13mm}
 @media print{
+html{font-size:100%!important}
 html,body{height:auto!important;overflow:visible!important;background:#fff!important}
 body>*:not(#lab-report){display:none!important}
 #lab-report{position:static;overflow:visible;background:#fff}

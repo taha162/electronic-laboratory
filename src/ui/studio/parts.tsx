@@ -15,11 +15,11 @@ export function useS() {
   return { lang, s };
 }
 export const Tag = ({ tone, children }: { tone: "ok" | "warn" | "mute"; children: React.ReactNode }) => (
-  <span className={`rounded-md border px-1.5 py-0.5 text-[11.5px] font-medium ${tone === "ok" ? "border-current text-ok-ink" : tone === "warn" ? "border-current text-warn-ink" : "border-[var(--color-edge)] text-[var(--color-mute)]"}`}>{children}</span>
+  <span className={`rounded-md border px-1.5 py-0.5 text-[.71875rem] font-medium ${tone === "ok" ? "border-current text-ok-ink" : tone === "warn" ? "border-current text-warn-ink" : "border-[var(--color-edge)] text-[var(--color-mute)]"}`}>{children}</span>
 );
 export const Section = ({ title, id, open, children }: { title: string; id: string; open?: boolean; children: React.ReactNode }) => (
   <details className="fold border-b border-[var(--color-edge)]" open={open} data-section={id}>
-    <summary className="text-[14px]">{title}</summary>
+    <summary className="text-[.875rem]">{title}</summary>
     <div className="pb-4">{children}</div>
   </details>
 );
@@ -27,12 +27,12 @@ export function Area({ label, hint, value, set, rows = 3, max }: { label: string
   const id = useId();
   return (
     <div className="mt-3">
-      <label htmlFor={id} className="mb-1 block text-[13px] font-medium">
+      <label htmlFor={id} className="mb-1 block text-[.8125rem] font-medium">
         {label}
       </label>
-      <textarea id={id} dir="auto" rows={rows} maxLength={max} className="w-full !min-h-0 !text-[14px]" value={value} onChange={(e) => set(e.target.value)} aria-describedby={hint ? `${id}-h` : undefined} />
+      <textarea id={id} dir="auto" rows={rows} maxLength={max} className="w-full !min-h-0 !text-[.875rem]" value={value} onChange={(e) => set(e.target.value)} aria-describedby={hint ? `${id}-h` : undefined} />
       {hint && (
-        <p id={`${id}-h`} className="text-[12px] text-[var(--color-mute)]">
+        <p id={`${id}-h`} className="text-[.75rem] text-[var(--color-mute)]">
           {hint}
         </p>
       )}
@@ -49,7 +49,7 @@ export function Num({ label, hint, value, set, k = 1, int }: { label: string; hi
   const bad = !!shown.trim() && parseNum(shown) === null;
   return (
     <div className="mt-2 min-w-0 flex-1">
-      <label htmlFor={id} className="mb-1 block text-[12.5px] font-medium">
+      <label htmlFor={id} className="mb-1 block text-[.78125rem] font-medium">
         {label}
       </label>
       <input
@@ -58,7 +58,7 @@ export function Num({ label, hint, value, set, k = 1, int }: { label: string; hi
         inputMode="decimal"
         dir="ltr"
         autoComplete="off"
-        className="min-h-11 w-full min-w-0 !text-[14.5px]"
+        className="min-h-11 w-full min-w-0 !text-[.90625rem]"
         value={shown}
         aria-invalid={bad}
         aria-describedby={hint ? `${id}-h` : undefined}
@@ -70,7 +70,7 @@ export function Num({ label, hint, value, set, k = 1, int }: { label: string; hi
         }}
       />
       {hint && (
-        <p id={`${id}-h`} className="mt-0.5 text-[12px] leading-snug text-[var(--color-mute)]">
+        <p id={`${id}-h`} className="mt-0.5 text-[.75rem] leading-snug text-[var(--color-mute)]">
           {hint}
         </p>
       )}
@@ -81,7 +81,7 @@ export function Pick<T extends string>({ label, value, set, of, hint }: { label:
   const id = useId();
   return (
     <div className="mt-3 min-w-0">
-      <label htmlFor={id} className="mb-1 block text-[13px] font-medium">
+      <label htmlFor={id} className="mb-1 block text-[.8125rem] font-medium">
         {label}
       </label>
       <select id={id} className="min-h-11 w-full min-w-0" value={value} onChange={(e) => set(e.target.value as T)}>
@@ -91,16 +91,16 @@ export function Pick<T extends string>({ label, value, set, of, hint }: { label:
           </option>
         ))}
       </select>
-      {hint && <p className="mt-0.5 text-[12px] leading-snug text-[var(--color-mute)]">{hint}</p>}
+      {hint && <p className="mt-0.5 text-[.75rem] leading-snug text-[var(--color-mute)]">{hint}</p>}
     </div>
   );
 }
 export function Radios<T extends string>({ label, value, set, of, name }: { label: string; value: T; set: (v: T) => void; of: (readonly [T, string])[]; name: string }) {
   return (
     <fieldset className="mt-3" data-radio={name}>
-      <legend className="text-[13px] font-medium">{label}</legend>
+      <legend className="text-[.8125rem] font-medium">{label}</legend>
       {of.map(([v, t]) => (
-        <label key={v} className="tap flex min-h-11 cursor-pointer items-center gap-2 text-[13.5px]">
+        <label key={v} className="tap flex min-h-11 cursor-pointer items-center gap-2 text-[.84375rem]">
           <input type="radio" name={name} className="h-5 w-5 shrink-0" value={v} checked={v === value} onChange={() => set(v)} />
           {t}
         </label>

@@ -16,10 +16,10 @@ export function Group({ t }: { t: TaskRecord }) {
   return (
     <section data-group={here ? "here" : "alone"}>
       <h3 className="sec">{w("g_title")}</h3>
-      <p className="text-[13px] leading-relaxed">{w(here ? "g_here" : "g_may", { n: here ? now.people.length : t.spec.group, m: t.spec.group })}</p>
-      <p className="mt-1 text-[12.5px] leading-relaxed text-[var(--color-mute)]">{w("g_own")}</p>
+      <p className="text-[.8125rem] leading-relaxed">{w(here ? "g_here" : "g_may", { n: here ? now.people.length : t.spec.group, m: t.spec.group })}</p>
+      <p className="mt-1 text-[.78125rem] leading-relaxed text-[var(--color-mute)]">{w("g_own")}</p>
       {said && !said.ok && (
-        <p role="alert" data-said={said.k} className="mt-2 rounded-lg bg-[var(--color-bad)]/10 p-2.5 text-[13px] leading-relaxed text-bad-ink">
+        <p role="alert" data-said={said.k} className="mt-2 rounded-lg bg-[var(--color-bad)]/10 p-2.5 text-[.8125rem] leading-relaxed text-bad-ink">
           {w(said.k, said.v)}
         </p>
       )}
@@ -39,7 +39,7 @@ export function Group({ t }: { t: TaskRecord }) {
           </Go>
         )}
       </div>
-      {!here && <p className="mt-1.5 text-[12.5px] leading-relaxed text-[var(--color-mute)]">{w("g_link")}</p>}
+      {!here && <p className="mt-1.5 text-[.78125rem] leading-relaxed text-[var(--color-mute)]">{w("g_link")}</p>}
     </section>
   );
 }

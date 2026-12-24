@@ -9,6 +9,7 @@ import { execSync, spawn } from "node:child_process";
 import { readFileSync, mkdirSync } from "node:fs";
 import { audit, tour as everywhere, PRINTED } from "./surfaces.mjs";
 import { clarity } from "./clarity.mjs";
+import { places } from "./places.mjs";
 
 const require = createRequire(import.meta.url);
 let pw;
@@ -58,7 +59,7 @@ const SCREEN = {
   tablet: { viewport: { width: 820, height: 1106 }, hasTouch: true, isMobile: true },
 };
 /** a page past the intro, with every console problem collected */
-async function open(kind, { enter = true, prepare } = {}) {
+async function open(kind, { enter = true, prepare, to = "" } = {}) {
   const ctx = await browser.newContext(SCREEN[kind]);
   const page = await ctx.newPage();
   const problems = [];
@@ -71,7 +72,7 @@ async function open(kind, { enter = true, prepare } = {}) {
       sessionStorage.setItem("mosul-elab-entered", "1");
     });
   await prepare?.(page, ctx);
-  await page.goto(URL_, { waitUntil: "load" });
+  await page.goto(URL_ + to, { waitUntil: "load" });
   return { ctx, page, problems };
 }
 const ready = (page) => page.waitForFunction(() => window.__lab?.ui.getState().ready && window.__lab.sim.getState().version > 0, null, { timeout: 60000 });
@@ -1268,12 +1269,14 @@ async function keys(lang) {
   // every stop of the Tab key is visible and shows where it is
   const dim = [];
   let bench = -1;
+  // the first page is a dialog: the keyboard goes on behind it, at the top bar, and comes round to the bench over the end of the page (body)
+  await soon(async () => !(await page.getByRole("dialog").count()));
   await page.locator("body").press("Tab");
   for (let k = 0; k < 60 && bench < 0; k++) {
     const r = await lab(page, () => {
       const e = document.activeElement;
       const c = getComputedStyle(e);
-      return { bench: e.matches("[data-bench]"), ok: c.outlineStyle !== "none" && parseFloat(c.outlineWidth) >= 2, what: e.getAttribute("aria-label") || e.textContent.trim().slice(0, 30) };
+      return { bench: e.matches("[data-bench]"), ok: e === document.body || (c.outlineStyle !== "none" && parseFloat(c.outlineWidth) >= 2), what: e.getAttribute("aria-label") || e.textContent.trim().slice(0, 30) };
     });
     if (!r.ok) dim.push(r.what);
     if (r.bench) bench = k;
@@ -1986,6 +1989,7 @@ const PARTS = {
   keys: () => Promise.all([keys("ar"), keys("en"), still()]),
   offline: () => Promise.all([offline("desktop"), offline("phone"), missing(), appearance()]),
   ...clarity({ open, ready, settled, lab, soon, check }),
+  ...places({ open, ready, settled, lab, soon, check, URL_ }),
   visit,
 };
 try {

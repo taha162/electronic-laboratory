@@ -42,7 +42,7 @@ function ScopeNotes() {
   if (s.ch.some((c) => c.on && c.probe === 10)) notes.push(t("scopeProbe10"));
   if (!notes.length) return null;
   return (
-    <ul className="mt-2 flex flex-col gap-1 rounded-lg bg-[var(--color-wash)] px-3 py-2 text-[12px] leading-relaxed" dir={dir} data-scope-notes>
+    <ul className="mt-2 flex flex-col gap-1 rounded-lg bg-[var(--color-wash)] px-3 py-2 text-[.75rem] leading-relaxed" dir={dir} data-scope-notes>
       {notes.map((n) => (
         <li key={n}>{n}</li>
       ))}
@@ -71,7 +71,7 @@ export function ScopePanel() {
   return (
     <aside
       aria-label={t("scopeTitle")}
-      className={`glass sheet-in pointer-events-auto absolute z-30 flex max-h-[calc(100dvh-5.2rem)] w-[min(46rem,calc(100vw-1.5rem))] flex-col rounded-2xl ${pos ? "" : "inset-x-0 top-[4.4rem] mx-auto"}`}
+      className={`glass sheet-in pointer-events-auto absolute z-30 flex max-h-[calc(100dvh-5.2rem-var(--top-x,0px))] w-[min(46rem,calc(100vw-1.5rem))] flex-col rounded-2xl ${pos ? "" : "inset-x-0 top-[calc(4.4rem+var(--top-x,0px))] mx-auto"}`}
       style={pos ? { left: pos.x, top: pos.y } : undefined}
       dir="ltr"
     >

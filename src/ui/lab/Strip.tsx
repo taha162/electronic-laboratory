@@ -45,15 +45,15 @@ export function Strip({ id, step }: { id: string; step: number }) {
     </button>
   );
   return (
-    <section ref={box} data-strip aria-label={w("wiring")} className={`glass sheet-in pointer-events-auto absolute z-20 rounded-2xl p-1.5 ${landscape ? "bottom-[4.4rem] end-2 w-[13rem]" : "inset-x-2 bottom-[calc(7.3rem+env(safe-area-inset-bottom))]"}`}>
+    <section ref={box} data-strip aria-label={w("wiring")} className={`glass sheet-in pointer-events-auto absolute z-20 rounded-2xl p-1.5 ${landscape ? "bottom-[calc(4.4rem+var(--dock-x,0px))] end-2 w-[13rem]" : "inset-x-2 bottom-[calc(7.3rem+var(--dock-x,0px)+env(safe-area-inset-bottom))]"}`}>
       <div className={landscape ? "" : "flex items-center gap-1.5"}>
         {!landscape && back}
         <div className={`min-w-0 flex-1 ${landscape ? "mb-1.5 px-1.5 pt-0.5" : ""}`} role="status">
-          <span className="block text-[11px] text-[var(--color-mute)]" data-count>
+          <span className="block text-[.6875rem] text-[var(--color-mute)]" data-count>
             {w("doneOf", { n: tasks.length - left, m: tasks.length })}
           </span>
           {t && !offer.list.length ? (
-            <span className="block text-[13.5px] font-medium leading-snug" data-current={t.id} data-done={t.done || undefined}>
+            <span className="block text-[.84375rem] font-medium leading-snug" data-current={t.id} data-done={t.done || undefined}>
               {t.done && <Icon name="check" size={14} className="me-1 inline align-[-2px] text-ok-ink" />}
               {ar ? iso(t.text) : t.text}
             </span>

@@ -203,7 +203,7 @@ export function Keys2D() {
       <div ref={mark} data-key-ring={on && at ? at.key : undefined} className="pointer-events-none fixed left-0 top-0 z-[5]" style={{ visibility: on && at ? "visible" : "hidden" }}>
         <span className="absolute -left-4 -top-4 h-8 w-8 rounded-full border-[3px] border-[#ffb000] shadow-[0_0_0_2px_#1a1200]" />
         {on && at && (
-          <span dir={lang === "ar" ? "rtl" : "ltr"} className="glass absolute -left-24 top-6 w-48 rounded-lg px-2 py-1 text-center text-[11.5px] leading-snug" aria-hidden>
+          <span dir={lang === "ar" ? "rtl" : "ltr"} className="glass absolute -left-24 top-6 w-48 rounded-lg px-2 py-1 text-center text-[.71875rem] leading-snug" aria-hidden>
             <b className="block">{name}</b>
             <span className="text-[var(--color-mute)]">{doOf(at.key)}</span>
           </span>

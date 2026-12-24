@@ -346,7 +346,7 @@ export function clarity({ open, ready, settled, lab, soon, check }) {
     await page.waitForTimeout(700);
     await page.reload();
     await ready(page);
-    await page.locator('[data-tour="experiments"]').click();
+    // the page opens where it was left
     await page.locator("[data-all]").click();
     await page.locator('[data-experiment="ex1"]').click();
     check((await cords()) === 9, `${say}: back in Experiment 1 all nine cords are there`, await cords());

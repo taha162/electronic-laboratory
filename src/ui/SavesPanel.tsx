@@ -45,13 +45,13 @@ export function SavesPanel() {
   if (by === "tour" || by === "review")
     return (
       <Panel title={t("saves")} onClose={() => useBench.getState().setPanel("none")}>
-        <p className="text-[13.5px] leading-relaxed">{t(by === "tour" ? "tourSaves" : "reviewBusy")}</p>
+        <p className="text-[.84375rem] leading-relaxed">{t(by === "tour" ? "tourSaves" : "reviewBusy")}</p>
       </Panel>
     );
   if (by === "shared")
     return (
       <Panel title={t("saves")} onClose={() => useBench.getState().setPanel("none")}>
-        <p className="text-[13.5px] leading-relaxed">{t("sharedSaves")}</p>
+        <p className="text-[.84375rem] leading-relaxed">{t("sharedSaves")}</p>
         <button className="btn btn-primary mt-3 min-h-11" onClick={() => useBench.getState().setPanel("share")}>
           {t("share")}
         </button>
@@ -103,11 +103,11 @@ function Saves() {
   return (
     <Panel title={t("saves")} onClose={() => s.setPanel("none")}>
       <section className="rounded-xl border border-[var(--color-edge)] bg-card p-3" data-current={!worth ? "empty" : same ? "saved" : "unsaved"}>
-        <h3 className="text-[12.5px] font-semibold">
+        <h3 className="text-[.78125rem] font-semibold">
           {w("v_now")}: <bdi>{about(now)}</bdi>
         </h3>
-        {worth && <p className="mt-0.5 text-[11.5px] leading-relaxed text-[var(--color-mute)]">{contents(now)}</p>}
-        <p className={`mt-1 flex items-center gap-1 text-[12px] font-medium ${same ? "text-ok-ink" : worth ? "text-warn-ink" : "text-[var(--color-mute)]"}`}>
+        {worth && <p className="mt-0.5 text-[.71875rem] leading-relaxed text-[var(--color-mute)]">{contents(now)}</p>}
+        <p className={`mt-1 flex items-center gap-1 text-[.75rem] font-medium ${same ? "text-ok-ink" : worth ? "text-warn-ink" : "text-[var(--color-mute)]"}`}>
           {same && <Icon name="check" size={14} />}
           {!worth ? w("v_nothing") : same ? w("v_saved", { n: same.name }) : w("v_unsaved")}
         </p>
@@ -123,10 +123,10 @@ function Saves() {
             {t("save")}
           </button>
         </form>
-        <p className="mt-2 text-[11px] leading-relaxed text-[var(--color-mute)]">{w("v_auto")}</p>
+        <p className="mt-2 text-[.6875rem] leading-relaxed text-[var(--color-mute)]">{w("v_auto")}</p>
       </section>
       <div role="status">
-        {note && <p className={`mt-2 rounded-lg p-2 text-[12px] ${note.ok ? "bg-[var(--color-ok)]/10 text-ok-ink" : "bg-[var(--color-bad)]/10 text-bad-ink"}`} data-note={note.ok ? "ok" : "bad"}>{note.text}</p>}
+        {note && <p className={`mt-2 rounded-lg p-2 text-[.75rem] ${note.ok ? "bg-[var(--color-ok)]/10 text-ok-ink" : "bg-[var(--color-bad)]/10 text-bad-ink"}`} data-note={note.ok ? "ok" : "bad"}>{note.text}</p>}
       </div>
       <h3 className="sec">
         {w("v_list")} ({s.saves.length})
@@ -138,15 +138,15 @@ function Saves() {
             <div className="text-sm font-medium break-words">
               <bdi>{x.name}</bdi>
             </div>
-            <div className="mt-0.5 text-[11px] text-[var(--color-mute)]">
+            <div className="mt-0.5 text-[.6875rem] text-[var(--color-mute)]">
               <bdi>{about(x)}</bdi> · <bdi>{when(x.date)}</bdi>
               {x.auto && ` · ${w("v_copy")}`}
             </div>
-            <div className="mt-0.5 text-[11px] leading-relaxed text-[var(--color-mute)]">
+            <div className="mt-0.5 text-[.6875rem] leading-relaxed text-[var(--color-mute)]">
               {w("v_restores")}: {contents(x)}
             </div>
             {del === x.id ? (
-              <div role="alertdialog" aria-label={t("del")} className="mt-2 text-[12px]">
+              <div role="alertdialog" aria-label={t("del")} className="mt-2 text-[.75rem]">
                 {w("v_delete", { n: x.name })}
                 <div className="mt-1.5 flex gap-2">
                   <button

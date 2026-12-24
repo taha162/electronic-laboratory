@@ -301,7 +301,7 @@ export function drawTrainerPanel(ctx: CanvasRenderingContext2D) {
     for (const kn of TRAINER_KNOBS) {
       ctx.lineWidth = 0.64;
       const R = kn.r + 3.2;
-      if (kn.label && !kn.id.startsWith("vr")) text(ctx, kn.label, kn.x, kn.y - kn.r - 6.5, 3.9, "center", false);
+      if (kn.label && !kn.id.startsWith("vr")) text(ctx, kn.label, kn.x, kn.y - kn.r - (kn.marks ? 13.5 : 6.5), 3.9, "center", false); // clear of the marks around a switch
       if (kn.id.startsWith("vr")) continue;
       if (kn.detents && kn.marks) {
         for (let i = 0; i < kn.detents; i++) {

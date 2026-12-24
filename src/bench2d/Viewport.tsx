@@ -82,14 +82,16 @@ function bars() {
   const w = window.innerWidth,
     h = window.innerHeight;
   const phone = Math.min(w, h) < 520;
-  if (phone) return w > h ? { top: 48, bottom: 60, left: 8, right: 8 } : { top: 92, bottom: 118, left: 6, right: 6 };
   const root = document.documentElement;
+  // the bars grow with the size of the text
+  const k = parseFloat(getComputedStyle(root).fontSize) / 16 || 1;
   const px = (k: string) => parseFloat(root.style.getPropertyValue(k)) || 0;
+  if (phone) return { top: (w > h ? 48 : 92) * k + px("--top-x"), bottom: (w > h ? 60 : 118) * k + px("--dock-x"), left: w > h ? 8 : 6, right: w > h ? 8 : 6 };
   let top = Math.max(70, px("--top-h") + 8);
   const bottom = Math.max(84, px("--dock-h") + 18);
   // the readouts sit at the end side of wide screens (the left one in Arabic): in a column, or in a line beside an open page.
   // The page is still easing in when it is measured, so its place is read from the layout, not from the screen
-  let end = w >= 768 ? 190 : 16;
+  let end = w >= 768 ? 190 * k : 16;
   const side = document.querySelector<HTMLElement>("aside[data-side]");
   if (side) {
     end = (root.dir === "rtl" ? side.offsetLeft + side.offsetWidth : w - side.offsetLeft) + 12;

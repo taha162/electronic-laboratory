@@ -107,7 +107,7 @@ export function Curve({ c, alt }: { c: C; alt?: C | null }) {
         {at && <circle cx={X(at[0])} cy={Y(at[1])} r={4} fill="var(--card)" stroke="var(--color-ink)" strokeWidth={1.5} />}
         {c.op && <circle cx={X(c.op[0])} cy={Y(c.op[1])} r={5.5} fill="var(--s1)" stroke="var(--card)" strokeWidth={2} data-op />}
       </svg>
-      <figcaption className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[11.5px] text-[var(--color-mute)]">
+      <figcaption className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[.71875rem] text-[var(--color-mute)]">
         {point && (
           <span className="text-[var(--color-ink)]">
             ● {at ? "" : W.opNow[lang]} <Eq s={`${c.x.sym} = ${show(point[0], c.x.unit)}, ${c.y.sym} = ${show(point[1], c.y.unit)}`} />

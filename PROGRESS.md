@@ -50,12 +50,12 @@ An independent usability audit of commit `14f7bfc` listed 26 faults of the inter
 | 18 one name for one thing | done |
 | 19 every socket has its own name | done |
 | 20 solver details leave the bench | done |
-| 21 addresses | open |
-| 22 text size | open |
-| 23 the first screen as a dialog | open |
-| 24 the tour answers a wrong connection | open |
-| 25 labels in the circuit diagrams | open |
-| 26 FUNCTION and RANGE on the panel | open |
+| 21 addresses | done |
+| 22 text size | done |
+| 23 the first screen as a dialog | done |
+| 24 the tour answers a wrong connection | done |
+| 25 labels in the circuit diagrams | done |
+| 26 FUNCTION and RANGE on the panel | done |
 
 ### Phase 1: wrong information
 
@@ -91,6 +91,20 @@ An independent usability audit of commit `14f7bfc` listed 26 faults of the inter
 - **Names.** The red meter is the *DC VOLTAGE meter* (مقياس الفولتية الرقمي) everywhere, as its panel and the step texts have it. The button and the page it opens are both *Lab mode*.
 - **Sockets.** Sockets that would share a name are numbered in reading order: *socket 2 near CR1*. `tests/access.test.ts` compares all names of every board with the trainer, in both languages. The name shows under the mouse and when a socket is picked.
 - **Solver.** Equations, steps and time stand at the foot of the Instruments page; the bench speaks only when something is wrong or takes long.
+
+### Phase 5: addresses, access and small faults
+
+- **Addresses.** `src/ui/address.ts` writes the open place after the `#` and reads it back: `#/experiments`, `#/ex1/fwd/2` (second step of a circuit), `#/ex1/fwd/prepare`, `#/ex1/fwd/analyze`, `#/ex1/report`, `#/help`, `#/instruments` and so on; nothing after the `#` is the bench. Back returns to the place before and never changes a cord. A link opens its step on the board it needs, with the reader's own bench of that experiment. `#join=` and `#bench=` are left to the pages that read them. The tour and a challenge have no address of their own: Back ends the tour and gives the bench back; an experiment cannot be opened over a challenge. A new experiment, circuit or page gets its address from its data; a new page of its own needs one line in `PAGES`.
+- **No such page.** `src/app/not-found.tsx` says so in both languages, with a button to the lab.
+- **Text size.** *More → Text size*: 100, 115, 130 or 150 %, kept on the device and applied before the first paint. All sizes of the interface are in `rem`, so one size on the root enlarges words, icons, buttons and spaces together; new text must be in `rem` too. The bench keeps its own zoom, the report its print size. With larger text the bars of a phone take another row (`--top-x`, `--dock-x`), and on a laptop their words stand under the icons.
+- **First page.** A dialog with the focus on *Enter the lab* and everything behind it inert (39 presses of Tab before). The keyboard then goes on at the top bar.
+- **Tour.** A cord or lead in the wrong socket is answered with the socket used, the one that is meant and the way to take it out. Found on the way: a tour started in the first second and a half after opening the lab ended by itself, because the part for challenges, which arrives then, took its bench for one left behind.
+- **Drawings.** `bounds()` in `Schematic.tsx` measures the labels; the browser check compares every label of every circuit with the frame of its drawing.
+- **Panel.** The titles FUNCTION and RANGE stand above the marks of their switches.
+
+### Checks at the end of the audit work
+
+Type check and build (first load 273 kB); `npm test` 700 / 700, the accepted readings unchanged; `test:sim`, `test:boards`; every part of `test:browser`, the new ones being `clarity`, `room`, `finger`, `path`, `bars`, `address`, `text` and `door`; the suites of the backend on a local copy. Not checked here: Safari on a real iPhone, and a screen reader.
 
 
 # V2
@@ -884,7 +898,7 @@ https://eleclab.vercel.app runs P6 (commit `32e35e8`). The browser suite of P6 a
 
 | Requirement | Reason | Needed to implement |
 | --- | --- | --- |
-| Zooming the page with the browser (24, 26) | a pinch belongs to the bench, and the document asks for no accidental browser zoom; the bench has its own zoom, but panel text cannot be enlarged by a pinch | a text size setting |
+| Zooming the page with the browser (24, 26) | a pinch belongs to the bench, and the document asks for no accidental browser zoom; the bench has its own zoom, and the text of panels and bars its own size (*More → Text size*, 100 to 150 %) | nothing more |
 | The schematic from the keyboard (24, 26) | its values are in the *Table* view, which can be reached | the bench's arrow keys for the schematic |
 | Moving an oscilloscope or a multimeter panel without a pointer (26) | they open in a place where they can be used | arrow keys on the title bar |
 | Check with Safari and screen readers (24, 26) | not available here | a real iPhone with VoiceOver |

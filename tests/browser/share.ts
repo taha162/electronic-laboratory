@@ -97,7 +97,8 @@ async function way() {
   // with a query, so that it is a new visit and not a jump within the page
   await guest.go(`?from=mail${url.slice(HOME.length)}`);
   await has(guest, "[data-share-panel=out]");
-  check(!(await guest.page.evaluate(() => location.hash)), "the secret part leaves the address bar");
+  await guest.page.waitForFunction(() => location.hash === "#/shared");
+  check(!guest.page.url().includes(url.split("=")[1]), "the secret part leaves the address bar");
   await near(guest, "[data-to-account]").click();
   await guest.who("out");
   await guest.signIn(b.email);

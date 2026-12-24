@@ -22,7 +22,7 @@ function Sentence() {
         readSentence();
       }}
     >
-      <label htmlFor={id} className="text-[13px] font-semibold">
+      <label htmlFor={id} className="text-[.8125rem] font-semibold">
         {w("say")}
       </label>
       <div className="mt-1.5 flex flex-wrap gap-2">
@@ -31,9 +31,9 @@ function Sentence() {
           {w("fill")}
         </button>
       </div>
-      <p className="mt-1.5 text-[12px] leading-relaxed text-[var(--color-mute)]">{w("sayNote")}</p>
+      <p className="mt-1.5 text-[.75rem] leading-relaxed text-[var(--color-mute)]">{w("sayNote")}</p>
       {reading && !reading.kind && (
-        <p role="alert" className="mt-1.5 text-[13px] text-bad-ink">
+        <p role="alert" className="mt-1.5 text-[.8125rem] text-bad-ink">
           {w("sayNone")}
         </p>
       )}
@@ -46,7 +46,7 @@ export function Choose() {
   const own = useBench((s) => s.design);
   return (
     <>
-      <p className="text-[13.5px] leading-relaxed">{w("intro")}</p>
+      <p className="text-[.84375rem] leading-relaxed">{w("intro")}</p>
       {own && (
         <button className="btn mt-3 min-h-12 w-full justify-between" data-open-own onClick={() => useDesign.setState({ page: "bench" })}>
           <span className="truncate">
@@ -65,14 +65,14 @@ export function Choose() {
                 <Schematic fig={FIGURES[d.kind]} className="h-[4.4rem] max-w-[90%]" />
               </span>
               <span className="block border-t border-[var(--color-edge)] px-2.5 py-2">
-                <span className="block text-[13px] font-semibold leading-snug">{l(d.name)}</span>
-                <span className="mt-0.5 block text-[12px] leading-snug text-[var(--color-mute)]">{l(d.does)}</span>
+                <span className="block text-[.8125rem] font-semibold leading-snug">{l(d.name)}</span>
+                <span className="mt-0.5 block text-[.75rem] leading-snug text-[var(--color-mute)]">{l(d.does)}</span>
               </span>
             </button>
           </li>
         ))}
       </ul>
-      <p className="mt-2 text-[12px] text-[var(--color-mute)]">{w("scope")}</p>
+      <p className="mt-2 text-[.75rem] text-[var(--color-mute)]">{w("scope")}</p>
       <Sentence />
     </>
   );
@@ -94,16 +94,16 @@ function Entry({ f, fault }: { f: Field; fault?: Fault }) {
   return (
     <div data-field={f.id} className="py-2">
       <div className="mb-1 flex items-center justify-between gap-2">
-        <label htmlFor={id} className="text-[13px] font-medium leading-snug">
+        <label htmlFor={id} className="text-[.8125rem] font-medium leading-snug">
           {l(f.name)}
         </label>
         {has &&
           (own ? (
-            <button type="button" className="tap shrink-0 text-[12px] text-[var(--accent-ink)] underline" onClick={() => put(null)}>
+            <button type="button" className="tap shrink-0 text-[.75rem] text-[var(--accent-ink)] underline" onClick={() => put(null)}>
               {w("again")}
             </button>
           ) : (
-            <span className="shrink-0 rounded border border-dashed border-[var(--color-mute)] px-1.5 text-[11px] text-[var(--color-mute)]">{w("assumedTag")}</span>
+            <span className="shrink-0 rounded border border-dashed border-[var(--color-mute)] px-1.5 text-[.6875rem] text-[var(--color-mute)]">{w("assumedTag")}</span>
           ))}
       </div>
       {f.type === "choice" ? (
@@ -122,7 +122,7 @@ function Entry({ f, fault }: { f: Field; fault?: Fault }) {
             inputMode="decimal"
             dir="ltr"
             autoComplete="off"
-            className="min-h-11 min-w-0 flex-1 font-mono !text-[15px] disabled:opacity-50"
+            className="min-h-11 min-w-0 flex-1 font-mono !text-[.9375rem] disabled:opacity-50"
             disabled={none}
             aria-invalid={!!fault}
             aria-describedby={said ? `${id}-f` : f.hint ? `${id}-h` : undefined}
@@ -139,12 +139,12 @@ function Entry({ f, fault }: { f: Field; fault?: Fault }) {
               ))}
             </select>
           ) : (
-            <span dir="ltr" className="grid min-w-9 shrink-0 place-items-center font-mono text-[13px] text-[var(--color-mute)]">
+            <span dir="ltr" className="grid min-w-9 shrink-0 place-items-center font-mono text-[.8125rem] text-[var(--color-mute)]">
               {f.units![0][0]}
             </span>
           )}
           {f.none && (
-            <label className="tap flex min-h-11 shrink-0 cursor-pointer items-center gap-1.5 text-[13px]">
+            <label className="tap flex min-h-11 shrink-0 cursor-pointer items-center gap-1.5 text-[.8125rem]">
               <input type="checkbox" className="h-5 w-5" checked={none} onChange={(e) => put(e.target.checked ? { t: "none" } : { t: "", k: f.units![0][1] })} />
               {l(f.none)}
             </label>
@@ -152,12 +152,12 @@ function Entry({ f, fault }: { f: Field; fault?: Fault }) {
         </div>
       )}
       {said && (
-        <p id={`${id}-f`} className="mt-1 text-[12.5px] font-medium text-bad-ink">
+        <p id={`${id}-f`} className="mt-1 text-[.78125rem] font-medium text-bad-ink">
           {said}
         </p>
       )}
       {f.hint && (
-        <p id={`${id}-h`} className="mt-1 text-[12px] leading-snug text-[var(--color-mute)]">
+        <p id={`${id}-h`} className="mt-1 text-[.75rem] leading-snug text-[var(--color-mute)]">
           {l(f.hint)}
         </p>
       )}
@@ -185,9 +185,9 @@ export function Form() {
         if (!send()) requestAnimationFrame(() => form.querySelector<HTMLElement>("[aria-invalid=true]")?.focus());
       }}
     >
-      <p className="text-[13px] text-[var(--color-mute)]">{l(ABOUT[kind].does)}</p>
+      <p className="text-[.8125rem] text-[var(--color-mute)]">{l(ABOUT[kind].does)}</p>
       {reading?.kind === kind && (
-        <p role="status" data-read className="mt-2 rounded-lg bg-[var(--color-wash)] px-3 py-2 text-[13px] leading-relaxed">
+        <p role="status" data-read className="mt-2 rounded-lg bg-[var(--color-wash)] px-3 py-2 text-[.8125rem] leading-relaxed">
           <b>{w("sayRead")}: </b>
           {read.length ? read.map((f) => `${l(f.name)} ${l(fieldText(f, reading.form[f.id]))}`).join(" · ") : w("sayBare")}
           {reading.left.length > 0 && (
@@ -200,14 +200,14 @@ export function Form() {
       <h3 className="sec">{w("asked")}</h3>
       <div className="divide-y divide-[var(--color-edge)] rounded-xl bg-card px-3">{list(fields.filter((f) => f.def === undefined))}</div>
       <h3 className="sec">{w("assumed")}</h3>
-      <p className="mb-1.5 text-[12px] text-[var(--color-mute)]">{w("assumedNote")}</p>
+      <p className="mb-1.5 text-[.75rem] text-[var(--color-mute)]">{w("assumedNote")}</p>
       <div className="divide-y divide-[var(--color-edge)] rounded-xl bg-card px-3">{list(fields.filter((f) => f.def !== undefined))}</div>
       {faults.length > 0 && (
-        <p role="alert" className="mt-3 text-[13px] font-medium text-bad-ink">
+        <p role="alert" className="mt-3 text-[.8125rem] font-medium text-bad-ink">
           {w("fix", { n: faults.length })}
         </p>
       )}
-      <button className="btn btn-primary mt-3 min-h-12 w-full justify-center !text-[14px]" data-go>
+      <button className="btn btn-primary mt-3 min-h-12 w-full justify-center !text-[.875rem]" data-go>
         {w("go")}
       </button>
     </form>

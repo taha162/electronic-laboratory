@@ -47,7 +47,7 @@ export function HoverTip() {
     label = `${k.toUpperCase()} · ${k.includes("range") || k.includes("func") ? v : `${Math.round(v * 100)}%`}`;
   }
   return (
-    <div className="glass pointer-events-none fixed z-50 rounded-md px-2 py-1 font-mono text-[11px]" style={{ left: pos.x + 14, top: pos.y + 14 }} dir={lang === "ar" ? "rtl" : "ltr"} data-tip>
+    <div className="glass pointer-events-none fixed z-50 rounded-md px-2 py-1 font-mono text-[.6875rem]" style={{ left: pos.x + 14, top: pos.y + 14 }} dir={lang === "ar" ? "rtl" : "ltr"} data-tip>
       {lang === "ar" ? iso(label) : label}
       {volt && <div className="text-accent-ink">{volt}</div>}
     </div>
@@ -70,7 +70,7 @@ export function StatusHint() {
   const { phone, landscape } = usePhone();
   // on a desktop the dock stacks this line above itself, however many rows it needs
   return (
-    <div className={`pointer-events-none flex flex-col items-center gap-1.5 ${phone ? `absolute inset-x-0 ${landscape ? "bottom-[4.2rem]" : "bottom-[calc(7.4rem+var(--coach-h,0px)+var(--strip-h,0px))]"}` : "mb-1"}`} style={phone ? undefined : { paddingInlineEnd: "var(--side-w, 0px)" }}>
+    <div className={`pointer-events-none flex flex-col items-center gap-1.5 ${phone ? `absolute inset-x-0 ${landscape ? "bottom-[calc(4.2rem+var(--dock-x,0px))]" : "bottom-[calc(7.4rem+var(--dock-x,0px)+var(--coach-h,0px)+var(--strip-h,0px))]"}` : "mb-1"}`} style={phone ? undefined : { paddingInlineEnd: "var(--side-w, 0px)" }}>
       {name && (
         <div role="status" data-picked={picked} className="pointer-events-auto flex max-w-[94vw] items-center gap-2 rounded-full bg-inv py-0.5 pe-1 ps-4 text-xs text-on-inv shadow-lg [@media(hover:hover)_and_(pointer:fine)]:py-0">
           <span>
@@ -82,13 +82,13 @@ export function StatusHint() {
           </span>
           <button className="min-h-11 shrink-0 rounded-full px-3 font-semibold underline [@media(hover:hover)_and_(pointer:fine)]:min-h-7 underline-offset-2 focus-visible:outline-2 focus-visible:outline-on-inv" data-cancel-pick onClick={() => useBench.getState().cancel()}>
             {t("cancel")}
-            <kbd className="ms-1.5 hidden rounded border border-current px-1 font-mono text-[10px] opacity-70 [@media(hover:hover)_and_(pointer:fine)]:inline">Esc</kbd>
+            <kbd className="ms-1.5 hidden rounded border border-current px-1 font-mono text-[.625rem] opacity-70 [@media(hover:hover)_and_(pointer:fine)]:inline">Esc</kbd>
           </button>
         </div>
       )}
       {hint && <div className="max-w-[92vw] rounded-full bg-inv px-4 py-1.5 text-center text-xs text-on-inv shadow-lg">{hint}</div>}
       {/* only what a student can act on or wait for; the figures of the calculation are on the instruments page */}
-      <div className={`items-center gap-2 text-[11px] text-[var(--color-mute)] ${phone || name || !(err || busy) ? "hidden" : "hidden lg:flex"}`}>
+      <div className={`items-center gap-2 text-[.6875rem] text-[var(--color-mute)] ${phone || name || !(err || busy) ? "hidden" : "hidden lg:flex"}`}>
         <span className="inline-block h-1.5 w-1.5 rounded-full" style={{ background: err ? "var(--color-bad)" : "#d9a21b" }} />
         {err ? t(`simFail_${err}`) : t("simBusy")}
       </div>
@@ -129,9 +129,9 @@ export function Readings() {
   if (phone)
     // phones: one compact line of readings under the top bar
     return (
-      <div className={`pointer-events-none absolute flex ${landscape ? `top-[3.9rem] ${lang === "ar" ? "left-2" : "right-2"}` : "inset-x-0 top-[4.1rem] justify-center"}`} dir="ltr">
-        <button data-readings aria-label={t("instruments")} className="lcd hit-44 pointer-events-auto relative flex max-w-[96vw] items-center gap-2.5 whitespace-nowrap rounded-full px-3.5 py-1.5 font-mono text-[11px]" onClick={() => openInstruments("meters")}>
-          {real && <span className="font-sans text-[11px] font-bold text-[#ffb84a]">{t("mode_real")}</span>}
+      <div className={`pointer-events-none absolute flex ${landscape ? `top-[3.9rem] ${lang === "ar" ? "left-2" : "right-2"}` : "inset-x-0 top-[calc(4.1rem+var(--top-x,0px))] justify-center"}`} dir="ltr">
+        <button data-readings aria-label={t("instruments")} className="lcd hit-44 pointer-events-auto relative flex max-w-[96vw] items-center gap-2.5 whitespace-nowrap rounded-full px-3.5 py-1.5 font-mono text-[.6875rem]" onClick={() => openInstruments("meters")}>
+          {real && <span className="font-sans text-[.6875rem] font-bold text-[#ffb84a]">{t("mode_real")}</span>}
           {meters.map((m, i) => (
             <span key={i}>
               <span className="text-[#9aa3aa]">{i ? "②" : "①"}</span>
@@ -157,25 +157,25 @@ export function Readings() {
   return (
     <div ref={line} data-readings className={`pointer-events-none absolute top-[var(--top-h,4.4rem)] hidden gap-1.5 md:flex ${side ? "flex-wrap" : "flex-col"} ${lang === "ar" ? "items-start" : `items-end ${side ? "justify-end" : ""}`}`} style={place} dir="ltr">
       {real && (
-        <button className={`${pill} text-[11px] font-bold text-[#ffb84a]`} onClick={() => openInstruments("mode")}>
+        <button className={`${pill} text-[.6875rem] font-bold text-[#ffb84a]`} onClick={() => openInstruments("mode")}>
           {t("mode_real")}
         </button>
       )}
       {meters.map((m, i) => (
         <button key={i} className={pill} onClick={() => openInstruments("meters")}>
-          <span className="text-[11px] text-[#9aa3aa]">
+          <span className="text-[.6875rem] text-[#9aa3aa]">
             {t("dmm")} {i + 1}
           </span>
           <span className="font-mono text-sm font-semibold">{m}</span>
         </button>
       ))}
       <div className={pill}>
-        <span className="text-[11px] text-[#9aa3aa]">{t("dvm")}</span>
+        <span className="text-[.6875rem] text-[#9aa3aa]">{t("dvm")}</span>
         <span className="font-mono text-sm font-semibold text-[#ff5a3c]">{dvm}</span>
       </div>
       {[0, 1].map((i) =>
         scope.ch[i].on ? (
-          <button key={i} className={`${pill} !py-1 font-mono text-[11px]`} onClick={() => useBench.getState().panel !== "scope" && useBench.getState().setPanel("scope")}>
+          <button key={i} className={`${pill} !py-1 font-mono text-[.6875rem]`} onClick={() => useBench.getState().panel !== "scope" && useBench.getState().setPanel("scope")}>
             <span className="font-bold" style={{ color: i ? "#22c3f0" : "#f7e521" }}>
               CH{i + 1}
             </span>

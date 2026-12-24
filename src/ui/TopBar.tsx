@@ -7,8 +7,9 @@ import { EXPERIMENT_BY_ID } from "@/lab/experiments";
 import { useLive } from "@/lab/live";
 import { useT } from "./i18n";
 import { openInstruments, useUi } from "./uiState";
-import { usePhone } from "./usePhone";
+import { extraRows, usePhone } from "./usePhone";
 import { useTheme, type ThemeChoice } from "./theme";
+import { SIZES, useTextSize } from "./textSize";
 import { useMenu } from "./useMenu";
 
 /** the lab's mark: a sine on a screen, the same trace the scope shows */
@@ -34,9 +35,9 @@ function Nameplate({ compact, bare }: { compact: boolean; bare: boolean }) {
       <LabMark size={compact ? 28 : 30} />
       {/* an upright phone has no room beside six keys with their names */}
       <div className={`min-w-0 leading-tight ${bare ? "sr-only" : ""}`}>
-        <div className={`truncate font-semibold ${compact ? "text-[12.5px]" : "text-[13.5px]"}`}>{compact ? (lang === "ar" ? "مختبر الدوائر" : "Circuits Lab") : t("appTitle")}</div>
+        <div className={`truncate font-semibold ${compact ? "text-[.78125rem]" : "text-[.84375rem]"}`}>{compact ? (lang === "ar" ? "مختبر الدوائر" : "Circuits Lab") : t("appTitle")}</div>
         {!compact && (
-          <div className="truncate text-[11px] text-[var(--color-mute)]">
+          <div className="truncate text-[.6875rem] text-[var(--color-mute)]">
             {hunting ? t("hunt") : shared !== undefined ? `${t("share")}: ${shared}` : task ? `${t("task")}: ${task}` : exp ? `${lang === "ar" ? "التجربة" : "Exp."} ${exp.no} · ${exp.title[lang]}` : t("appSub")}
           </div>
         )}
@@ -57,25 +58,38 @@ function More({ close }: { close: () => void }) {
     hunting = useBench((s) => s.stash?.by === "hunt");
   const tab = useUi((s) => s.instTab);
   const { choice, choose } = useTheme();
+  const text = useTextSize();
   const item = (id: string, icon: string, text: string, run: () => void, on: boolean, value?: string) => (
     <button className="task" {...{ [`data-${id}`]: "" }} aria-current={on ? "page" : undefined} onClick={() => (run(), close())}>
       <Icon name={icon} size={18} className="shrink-0" /> <span className="min-w-0 flex-1">{text}</span>
-      {value && <span className="text-[12px] text-[var(--color-mute)]">{value}</span>}
+      {value && <span className="text-[.75rem] text-[var(--color-mute)]">{value}</span>}
     </button>
   );
   return (
-    <div role="group" aria-label={t("more")} data-more-menu className="popover absolute end-0 top-[calc(100%+6px)] z-40 flex w-[17rem] flex-col gap-0.5">
+    <div role="group" aria-label={t("more")} data-more-menu className="popover absolute end-0 top-[calc(100%+6px)] z-40 flex max-h-[calc(100dvh-7rem)] w-[min(17rem,calc(100vw-2rem))] flex-col gap-0.5 overflow-y-auto">
       {item("lab-mode", "flask", t("modeBtn"), () => openInstruments("mode"), panel === "dmm" && tab === "mode", t(`mode_${mode}`))}
       {item("instruments", "gauge", t("instruments"), () => openInstruments("meters"), panel === "dmm" && tab !== "mode")}
       {CLOUD && item("account", "account", t("account"), () => panel !== "account" && st.setPanel("account"), panel === "account")}
       {CLOUD && !hunting && item("share", "share", t("share"), () => panel !== "share" && st.setPanel("share"), panel === "share")}
       <div className="mt-1 border-t border-[var(--color-edge)] px-2.5 pb-1 pt-2">
-        <span id="look" className="flex items-center gap-2 text-[13px]">
+        <span id="text-size" className="flex items-center gap-2 text-[.8125rem]">
+          <Icon name="textSize" size={18} className="shrink-0" /> {t("textSize")}
+        </span>
+        <div role="radiogroup" aria-labelledby="text-size" className="mt-1.5 grid grid-cols-4 gap-1 rounded-xl bg-[var(--color-wash)] p-1" dir="ltr">
+          {SIZES.map((x) => (
+            <button key={x} role="radio" aria-checked={text.size === x} data-text-size={x} data-on={text.size === x} className="btn justify-center !px-0 !text-[.75rem]" onClick={() => text.choose(x)}>
+              {x}%
+            </button>
+          ))}
+        </div>
+      </div>
+      <div className="border-t border-[var(--color-edge)] px-2.5 pb-1 pt-2">
+        <span id="look" className="flex items-center gap-2 text-[.8125rem]">
           <Icon name="moon" size={18} className="shrink-0" /> {t("look")}
         </span>
-        <div role="radiogroup" aria-labelledby="look" className="mt-1.5 grid grid-cols-3 gap-1 rounded-xl bg-[var(--color-wash)] p-1">
+        <div role="radiogroup" aria-labelledby="look" className="mt-1.5 grid grid-cols-[auto_auto_auto] gap-1 rounded-xl bg-[var(--color-wash)] p-1">
           {LOOKS.map((x) => (
-            <button key={x} role="radio" aria-checked={choice === x} data-look={x} data-on={choice === x} className="btn justify-center !px-1 !text-[12px]" onClick={() => choose(x)}>
+            <button key={x} role="radio" aria-checked={choice === x} data-look={x} data-on={choice === x} className="btn justify-center !px-1 !text-[.75rem]" onClick={() => choose(x)}>
               {t(`look_${x}`)}
             </button>
           ))}
@@ -83,7 +97,7 @@ function More({ close }: { close: () => void }) {
       </div>
       <button className="task border-t border-[var(--color-edge)]" role="switch" data-sound aria-checked={sound} onClick={() => st.setSound(!sound)}>
         <Icon name={sound ? "soundOn" : "soundOff"} size={18} className="shrink-0" /> <span className="min-w-0 flex-1">{t("sound")}</span>
-        <span className="text-[12px] text-[var(--color-mute)]">{t(sound ? "isOn" : "isOff")}</span>
+        <span className="text-[.75rem] text-[var(--color-mute)]">{t(sound ? "isOn" : "isOff")}</span>
       </button>
     </div>
   );
@@ -100,16 +114,19 @@ export function TopBar() {
   const veil = useUi((s) => s.veil);
   const task = useBench((s) => !!s.task);
   const { phone, landscape, narrow } = usePhone();
+  // with larger text an upright phone needs its whole width for the six words
+  const large = useTextSize((s) => s.size > 100);
   const cap = phone || narrow ? "btn key-cap" : "btn btn-ghost";
   // on a tablet the bar takes two rows; what hangs below it asks for its height
   const bar = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const root = document.documentElement.style;
-    if (phone || !bar.current) return void root.removeProperty("--top-h");
     const el = bar.current;
+    if (!el) return;
+    if (phone) return extraRows(el, 1, "--top-x");
     const ro = new ResizeObserver(() => root.setProperty("--top-h", `${el.offsetHeight - 2}px`));
     ro.observe(el);
-    return () => ro.disconnect();
+    return () => (ro.disconnect(), void root.removeProperty("--top-h"));
   }, [phone]);
   const menu = useMenu<"more">();
   /** the page that the first place shows: the challenge or the assignment that is on, or the experiments */
@@ -117,8 +134,8 @@ export function TopBar() {
   return (
     <div ref={bar} className={`pointer-events-none absolute inset-x-0 top-0 flex items-start ${phone && !landscape ? "justify-center" : "justify-between"} ${phone ? "gap-1.5 p-2" : "flex-wrap gap-2 p-3"}`}>
       {/* on a phone on its side the schematic takes this place */}
-      {phone && landscape && schematic ? <span /> : <Nameplate compact={phone} bare={phone && !landscape} />}
-      <nav aria-label={t("places")} data-topbar className={`glass pointer-events-auto relative flex shrink-0 items-center rounded-[1.1rem] ${phone ? "gap-0.5 p-1" : "gap-1 p-1.5"}`}>
+      {(phone && landscape && schematic) || (phone && !landscape && large) ? landscape && <span /> : <Nameplate compact={phone} bare={phone && !landscape} />}
+      <nav aria-label={t("places")} data-topbar className={`glass pointer-events-auto relative flex items-center rounded-[1.1rem] ${phone && !landscape && large ? "flex-wrap justify-center" : "shrink-0"} ${phone ? "gap-0.5 p-1" : "gap-1 p-1.5"}`}>
         <button className={cap} data-on={panel === first || (first === "experiment" && (panel === "hunt" || panel === "design"))} data-tour="experiments" {...(hunting ? { "data-hunt-open": "" } : task ? { "data-task": "" } : {})} onClick={() => st.setPanel(first)}>
           <Icon name={icon} /> <span>{t(word)}</span>
         </button>
@@ -131,7 +148,7 @@ export function TopBar() {
         <button className={cap} data-on={panel === "help"} data-tour="help" onClick={() => st.setPanel("help")}>
           <Icon name="help" /> <span>{t("help")}</span>
         </button>
-        <div ref={menu.box} className="relative">
+        <div ref={menu.box} className={phone && !landscape ? "" : "relative"}>
           <button className={cap} data-more {...menu.button("more")}>
             <Icon name="more" /> <span>{t("more")}</span>
           </button>

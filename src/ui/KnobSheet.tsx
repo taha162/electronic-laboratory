@@ -49,7 +49,7 @@ export function KnobSheet() {
   }
 
   const detents = def?.detents ?? 0;
-  const pos = phone ? (landscape ? "bottom-[4.4rem] end-2 w-[22rem]" : "inset-x-2 bottom-[7.6rem]") : "inset-x-0 mx-auto bottom-24 w-[26rem]";
+  const pos = phone ? (landscape ? "bottom-[calc(4.4rem+var(--dock-x,0px))] end-2 w-[22rem]" : "inset-x-2 bottom-[calc(7.6rem+var(--dock-x,0px))]") : "inset-x-0 mx-auto bottom-24 w-[26rem]";
 
   return (
     <div ref={box} role="group" aria-label={title} onKeyDown={(e) => e.key === "Escape" && close()} className={`glass sheet-in pointer-events-auto absolute z-30 rounded-2xl p-3 ${pos}`} dir="ltr">

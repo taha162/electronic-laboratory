@@ -54,7 +54,7 @@ function Checklist({ list }: { list: List }) {
     if (phone) useUi.setState({ sheet: "strip" });
   };
   return (
-    <details className="fold mt-1 text-[13px]" open={open} onToggle={(e) => setOpen(e.currentTarget.open)} data-checklist data-left={left}>
+    <details className="fold mt-1 text-[.8125rem]" open={open} onToggle={(e) => setOpen(e.currentTarget.open)} data-checklist data-left={left}>
       <summary className={left ? "" : "!text-ok-ink"}>
         <span className="flex-1">
           {!left && <Icon name="check" size={16} className="me-1 inline align-[-3px]" />}
@@ -114,7 +114,7 @@ function Help({ exp, circuit, cur }: { exp: ExperimentDef; circuit: Circuit; cur
         <Icon name="help" size={16} /> {w("help")}
       </button>
       {open && (
-        <ul className="mt-1.5 rounded-xl border border-[var(--color-edge)] bg-[var(--color-wash)] p-1.5 text-[13px]" data-help-list>
+        <ul className="mt-1.5 rounded-xl border border-[var(--color-edge)] bg-[var(--color-wash)] p-1.5 text-[.8125rem]" data-help-list>
           <li>
             <button className="task" data-hint onClick={() => (guide ? useUi.setState({ guide: false, mark: null }) : (setOpen(false), useUi.getState().setGuide(true)))}>
               <Icon name="target" size={17} className="shrink-0" /> <span>{w("hint")}</span>
@@ -125,7 +125,7 @@ function Help({ exp, circuit, cur }: { exp: ExperimentDef; circuit: Circuit; cur
               <button className="task" data-expect aria-expanded={expect} onClick={() => (setExpect(!expect), st().using("theory"))}>
                 <Icon name="sine" size={17} className="shrink-0" /> <span>{w("expectShow")}</span>
               </button>
-              {expect && <p className="px-2.5 pb-2 text-[12.5px] leading-relaxed text-ok-ink">{step.expect[lang]}</p>}
+              {expect && <p className="px-2.5 pb-2 text-[.78125rem] leading-relaxed text-ok-ink">{step.expect[lang]}</p>}
             </li>
           )}
           <li>
@@ -147,7 +147,7 @@ function Help({ exp, circuit, cur }: { exp: ExperimentDef; circuit: Circuit; cur
                 <Icon name="plug" size={17} className="shrink-0" />
                 <span>
                   {w("autowire")}
-                  <span className="block text-[11.5px] text-[var(--color-mute)]">{w("autowireNote")}</span>
+                  <span className="block text-[.71875rem] text-[var(--color-mute)]">{w("autowireNote")}</span>
                 </span>
               </button>
             </li>
@@ -155,7 +155,7 @@ function Help({ exp, circuit, cur }: { exp: ExperimentDef; circuit: Circuit; cur
         </ul>
       )}
       {own && (
-        <div role="alertdialog" aria-label={w("autowire")} data-own className="mt-2 rounded-lg border border-warn/50 bg-warn-wash p-2.5 text-[12.5px] leading-relaxed">
+        <div role="alertdialog" aria-label={w("autowire")} data-own className="mt-2 rounded-lg border border-warn/50 bg-warn-wash p-2.5 text-[.78125rem] leading-relaxed">
           <p>
             {w("ownAsk")} <b>({[own.wires && `${w("cords")} ${own.wires}`, own.parts && `${w("looseParts")} ${own.parts}`].filter(Boolean).join(" · ")})</b> {w("ownAsk2")}
           </p>
@@ -173,7 +173,7 @@ function Help({ exp, circuit, cur }: { exp: ExperimentDef; circuit: Circuit; cur
         </div>
       )}
       {did && did.wired === wired && (
-        <div role="status" data-shown className="mt-2 flex flex-wrap items-center gap-2 rounded-lg bg-[var(--color-wash)] p-2 text-[12px] leading-relaxed">
+        <div role="status" data-shown className="mt-2 flex flex-wrap items-center gap-2 rounded-lg bg-[var(--color-wash)] p-2 text-[.75rem] leading-relaxed">
           <span className="min-w-0 flex-1">
             {w("shownDid")} {[`${w("laid")} ${did.added}`, did.removed > 0 && `${w("tookAway")} ${did.removed}`, did.parts > 0 && `${w("looseParts")} ${did.parts}`, did.leads > 0 && `${w("leadsPut")} ${did.leads}`].filter(Boolean).join(lang === "ar" ? "، " : ", ")}. {did.added > 0 && w("dashes")}
           </span>
@@ -182,7 +182,7 @@ function Help({ exp, circuit, cur }: { exp: ExperimentDef; circuit: Circuit; cur
           </button>
         </div>
       )}
-      {wired.some((x) => x.by === "app") && <p className="mt-1.5 text-[11px] text-[var(--color-mute)]">{w("byApp")}</p>}
+      {wired.some((x) => x.by === "app") && <p className="mt-1.5 text-[.6875rem] text-[var(--color-mute)]">{w("byApp")}</p>}
     </>
   );
 }
@@ -211,10 +211,10 @@ export function SaveOffer({ id, offer, className = "" }: { id: string; offer: { 
   };
   return (
     <div role="group" aria-label={w("offer")} data-offer={offer.list.map((o) => `${o.table}/${o.r},${o.c}`).join(" ")} className={`flex items-center gap-2 ${className}`}>
-      <div className="min-w-0 flex-1 text-[12.5px] leading-snug">
+      <div className="min-w-0 flex-1 text-[.78125rem] leading-snug">
         {places.map((p) => (
           <div key={p.k}>
-            <span className="block text-[11px] text-[var(--color-mute)]">{ar ? iso(p.where) : p.where}</span>
+            <span className="block text-[.6875rem] text-[var(--color-mute)]">{ar ? iso(p.where) : p.where}</span>
             {p.values.map((v) => (
               <bdi key={v} dir="ltr" className="me-2.5 inline-block font-mono font-medium">
                 {v}
@@ -242,7 +242,7 @@ const Records = memo(function Records({ exp, circuit, cur }: { exp: ExperimentDe
   return (
     <section data-records className="order-4">
       <h3 className="sec">{w("readings")}</h3>
-      {parts.length > 0 && <p className="mb-2 text-[11.5px] text-[var(--color-mute)]">{w("measureHint")}</p>}
+      {parts.length > 0 && <p className="mb-2 text-[.71875rem] text-[var(--color-mute)]">{w("measureHint")}</p>}
       {parts.map((p) => {
         const t = tableOf(exp, p.table);
         const more = t.rows.length > p.rows.length;
@@ -255,7 +255,7 @@ const Records = memo(function Records({ exp, circuit, cur }: { exp: ExperimentDe
             rows={all ? t.rows.map((_, i) => i) : p.rows}
             wide={
               more && (
-                <button className="btn !text-[11px]" aria-pressed={all} data-on={all} onClick={() => setAll(!all)}>
+                <button className="btn !text-[.6875rem]" aria-pressed={all} data-on={all} onClick={() => setAll(!all)}>
                   {w(all ? "itsRows" : "allRows")}
                 </button>
               )
@@ -263,7 +263,7 @@ const Records = memo(function Records({ exp, circuit, cur }: { exp: ExperimentDe
           />
         );
       })}
-      {!parts.length && <p className="mb-2 text-[12.5px] text-[var(--color-mute)]">{w("noTables")}</p>}
+      {!parts.length && <p className="mb-2 text-[.78125rem] text-[var(--color-mute)]">{w("noTables")}</p>}
       <h3 className="sec">{w("waveforms")}</h3>
       <button className="btn" data-record onClick={() => st().notify(w(recordWave(exp.id) ? "waveSaved" : "noWave"))}>
         <Icon name="sine" size={16} /> {w(work.waves[String(cur)] ? "recordAgain" : "recordWave")}
@@ -271,7 +271,7 @@ const Records = memo(function Records({ exp, circuit, cur }: { exp: ExperimentDe
       {charts.map((c) => (
         <div key={c.id} className="mt-3">
           <Chart c={c} />
-          <button className="btn !text-[11px]" onClick={() => dropWave(exp.id, Number(c.id.slice(4)))}>
+          <button className="btn !text-[.6875rem]" onClick={() => dropWave(exp.id, Number(c.id.slice(4)))}>
             <Icon name="trash" size={15} /> {w("remove")}
           </button>
         </div>

@@ -10,6 +10,7 @@ import { circuitsOf, grouped, GROUPS } from "@/lab/circuits";
 import { circuitProgress, done, openItems } from "@/lab/evaluate";
 import { buildReport, resultsCsv } from "@/lab/report";
 import { firstStage, goStage } from "@/lab/record";
+import { enterExperiment } from "./address";
 import { ctxOf, type Ctx } from "@/lab/theory";
 import { STAGES, type Stage } from "@/lab/work";
 import { openDesign } from "./design/open";
@@ -46,16 +47,10 @@ export function ExperimentPanel() {
 }
 
 const CARD = "flex items-start gap-3 rounded-xl border border-[var(--color-edge)] p-3 text-start transition-colors hover:border-[var(--color-accent)]/40 focus-visible:outline-2 focus-visible:outline-accent-ink";
-/** an experiment with the bench that belongs to it; a new one starts on its own board */
 function openExperiment(id: string) {
-  const e = EXPERIMENT_BY_ID[id];
-  if (st().experimentId !== id) {
-    st().setExperiment(id);
-    // a borrowed table and an assignment's have one bench for everything
-    if (st().owner !== id && st().moduleId !== e.module) st().setModule(e.module);
-  }
+  enterExperiment(id);
   // taken up for the first time, it opens at its first circuit
-  if (!st().work[id]?.circuit) openCircuit(id, circuitsOf(e)[0]);
+  if (!st().work[id]?.circuit) openCircuit(id, circuitsOf(EXPERIMENT_BY_ID[id])[0]);
   useUi.setState({ expList: false });
 }
 function Experiments() {
@@ -85,7 +80,7 @@ function Experiments() {
             </span>
             <span className="min-w-0 flex-1">
               <span className="block text-sm font-semibold">{w("cont")}</span>
-              <span className="mt-0.5 block text-[12px]">
+              <span className="mt-0.5 block text-[.75rem]">
                 {stopped.no} · {stopped.title[lang]}
                 {where && `: ${where.title[lang]}`}
               </span>
@@ -96,7 +91,7 @@ function Experiments() {
           <div className={`${CARD} items-center bg-[var(--color-wash)]`} data-coach="offer">
             <span className="min-w-0 flex-1">
               <span className="block text-sm font-medium">{w("tour")}</span>
-              <span className="mt-0.5 block text-[11.5px] text-[var(--color-mute)]">{w("tourSub")}</span>
+              <span className="mt-0.5 block text-[.71875rem] text-[var(--color-mute)]">{w("tourSub")}</span>
             </span>
             <button className="btn" data-tour-start onClick={startTour}>
               {w("tourGo")}
@@ -114,11 +109,11 @@ function Experiments() {
               <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-inv font-mono text-sm font-semibold text-on-inv">{e.no}</span>
               <span className="min-w-0 flex-1">
                 <span className="block text-sm font-medium">{e.title[lang]}</span>
-                <span className="mt-0.5 block text-[11px] text-[var(--color-mute)]">
+                <span className="mt-0.5 block text-[.6875rem] text-[var(--color-mute)]">
                   {getModule(e.module).code} · {e.objective[lang]}
                 </span>
                 {(any || work[e.id]?.finishedAt) && (
-                  <span className="mt-1.5 flex items-center gap-1.5 text-[11px] font-medium text-accent-ink" data-exp-progress={e.id}>
+                  <span className="mt-1.5 flex items-center gap-1.5 text-[.6875rem] font-medium text-accent-ink" data-exp-progress={e.id}>
                     <span aria-hidden className="h-1.5 w-20 overflow-hidden rounded-full bg-[var(--color-wash)]">
                       <span className="block h-full bg-[var(--color-accent)]" style={{ width: `${(100 * n) / cs.length}%` }} />
                     </span>
@@ -142,7 +137,7 @@ function Experiments() {
             </span>
             <span className="min-w-0 flex-1">
               <span className="block text-sm font-medium">{title}</span>
-              <span className="mt-0.5 block text-[11px] text-[var(--color-mute)]">{sub}</span>
+              <span className="mt-0.5 block text-[.6875rem] text-[var(--color-mute)]">{sub}</span>
             </span>
           </button>
         ))}
@@ -154,7 +149,7 @@ function Experiments() {
               </span>
               <span className="min-w-0 flex-1">
                 <span className="block text-sm font-medium">{w("free")}</span>
-                <span className="mt-0.5 block text-[11px] text-[var(--color-mute)]">{w("freeSub")}</span>
+                <span className="mt-0.5 block text-[.6875rem] text-[var(--color-mute)]">{w("freeSub")}</span>
               </span>
             </button>
             <select className="w-full" data-free-board aria-label={`${w("free")}: ${w("board")}`} value={board} onChange={(e) => free(e.target.value)}>
@@ -222,7 +217,7 @@ function Where({ id, circuits, at, cur, stage, x }: { id: string; circuits: Circ
   );
   return (
     <div className="mb-3">
-      <select className="w-full !text-[13px] font-medium" aria-label={w("circuit")} value={circuit.id} data-circuit onChange={(e) => openCircuit(id, circuits.find((c) => c.id === e.target.value)!)}>
+      <select className="w-full !text-[.8125rem] font-medium" aria-label={w("circuit")} value={circuit.id} data-circuit onChange={(e) => openCircuit(id, circuits.find((c) => c.id === e.target.value)!)}>
         {grouped(circuits).map((g) =>
           g.group ? (
             <optgroup key={g.group} label={GROUPS[g.group][lang]}>
@@ -237,7 +232,7 @@ function Where({ id, circuits, at, cur, stage, x }: { id: string; circuits: Circ
         <button className="btn icon-btn" data-back aria-label={w(steps && pos > 0 ? "prevStep" : "prevCircuit")} disabled={!back} onClick={back}>
           <Icon name={ar ? "next" : "prev"} size={16} />
         </button>
-        <span className="min-w-0 flex-1 text-center text-[12.5px] font-medium" data-where>
+        <span className="min-w-0 flex-1 text-center text-[.78125rem] font-medium" data-where>
           {w("circuitOf", { n: at + 1, m: circuits.length })}
           {steps && ` · ${w("stepOf", { n: pos + 1, m: circuit.idx.length })}`}
         </span>
@@ -275,6 +270,10 @@ function Workspace({ id }: { id: string }) {
     if (own && circuit.idx.length && !circuit.idx.includes(step)) st().setStep(circuit.idx[0]);
   }, [own, circuit, step]);
 
+  // Back, or a link, leads away from it
+  useEffect(() => {
+    if (stage !== "report") setReport(false);
+  }, [stage]);
   const showReport = useCallback(() => void (theoryToo() && setReport(true)), []);
   // the pressed stage is marked at once; its page follows, however much there is to calculate
   const page = useDeferredValue(stage);
@@ -321,7 +320,7 @@ function Workspace({ id }: { id: string }) {
         low={upright && low}
         slim={stage === "do"}
         lead={
-          <button className="btn -ms-2 shrink-0 !gap-1 !px-2 !text-[12px]" data-all onClick={() => useUi.setState({ expList: true })}>
+          <button className="btn -ms-2 shrink-0 !gap-1 !px-2 !text-[.75rem]" data-all onClick={() => useUi.setState({ expList: true })}>
             <Icon name={ar ? "next" : "prev"} size={15} /> {w("back")}
           </button>
         }
@@ -341,7 +340,7 @@ function Workspace({ id }: { id: string }) {
           <Page id={id} stage={page} circuit={circuit} picked={picked} cur={cur} report={showReport} />
         </div>
       </Panel>
-      {report && <ReportView id={id} close={() => setReport(false)} csv={() => dataCsv(id)} />}
+      {report && stage === "report" && <ReportView id={id} close={() => setReport(false)} csv={() => dataCsv(id)} />}
     </>
   );
 }

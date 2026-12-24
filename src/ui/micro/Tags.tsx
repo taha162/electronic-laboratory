@@ -22,10 +22,10 @@ export function Block({ kind, title, children, note }: { kind: Kind; title?: Rea
   const { lang } = useT();
   return (
     <section data-kind={kind} className={`mb-3 px-3 py-2 ${FRAME[kind]}`}>
-      <h4 className="mb-1 flex flex-wrap items-baseline gap-x-2 text-[12.5px] font-bold">
+      <h4 className="mb-1 flex flex-wrap items-baseline gap-x-2 text-[.78125rem] font-bold">
         {title && <span>{title}</span>}
-        <span className="rounded border border-[var(--color-mute)] bg-card px-1.5 text-[11px] font-semibold text-[var(--color-ink)]">{KIND[kind].name[lang]}</span>
-        {note !== false && <span className="text-[11px] font-normal text-[var(--color-mute)]">{KIND[kind].what[lang]}</span>}
+        <span className="rounded border border-[var(--color-mute)] bg-card px-1.5 text-[.6875rem] font-semibold text-[var(--color-ink)]">{KIND[kind].name[lang]}</span>
+        {note !== false && <span className="text-[.6875rem] font-normal text-[var(--color-mute)]">{KIND[kind].what[lang]}</span>}
       </h4>
       {children}
     </section>

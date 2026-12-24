@@ -7,6 +7,7 @@ import { flushStorage, useBench, type Snapshot } from "@/store/bench";
 import { fixed } from "./dmm";
 import { fmtEng } from "@/sim/measure";
 import { getFrame } from "@/scope/scopeState";
+import { useTour } from "@/ui/tourStore";
 import { useUi } from "@/ui/uiState";
 import { coolParts } from "./heat";
 import { assess, checkRepair, compared, judge, NO_WORK, placeOf, readingNow, reference, sameReading, type HuntReading, type HuntWork, type Inst, type PointCheck, type Verdict } from "./hunt";
@@ -64,8 +65,9 @@ function veil() {
 if (typeof window !== "undefined") {
   useHunt.subscribe(veil);
   veil();
-  // a bench left behind by a tour, or by a challenge that is no longer known, goes back to its owner
-  if (bench().stash && !["review", "shared"].includes(bench().stash!.by) && !get().id) bench().returnBench();
+  // a bench left behind by a tour, or by a challenge that is no longer known, goes back to its owner;
+  // this file may arrive a moment after the page, when a tour has just begun
+  if (bench().stash && !useTour.getState().on && !["review", "shared"].includes(bench().stash!.by) && !get().id) bench().returnBench();
 }
 
 const put = (s: Snapshot, labMode: Snapshot["labMode"]) => {

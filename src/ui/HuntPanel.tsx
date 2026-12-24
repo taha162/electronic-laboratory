@@ -59,24 +59,24 @@ function Challenges() {
   const best = useHunt((s) => s.best);
   return (
     <Panel title={h("title")} onClose={() => st().setPanel("none")}>
-      <p className="text-[13px] leading-relaxed">{h("intro")}</p>
-      <p className="mt-1 text-[12px] text-[var(--color-mute)]">{h("kept")}</p>
+      <p className="text-[.8125rem] leading-relaxed">{h("intro")}</p>
+      <p className="mt-1 text-[.75rem] text-[var(--color-mute)]">{h("kept")}</p>
       {(["circuit", "measure"] as const).map((k) => (
         <section key={k} className="mt-4" data-hunts={k}>
-          <h3 className="text-[14px] font-semibold">{h(`k_${k}`)}</h3>
-          <p className="mb-2 text-[12px] leading-relaxed text-[var(--color-mute)]">{h(`k_${k}Note`)}</p>
+          <h3 className="text-[.875rem] font-semibold">{h(`k_${k}`)}</h3>
+          <p className="mb-2 text-[.75rem] leading-relaxed text-[var(--color-mute)]">{h(`k_${k}Note`)}</p>
           <div className="flex flex-col gap-2">
             {HUNTS.filter((x) => x.kind === k).map((x) => (
               <button key={x.id} data-hunt={x.id} className="flex min-h-[52px] items-center gap-3 rounded-xl border border-[var(--color-edge)] bg-card px-3 py-2 text-start hover:bg-[var(--color-wash)]" onClick={() => startHunt(x.id)}>
                 <span className="min-w-0 flex-1">
-                  <span className="block text-[13.5px] font-medium">{iso(x.title[lang])}</span>
-                  <span className="block text-[11.5px] text-[var(--color-mute)]">
+                  <span className="block text-[.84375rem] font-medium">{iso(x.title[lang])}</span>
+                  <span className="block text-[.71875rem] text-[var(--color-mute)]">
                     {h(`l${x.level}`)} · {EXPERIMENT_BY_ID[x.exp].title[lang]}
                   </span>
                 </span>
                 {best[x.id] !== undefined && (
-                  <span className="shrink-0 text-center text-[11px] text-[var(--color-mute)]">
-                    <bdi className="block font-mono text-[15px] font-semibold text-[var(--color-ink)]">{best[x.id]}</bdi> {h("best")}
+                  <span className="shrink-0 text-center text-[.6875rem] text-[var(--color-mute)]">
+                    <bdi className="block font-mono text-[.9375rem] font-semibold text-[var(--color-ink)]">{best[x.id]}</bdi> {h("best")}
                   </span>
                 )}
               </button>
@@ -164,7 +164,7 @@ function Challenge({ hunt }: { hunt: Hunt }) {
       }
     >
       {ask && (
-        <div role="alertdialog" aria-label={h("leave")} className="mb-3 rounded-xl border border-[var(--color-bad)]/40 bg-[var(--color-bad)]/5 p-3 text-[13px]">
+        <div role="alertdialog" aria-label={h("leave")} className="mb-3 rounded-xl border border-[var(--color-bad)]/40 bg-[var(--color-bad)]/5 p-3 text-[.8125rem]">
           <p>{h("leaveAsk")}</p>
           <div className="mt-2 flex gap-2">
             <button className="btn btn-primary" onClick={leaveHunt}>
@@ -193,10 +193,10 @@ function Hints({ hunt }: { hunt: Hunt }) {
     over = useHunt((s) => s.over);
   return (
     <section className="mt-4" data-hints={n}>
-      <h3 className="mb-1.5 text-[13.5px] font-semibold">{h("hints")}</h3>
+      <h3 className="mb-1.5 text-[.84375rem] font-semibold">{h("hints")}</h3>
       <ol className="flex flex-col gap-1.5">
         {hunt.hints.slice(0, over ? undefined : n).map((x) => (
-          <li key={x.en} className="rounded-lg bg-warn-wash px-3 py-2 text-[13px] leading-relaxed">
+          <li key={x.en} className="rounded-lg bg-warn-wash px-3 py-2 text-[.8125rem] leading-relaxed">
             <Rich s={x[lang]} />
           </li>
         ))}
@@ -216,21 +216,21 @@ function Brief({ hunt }: { hunt: Hunt }) {
   const circuit = circuitsOf(exp).find((c) => c.idx.includes(hunt.step))!;
   return (
     <div>
-      <p className="mb-1 text-[11.5px] font-medium text-[var(--color-mute)]">
+      <p className="mb-1 text-[.71875rem] font-medium text-[var(--color-mute)]">
         {h(`k_${hunt.kind}`)} · {h(`l${hunt.level}`)}
       </p>
-      <p className="text-[14px] leading-relaxed">
+      <p className="text-[.875rem] leading-relaxed">
         <Rich s={hunt.brief[lang]} />
       </p>
-      <p className="mt-2 text-[13px] leading-relaxed text-[var(--color-mute)]">{h("how")}</p>
+      <p className="mt-2 text-[.8125rem] leading-relaxed text-[var(--color-mute)]">{h("how")}</p>
       <button className="btn btn-primary mt-3" onClick={() => useHunt.getState().setTab("evidence")}>
         {h("toEvidence")}
       </button>
-      <h3 className="mb-1.5 mt-4 text-[13.5px] font-semibold">{h("should")}</h3>
+      <h3 className="mb-1.5 mt-4 text-[.84375rem] font-semibold">{h("should")}</h3>
       <div className="rounded-xl border border-[var(--color-edge)] bg-card p-2">
         <Schematic fig={circuit.draw} className="mx-auto max-h-64 w-full" title={circuit.title[lang]} />
       </div>
-      <p className="mt-1 text-[11.5px] leading-relaxed text-[var(--color-mute)]">{h("shouldNote")}</p>
+      <p className="mt-1 text-[.71875rem] leading-relaxed text-[var(--color-mute)]">{h("shouldNote")}</p>
       <Hints hunt={hunt} />
     </div>
   );
@@ -241,7 +241,7 @@ function Place({ red, com }: { red: string; com: string }) {
   const mod = useBench((s) => s.moduleId);
   const name = (j: string) => iso(jackLabel(j, mod).replace(/block (\w) · /, "$1: "));
   return (
-    <span className="text-[12px] leading-snug text-[var(--color-mute)]">
+    <span className="text-[.75rem] leading-snug text-[var(--color-mute)]">
       <span className="text-lead">●</span> {name(red)} &nbsp;<span className="text-[var(--color-ink)]">●</span> {name(com)}
     </span>
   );
@@ -251,13 +251,13 @@ function ReadingLine({ r }: { r: HuntReading }) {
   return (
     <div>
       <div className="flex items-baseline justify-between gap-2">
-        <span className="text-[12.5px] font-medium">
-          {h(BRIEF[r.inst])} <bdi dir="ltr" className="font-mono text-[11.5px] text-[var(--color-mute)]">{SIGN[r.mode]}</bdi>
+        <span className="text-[.78125rem] font-medium">
+          {h(BRIEF[r.inst])} <bdi dir="ltr" className="font-mono text-[.71875rem] text-[var(--color-mute)]">{SIGN[r.mode]}</bdi>
         </span>
-        <bdi dir="ltr" className="font-mono text-[13.5px] font-semibold">{r.text}</bdi>
+        <bdi dir="ltr" className="font-mono text-[.84375rem] font-semibold">{r.text}</bdi>
       </div>
       <Place red={r.red} com={r.com} />
-      {(!r.power || !r.faulty) && <span className="ms-2 text-[11px] text-[var(--color-mute)]">({h(r.power ? "afterFix" : "off")})</span>}
+      {(!r.power || !r.faulty) && <span className="ms-2 text-[.6875rem] text-[var(--color-mute)]">({h(r.power ? "afterFix" : "off")})</span>}
     </div>
   );
 }
@@ -279,14 +279,14 @@ function Evidence({ hunt }: { hunt: Hunt }) {
     <div>
       {!over && (
         <section aria-label={h("now")}>
-          <h3 className="mb-1.5 text-[13.5px] font-semibold">{h("now")}</h3>
-          {!list.length && <p className="text-[13px] leading-relaxed text-[var(--color-mute)]">{h("noInst")}</p>}
+          <h3 className="mb-1.5 text-[.84375rem] font-semibold">{h("now")}</h3>
+          {!list.length && <p className="text-[.8125rem] leading-relaxed text-[var(--color-mute)]">{h("noInst")}</p>}
           <ul className="flex flex-col gap-1.5">
             {list.map((x) => (
               <li key={x.inst} data-now={x.inst} className="flex items-center gap-2 rounded-xl bg-[var(--color-wash)] py-1 pe-1 ps-3">
-                <span className="min-w-0 flex-1 text-[12.5px]">
+                <span className="min-w-0 flex-1 text-[.78125rem]">
                   {h(BRIEF[x.inst])}
-                  <bdi dir="ltr" className="block truncate font-mono text-[13.5px] font-semibold">{ready && x.text ? x.text : "…"}</bdi>
+                  <bdi dir="ltr" className="block truncate font-mono text-[.84375rem] font-semibold">{ready && x.text ? x.text : "…"}</bdi>
                 </span>
                 <button
                   className="btn btn-primary shrink-0"
@@ -301,17 +301,17 @@ function Evidence({ hunt }: { hunt: Hunt }) {
               </li>
             ))}
           </ul>
-          {note && <p role="status" className="mt-1.5 text-[12.5px] text-bad-ink">{h(note)}</p>}
+          {note && <p role="status" className="mt-1.5 text-[.78125rem] text-bad-ink">{h(note)}</p>}
         </section>
       )}
-      <h3 className="mb-1.5 mt-4 text-[13.5px] font-semibold">{h("recorded")}</h3>
-      {!readings.length && <p className="text-[13px] text-[var(--color-mute)]">{h("none")}</p>}
+      <h3 className="mb-1.5 mt-4 text-[.84375rem] font-semibold">{h("recorded")}</h3>
+      {!readings.length && <p className="text-[.8125rem] text-[var(--color-mute)]">{h("none")}</p>}
       <ol className="flex flex-col gap-2">
         {[...readings].reverse().map((r) => (
           <li key={r.id} data-reading={r.id} className={card}>
             <ReadingLine r={r} />
             {over ? (
-              <p className="mt-1.5 text-[12.5px]">
+              <p className="mt-1.5 text-[.78125rem]">
                 {r.ref && showsSymptom(r) && (
                   <>
                     {h("healthyV")}: <bdi dir="ltr" className="font-mono">{obsText(r.ref, r.mode)}</bdi> ·{" "}
@@ -325,7 +325,7 @@ function Evidence({ hunt }: { hunt: Hunt }) {
               </p>
             ) : (
               <div className="mt-2 flex items-center gap-1.5">
-                <span className="min-w-0 flex-1 text-[12px] leading-snug">{h("askMark")}</span>
+                <span className="min-w-0 flex-1 text-[.75rem] leading-snug">{h("askMark")}</span>
                 {(["y", "n"] as const).map((m) => (
                   <button key={m} className="btn justify-center" data-on={r.mark === m} aria-pressed={r.mark === m} onClick={() => markReading(r.id, m)}>
                     {h(m === "y" ? "yes" : "no")}
@@ -390,23 +390,23 @@ function Diagnose({ hunt }: { hunt: Hunt }) {
     [what, setWhat] = useState<What | "">(verdict?.claim.what ?? "");
   const right = claims.some((c) => c.verdict === "right");
   const whats = where ? whatsOf(hunt, where) : [];
-  if (!places) return <p className="text-[13px] text-[var(--color-mute)]">{h("wait")}</p>;
+  if (!places) return <p className="text-[.8125rem] text-[var(--color-mute)]">{h("wait")}</p>;
   const v = verdict?.v;
   const hit = v?.kind === "against" ? readings.find((r) => r.id === v.reading) : undefined;
   return (
     <div>
       {!right && !over && (
         <>
-          <label htmlFor="hunt-where" className="mb-1 block text-[13.5px] font-semibold">
+          <label htmlFor="hunt-where" className="mb-1 block text-[.84375rem] font-semibold">
             {h("where")}
           </label>
           <PlaceSelect id="hunt-where" places={places} groups={GROUPS} value={where} onChange={(x) => (setWhere(x), setWhat(x && whatsOf(hunt, x).length === 1 ? whatsOf(hunt, x)[0] : ""))} />
           {where && (
             <fieldset className="mt-3">
-              <legend className="mb-1 text-[13.5px] font-semibold">{h("what")}</legend>
+              <legend className="mb-1 text-[.84375rem] font-semibold">{h("what")}</legend>
               <div className="grid gap-1">
                 {whats.map((x) => (
-                  <label key={x} className={`flex min-h-[44px] cursor-pointer items-center gap-2.5 rounded-lg border px-3 text-[13px] ${what === x ? "border-[var(--color-accent)] bg-[var(--color-accent)]/5" : "border-[var(--color-edge)]"}`}>
+                  <label key={x} className={`flex min-h-[44px] cursor-pointer items-center gap-2.5 rounded-lg border px-3 text-[.8125rem] ${what === x ? "border-[var(--color-accent)] bg-[var(--color-accent)]/5" : "border-[var(--color-edge)]"}`}>
                     <input type="radio" name="hunt-what" value={x} checked={what === x} onChange={() => setWhat(x)} />
                     {h(`w_${x}`)}
                   </label>
@@ -420,9 +420,9 @@ function Diagnose({ hunt }: { hunt: Hunt }) {
         </>
       )}
       <div role="status" aria-live="polite" data-verdict-kind={v?.kind}>
-        {busy === "diagnose" && <p className="mt-3 text-[13px] text-[var(--color-mute)]">{h("working")}</p>}
+        {busy === "diagnose" && <p className="mt-3 text-[.8125rem] text-[var(--color-mute)]">{h("working")}</p>}
         {(right || v) && !busy && (
-          <div className={`mt-3 rounded-xl p-3 text-[13px] leading-relaxed ${right ? "bg-[var(--color-ok)]/10" : v!.kind === "against" ? "bg-[var(--color-bad)]/10" : "bg-warn-wash"}`}>
+          <div className={`mt-3 rounded-xl p-3 text-[.8125rem] leading-relaxed ${right ? "bg-[var(--color-ok)]/10" : v!.kind === "against" ? "bg-[var(--color-bad)]/10" : "bg-warn-wash"}`}>
             {right ? (
               h("v_right")
             ) : v!.kind === "partial" ? (
@@ -452,8 +452,8 @@ function Diagnose({ hunt }: { hunt: Hunt }) {
       )}
       {claims.length > 0 && (
         <>
-          <h3 className="mb-1 mt-4 text-[13.5px] font-semibold">{h("before")}</h3>
-          <ul className="flex flex-col gap-1 text-[12.5px]">
+          <h3 className="mb-1 mt-4 text-[.84375rem] font-semibold">{h("before")}</h3>
+          <ul className="flex flex-col gap-1 text-[.78125rem]">
             {claims.map((c) => (
               <li key={c.claim.where + c.claim.what}>
                 {c.verdict === "right" ? "✓" : c.verdict === "partial" ? "~" : "✗"} {name(c.claim.where)}: {h(`w_${c.claim.what}`)}
@@ -484,10 +484,10 @@ function Repair({ hunt }: { hunt: Hunt }) {
   const unit = (as: "dc" | "pp") => (as === "pp" ? "Vpp" : "V");
   return (
     <div>
-      <p className="text-[13px] leading-relaxed">{h("repairIntro")}</p>
+      <p className="text-[.8125rem] leading-relaxed">{h("repairIntro")}</p>
       {!over && list && (
         <div className={`mt-3 ${card}`}>
-          <label htmlFor="hunt-swap" className="mb-1 block text-[13px] font-semibold">
+          <label htmlFor="hunt-swap" className="mb-1 block text-[.8125rem] font-semibold">
             {h("swapWhat")}
           </label>
           <div className="flex gap-2">
@@ -498,7 +498,7 @@ function Repair({ hunt }: { hunt: Hunt }) {
               {h("swapDo")}
             </button>
           </div>
-          <p role="status" className="mt-1.5 text-[12px] text-[var(--color-mute)]">{h(done ? "swapped" : "swapNote")}</p>
+          <p role="status" className="mt-1.5 text-[.75rem] text-[var(--color-mute)]">{h(done ? "swapped" : "swapNote")}</p>
         </div>
       )}
       <div className="mt-3 flex flex-wrap gap-2">
@@ -512,13 +512,13 @@ function Repair({ hunt }: { hunt: Hunt }) {
         )}
       </div>
       <div role="status" aria-live="polite" data-repair={check ? String(check.ok) : undefined}>
-        {busy === "check" && <p className="mt-3 text-[13px] text-[var(--color-mute)]">{h("working")}</p>}
+        {busy === "check" && <p className="mt-3 text-[.8125rem] text-[var(--color-mute)]">{h("working")}</p>}
         {check && (
-          <div className={`mt-3 rounded-xl p-3 text-[13px] ${check.ok ? "bg-[var(--color-ok)]/10" : "bg-[var(--color-bad)]/10"}`}>
+          <div className={`mt-3 rounded-xl p-3 text-[.8125rem] ${check.ok ? "bg-[var(--color-ok)]/10" : "bg-[var(--color-bad)]/10"}`}>
             <b>{h(check.ok ? (hunt.kind === "measure" ? "c_okM" : "c_ok") : "c_no")}</b> {!check.ok && (!power ? h("c_power") : burnt ? h("c_burnt") : hunt.kind === "measure" ? h("c_noM") : "")}
             {(hunt.kind === "circuit" || check.ok) && (
-              <table className="mt-2 w-full text-[12.5px]">
-                <thead className="text-[11px] text-[var(--color-mute)]">
+              <table className="mt-2 w-full text-[.78125rem]">
+                <thead className="text-[.6875rem] text-[var(--color-mute)]">
                   <tr>
                     <th className="text-start font-medium">{h("p_point")}</th>
                     <th className="px-2 text-end font-medium">{h("p_want")}</th>
@@ -558,16 +558,16 @@ function Question({ hunt }: { hunt: Hunt }) {
   return (
     <fieldset className={card}>
       <legend className="sr-only">{h("question")}</legend>
-      <p className="mb-2 text-[13.5px] font-medium leading-relaxed"><Rich s={hunt.ask.q[lang]} /></p>
+      <p className="mb-2 text-[.84375rem] font-medium leading-relaxed"><Rich s={hunt.ask.q[lang]} /></p>
       <div className="grid gap-1">
         {hunt.ask.options.map((o, k) => (
-          <button key={o.en} data-answer={k} disabled={solved || over || answers.includes(k)} aria-pressed={last === k} className={`min-h-[44px] rounded-lg border px-3 py-1.5 text-start text-[13px] ${solved && k === hunt.ask.right ? "border-[var(--color-ok)] bg-[var(--color-ok)]/10" : answers.includes(k) ? "border-[var(--color-bad)]/50 bg-[var(--color-bad)]/5" : "border-[var(--color-edge)] bg-card"}`} onClick={() => answer(k)}>
+          <button key={o.en} data-answer={k} disabled={solved || over || answers.includes(k)} aria-pressed={last === k} className={`min-h-[44px] rounded-lg border px-3 py-1.5 text-start text-[.8125rem] ${solved && k === hunt.ask.right ? "border-[var(--color-ok)] bg-[var(--color-ok)]/10" : answers.includes(k) ? "border-[var(--color-bad)]/50 bg-[var(--color-bad)]/5" : "border-[var(--color-edge)] bg-card"}`} onClick={() => answer(k)}>
             <Rich s={o[lang]} />
           </button>
         ))}
       </div>
       {(last !== undefined || over) && (
-        <p role="status" className="mt-2 text-[13px] leading-relaxed">
+        <p role="status" className="mt-2 text-[.8125rem] leading-relaxed">
           {last !== undefined && <b>{h(solved ? "q_ok" : "q_no")}</b>} {(solved || over) && <Rich s={hunt.ask.why[lang]} />}
         </p>
       )}
@@ -587,7 +587,7 @@ function Result({ hunt }: { hunt: Hunt }) {
     <div className="mt-4 border-t border-[var(--color-edge)] pt-3">
       {ask ? (
         <div role="alertdialog" aria-label={h("reveal")}>
-          <p className="text-[13px]">{h("revealAsk")}</p>
+          <p className="text-[.8125rem]">{h("revealAsk")}</p>
           <div className="mt-2 flex gap-2">
             <button className="btn btn-primary" data-reveal onClick={() => void finish(true)}>
               {h("yesReveal")}
@@ -612,10 +612,10 @@ function Result({ hunt }: { hunt: Hunt }) {
     if (work.readings.some((r) => r.mark === null)) open.push("m_marks");
     return (
       <div>
-        <h3 className="mb-1.5 text-[13.5px] font-semibold">{h("question")}</h3>
-        {right ? <Question hunt={hunt} /> : <p className="text-[13px] text-[var(--color-mute)]">{h("qLater")}</p>}
+        <h3 className="mb-1.5 text-[.84375rem] font-semibold">{h("question")}</h3>
+        {right ? <Question hunt={hunt} /> : <p className="text-[.8125rem] text-[var(--color-mute)]">{h("qLater")}</p>}
         {open.length > 0 && (
-          <p className="mt-3 text-[12.5px] leading-relaxed text-[var(--color-mute)]">
+          <p className="mt-3 text-[.78125rem] leading-relaxed text-[var(--color-mute)]">
             {h("missing")} {open.map((k) => h(k)).join(lang === "ar" ? "، " : ", ")}. {h("finishNote")}
           </p>
         )}
@@ -631,14 +631,14 @@ function Result({ hunt }: { hunt: Hunt }) {
   return (
     <div>
       {work.revealed ? (
-        <p className="text-[13px]">{h("noScore")}</p>
+        <p className="text-[.8125rem]">{h("noScore")}</p>
       ) : (
         <section className={card} data-score={s.total}>
           <div className="flex items-baseline justify-between">
-            <h3 className="text-[14px] font-semibold">{h("score")}</h3>
+            <h3 className="text-[.875rem] font-semibold">{h("score")}</h3>
             <bdi dir="ltr" className="font-mono text-2xl font-semibold">{s.total}/100</bdi>
           </div>
-          <table className="mt-2 w-full text-[13px]">
+          <table className="mt-2 w-full text-[.8125rem]">
             <tbody>
               {(Object.keys(MAX) as (keyof typeof MAX)[]).map((k) => (
                 <tr key={k} className="border-t border-[var(--color-edge)]">
@@ -656,26 +656,26 @@ function Result({ hunt }: { hunt: Hunt }) {
           </table>
         </section>
       )}
-      <h3 className="mb-1 mt-4 text-[13.5px] font-semibold">{h("cause")}</h3>
-      <p className="text-[13.5px] leading-relaxed" data-cause>
+      <h3 className="mb-1 mt-4 text-[.84375rem] font-semibold">{h("cause")}</h3>
+      <p className="text-[.84375rem] leading-relaxed" data-cause>
         <b>{name(hunt.truth.where)}: {h(`w_${hunt.truth.what}`)}.</b> <Rich s={hunt.cause[lang]} />
       </p>
       <button className="btn mt-2" data-point onClick={() => pointAt(hunt)}>
         <Icon name="target" size={16} /> {h("pointAt")}
       </button>
-      <h3 className="mb-1 mt-4 text-[13.5px] font-semibold">{h("others")}</h3>
-      <ul className="flex flex-col gap-1.5 text-[13px]">
+      <h3 className="mb-1 mt-4 text-[.84375rem] font-semibold">{h("others")}</h3>
+      <ul className="flex flex-col gap-1.5 text-[.8125rem]">
         {hunt.suspects.map((c, k) => (
           <li key={c.where + c.what} className="flex gap-2">
             <span aria-hidden style={{ color: out[k] ? "var(--color-ok)" : "var(--color-mute)" }}>{out[k] ? "✓" : "–"}</span>
             <span>
-              {name(c.where)}: {h(`w_${c.what}`)} <span className="text-[12px] text-[var(--color-mute)]">({h(out[k] ? "outBy" : "notOut")}{out[k] ? ` ${lang === "ar" ? "قراءاتك" : "your readings"}` : ""})</span>
+              {name(c.where)}: {h(`w_${c.what}`)} <span className="text-[.75rem] text-[var(--color-mute)]">({h(out[k] ? "outBy" : "notOut")}{out[k] ? ` ${lang === "ar" ? "قراءاتك" : "your readings"}` : ""})</span>
             </span>
           </li>
         ))}
       </ul>
-      <p className="mt-3 rounded-lg bg-[var(--color-wash)] px-3 py-2 text-[12.5px] leading-relaxed">{h("unlocked")}</p>
-      <h3 className="mb-1.5 mt-4 text-[13.5px] font-semibold">{h("question")}</h3>
+      <p className="mt-3 rounded-lg bg-[var(--color-wash)] px-3 py-2 text-[.78125rem] leading-relaxed">{h("unlocked")}</p>
+      <h3 className="mb-1.5 mt-4 text-[.84375rem] font-semibold">{h("question")}</h3>
       <Question hunt={hunt} />
       <Hints hunt={hunt} />
       <div className="mt-4 flex flex-wrap gap-2">

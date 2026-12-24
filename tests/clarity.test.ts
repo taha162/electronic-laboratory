@@ -3,7 +3,7 @@ import "./lib/storage";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { draw7seg } from "../src/draw/panel";
+import { draw7seg, drawTrainerPanel } from "../src/draw/panel";
 import { formatDmm, NO_READINGS, readDvm, useSim } from "../src/lab/simController";
 import { applyStep, checkStep, dvmRange } from "../src/lab/experimentActions";
 import { effectiveStep, EXPERIMENT_BY_ID, EXPERIMENTS } from "../src/lab/experiments";
@@ -15,6 +15,7 @@ import { takeReading } from "../src/lab/record";
 import { compareCell, ctxOf } from "../src/lab/theory";
 import type { LiveReading } from "../src/lab/results";
 import { readSaveFile, snapshotOf, useBench } from "../src/store/bench";
+import { TRAINER_KNOBS } from "../src/lab/trainer";
 import { LABS, settle, turn } from "./lib/student";
 import { storage } from "./lib/storage";
 
@@ -246,4 +247,45 @@ test("a file exported before the change opens with all its readings", async () =
   const was = JSON.parse(text("ui-storage.json"));
   assert.equal(was.version, 8);
   assert.deepEqual([st().results, st().wires, st().leads, st().saves.length], [was.state.results, was.state.wires, was.state.leads, 2]);
+});
+
+/* ---------- 26: the printed panel ---------- */
+test("the title of a switch stands clear of the marks of its scale and of its knob", () => {
+  const texts: { s: string; x: number; y: number; size: number }[] = [];
+  // a context that only remembers the texts, wherever the origin has been moved to
+  const recorder = () => {
+    let at = { x: 0, y: 0 };
+    const kept: { x: number; y: number }[] = [];
+    const own: Record<string, unknown> = {
+      font: "",
+      save: () => kept.push({ ...at }),
+      restore: () => (at = kept.pop() ?? at),
+      translate: (x: number, y: number) => (at = { x: at.x + x, y: at.y + y }),
+      fillText: (s: string, x: number, y: number) => texts.push({ s, x: at.x + x, y: at.y + y, size: parseFloat(/([\d.]+)px/.exec(own.font as string)?.[1] ?? "0") }),
+      measureText: (s: string) => ({ width: s.length * 2 }),
+      createLinearGradient: () => ({ addColorStop() {} }),
+      createRadialGradient: () => ({ addColorStop() {} }),
+    };
+    return new Proxy(own, { get: (o, k) => (k in o ? o[k as string] : () => ({})), set: (o, k, v) => ((o[k as string] = v), true) }) as unknown as CanvasRenderingContext2D;
+  };
+  const had = globalThis.document;
+  globalThis.document = { createElement: () => ({ getContext: () => null }) } as unknown as Document;
+  try {
+    drawTrainerPanel(recorder());
+  } finally {
+    globalThis.document = had;
+  }
+  for (const id of ["fg.func", "fg.range"]) {
+    const kn = TRAINER_KNOBS.find((k) => k.id === id)!;
+    const title = texts.find((t) => t.s === kn.label && Math.abs(t.x - kn.x) < 1)!;
+    const marks = texts.filter((t) => kn.marks!.includes(t.s) && Math.hypot(t.x - kn.x, t.y - kn.y) < kn.r + 9);
+    assert.equal(marks.length, kn.detents, `${id}: its marks are printed`);
+    for (const m of marks) {
+      const wide = (t: typeof m) => (t.s.length * t.size * 0.62) / 2;
+      const apart = Math.abs(m.x - title.x) - wide(m) - wide(title) > 0 || Math.abs(m.y - title.y) - (m.size + title.size) / 2 > 0;
+      assert.ok(apart, `${kn.label} is not printed over ${m.s}`);
+    }
+    // nor over the switch above it
+    for (const k of TRAINER_KNOBS) if (k.id !== id) assert.ok(Math.hypot(k.x - title.x, k.y - title.y) > k.r + title.size / 2, `${kn.label} is clear of ${k.id}`);
+  }
 });

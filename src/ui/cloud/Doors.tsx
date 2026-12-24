@@ -58,7 +58,7 @@ export function Doors() {
     return (
       <form noValidate data-form="code" onSubmit={go(["code"], () => void confirm(digits))}>
         {head(w("codeTitle"))}
-        <p className="text-[13px] leading-relaxed">{w("codeSent", { m: `\u2068${sentTo}\u2069` })}</p>
+        <p className="text-[.8125rem] leading-relaxed">{w("codeSent", { m: `\u2068${sentTo}\u2069` })}</p>
         {codeField}
         {stayBox}
         <Go on="door" primary wide>
@@ -87,7 +87,7 @@ export function Doors() {
     return (
       <form noValidate data-form="reset" onSubmit={go(["code", "pass"], () => void setPassword(digits, pass))}>
         {head(w("newPass"))}
-        <p className="text-[13px] leading-relaxed">{w("resetSent", { m: `\u2068${sentTo}\u2069` })}</p>
+        <p className="text-[.8125rem] leading-relaxed">{w("resetSent", { m: `\u2068${sentTo}\u2069` })}</p>
         {codeField}
         {newPass(w("newPass"))}
         {stayBox}
@@ -99,7 +99,7 @@ export function Doors() {
     );
   return (
     <form noValidate data-form="in" onSubmit={go(["mail", "pass"], () => void signIn(mail.trim(), pass))}>
-      <p className="text-[13.5px] leading-relaxed">{w("why")}</p>
+      <p className="text-[.84375rem] leading-relaxed">{w("why")}</p>
       {head(w("signIn"))}
       {mailField}
       <Text label={w("pass")} type="password" ltr name="password" autoComplete="current-password" maxLength={72} value={pass} onChange={setPass} fault={tried && fault.pass} />

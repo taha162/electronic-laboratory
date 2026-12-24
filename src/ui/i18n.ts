@@ -350,6 +350,7 @@ const D = {
   partFailed: { en: "Could not be opened", ar: "تعذر الفتح" },
   partFailedWhy: { en: "This part of the lab could not be downloaded. Check the connection, then try again. The bench and your work are not affected.", ar: "تعذر تنزيل هذا الجزء من المختبر. تحقق من الاتصال ثم أعد المحاولة. الطاولة وعملك لم يتأثرا." },
   look: { en: "Appearance", ar: "المظهر" },
+  textSize: { en: "Text size", ar: "حجم النص" },
   look_auto: { en: "Automatic", ar: "تلقائي" },
   look_light: { en: "Light", ar: "فاتح" },
   look_dark: { en: "Dark", ar: "داكن" },
