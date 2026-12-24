@@ -49,12 +49,12 @@ function List({ an }: { an: Analysis }) {
         const none = levelOfPart(p.kind) === "none";
         return (
           <li key={p.id}>
-            <button className="flex min-h-11 w-full cursor-pointer items-center gap-2 rounded-lg bg-[var(--color-wash)] px-3 py-1.5 text-start text-[13px] hover:bg-wash2" data-pick={p.id} onClick={() => lookAt(p.id)}>
+            <button className="flex min-h-11 w-full cursor-pointer items-center gap-2 rounded-lg bg-[var(--color-wash)] px-3 py-1.5 text-start text-[.8125rem] hover:bg-wash2" data-pick={p.id} onClick={() => lookAt(p.id)}>
               <bdi className="font-bold">{p.label}</bdi>
               <span className="min-w-0 flex-1">
                 {KINDS[p.kind]?.[lang]} <bdi className="text-[var(--color-mute)]">{p.value}</bdi>
               </span>
-              <span className="text-[11.5px] text-[var(--color-mute)]">{none ? W.noLevel[lang] : t(`st_${p.state}`)}</span>
+              <span className="text-[.71875rem] text-[var(--color-mute)]">{none ? W.noLevel[lang] : t(`st_${p.state}`)}</span>
             </button>
           </li>
         );
@@ -63,12 +63,12 @@ function List({ an }: { an: Analysis }) {
   );
   return (
     <>
-      <p className="mb-3 text-[13px]">{W.pickNote[lang]}</p>
+      <p className="mb-3 text-[.8125rem]">{W.pickNote[lang]}</p>
       <h3 className="sec">{W.inCircuit[lang]}</h3>
-      {mine.length ? rows(mine) : <p className="text-[12.5px] text-[var(--color-mute)]">{W.nothing[lang]}</p>}
+      {mine.length ? rows(mine) : <p className="text-[.78125rem] text-[var(--color-mute)]">{W.nothing[lang]}</p>}
       {rest.length > 0 && (
         <details className="fold mt-3" open={!mine.length || undefined}>
-          <summary className="text-[13px]">{W.others[lang]}</summary>
+          <summary className="text-[.8125rem]">{W.others[lang]}</summary>
           {rows(rest)}
         </details>
       )}
@@ -82,16 +82,16 @@ function Values({ rows, eq }: { rows: Qty[]; eq?: boolean }) {
     <dl>
       {rows.map((r) => (
         <div key={r.id} className="flex items-baseline gap-2 border-t border-[var(--color-edge)] py-1 first:border-0" data-qty={r.id}>
-          <dt className="min-w-0 flex-1 text-[12px]">
+          <dt className="min-w-0 flex-1 text-[.75rem]">
             <span className="me-1.5">
-              <Eq s={r.sym} className="text-[13px] font-semibold" />
+              <Eq s={r.sym} className="text-[.8125rem] font-semibold" />
             </span>
             <span className="text-[var(--color-mute)]">
               <Rich s={r.name[lang]} />
             </span>
-            {eq && r.eq && <Eq s={r.eq} className="block text-[11.5px] text-[var(--color-mute)]" />}
+            {eq && r.eq && <Eq s={r.eq} className="block text-[.71875rem] text-[var(--color-mute)]" />}
           </dt>
-          <dd className="shrink-0 text-[14px] font-semibold">
+          <dd className="shrink-0 text-[.875rem] font-semibold">
             <Eq s={show(r.value, r.unit)} />
           </dd>
         </div>
@@ -103,7 +103,7 @@ function Values({ rows, eq }: { rows: Qty[]; eq?: boolean }) {
 const Lines = ({ xs }: { xs: { en: string; ar: string }[] }) => {
   const { lang } = useT();
   return (
-    <ul className="space-y-1.5 text-[13px] leading-relaxed">
+    <ul className="space-y-1.5 text-[.8125rem] leading-relaxed">
       {xs.map((x) => (
         <li key={x.en}>
           <Rich s={x[lang]} />
@@ -119,19 +119,19 @@ function Now({ v }: { v: View }) {
   const state = v.state === "burnt" || v.state === "open" || v.state === "unpowered" || v.state === "short" ? STATES[v.state] : !v.known ? STATES.unknown : null;
   return (
     <div className="mb-3" data-state={v.region?.id ?? v.state}>
-      <p className="text-[12px] text-[var(--color-mute)]">{W.now[lang]}</p>
-      <p className="text-[17px] font-bold leading-snug">{v.region?.name[lang] ?? t(`st_${v.state}`)}</p>
-      <p className="text-[13px] leading-relaxed">
+      <p className="text-[.75rem] text-[var(--color-mute)]">{W.now[lang]}</p>
+      <p className="text-[1.0625rem] font-bold leading-snug">{v.region?.name[lang] ?? t(`st_${v.state}`)}</p>
+      <p className="text-[.8125rem] leading-relaxed">
         <Rich s={(state && !v.region ? state : (v.region?.why ?? WORDS[v.kind]!.idea[0]))[lang]} />
       </p>
       {v.warn && (
-        <p className="mt-1.5 rounded-lg bg-[var(--warn-wash)] px-2.5 py-1.5 text-[12.5px] text-warn-ink">
+        <p className="mt-1.5 rounded-lg bg-[var(--warn-wash)] px-2.5 py-1.5 text-[.78125rem] text-warn-ink">
           <Rich s={v.warn[lang]} />
         </p>
       )}
       {v.ac && v.known && (
         <div className="mt-2 rounded-lg bg-[var(--color-wash)] px-2.5 py-1.5">
-          <div className="flex items-center gap-2 text-[12px]">
+          <div className="flex items-center gap-2 text-[.75rem]">
             <span className="flex-1">
               {W.instant[lang]} <Eq s={show(v.phase * v.period, "s")} className="font-semibold" />
             </span>
@@ -143,7 +143,7 @@ function Now({ v }: { v: View }) {
             <input type="range" min={0} max={0.996} step={0.004} value={v.phase} aria-label={W.instant[lang]} aria-valuetext={show(v.phase * v.period, "s")} className="w-full accent-[var(--color-accent)]" onChange={(e) => useMicro.setState({ phase: +e.target.value })} />
           </div>
           {v.shares.length > 0 && (
-            <p className="text-[12px]">
+            <p className="text-[.75rem]">
               <span className="text-[var(--color-mute)]">{W.shares[lang]}:</span>{" "}
               {v.shares
                 .filter((s) => s.share >= 0.01)
@@ -175,13 +175,13 @@ function Waves({ v }: { v: View }) {
         const d = Array.from(w, (y, i) => `${i ? "L" : "M"}${((i / w.length) * 300).toFixed(1)} ${Y(y).toFixed(1)}`).join("");
         return (
           <div key={sym} className="flex items-center gap-2 py-0.5" dir="ltr">
-            <Eq s={sym} className="w-9 shrink-0 text-[12px] font-semibold" />
+            <Eq s={sym} className="w-9 shrink-0 text-[.75rem] font-semibold" />
             <svg viewBox="0 0 300 44" preserveAspectRatio="none" className="h-11 min-w-0 flex-1" aria-hidden>
               {lo < 0 && hi > 0 && <path d={`M0 ${Y(0)}H300`} stroke="var(--axis)" vectorEffect="non-scaling-stroke" />}
               <path d={d} fill="none" stroke="var(--s1)" strokeWidth={1.8} vectorEffect="non-scaling-stroke" />
               <path d={`M${v.phase * 300} 0V44`} stroke="var(--color-ink)" vectorEffect="non-scaling-stroke" />
             </svg>
-            <span className="w-[4.9rem] shrink-0 text-end font-mono text-[11px] leading-tight">
+            <span className="w-[4.9rem] shrink-0 text-end font-mono text-[.6875rem] leading-tight">
               <Eq s={show(hi, unit)} className="block" />
               <Eq s={show(lo, unit)} className="block text-[var(--color-mute)]" />
             </span>
@@ -196,11 +196,11 @@ function NotShown({ v }: { v: View }) {
   const { lang } = useT();
   return (
     <Block kind="absent" title={W.absent[lang]} note={false}>
-      <ul className="space-y-1.5 text-[12.5px] leading-snug">
+      <ul className="space-y-1.5 text-[.78125rem] leading-snug">
         {WORDS[v.kind]!.absent.map((a) => (
           <li key={a.what.en}>
             <Rich s={a.what[lang]} />
-            <span className="block text-[11.5px] text-[var(--color-mute)]">
+            <span className="block text-[.71875rem] text-[var(--color-mute)]">
               {W.needs[lang]}: <Rich s={a.needs[lang]} />
             </span>
           </li>
@@ -216,7 +216,7 @@ function Model({ v }: { v: View }) {
   return (
     <section className="mb-3">
       <h4 className="sec">{W.model[lang]}</h4>
-      <dl className="space-y-1 text-[12.5px] leading-snug">
+      <dl className="space-y-1 text-[.78125rem] leading-snug">
         {([[W.real, w.real], [W.sim, w.model], [W.origin, w.origin]] as const).map(([k, x]) => (
           <div key={k.en}>
             <dt className="inline font-semibold">{k[lang]}: </dt>
@@ -262,7 +262,7 @@ function Engineering({ v, hypo }: { v: View; hypo: View | null }) {
         <Block kind="calc" title={W.values[lang]}>
           <Values rows={calc} />
           {SIGNS[v.kind] && (
-            <p className="mt-1 text-[11.5px] text-[var(--color-mute)]">
+            <p className="mt-1 text-[.71875rem] text-[var(--color-mute)]">
               {W.signs[lang]}: <Rich s={SIGNS[v.kind]![lang]} />
             </p>
           )}
@@ -272,17 +272,17 @@ function Engineering({ v, hypo }: { v: View; hypo: View | null }) {
         <Block kind="derived" title={W.eqs[lang]}>
           {v.eqs.map((e) => (
             <div key={e.id} className="border-t border-[var(--color-edge)] py-1.5 first:border-0" data-eq={e.id}>
-              <p className="text-[12px] text-[var(--color-mute)]">{e.name[lang]}</p>
-              <Eq s={e.eq} className="block text-[13px] font-semibold" />
+              <p className="text-[.75rem] text-[var(--color-mute)]">{e.name[lang]}</p>
+              <Eq s={e.eq} className="block text-[.8125rem] font-semibold" />
               {e.used && (
-                <span dir="ltr" className="block text-[12px]">
+                <span dir="ltr" className="block text-[.75rem]">
                   <Eq s={`${e.gives ? "= " : ""}${e.used}`} />
                   {e.gives && <Eq s={` = ${e.gives}`} className="font-bold" />}
                 </span>
               )}
             </div>
           ))}
-          <p className="mt-1 text-[11.5px] text-[var(--color-mute)]">
+          <p className="mt-1 text-[.71875rem] text-[var(--color-mute)]">
             <Rich s={W.symbols[lang]} />
             {(v.kind === "NPN" || v.kind === "PNP") && (
               <>
@@ -324,7 +324,7 @@ function Internal({ v, hypo, model }: { v: View; hypo: View | null; model?: stri
   if (v.level !== "full")
     return (
       <>
-        <p className="mb-3 text-[13px]" data-no-inside>
+        <p className="mb-3 text-[.8125rem]" data-no-inside>
           {W.noInside[lang]}
         </p>
         <NotShown v={v} />
@@ -342,13 +342,13 @@ function Internal({ v, hypo, model }: { v: View; hypo: View | null; model?: stri
     <>
       <Now v={v} />
       <Block kind="illus" title={W.inside[lang]}>
-        {seen !== v && <p className="mb-1 inline-block rounded bg-[var(--warn-wash)] px-2 py-0.5 text-[12px] font-semibold text-warn-ink">◇ {W.hypo[lang]}: {seen.region!.name[lang]}</p>}
+        {seen !== v && <p className="mb-1 inline-block rounded bg-[var(--warn-wash)] px-2 py-0.5 text-[.75rem] font-semibold text-warn-ink">◇ {W.hypo[lang]}: {seen.region!.name[lang]}</p>}
         <Inside v={seen} moving={moving} model={model} />
         <Key v={seen} />
-        <p className="mt-2 text-[13px] leading-relaxed" data-picture-text>
+        <p className="mt-2 text-[.8125rem] leading-relaxed" data-picture-text>
           <Rich s={PICTURE[pictureKey(seen)][lang]} />
         </p>
-        <p className="mt-1.5 text-[11.5px] text-[var(--color-mute)]">{W.carriers[lang]}</p>
+        <p className="mt-1.5 text-[.71875rem] text-[var(--color-mute)]">{W.carriers[lang]}</p>
         {!reducedMotion() && (
           <button className="btn slim mt-1.5" aria-pressed={!moving} onClick={() => useMicro.setState({ moving: !moving })}>
             <Icon name={moving ? "pause" : "play"} size={15} /> {(moving ? W.stop : W.play)[lang]}
@@ -413,7 +413,7 @@ export function MicroPanel() {
     const U = useUi.getState();
     // beside the page there is room for the drawing only on a wide screen
     if (U.schematic && window.innerWidth < 1180) useBench.getState().setPanel("none");
-    U.setSchematic(true);
+    U.setInside(true);
     useUi.setState({ schematicView: "drawing" });
   };
   return (
@@ -425,7 +425,7 @@ export function MicroPanel() {
         !veil && an && id ? (
           <>
             <div className="flex shrink-0 items-center gap-2 px-4 pt-2">
-              <select className="min-h-11 min-w-0 flex-1 rounded-lg border border-[var(--color-edge)] bg-card px-2 text-[13px] font-semibold" aria-label={W.choose[lang]} value={id} onChange={(e) => lookAt(e.target.value || null)}>
+              <select className="min-h-11 min-w-0 flex-1 rounded-lg border border-[var(--color-edge)] bg-card px-2 text-[.8125rem] font-semibold" aria-label={W.choose[lang]} value={id} onChange={(e) => lookAt(e.target.value || null)}>
                 <option value="">{W.pick[lang]}…</option>
                 {mine.length > 0 && <optgroup label={W.inCircuit[lang]}>{mine.map(option)}</optgroup>}
                 {rest.length > 0 && <optgroup label={W.others[lang]}>{rest.map(option)}</optgroup>}
@@ -438,7 +438,7 @@ export function MicroPanel() {
             {open && (
               <div ref={tabs} role="tablist" aria-label={W.levels[lang]} className="mx-4 my-2 grid shrink-0 grid-cols-3 gap-1 rounded-xl bg-[var(--color-wash)] p-1" onKeyDown={arrows}>
                 {LEVELS.map((x) => (
-                  <button key={x} role="tab" id={`micro-${x}`} aria-controls="micro-page" aria-selected={level === x} tabIndex={level === x ? 0 : -1} className="btn min-h-11 justify-center !px-1 !text-[12.5px]" data-on={level === x} onClick={() => useMicro.setState({ level: x })}>
+                  <button key={x} role="tab" id={`micro-${x}`} aria-controls="micro-page" aria-selected={level === x} tabIndex={level === x ? 0 : -1} className="btn min-h-11 justify-center !px-1 !text-[.78125rem]" data-on={level === x} onClick={() => useMicro.setState({ level: x })}>
                     {W[x][lang]}
                   </button>
                 ))}
@@ -452,20 +452,20 @@ export function MicroPanel() {
       {veil ? (
         <Veiled />
       ) : !an ? (
-        <p className="text-[13px]" role="status" data-no-solution>
+        <p className="text-[.8125rem]" role="status" data-no-solution>
           {(error ? W.noSolution : W.busy)[lang]}
         </p>
       ) : !p || !real ? (
         <List an={an} />
       ) : real.level === "none" ? (
         <div data-unsupported>
-          <p className="text-[15px] font-bold">{W.noLevel[lang]}</p>
-          <p className="mt-1 text-[13px] leading-relaxed">{(NOT_HERE[p.kind] ?? NOT_HERE.other)[lang]}</p>
+          <p className="text-[.9375rem] font-bold">{W.noLevel[lang]}</p>
+          <p className="mt-1 text-[.8125rem] leading-relaxed">{(NOT_HERE[p.kind] ?? NOT_HERE.other)[lang]}</p>
         </div>
       ) : (
         <div id="micro-page" role="tabpanel" aria-labelledby={`micro-${level}`} data-micro-part={p.id} data-fresh={fresh} data-circuit={circuitVersion(an.built.snap)}>
           {!fresh && (
-            <p role="status" className="mb-2 rounded-lg bg-inv px-3 py-1.5 text-[12.5px] text-on-inv">
+            <p role="status" className="mb-2 rounded-lg bg-inv px-3 py-1.5 text-[.78125rem] text-on-inv">
               {W.stale[lang]}
             </p>
           )}
@@ -480,5 +480,5 @@ export function MicroPanel() {
 }
 function Veiled() {
   const { t } = useT();
-  return <p className="text-[13px]">{t("huntVeil")}</p>;
+  return <p className="text-[.8125rem]">{t("huntVeil")}</p>;
 }

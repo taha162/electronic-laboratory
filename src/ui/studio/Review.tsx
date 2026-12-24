@@ -37,10 +37,10 @@ export function Sent({ id }: { id: string }) {
       <button className="btn btn-ghost min-h-11" onClick={() => goto({ at: "list" })}>
         <Icon name="prev" size={16} className="rtl:-scale-x-100" /> {s("back")}
       </button>
-      <h3 dir="auto" className="mt-1 break-words text-[15px] font-semibold">
+      <h3 dir="auto" className="mt-1 break-words text-[.9375rem] font-semibold">
         {of.a.title}
       </h3>
-      <p className="text-[12.5px] text-[var(--color-mute)]">{of.a.due_at ? `${w("due")}: ${clock(lang, of.a.due_at)} (${w("baghdad")})` : w("noDue")}</p>
+      <p className="text-[.78125rem] text-[var(--color-mute)]">{of.a.due_at ? `${w("due")}: ${clock(lang, of.a.due_at)} (${w("baghdad")})` : w("noDue")}</p>
       <div className="mt-2 flex flex-wrap gap-1.5" role="group" aria-label={s("list")}>
         {([["all", s("allSent", { n: sent.length })], ["judge", s("f_judge", { n: judge.length })], ["ready", s("f_ready", { n: ready.length })], ["missing", s("f_missing", { n: of.missing.length })]] as [Which, string][]).map(([k, t]) => (
           <button key={k} className="btn min-h-11" data-which={k} data-on={which === k} aria-pressed={which === k} onClick={() => setWhich(k)}>
@@ -63,17 +63,17 @@ export function Sent({ id }: { id: string }) {
       <ul className="mt-2 divide-y divide-[var(--color-edge)] rounded-xl bg-card px-3">
         {which === "missing"
           ? of.missing.map((p) => (
-              <li key={p.id} className="min-h-11 py-2.5 text-[13.5px]">
-                <bdi>{p.name || s("noName")}</bdi> {p.grp && <span className="text-[12px] text-[var(--color-mute)]">· <bdi>{p.grp}</bdi></span>}
+              <li key={p.id} className="min-h-11 py-2.5 text-[.84375rem]">
+                <bdi>{p.name || s("noName")}</bdi> {p.grp && <span className="text-[.75rem] text-[var(--color-mute)]">· <bdi>{p.grp}</bdi></span>}
               </li>
             ))
           : list.map((x) => (
               <li key={x.id} className="flex items-center justify-between gap-2 py-2" data-hand={x.id} data-late={x.late || undefined}>
                 <div className="min-w-0">
-                  <div className="break-words text-[13.5px] font-medium">
-                    <bdi>{name(x.user)}</bdi> {person(x.user)?.grp && <span className="text-[12px] font-normal text-[var(--color-mute)]">· <bdi>{person(x.user)!.grp}</bdi></span>}
+                  <div className="break-words text-[.84375rem] font-medium">
+                    <bdi>{name(x.user)}</bdi> {person(x.user)?.grp && <span className="text-[.75rem] font-normal text-[var(--color-mute)]">· <bdi>{person(x.user)!.grp}</bdi></span>}
                   </div>
-                  <div className="text-[12px] leading-snug text-[var(--color-mute)]">
+                  <div className="text-[.75rem] leading-snug text-[var(--color-mute)]">
                     {s("attempt", { n: x.attempt })} · {clock(lang, x.sent_at)} {x.late && <b className="text-warn-ink">({s("late")})</b>} {x.session && <> · {s("inGroup")}</>}
                     <span className="block">{x.final === null ? s("s_judge") : s(x.released_at ? "s_shown" : "s_ready", { m: w("of", { a: x.final, b: x.points }) })}</span>
                   </div>
@@ -83,7 +83,7 @@ export function Sent({ id }: { id: string }) {
                 </Go>
               </li>
             ))}
-        {(which === "missing" ? of.missing : list).length === 0 && <li className="py-3 text-[13px] text-[var(--color-mute)]">{s("nobody")}</li>}
+        {(which === "missing" ? of.missing : list).length === 0 && <li className="py-3 text-[.8125rem] text-[var(--color-mute)]">{s("nobody")}</li>}
       </ul>
     </div>
   );
@@ -105,10 +105,10 @@ function Tables({ h }: { h: Handed }) {
   return (
     <details className="fold border-b border-[var(--color-edge)]" data-tables={tables.length}>
       <summary>{s("tables")}</summary>
-      <p className="text-[12px] text-[var(--color-mute)]">{s("tablesNote")}</p>
+      <p className="text-[.75rem] text-[var(--color-mute)]">{s("tablesNote")}</p>
       {tables.map(({ t, rows }) => (
         <div key={t.id} className="scroll-thin mt-2 overflow-x-auto" tabIndex={0} role="region" aria-label={t.title[lang]}>
-          <table className="w-full text-[12px]">
+          <table className="w-full text-[.75rem]">
             <caption className="pb-1 text-start font-medium">{t.title[lang]}</caption>
             <thead>
               <tr>
@@ -138,7 +138,7 @@ function Tables({ h }: { h: Handed }) {
         </div>
       ))}
       {words.length > 0 && (
-        <div className="mt-2 pb-3 text-[13px] leading-relaxed">
+        <div className="mt-2 pb-3 text-[.8125rem] leading-relaxed">
           <b>{s("written")}</b>
           {words.map((x, i) => (
             <p key={i} dir="auto" className="mt-1 whitespace-pre-wrap break-words">
@@ -185,10 +185,10 @@ function One({ h }: { h: Handed }) {
       <button className="btn btn-ghost min-h-11" onClick={() => goto({ at: "sent", id: h.assignment })}>
         <Icon name="prev" size={16} className="rtl:-scale-x-100" /> {s("backSent")}
       </button>
-      <h3 className="mt-1 break-words text-[16px] font-semibold">
+      <h3 className="mt-1 break-words text-[1rem] font-semibold">
         <bdi>{p ? p.name || s("noName") : s("left")}</bdi>
       </h3>
-      <p className="text-[12.5px] leading-relaxed text-[var(--color-mute)]">
+      <p className="text-[.78125rem] leading-relaxed text-[var(--color-mute)]">
         <bdi>{h.spec.title}</bdi> · {s("ofVersion", { n: h.n })} · {s("attempt", { n: h.attempt })}
         <span className="block">
           {s("sentAt", { t: clock(lang, h.sent_at) })} {h.late && <b className="text-warn-ink">({s("late")})</b>}
@@ -201,7 +201,7 @@ function One({ h }: { h: Handed }) {
         )}
       </p>
       {h.people && (
-        <div className="mt-2 rounded-lg bg-[var(--color-wash)] p-2.5 text-[12.5px] leading-relaxed" data-partners={h.people.length}>
+        <div className="mt-2 rounded-lg bg-[var(--color-wash)] p-2.5 text-[.78125rem] leading-relaxed" data-partners={h.people.length}>
           {s("groupWas")}
           <ul className="list-disc ps-5">
             {h.people.map((q) => (
@@ -215,12 +215,12 @@ function One({ h }: { h: Handed }) {
           <Icon name="inspect" size={16} /> {s("putBench")}
         </button>
       ) : (
-        <p className="mt-2 text-[13px] text-bad-ink">{s("damaged")}</p>
+        <p className="mt-2 text-[.8125rem] text-bad-ink">{s("damaged")}</p>
       )}
-      <p className="my-3 text-[18px] font-semibold" role="status" data-now={now ?? ""}>
-        {now === null ? <span className="text-[13px] font-normal">{s("stillOpen")}</span> : s("nowIs", { a: now, b: max })}
+      <p className="my-3 text-[1.125rem] font-semibold" role="status" data-now={now ?? ""}>
+        {now === null ? <span className="text-[.8125rem] font-normal">{s("stillOpen")}</span> : s("nowIs", { a: now, b: max })}
       </p>
-      {!h.auto && <p className="mb-2 rounded-lg bg-warn-wash p-2.5 text-[12.5px]">{s("notMarked")}</p>}
+      {!h.auto && <p className="mb-2 rounded-lg bg-warn-wash p-2.5 text-[.78125rem]">{s("notMarked")}</p>}
       <Breaches g={{ auto: h.auto, manual, accepted }} />
       {!!h.auto?.breaches.length && <Check label={s("accept")} on={accepted} set={setAccepted} />}
       <div className="mt-3">
@@ -231,7 +231,7 @@ function One({ h }: { h: Handed }) {
           extra={(t) => (
             <div className="mt-2 border-t border-[var(--color-edge)] pt-1">
               {h.key.notes[t.id] && (
-                <p className="mt-1 rounded-lg bg-[var(--color-wash)] p-2 text-[12.5px] leading-relaxed">
+                <p className="mt-1 rounded-lg bg-[var(--color-wash)] p-2 text-[.78125rem] leading-relaxed">
                   <b>{s("noteKey")}: </b>
                   <span dir="auto" className="whitespace-pre-wrap break-words">{h.key.notes[t.id]}</span>
                 </p>
@@ -246,7 +246,7 @@ function One({ h }: { h: Handed }) {
       </div>
       <Area label={s("feedback")} rows={3} max={8000} value={feedback} set={setFeedback} />
       {h.released_at && dirty && <Text label={s("reason")} maxLength={500} value={reason} onChange={setReason} />}
-      <p role="status" className="mt-2 text-[12.5px] font-medium text-warn-ink">
+      <p role="status" className="mt-2 text-[.78125rem] font-medium text-warn-ink">
         {dirty && s("unsavedMarks")}
       </p>
       <div className="mt-2 flex flex-wrap gap-2">
@@ -266,7 +266,7 @@ function One({ h }: { h: Handed }) {
         <Tables h={h} />
         <details className="fold border-b border-[var(--color-edge)]" data-grade-log={h.log.length}>
           <summary>{s("log")}</summary>
-          <ul className="flex flex-col gap-1.5 pb-3 text-[12.5px] leading-relaxed">
+          <ul className="flex flex-col gap-1.5 pb-3 text-[.78125rem] leading-relaxed">
             {h.log.map((x, i) => (
               <li key={i} className={`${card} !py-1.5`}>
                 {s(`g_${x.what as "auto"}`, { n: nr(x.task) })}

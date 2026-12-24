@@ -1,12 +1,13 @@
 "use client";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useBench } from "@/store/bench";
 import type { TableDef } from "@/lab/experiments";
 import { colName, rowName } from "@/lab/evaluate";
 import { useAfterPaint } from "@/lab/live";
 import { instrumentReadings } from "@/lab/readings";
 import { takeReading } from "@/lab/record";
-import { num, SOURCE_MARK, sourceKind, toCell } from "@/lab/results";
+import { num, SOURCE_MARK, sourceKind, toCell, type LiveReading } from "@/lab/results";
+import { misfit, type Misfit } from "@/lab/rowFit";
 import { required } from "@/lab/study";
 import { aidOff } from "@/assign/rules";
 import { calcOf, ctxOf, expected, isWord, theoryRow, unitOf, withUnit } from "@/lab/theory";
@@ -20,6 +21,9 @@ function CellTools({ exp, table, at, filled }: { exp: string; table: TableDef; a
   const { w } = useW();
   const { ready, list } = useAfterPaint(instrumentReadings);
   const [r, c] = at;
+  /** a reading of another setting than this row's: it is asked about first */
+  const [odd, setOdd] = useState<(Misfit & { q: LiveReading }) | null>(null);
+  useEffect(() => setOdd(null), [table.id, r, c]);
   const unit = unitOf(table.id, c);
   const b = useBench.getState();
   const x = ctxOf(b.results[exp], b.resultSources[exp], b.work[exp]);
@@ -30,16 +34,39 @@ function CellTools({ exp, table, at, filled }: { exp: string; table: TableDef; a
   const ref = own && !aidOff(b, "theory") ? expected(table.id, r, c, x, table.rows, table.cols) : null;
   const keep = (e: React.MouseEvent) => e.preventDefault();
   if (isWord(table.id, c)) return null;
+  const save = (q: LiveReading) => {
+    setOdd(null);
+    if (takeReading(exp, table.id, r, c, q)) filled();
+  };
+  const offer = (q: LiveReading) => {
+    const m = misfit(table.id, r, c, q, list);
+    if (m) setOdd({ ...m, q });
+    else save(q);
+  };
+  if (odd)
+    return (
+      <div role="alertdialog" aria-label={w("oddRow")} data-odd className="my-1 rounded-lg border border-warn/50 bg-warn-wash p-2 text-[.75rem] leading-relaxed" dir="auto">
+        <p>{w("oddRow", { shown: `\u2066${odd.shown} ${odd.unit}\u2069`, wants: `\u2066${odd.wants} ${odd.unit}\u2069` })}</p>
+        <div className="mt-1.5 flex flex-wrap gap-1.5">
+          <button className="btn btn-primary" onMouseDown={keep} onClick={() => setOdd(null)}>
+            {w("dontSave")}
+          </button>
+          <button className="btn" data-anyway onMouseDown={keep} onClick={() => save(odd.q)}>
+            {w("saveAnyway")}
+          </button>
+        </div>
+      </div>
+    );
   return (
     <div className="flex flex-wrap items-center gap-1 py-1" data-tools>
-      {!ready && <span className="px-1 text-[11px] text-[var(--color-mute)]">{list.length ? w("settling") : w("simFailed")}</span>}
+      {!ready && <span className="px-1 text-[.6875rem] text-[var(--color-mute)]">{list.length ? w("settling") : w("simFailed")}</span>}
       {fits.map(({ q, text }) => (
         <button
           key={q.name}
           className="chip hover:bg-wash2 disabled:opacity-50"
           disabled={!ready}
           onMouseDown={keep}
-          onClick={() => takeReading(exp, table.id, r, c, q) && filled()}
+          onClick={() => offer(q)}
         >
           <bdi className="text-[var(--color-mute)]">{q.name}</bdi> <bdi dir="ltr">{text}</bdi>
         </button>
@@ -54,7 +81,7 @@ function CellTools({ exp, table, at, filled }: { exp: string; table: TableDef; a
           <span className="text-[var(--color-mute)]">T {w("fromTheory")}</span> <bdi dir="ltr">{num(ref.v)}</bdi>
         </button>
       )}
-      {ready && !fits.length && !calc && ref?.v === undefined && <span className="px-1 text-[11px] text-[var(--color-mute)]">{w("noFit")}</span>}
+      {ready && !fits.length && !calc && ref?.v === undefined && <span className="px-1 text-[.6875rem] text-[var(--color-mute)]">{w("noFit")}</span>}
     </div>
   );
 }
@@ -90,7 +117,7 @@ export function ResultsTable({ exp, table, rows, circuit, wide }: { exp: string;
         {wide}
       </div>
       <div className="scroll-thin overflow-x-auto" dir="ltr">
-        <table className="w-full border-collapse text-[11px]">
+        <table className="w-full border-collapse text-[.6875rem]">
           <thead>
             <tr>
               <th className="sticky left-0 z-[1] border border-[var(--color-edge)] bg-[var(--color-wash)] px-1 py-1" />
@@ -116,12 +143,12 @@ export function ResultsTable({ exp, table, rows, circuit, wide }: { exp: string;
                     return (
                       <td key={c} className={`relative border border-[var(--color-edge)] p-0 ${here && at?.[1] === c ? "outline-2 -outline-offset-2 outline-accent-ink" : ""} ${need ? "" : "bg-[var(--color-wash)]"}`}>
                         {mark && (
-                          <span aria-hidden className="pointer-events-none absolute left-0.5 top-0.5 text-[10px] font-semibold leading-none text-[var(--color-mute)]" data-source={sourceKind(sources[r]?.[c] as "h")}>
+                          <span aria-hidden className="pointer-events-none absolute left-0.5 top-0.5 text-[.625rem] font-semibold leading-none text-[var(--color-mute)]" data-source={sourceKind(sources[r]?.[c] as "h")}>
                             {mark}
                           </span>
                         )}
                         {real && (
-                          <span aria-hidden className="pointer-events-none absolute right-0.5 top-0.5 text-[10px] font-bold leading-none text-warn-ink" data-taken="real">
+                          <span aria-hidden className="pointer-events-none absolute right-0.5 top-0.5 text-[.625rem] font-bold leading-none text-warn-ink" data-taken="real">
                             R
                           </span>
                         )}
@@ -153,7 +180,7 @@ export function ResultsTable({ exp, table, rows, circuit, wide }: { exp: string;
         </table>
       </div>
       {(anyReal || [...marks].some(Boolean)) && (
-        <p className="mt-1 flex flex-wrap gap-x-3 text-[11px] text-[var(--color-mute)]" data-legend>
+        <p className="mt-1 flex flex-wrap gap-x-3 text-[.6875rem] text-[var(--color-mute)]" data-legend>
           {marks.has("✎") && <span>✎ {w("byHand")}</span>}
           {marks.has("ƒ") && <span>ƒ {w("byCalc")}</span>}
           {marks.has("T") && <span>T {w("byTheory")}</span>}

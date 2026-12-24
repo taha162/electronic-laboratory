@@ -70,7 +70,7 @@ export type CellSources = Record<string, CellSource[][]>;
  * experiment's work, 3 = with the design the circuit was made from,
  * 4 = with the assignment it is made for
  */
-export const SAVE_VERSION = 4;
+export const SAVE_VERSION = 5;
 
 export interface SavedExperiment {
   /** absent in saves of format 1 */

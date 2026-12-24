@@ -163,10 +163,11 @@ async function course() {
   check((await t.page.locator("[data-students='0']").count()) === 1, `${say} an empty course says that nobody has joined, with no made-up numbers`);
   // a student with the link, not yet signed in, on a phone
   const s = await device("phone", "ar");
-  await s.go(`#join=${code!.slice(0, 4)}-${code!.slice(4)}`);
-  await s.page.reload();
+  // with a query, so that it is a new visit and not a jump within the page
+  await s.go(`?from=mail#join=${code!.slice(0, 4)}-${code!.slice(4)}`);
   await s.page.locator("[data-who=out]").waitFor();
-  check(!s.page.url().includes("#"), `${say} the link opens the page; its code leaves the address`);
+  await s.page.waitForFunction(() => location.hash === "#/account");
+  check(!s.page.url().includes(code!.slice(4)), `${say} the link opens the page; its code leaves the address`);
   await s.signIn(ali.email);
   await s.page.locator("[data-form=join]").waitFor();
   check((await s.page.locator("[data-form=join] input").first().inputValue()).replace("-", "") === code, `${say} after signing in the code is filled in`);
@@ -243,7 +244,7 @@ async function look(kind: string, lang: string) {
       const x = await d.page.evaluate(audit);
       n++;
       // what people typed: names, titles, addresses, codes
-      const typed = `nobody example Electronics Student Admin Person ${p.email} ${m.email} ${code} ${code.slice(0, 4)}-${code.slice(4)}`;
+      const typed = `nobody example Electronics Student Admin Person Boss Prof Ali Sara Route ${p.email} ${m.email} ${code} ${code.slice(0, 4)}-${code.slice(4)}`;
       x.latin = x.latin?.filter((y: string) => !typed.includes(y) && !PRINTED.has(y));
       for (const k of ["contrast", "targets", "names", "cut", "tiny", "arabic", "latin", "attrs", "small"]) if (x[k]?.length) bad.push([name, theme, k, x[k].slice(0, 5)]);
       if (SHOTS) await d.page.screenshot({ path: `${SHOTS}/${kind}-${lang}-${name}-${theme}.png` });

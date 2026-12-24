@@ -1,6 +1,6 @@
 "use client";
 import { create } from "zustand";
-import { useBench } from "@/store/bench";
+import { useBench, type PanelId } from "@/store/bench";
 
 export type InstTab = "meters" | "sources" | "heat" | "mode";
 
@@ -13,9 +13,10 @@ interface UiState {
   viewCmd: { name: string; t: number } | null;
   /** first frame drawn */
   ready: boolean;
-  /** "X-ray": show node voltages on every connected socket */
+  // the Inside View: the bench coloured by its voltages or by its currents, one of the two, beside the drawing of the circuit
+  /** the voltage of every point */
   insight: boolean;
-  /** show the current in every cord, printed line and component */
+  /** the current in every cord, printed line and component */
   flow: boolean;
   /** the live schematic is open beside the bench */
   schematic: boolean;
@@ -27,8 +28,14 @@ interface UiState {
   guide: boolean;
   /** what the guide or the tour points at: elements by selector, and two points of the bench to join */
   mark: { sels: string[]; pair: [string, string] | null; ghost: boolean } | null;
-  /** on an upright phone the experiment's panel leaves the upper half of the bench in view */
-  low: boolean;
+  /** a place on the bench to bring into view: elements by selector, the one that is needed now, and whether to go close to it */
+  follow: { at: string[]; focus: number; zoom: boolean; t: number } | null;
+  /** how much of a phone's screen the open page takes: all of it, the lower half, or (an experiment while wiring) one strip */
+  sheet: "strip" | "half" | "full";
+  /** the page of experiments shows their list, also while one of them is open */
+  expList: boolean;
+  /** a tap that could have meant several sockets: the student says which */
+  choose: { x: number; y: number; ids: string[]; /** a second tap at once was meant to zoom in */ again?: () => void } | null;
   /** the free breadboard's parts drawer is open; it stands where the analysis dock does, so opening a view closes it */
   partsOpen: boolean;
   /** a Fault Hunt is on: no view, alert or explanation may name what is wrong */
@@ -42,6 +49,7 @@ interface UiState {
   setInsight(v: boolean): void;
   setFlow(v: boolean): void;
   setSchematic(v: boolean): void;
+  setInside(v: boolean): void;
   setInspect(v: boolean): void;
   setGuide(v: boolean): void;
   setPartsOpen(v: boolean): void;
@@ -59,7 +67,10 @@ export const useUi = create<UiState>((set) => ({
   inspect: false,
   guide: false,
   mark: null,
-  low: false,
+  follow: null,
+  sheet: "full",
+  expList: false,
+  choose: null,
   partsOpen: true,
   instTab: "meters",
   veil: useBench.getState().stash?.by === "hunt",
@@ -67,13 +78,20 @@ export const useUi = create<UiState>((set) => ({
   setCtrl: (ctrl) => set({ ctrl }),
   view: (name) => set({ viewCmd: { name, t: Date.now() } }),
   setReady: (ready) => set({ ready }),
-  setInsight: (insight) => set((s) => (s.veil && insight ? {} : { insight, inspect: s.inspect && (insight || s.flow || s.schematic), partsOpen: s.partsOpen && !insight })),
-  setFlow: (flow) => set((s) => (s.veil && flow ? {} : { flow, inspect: s.inspect && (flow || s.insight || s.schematic), partsOpen: s.partsOpen && !flow })),
+  setInsight: (insight) => set((s) => (s.veil && insight ? {} : { insight, flow: s.flow && !insight, inspect: s.inspect && (insight || s.flow || s.schematic), partsOpen: s.partsOpen && !insight })),
+  setFlow: (flow) => set((s) => (s.veil && flow ? {} : { flow, insight: s.insight && !flow, inspect: s.inspect && (flow || s.insight || s.schematic), partsOpen: s.partsOpen && !flow })),
   setSchematic: (schematic) => set((s) => (s.veil && schematic ? {} : { schematic, inspect: s.inspect && (schematic || s.insight || s.flow), partsOpen: s.partsOpen && !schematic })),
+  setInside: (on) => set((s) => (s.veil && on ? {} : on ? { schematic: true, insight: !s.flow, partsOpen: false } : { schematic: false, insight: false, flow: false, inspect: false })),
   setInspect: (inspect) => set((s) => (s.veil && inspect ? {} : { inspect })),
   setGuide: (guide) => set((s) => (s.veil && guide ? {} : { guide })),
   setPartsOpen: (partsOpen) => set({ partsOpen }),
 }));
+
+// opened again, the page is where the student was working
+useBench.subscribe((s, p) => p.panel === "experiment" && s.panel !== "experiment" && useUi.setState({ expList: false }));
+
+/** pages that stand beside the bench (the scope's floats over it, the parts drawer is on the other side) */
+export const besideBench = (p: PanelId) => p !== "none" && p !== "scope" && p !== "parts";
 
 /** open the instruments panel at one of its pages */
 export function openInstruments(instTab: InstTab) {

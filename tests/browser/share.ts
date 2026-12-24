@@ -97,7 +97,8 @@ async function way() {
   // with a query, so that it is a new visit and not a jump within the page
   await guest.go(`?from=mail${url.slice(HOME.length)}`);
   await has(guest, "[data-share-panel=out]");
-  check(!(await guest.page.evaluate(() => location.hash)), "the secret part leaves the address bar");
+  await guest.page.waitForFunction(() => location.hash === "#/shared");
+  check(!guest.page.url().includes(url.split("=")[1]), "the secret part leaves the address bar");
   await near(guest, "[data-to-account]").click();
   await guest.who("out");
   await guest.signIn(b.email);
@@ -309,6 +310,7 @@ async function away() {
   // other uses of the table wait
   await does(ali, "b.setPanel('design')");
   await ali.page.evaluate(() => (window as any).__lab.bench.setState({ panel: "none" }));
+  await ali.page.locator('[data-tour="experiments"]').click();
   await ali.page.locator("[data-design]").click();
   check(/الطاولة المشتركة مفتوحة/.test(await bench(ali, "b.toast.text")), "designing, challenges and the tour ask for one's own bench");
   // signing out ends it on this device

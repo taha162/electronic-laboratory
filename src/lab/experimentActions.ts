@@ -1,11 +1,24 @@
 "use client";
-import { useBench, newId, snapshotOf, DEFAULT_SCOPE, type ScopeSettings, type Snapshot } from "@/store/bench";
+import { useBench, newId, snapshotOf, DEFAULT_LEADS, DEFAULT_SCOPE, type ScopeSettings, type Snapshot } from "@/store/bench";
 import { refusal } from "@/assign/rules";
 import type { CustomPart, LeadId, Wire } from "./types";
-import type { StepDef } from "./experiments";
+import type { StepDef, StepPart } from "./experiments";
 import { buildCircuit } from "./netlist";
+import { useSim } from "./simController";
 import { getModule } from "./modules";
 import { TRAINER_JACKS } from "./trainer";
+
+/**
+ * What the RANGE switch of the DC VOLTAGE meter should stand on for what it measures now, null when it is right:
+ * at one decimal a diode's curve is a vertical line, and from 10 V up the x.xx range shows nothing.
+ */
+export function dvmRange(step: StepDef, knobs: Record<string, number>, volts: number): "x.xx" | "xx.x" | null {
+  if (!step.wires?.some((w) => w.includes("tr:dvm.v"))) return null;
+  const fine = (knobs["dvm.rng"] ?? 0) > 0.5,
+    fits = Math.abs(volts) < 9.995;
+  if (!fine && fits && step.knobs?.["dvm.rng"] === 1) return "x.xx";
+  return fine && Math.abs(volts) >= 9.995 ? "xx.x" : null;
+}
 
 const same = (w: { a: string; b: string }, a: string, b: string) => (w.a === a && w.b === b) || (w.a === b && w.b === a);
 /** cords and loose parts of the student's own that "Show me" would take off the table */
@@ -86,7 +99,7 @@ export function applyStep(module: string, step: StepDef, keep = false) {
     };
   }
   // the reference set-up is made with working parts
-  useBench.getState().applySnapshot({ ...patch, power: true, damaged: [], fuses: [] });
+  useBench.getState().applySnapshot({ ...patch, power: true, damaged: [], fuses: [] }, s);
 }
 
 /** the loose parts of a step as bench parts */
@@ -112,6 +125,10 @@ export interface CheckResult {
   missing: string[];
   /** missing connections as socket pairs (lead ids for instrument leads) */
   pairs: [string, string][];
+  /** loose parts that are not in their place */
+  parts: { pins: string[] }[];
+  /** burnt parts and blown fuses */
+  repairs: string[];
 }
 
 const PIN_NAMES: Record<string, { en: string[]; ar: string[] }> = {
@@ -128,12 +145,41 @@ const PIN_NAMES: Record<string, { en: string[]; ar: string[] }> = {
 
 const ROW_NAMES: Record<string, string> = { v12: "+12V", m12: "−12V", v5: "+5V", m5: "−5V", vp: "V+", vm: "V−", gnd: "GND" };
 
+/** the board itself joins these two sockets: for the circuit they are one point */
+export function boardJoins(a: string, b: string) {
+  const { nodeOf } = buildCircuit({ ...snapshotOf(useBench.getState()), wires: [], leads: DEFAULT_LEADS, customParts: [], hidden: undefined });
+  return nodeOf(a) === nodeOf(b);
+}
+
 /** a lead of an instrument as it is marked there */
 export const leadName = (l: string) => ({ "osc.ch1": "CH1", "osc.ch2": "CH2", "osc.ch1g": "CH1 ⏚", "osc.ch2g": "CH2 ⏚", "dmm.v": "DMM 1 V/Ω", "dmm.com": "DMM 1 COM", "dmm2.v": "DMM 2 V/Ω", "dmm2.com": "DMM 2 COM" })[l] ?? l;
 
-/** a socket described the way a student reads it on the board, in the app's language */
+const numbered = new Map<string, Map<string, string>>();
+/**
+ * A socket described the way a student reads it on the board, in the app's language. No two sockets on the table
+ * share a name: those that would are numbered in reading order, row by row.
+ */
 function jackLabel(id: string, module: string): string {
   const ar = useBench.getState().lang === "ar";
+  if (!/^(tr|m):/.test(id)) return plainLabel(id, module, ar);
+  const key = `${id.startsWith("m:") ? module : "tr"} ${ar}`;
+  let names = numbered.get(key);
+  if (!names) {
+    const all = id.startsWith("m:") ? getModule(module).jacks.map((j) => ({ ...j, id: `m:${j.id}` })) : TRAINER_JACKS.map((j) => ({ ...j, id: `tr:${j.id}` }));
+    // sockets of one row are drawn a hair apart in height
+    const sorted = all.filter((j) => !("hidden" in j && j.hidden)).sort((a, b) => Math.round(a.y / 4) - Math.round(b.y / 4) || a.x - b.x);
+    const same = new Map<string, string[]>();
+    for (const j of sorted) {
+      const n = plainLabel(j.id, module, ar);
+      same.set(n, [...(same.get(n) ?? []), j.id]);
+    }
+    names = new Map();
+    for (const [n, ids] of same) ids.forEach((x, k) => names!.set(x, ids.length === 1 ? n : /(socket|المقبس) (near|on|قرب|على)/.test(n) ? n.replace(/(socket|المقبس) (?=near|on|قرب|على)/, `$1 ${k + 1} `) : `${n} (${k + 1})`));
+    numbered.set(key, names);
+  }
+  return names.get(id) ?? plainLabel(id, module, ar);
+}
+function plainLabel(id: string, module: string, ar: boolean): string {
   if (id.startsWith("tr:")) {
     const j = TRAINER_JACKS.find((x) => `tr:${x.id}` === id);
     const sec = id.split(":")[1].split(".")[0];
@@ -142,7 +188,7 @@ function jackLabel(id: string, module: string): string {
       ps: ["DC supply", "مجهز القدرة"],
       adj: ["Adjust power", "ADJUST POWER"],
       ac: ["AC source", "مصدر AC"],
-      dvm: ["DC meter", "مقياس الفولتية الرقمي"],
+      dvm: ["DC VOLTAGE meter", "مقياس الفولتية الرقمي"],
       vr1: ["VR1", "VR1"],
       vr2: ["VR2", "VR2"],
       vr3: ["VR3", "VR3"],
@@ -154,6 +200,8 @@ function jackLabel(id: string, module: string): string {
       spk: ["Speaker", "السماعة"],
     };
     const n = names[sec];
+    // the red meter's own name stands on its first socket; its sockets are told apart as its display tells its two functions
+    if (sec === "dvm") return `${n[ar ? 1 : 0]} · ${{ v: "V", a: "mA", com: "COM" }[id.split(".")[1]] ?? ""}`;
     return `${n ? n[ar ? 1 : 0] : sec} ${j?.label ?? ""}`.trim();
   }
   if (id.startsWith("m:")) {
@@ -216,6 +264,11 @@ function jackLabel(id: string, module: string): string {
   return l ? l[ar ? 1 : 0] : id;
 }
 
+const partName = (p: { kind: string; text?: string }, ar: boolean) => `${(PART_NAMES[p.kind] ?? [p.kind, p.kind])[ar ? 1 : 0]} ${p.text ?? ""}`.trim();
+/** a loose part and its holes, as one line */
+export const partLine = (p: { name: string; pins: string[] }, to: string) => `${p.name}: ${p.pins.map((x) => x.replace(/^m:bb\./, "")).join(` ${to} `)}`;
+export const partText = (p: StepPart, ar: boolean) => partLine({ name: partName(p, ar), pins: p.pins }, ar ? "←" : "→");
+
 /** loose parts of the step that do not sit between their points yet (either way round for R, C, L) */
 export function missingParts(step: StepDef, placed: CustomPart[], nodeOf: (id: string) => number) {
   const ar = useBench.getState().lang === "ar";
@@ -229,21 +282,20 @@ export function missingParts(step: StepDef, placed: CustomPart[], nodeOf: (id: s
         return got.every((n, k) => n === want[k]) || (sym && got[0] === want[1] && got[1] === want[0]);
       });
     })
-    .map((p) => {
-      const n = PART_NAMES[p.kind] ?? [p.kind, p.kind];
-      return { kind: p.kind, pins: p.pins, name: `${n[ar ? 1 : 0]} ${p.text ?? ""}`.trim(), names: PIN_NAMES[p.kind]?.[ar ? "ar" : "en"] };
-    });
+    .map((p) => ({ kind: p.kind, pins: p.pins, name: partName(p, ar), names: PIN_NAMES[p.kind]?.[ar ? "ar" : "en"] }));
 }
 
 /** Electrically compare the bench with the step's reference connections. */
 export function checkStep(module: string, step: StepDef): CheckResult {
   const s = useBench.getState();
   const ar = s.lang === "ar";
-  if (s.moduleId !== module) return { ok: false, missing: [`${ar ? "اللوحة" : "module"} ${getModule(module).code}`], pairs: [] };
+  if (s.moduleId !== module) return { ok: false, missing: [`${ar ? "اللوحة" : "module"} ${getModule(module).code}`], pairs: [], parts: [], repairs: [] };
   const built = buildCircuit(snapshotOf(s));
+  const to = ar ? "←" : "→";
   const missing: string[] = [];
   const pairs: [string, string][] = [];
-  for (const p of missingParts(step, s.customParts as CustomPart[], built.nodeOf)) missing.push(`${p.name}: ${p.pins.map((x) => x.replace(/^m:bb\./, "")).join(" → ")}`);
+  const parts = missingParts(step, s.customParts as CustomPart[], built.nodeOf);
+  for (const p of parts) missing.push(partLine(p, to));
   for (const [a, b] of step.wires ?? []) {
     if (built.nodeOf(a) !== built.nodeOf(b)) {
       missing.push(`${jackLabel(a, module)} ↔ ${jackLabel(b, module)}`);
@@ -253,22 +305,26 @@ export function checkStep(module: string, step: StepDef): CheckResult {
   for (const [lead, jack] of Object.entries(step.leads ?? {})) {
     if (!jack) continue;
     if (built.nodeOf(lead) !== built.nodeOf(jack)) {
-      missing.push(`${jackLabel(lead, module)} → ${jackLabel(jack, module)}`);
+      missing.push(`${jackLabel(lead, module)} ${to} ${jackLabel(jack, module)}`);
       pairs.push([lead, jack]);
     }
   }
+  const repairs: string[] = [];
   // correct wiring around a burnt part still cannot give the step's results
   for (const id of s.damaged ?? []) {
     const own = id.slice(2);
     const p = getModule(module).parts.find((q) => q.id === own) ?? s.customParts.find((q) => q.id === own);
     const n = p?.label ?? own;
-    missing.push(ar ? `${n} محترقة: اضغط «استبدال»` : `${n} is burnt out: press Replace`);
+    repairs.push(ar ? `${n} محترقة: اضغط «استبدال»` : `${n} is burnt out: press Replace`);
   }
   // a meter with a blown fuse reads no current however well it is wired
-  for (const f of s.fuses ?? []) if (["dca", "aca"].includes((f === "dmm" ? s.dmmMode : s.dmm2Mode) ?? "dca")) missing.push(ar ? `فيوز الملتيميتر ${f === "dmm" ? 1 : 2} محترق: استبدله` : `the fuse of multimeter ${f === "dmm" ? 1 : 2} has blown: replace it`);
+  for (const f of s.fuses ?? []) if (["dca", "aca"].includes((f === "dmm" ? s.dmmMode : s.dmm2Mode) ?? "dca")) repairs.push(ar ? `فيوز الملتيميتر ${f === "dmm" ? 1 : 2} محترق: استبدله` : `the fuse of multimeter ${f === "dmm" ? 1 : 2} has blown: replace it`);
+  missing.push(...repairs);
   if (step.dmmMode && s.dmmMode !== step.dmmMode) missing.push(`${ar ? "وظيفة الملتيميتر 1" : "multimeter 1 function"}: ${step.dmmMode.toUpperCase()}`);
   if (step.dmm2Mode && (s.dmm2Mode ?? "dca") !== step.dmm2Mode) missing.push(`${ar ? "وظيفة الملتيميتر 2" : "multimeter 2 function"}: ${step.dmm2Mode.toUpperCase()}`);
-  return { ok: missing.length === 0, missing, pairs };
+  const range = dvmRange(step, s.knobs, useSim.getState().readings.dvm.v);
+  if (range) missing.push(ar ? `مفتاح RANGE في مقياس الفولتية الرقمي: ${range}` : `RANGE switch of the DC VOLTAGE meter: ${range}`);
+  return { ok: missing.length === 0, missing, pairs, parts, repairs };
 }
 
 export { jackLabel };

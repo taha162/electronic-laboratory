@@ -6,10 +6,12 @@
 import { useEffect, useRef, useState } from "react";
 import { DEFAULT_LEADS, DEFAULT_SCOPE, defaultKnobs, snapshotOf, useBench, type BenchState, type Snapshot } from "@/store/bench";
 import type { L10n } from "@/lab/experiments";
+import { jackLabel } from "@/lab/experimentActions";
 import { buildCircuit } from "@/lab/netlist";
 import { CoachCard } from "./Coach";
 import { Icon } from "./icons";
-import { setWelcomed, startTour, useTour } from "./tourStore";
+import { iso } from "./iso";
+import { useTour } from "./tourStore";
 import { useUi } from "./uiState";
 
 /** VR1 as a divider still without its supply, the generator on the scope, and one cord too many; no lead covers a socket that a step needs */
@@ -42,10 +44,31 @@ interface Step {
   view?: string;
   /** has the student done it? `was`: the bench when the step began */
   done?: (s: BenchState, was: BenchState) => boolean;
+  /** what was connected instead: the socket or lead used, and the one that is meant */
+  wrong?: (s: BenchState, was: BenchState) => Slip | null;
   /** what was seen by doing it */
   seen?: L10n;
   leave?: () => void;
 }
+interface Slip {
+  used: string;
+  meant: string;
+  how: "cord" | "lead";
+}
+/** the end of the newest cord that is not on one of the two sockets to be joined */
+const slipOfCord = (a: string, b: string) => (s: BenchState, was: BenchState): Slip | null => {
+  const w = s.wires.findLast((x) => !was.wires.some((o) => o.id === x.id));
+  if (!w || joined(s, a, b)) return null;
+  // as it stood before the cord: any socket of the same point will do
+  const at = (x: string, y: string) => joined(was, x, y);
+  // the end that is right names the other one; with both wrong the first socket is spoken of
+  const [used, meant] = at(w.a, a) ? [w.b, b] : at(w.b, a) ? [w.a, b] : at(w.b, b) ? [w.a, a] : at(w.a, b) ? [w.b, a] : [w.a, a];
+  return { used, meant, how: "cord" };
+};
+const slipOfLead = (lead: "dmm.v", b: string) => (s: BenchState): Slip | null => {
+  const at = s.leads[lead];
+  return at && !joined(s, lead, b) ? { used: at, meant: b, how: "lead" } : null;
+};
 const closePanel = () => useBench.setState({ panel: "none" });
 const joined = (s: BenchState, a: string, b: string) => {
   const { nodeOf } = buildCircuit(snapshotOf(s));
@@ -64,7 +87,7 @@ const STEPS: Step[] = [
     say: { en: "Drag the bench to move it and turn the mouse wheel to zoom. A double-click goes in, and another comes back out. Try it.", ar: "اسحب الطاولة لتحريكها، وأدر عجلة الفأرة للتكبير. النقر المزدوج يقرّبك، ومرة أخرى يبعدك. جرّب." },
     touch: { en: "Drag the bench with one finger and zoom with two. A double-tap goes in, and another comes back out. Try it.", ar: "اسحب الطاولة بإصبع وكبّر بإصبعين. النقر المزدوج يقرّبك، ومرة أخرى يبعدك. جرّب." },
     view: "seat",
-    seen: { en: "The buttons in the bar below jump to a part of the bench: meters, board, oscilloscope…", ar: "أزرار الشريط السفلي تنقلك مباشرة إلى جزء من الطاولة: العدادات، اللوحة، الراسم…" },
+    seen: { en: "In the bar below, Instruments goes to the meters, the board or the oscilloscope, and Whole bench brings everything back.", ar: "في الشريط السفلي ينقلك «الأجهزة» إلى العدادات أو اللوحة أو الراسم، ويعيد «الطاولة كاملة» كل شيء إلى العرض." },
   },
   {
     id: "cord",
@@ -73,6 +96,7 @@ const STEPS: Step[] = [
     touch: { en: "Tap the +5 V socket, then socket A of VR1. You can also drag from one to the other. This gives the potentiometer its supply.", ar: "المس مقبس \u2066+5 V\u2069 ثم المقبس \u2066A\u2069 في \u2066VR1\u2069. ويمكنك أيضًا السحب من أحدهما إلى الآخر. هكذا تأخذ المقاومة المتغيرة تغذيتها." },
     pair: ["tr:ps.p5", "tr:vr1.a"],
     done: (s) => joined(s, "tr:ps.p5", "tr:vr1.a"),
+    wrong: slipOfCord("tr:ps.p5", "tr:vr1.a"),
     seen: { en: "Several cords may share one socket. Their colour is chosen in the bar below.", ar: "يمكن لعدة أسلاك أن تشترك في مقبس واحد. ولونها يُختار من الشريط السفلي." },
   },
   {
@@ -92,6 +116,7 @@ const STEPS: Step[] = [
     touch: { en: "The black lead of multimeter 1 is on the ground already. Tap its red lead, then socket B of VR1, the moving contact.", ar: "الطرف الأسود للملتيميتر \u20661\u2069 على الأرضي من قبل. المس طرفه الأحمر ثم المقبس \u2066B\u2069 في \u2066VR1\u2069، وهو الطرف المتحرك." },
     pair: ["dmm.v", "tr:vr1.b"],
     done: (s) => !!s.leads["dmm.v"] && joined(s, "dmm.v", "tr:vr1.b"),
+    wrong: slipOfLead("dmm.v", "tr:vr1.b"),
     seen: { en: "The reading is computed from your circuit. Without the cord to +5 V it would be zero.", ar: "القراءة محسوبة من دائرتك أنت. من دون سلك \u2066+5 V\u2069 لكانت صفرًا." },
   },
   {
@@ -126,7 +151,7 @@ const STEPS: Step[] = [
   {
     id: "experiments",
     title: { en: "Experiments and tables", ar: "التجارب والجداول" },
-    say: { en: "Open Experiments. Each one goes from the goal to the report. In its Measure stage a click on a cell of the table offers the live readings.", ar: "افتح «التجارب». كل تجربة تمضي من الهدف إلى التقرير. وفي مرحلة «قِس» يعرض عليك النقر على خانة الجدول القراءات الحية." },
+    say: { en: "Open Experiments. Each one goes from the goal to the report. At the bench a list ticks off what you have connected, and a reading that belongs in the table is saved with one button.", ar: "افتح «التجارب». كل تجربة تمضي من الهدف إلى التقرير. وأثناء العمل تُعلَّم في قائمة كل وصلة أنجزتها، وتُحفظ القراءة التي مكانها في الجدول بزر واحد." },
     marks: ['[data-tour="experiments"]'],
     view: "seat",
     done: (s) => s.panel === "experiment",
@@ -136,17 +161,17 @@ const STEPS: Step[] = [
   {
     id: "views",
     title: { en: "Look inside the circuit", ar: "النظر داخل الدائرة" },
-    say: { en: "Press X-ray: every point takes a colour by its voltage. Schematic draws the circuit that you have really wired. Guide me looks at your circuit and helps as far as you ask.", ar: "اضغط «الرؤية السينية»: تأخذ كل نقطة لونًا بحسب جهدها. و«المخطط» يرسم الدائرة التي وصّلتها فعلًا. و«أرشدني» ينظر إلى دائرتك ويساعدك بقدر ما تطلب." },
-    touch: { en: "Press X-ray: every point takes a colour by its voltage. Circuit draws what you have really wired. Guide me, under More, looks at your circuit and helps as far as you ask.", ar: "اضغط «سينية»: تأخذ كل نقطة لونًا بحسب جهدها. و«المخطط» يرسم ما وصّلته فعلًا. و«أرشدني» في «المزيد» ينظر إلى دائرتك ويساعدك بقدر ما تطلب." },
-    marks: ['[data-tour="xray"]'],
+    say: { en: "Press Inside View. It draws the circuit that you have really wired, and gives every point a colour by its voltage, on the drawing and on the bench. One switch changes the colours to current. Tap a part to read its values.", ar: "اضغط «داخل الدائرة». يرسم لك الدائرة التي وصّلتها فعلًا، ويعطي كل نقطة لونًا بحسب جهدها على الرسم وعلى الطاولة. ومفتاح واحد يحوّل الألوان إلى التيار. اضغط أي قطعة لترى قيمها." },
+    touch: { en: "Press Inside. It draws the circuit that you have really wired, and gives every point a colour by its voltage, on the drawing and on the bench. One switch changes the colours to current. Tap a part to read its values.", ar: "اضغط «الداخل». يرسم لك الدائرة التي وصّلتها فعلًا، ويعطي كل نقطة لونًا بحسب جهدها على الرسم وعلى الطاولة. ومفتاح واحد يحوّل الألوان إلى التيار. اضغط أي قطعة لترى قيمها." },
+    marks: ['[data-tour="inside"]'],
     done: () => useUi.getState().insight || useUi.getState().schematic,
-    leave: () => (useUi.getState().setInsight(false), useUi.getState().setSchematic(false)),
+    leave: () => useUi.getState().setInside(false),
   },
   {
     id: "saves",
     title: { en: "Keep your work", ar: "حفظ عملك" },
     say: { en: "What you do stays in this browser by itself. Open Saved work to keep separate copies, or a file to carry to another device.", ar: "ما تفعله يبقى في هذا المتصفح من تلقاء نفسه. افتح «الأعمال المحفوظة» لحفظ نسخ مستقلة، أو ملف تنقله إلى جهاز آخر." },
-    touch: { en: "What you do stays in this browser by itself. Open Saves to keep separate copies, or a file to carry to another device.", ar: "ما تفعله يبقى في هذا المتصفح من تلقاء نفسه. افتح «الحفظ» لحفظ نسخ مستقلة، أو ملف تنقله إلى جهاز آخر." },
+    touch: { en: "What you do stays in this browser by itself. Open Saved to keep separate copies, or a file to carry to another device.", ar: "ما تفعله يبقى في هذا المتصفح من تلقاء نفسه. افتح «المحفوظ» لحفظ نسخ مستقلة، أو ملف تنقله إلى جهاز آخر." },
     marks: ['[data-tour="saves"]'],
     done: (s) => s.panel === "saves",
     leave: closePanel,
@@ -154,7 +179,7 @@ const STEPS: Step[] = [
   {
     id: "end",
     title: { en: "That is all", ar: "هذا كل شيء" },
-    say: { en: "Your own bench comes back now. This tour is always there under Help (?).", ar: "ستعود الآن طاولتك أنت. وهذه الجولة متاحة دائمًا في المساعدة (؟)." },
+    say: { en: "Your own bench comes back now. This tour is always there under Help.", ar: "ستعود الآن طاولتك أنت. وهذه الجولة متاحة دائمًا في «المساعدة»." },
     view: "seat",
   },
 ];
@@ -167,43 +192,26 @@ const W = {
   back: { en: "Back", ar: "السابق" },
   end: { en: "End the tour", ar: "إنهاء الجولة" },
   done: { en: "Well done.", ar: "أحسنت." },
+  slip: { en: "You used {used}. The socket meant here is {meant}.", ar: "وصّلت إلى {used}، والمقصود هنا {meant}." },
+  outCord: { en: "To take the cord out, click it and press the red ✕ above it. Then lay it again.", ar: "لإزالة السلك انقره ثم اضغط ✕ الحمراء فوقه، وبعدها ضعه من جديد." },
+  outCordTouch: { en: "To take the cord out, tap it and press the red ✕ above it. Then lay it again.", ar: "لإزالة السلك المسه ثم اضغط ✕ الحمراء فوقه، وبعدها ضعه من جديد." },
+  outLead: { en: "Click the lead to pick it up again, then the right socket.", ar: "انقر الطرف لتحمله من جديد، ثم انقر المقبس الصحيح." },
+  outLeadTouch: { en: "Tap the lead to pick it up again, then the right socket.", ar: "المس الطرف لتحمله من جديد، ثم المس المقبس الصحيح." },
   finish: { en: "To my bench", ar: "إلى طاولتي" },
   first: { en: "Start with an experiment", ar: "ابدأ بتجربة" },
-  offer: { en: "New here?", ar: "أول مرة هنا؟" },
-  offerSay: { en: "A tour of about two minutes shows you the bench: you do each thing once yourself. It is optional.", ar: "جولة من نحو دقيقتين تعرّفك على الطاولة: تجرّب كل شيء مرة بنفسك. وهي اختيارية." },
-  start: { en: "Start the tour", ar: "ابدأ الجولة" },
-  later: { en: "Not now", ar: "ليس الآن" },
-  laterNote: { en: "You find it again under Help (?).", ar: "تجدها لاحقًا في المساعدة (؟)." },
 } as const;
-
-/** asked once, over the bench, without covering it */
-export function TourOffer() {
-  const lang = useBench((s) => s.lang);
-  const w = (k: keyof typeof W) => W[k][lang];
-  return (
-    <CoachCard name="offer" title={w("offer")} onClose={setWelcomed} closeLabel={w("later")}>
-      <p className="text-[13.5px] leading-relaxed">{w("offerSay")}</p>
-      <div className="mt-2.5 flex flex-wrap gap-1.5">
-        <button className="btn btn-primary" data-tour-start onClick={startTour}>
-          {w("start")}
-        </button>
-        <button className="btn" data-tour-later onClick={setWelcomed}>
-          {w("later")}
-        </button>
-      </div>
-      <p className="mt-2 text-[11.5px] text-[var(--color-mute)]">{w("laterNote")}</p>
-    </CoachCard>
-  );
-}
 
 export function TourCard() {
   const lang = useBench((s) => s.lang);
   const w = (k: keyof typeof W) => W[k][lang];
   const [k, setK] = useState(0);
   const [done, setDone] = useState(false);
+  const [slip, setSlip] = useState<Slip | null>(null);
+  const module = useBench((s) => s.moduleId);
   const step = STEPS[k];
   const touch = typeof matchMedia !== "undefined" && matchMedia("(pointer: coarse)").matches;
   const ended = useRef(false);
+  const named = (id: string) => (lang === "ar" ? iso(jackLabel(id, module)) : jackLabel(id, module));
 
   const end = () => {
     if (ended.current) return;
@@ -219,9 +227,7 @@ export function TourCard() {
   useEffect(() => {
     const u = useUi.getState();
     useUi.setState({ guide: false, mark: null });
-    if (u.insight) u.setInsight(false);
-    if (u.flow) u.setFlow(false);
-    if (u.schematic) u.setSchematic(false);
+    u.setInside(false);
     closePanel();
     useBench.getState().borrowBench("tour", practice(useBench.getState().labMode));
     // another borrower (a challenge) took the table
@@ -237,6 +243,7 @@ export function TourCard() {
   useEffect(() => {
     const was = useBench.getState();
     setDone(!!step.done?.(was, was));
+    setSlip(null);
     let from: ReturnType<typeof place> = null;
     const show = requestAnimationFrame(() => {
       const v = step.view ?? (step.pair ? `@${step.pair.join()}` : null);
@@ -244,6 +251,7 @@ export function TourCard() {
       useUi.setState({ mark: step.marks || step.pair ? { sels: step.marks ?? [], pair: step.pair ?? null, ghost: !!step.pair } : null });
     });
     const look = () => {
+      if (step.wrong) setSlip((old) => ((now) => (now?.used === old?.used && now?.meant === old?.meant ? old : now))(step.wrong!(useBench.getState(), was)));
       if (step.done) {
         if (step.done(useBench.getState(), was)) setDone(true);
       } else if (step.id === "move") {
@@ -278,9 +286,14 @@ export function TourCard() {
         ))}
       </div>
       <div role="status" aria-live="polite" data-tour-step={step.id} data-done={done}>
-        {(!done || !step.seen) && <p className="text-[13.5px] leading-relaxed">{((touch && step.touch) || step.say)[lang]}</p>}
+        {(!done || !step.seen) && <p className="text-[.84375rem] leading-relaxed">{((touch && step.touch) || step.say)[lang]}</p>}
+        {slip && !done && (
+          <p data-tour-slip={slip.used} className="mt-2 rounded-lg bg-[var(--warn-wash)] px-2.5 py-2 text-[.8125rem] leading-relaxed">
+            {w("slip").replace("{used}", named(slip.used)).replace("{meant}", named(slip.meant))} {w(slip.how === "cord" ? (touch ? "outCordTouch" : "outCord") : touch ? "outLeadTouch" : "outLead")}
+          </p>
+        )}
         {done && (
-          <p className="mt-1 flex gap-1.5 text-[13.5px] leading-relaxed text-ok-ink">
+          <p className="mt-1 flex gap-1.5 text-[.84375rem] leading-relaxed text-ok-ink">
             <Icon name="check" size={17} className="mt-0.5 shrink-0" />
             <span>
               <b>{w("done")}</b> {step.seen?.[lang]}

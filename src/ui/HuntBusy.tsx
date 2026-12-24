@@ -9,7 +9,7 @@ export function HuntBusy({ title }: { title: string }) {
   const { setPanel } = useBench.getState();
   return (
     <Panel title={title} onClose={() => setPanel("none")}>
-      <p className="text-[13.5px] leading-relaxed">{t("huntBusy")}</p>
+      <p className="text-[.84375rem] leading-relaxed">{t("huntBusy")}</p>
       <div className="mt-3 flex flex-wrap gap-2">
         <button className="btn btn-primary" onClick={() => setPanel("hunt")}>
           {t("huntOpen")}

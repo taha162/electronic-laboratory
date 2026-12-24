@@ -6,6 +6,7 @@ import { show } from "@/lab/results";
 import { plainEq } from "@/lab/theory";
 import { saveFile } from "../download";
 import { Icon } from "../icons";
+import { useTextScale } from "../textSize";
 import { useW } from "./words";
 
 // every colour has a step for each theme (globals.css), checked against its own surface
@@ -48,15 +49,15 @@ function logarithmic(lo: number, hi: number, a: number, b: number): Scale {
 }
 const tick = (v: number) => (v === 0 ? "0" : Math.abs(v) >= 1e4 ? `${+(v / 1e3).toPrecision(3)}k`.replace("-", "−") : `${+v.toPrecision(4)}`.replace("-", "−"));
 /** the width the chart has on the page, so that text keeps its size on every screen */
-function useWidth(fixed?: number) {
+function useWidth(scale: number, fixed?: number) {
   const ref = useRef<HTMLDivElement>(null);
   const [w, setW] = useState(fixed ?? 340);
   useEffect(() => {
     if (fixed || !ref.current) return;
-    const ro = new ResizeObserver(([e]) => setW(Math.max(240, Math.round(e.contentRect.width))));
+    const ro = new ResizeObserver(([e]) => setW(Math.max(240, Math.round(e.contentRect.width / scale))));
     ro.observe(ref.current);
     return () => ro.disconnect();
-  }, [fixed]);
+  }, [fixed, scale]);
   return [ref, fixed ?? w] as const;
 }
 
@@ -70,7 +71,10 @@ interface Dot {
 export function Chart({ c, width }: { c: ChartModel; width?: number }) {
   const { lang, ar, w } = useW();
   const still = width !== undefined;
-  const [ref, W] = useWidth(width);
+  // with larger text the whole chart is drawn larger, and with less of it side by side
+  const larger = useTextScale(),
+    scale = still ? 1 : larger;
+  const [ref, W] = useWidth(scale, width);
   const [log, setLog] = useState(false);
   const [sel, setSel] = useState<number | null>(null);
   const clip = useId();
@@ -171,16 +175,16 @@ export function Chart({ c, width }: { c: ChartModel; width?: number }) {
 
   return (
     <figure className="chart m-0" ref={ref} data-chart={c.id}>
-      <figcaption className="mb-1 flex min-h-[1.6rem] items-center gap-2 text-[12.5px] font-semibold">
+      <figcaption className="mb-1 flex min-h-[1.6rem] items-center gap-2 text-[.78125rem] font-semibold">
         <span className="min-w-0 flex-1">{t(c.title)}</span>
         {!still && c.y.log === "may" && (
-          <button className="btn !text-[11px]" aria-pressed={log} data-on={log} onClick={() => setLog(!log)}>
+          <button className="btn !text-[.6875rem]" aria-pressed={log} data-on={log} onClick={() => setLog(!log)}>
             {w("logScale")}
           </button>
         )}
       </figcaption>
       {(legend.length > 1 || c.family) && (
-        <ul className="mb-1 flex flex-wrap gap-x-3 gap-y-0.5 text-[11px] text-[var(--color-mute)]">
+        <ul className="mb-1 flex flex-wrap gap-x-3 gap-y-0.5 text-[.6875rem] text-[var(--color-mute)]">
           {legend.map((q, i) => (
             <li key={i} className="flex items-center gap-1.5">
               <svg width="18" height="10" aria-hidden>
@@ -195,8 +199,8 @@ export function Chart({ c, width }: { c: ChartModel; width?: number }) {
       )}
       <svg
         viewBox={`0 0 ${W} ${H}`}
-        width={W}
-        height={H}
+        width={W * scale}
+        height={H * scale}
         className="block max-w-full rounded-lg bg-card focus-visible:outline-2 focus-visible:outline-accent-ink"
         style={{ touchAction: "pan-y", height: "auto" }}
         role="img"
@@ -288,7 +292,7 @@ export function Chart({ c, width }: { c: ChartModel; width?: number }) {
         {cur && <circle cx={cur.px} cy={cur.py} r={7.5} fill="none" stroke={INK} strokeWidth={1.6} />}
       </svg>
       {!still && (
-        <p className="mt-1 min-h-[1.1rem] text-[11.5px]" aria-live="polite" data-readout>
+        <p className="mt-1 min-h-[1.1rem] text-[.71875rem]" aria-live="polite" data-readout>
           {cur ? (
             <>
               <bdi className="text-[var(--color-mute)]">{t(cur.s.name)}</bdi> · <bdi>{cur.text}</bdi>
@@ -299,7 +303,7 @@ export function Chart({ c, width }: { c: ChartModel; width?: number }) {
         </p>
       )}
       {(c.note || c.missing > 0 || dropped > 0) && (
-        <div className="mt-0.5 text-[11px] leading-snug text-[var(--color-mute)]">
+        <div className="mt-0.5 text-[.6875rem] leading-snug text-[var(--color-mute)]">
           {c.note && <p>{c.note[lang]}</p>}
           {c.missing > 0 && <p>{w("missingPts", { n: c.missing })}</p>}
           {dropped > 0 && <p>{w("notLog", { n: dropped })}</p>}
@@ -307,7 +311,7 @@ export function Chart({ c, width }: { c: ChartModel; width?: number }) {
       )}
       {!still && (
         <div className="mt-1 flex flex-wrap items-start gap-2">
-          <details className="min-w-0 flex-1 text-[11px]">
+          <details className="min-w-0 flex-1 text-[.6875rem]">
             <summary className="flex min-h-[44px] cursor-pointer items-center font-medium text-accent-ink">{w("asTable")}</summary>
             <div className="scroll-thin max-h-56 overflow-auto">
               <table className="w-full border-collapse font-mono" dir="ltr">
@@ -337,7 +341,7 @@ export function Chart({ c, width }: { c: ChartModel; width?: number }) {
               </table>
             </div>
           </details>
-          <button className="btn !text-[11px]" onClick={() => saveFile(new Blob([chartCsv(c, ar)], { type: "text/csv;charset=utf-8" }), `chart-${c.id}.csv`)}>
+          <button className="btn !text-[.6875rem]" onClick={() => saveFile(new Blob([chartCsv(c, ar)], { type: "text/csv;charset=utf-8" }), `chart-${c.id}.csv`)}>
             <Icon name="download" size={15} /> {w("csv")}
           </button>
         </div>

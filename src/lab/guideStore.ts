@@ -3,6 +3,7 @@
 import { create } from "zustand";
 import { useBench } from "@/store/bench";
 import { getFrame } from "@/scope/scopeState";
+import { changeBoard } from "@/ui/board";
 import { useUi } from "@/ui/uiState";
 import { effectiveStep, EXPERIMENT_BY_ID } from "./experiments";
 import { guideNow, type Act, type Issue } from "./guide";
@@ -89,7 +90,7 @@ export function perform(a: Act) {
     case "undo":
       return s.undo();
     case "board":
-      return s.setModule(a.id);
+      return changeBoard(a.id);
     case "fuse":
       return s.replaceFuse(a.id);
     case "remove":
@@ -113,11 +114,13 @@ export function perform(a: Act) {
       return s.setScope((x) => ({ ...x, tdiv: a.v }));
     case "step":
       s.setStep(a.id);
-      goStage(s.experimentId!, "build");
+      goStage(s.experimentId!, "do");
       return;
     case "table":
     case "analyze":
-      goStage(s.experimentId!, a.do === "table" ? "measure" : "analyze");
+      goStage(s.experimentId!, a.do === "table" ? "do" : "analyze");
+      // on a phone the table is in the page, not in the strip
+      if (useUi.getState().sheet === "strip") useUi.setState({ sheet: "half" });
       return panel();
     case "wave":
       return void recordWave(s.experimentId!);

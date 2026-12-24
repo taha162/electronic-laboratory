@@ -21,7 +21,7 @@ function New({ course }: { course: string }) {
   const e = EXPERIMENTS.find((x) => x.id === exp)!;
   if (!open)
     return (
-      <button className="btn btn-primary mt-2 min-h-12 w-full justify-center !text-[14px]" data-new onClick={() => setOpen(true)}>
+      <button className="btn btn-primary mt-2 min-h-12 w-full justify-center !text-[.875rem]" data-new onClick={() => setOpen(true)}>
         <Icon name="plus" size={16} /> {s("new")}
       </button>
     );
@@ -52,7 +52,7 @@ function List({ course }: { course: string }) {
   return (
     <div data-studio={board.assignments.length}>
       {draft && draft.course === course && (
-        <div className="mt-2 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-warn/50 bg-warn-wash p-2.5 text-[13px]">
+        <div className="mt-2 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-warn/50 bg-warn-wash p-2.5 text-[.8125rem]">
           {s("unsaved")}
           <button className="btn min-h-11" onClick={() => goto({ at: "edit" })}>
             {s("backToIt")}
@@ -60,14 +60,14 @@ function List({ course }: { course: string }) {
         </div>
       )}
       {!closed && !draft && <New course={course} />}
-      {!board.assignments.length && <p className="mt-3 text-[13px] leading-relaxed">{s("empty")}</p>}
+      {!board.assignments.length && <p className="mt-3 text-[.8125rem] leading-relaxed">{s("empty")}</p>}
       <ul className="mt-3 flex flex-col gap-2">
         {board.assignments.map((a) => {
           const c = sum.assignments.find((x) => x.a.id === a.id);
           const n = board.sent.filter((x) => x.assignment === a.id).length;
           return (
             <li key={a.id} className={card} data-assignment-row={a.id} data-status={a.status}>
-              <div dir="auto" className="break-words text-[14px] font-semibold leading-snug">
+              <div dir="auto" className="break-words text-[.875rem] font-semibold leading-snug">
                 {a.title || s("untitled")}
               </div>
               <div className="mt-1.5 flex flex-wrap gap-1.5">
@@ -75,7 +75,7 @@ function List({ course }: { course: string }) {
                 {a.changed && <Tag tone="warn">{s("changed")}</Tag>}
               </div>
               {c && (
-                <p className="mt-1.5 text-[12.5px] leading-relaxed text-[var(--color-mute)]">
+                <p className="mt-1.5 text-[.78125rem] leading-relaxed text-[var(--color-mute)]">
                   {a.due_at ? `${w("due")}: ${clock(lang, a.due_at)}` : w("noDue")} · {s("handedOf", { a: c.handed, b: sum.students })}
                   {c.judge > 0 && ` · ${s("toJudge", { n: c.judge })}`}
                   {c.ready > 0 && ` · ${s("toShow", { n: c.ready })}`}

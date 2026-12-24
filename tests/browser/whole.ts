@@ -15,7 +15,8 @@ const does = (d: Dev, f: string) => bench(d, `void ${f}`);
 const has = (d: Dev, sel: string, tries = 300) => soon(() => d.page.locator(sel).count(), tries);
 const near = (d: Dev, sel: string) => d.page.locator(sel).first();
 const real = (...ds: Dev[]) => ds.flatMap((x) => x.problems).filter((x) => !/Failed to load resource|ERR_INTERNET|Fetch API|net::|WebSocket/.test(x));
-const panel = (d: Dev, p: string) => bench(d, `b.setPanel("${p}")`);
+/** opens a page; after a reload it may be open already, and setPanel would close it */
+const panel = (d: Dev, p: string) => bench(d, `b.panel !== "${p}" && b.setPanel("${p}")`);
 /** what the multimeter on this page shows, once the circuit has settled */
 const meter = (d: Dev) => d.page.evaluate(() => Number((window as any).__lab.sim.getState().readings.dmm.value ?? NaN)) as Promise<number>;
 const reads = (d: Dev, ok: (v: number) => boolean) => soon(async () => ok(await meter(d)), 300);
@@ -28,7 +29,9 @@ async function enter(d: Dev, p: Person) {
   await near(d, "[data-open-course]").click();
 }
 async function top(d: Dev, k: string) {
-  if (await d.page.locator("[data-more]").count()) await d.page.locator("[data-more]").click();
+  // the design page stands under the first place, the others under More
+  const at = k === "design" ? '[data-tour="experiments"]' : "[data-more]";
+  if (!(await d.page.locator(`[data-${k}]`).count())) await d.page.locator(at).click();
   await d.page.locator(`[data-${k}]`).first().click({ force: true });
 }
 const partOf = async (d: Dev, id: string) => {

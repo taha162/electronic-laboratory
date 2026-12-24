@@ -25,7 +25,7 @@ test("a value is shown with its significant digits, never as a fabricated zero",
 });
 
 test("a reading enters a column in the column's unit, and only where it belongs", () => {
-  const r = (o: Partial<LiveReading>): LiveReading => ({ name: "DMM 1", value: 813e-6, dim: "A", text: "813", unit: "µA", ...o });
+  const r = (o: Partial<LiveReading>): LiveReading => ({ from: "dmm", name: "DMM 1", value: 813e-6, dim: "A", text: "813", unit: "µA", ...o });
   assert.equal(toCell(r({}), "mA"), "0.813", "813 µA is 0.813 mA");
   assert.equal(toCell(r({}), "µA"), "813");
   assert.equal(toCell(r({}), "V"), null, "a current is not offered for a voltage");
@@ -53,7 +53,7 @@ test("an experiment opens where it was left, with its written work", () => {
   reset();
   st().setExperiment("ex3");
   st().setStep(4);
-  st().setWork("ex3", (w) => ({ predictions: { ...w.predictions, a: { v: "3.8", at: 1 } }, stage: "measure", circuit: "br" }));
+  st().setWork("ex3", (w) => ({ predictions: { ...w.predictions, a: { v: "3.8", at: 1 } }, stage: "do", circuit: "br" }));
   st().setExperiment("ex1");
   assert.equal(st().step, 0);
   st().setExperiment("ex3");
@@ -87,7 +87,7 @@ test("the storage of the present release (phase 3) loads, and nothing in it is l
   }
   // what is written now is the new version
   const now = JSON.parse(storage.mem.get("mosul-elab-bench-v2")!);
-  assert.equal(now.version, 8);
+  assert.equal(now.version, 9);
   assert.equal(st().design, null, "a bench from before has no design");
 });
 
@@ -126,7 +126,7 @@ test("bad files are refused with a reason and change nothing", () => {
   const hurt = readSave({ ...good, results: { t12: [["1", 2, { a: 1 }, null], "x"], b: 7 }, resultSources: { t12: [["zz", "i"]] }, work: { stage: 4, answers: { q: 3, r: "ok" }, waves: { "1": { dt: 0 }, "2": { dt: 1, ch: [["a"], null] } }, setups: { x: { snap: { moduleId: "gone" } } }, shown: ["a", 2, -1] } })!;
   assert.deepEqual(hurt.results, { t12: [["1", "2", "", ""], []] });
   assert.deepEqual(hurt.resultSources, { t12: [["", "i"]] });
-  assert.deepEqual(hurt.work, { ...EMPTY_WORK, answers: { r: "ok" }, shown: [2] });
+  assert.deepEqual(hurt.work, { ...EMPTY_WORK, answers: { r: "ok" } });
   assert.equal(readCells("no"), null);
   assert.deepEqual(readWork(null, () => null), EMPTY_WORK);
 });

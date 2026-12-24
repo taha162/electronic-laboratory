@@ -64,6 +64,9 @@ export function CoachCard({ title, sub, name, onClose, closeLabel, stay, childre
   const parts = useUi((s) => s.partsOpen);
   // the tray of parts is a sheet too, on the board that has one
   const panel = useBench((s) => s.panel !== "none" || (s.moduleId === "breadboard" && parts));
+  // an experiment that is being wired leaves the bench free: the card takes the place of its strip
+  const stripped = useUi((s) => s.sheet === "strip");
+  const strip = useBench((s) => s.panel === "experiment") && stripped;
   /** its time base stands at the right in both languages */
   const scope = useBench((s) => s.panel === "scope");
   const ref = useRef<HTMLElement>(null);
@@ -72,8 +75,8 @@ export function CoachCard({ title, sub, name, onClose, closeLabel, stay, childre
   const lift = useUi((s) => s.ctrl !== null) && phone;
   const over = !!stay && panel && phone;
   const [small, setSmall] = useState(false);
-  // over a phone's schematic only its headline stays, so that the drawing can be seen
-  useEffect(() => setSmall(upright && drawing), [upright, drawing]);
+  // over a phone's schematic only the headline of the guide stays; the tour goes on with its Next in sight
+  useEffect(() => setSmall(upright && drawing && !stay), [upright, drawing, stay]);
   // what else stands above the bottom bar of a phone moves up by the height of this card
   useEffect(() => {
     const root = document.documentElement.style;
@@ -89,18 +92,18 @@ export function CoachCard({ title, sub, name, onClose, closeLabel, stay, childre
       : `${scope ? "left-2" : "start-2"} bottom-2 !z-40 w-[min(20rem,40vw)] max-h-[60dvh]`
     : upright
     ? drawing || lift
-      ? `inset-x-2 ${lift ? "top-[6.3rem]" : "top-[4.2rem]"} max-h-[38dvh]`
-      : "inset-x-2 bottom-[calc(7.3rem+env(safe-area-inset-bottom))] max-h-[46dvh]"
+      ? `inset-x-2 ${lift ? "top-[calc(6.3rem+var(--top-x,0px))]" : "top-[calc(4.2rem+var(--top-x,0px))]"} max-h-[38dvh]`
+      : "inset-x-2 bottom-[calc(7.3rem+var(--dock-x,0px)+env(safe-area-inset-bottom))] max-h-[46dvh]"
     : phone
-      ? `${drawing ? "start-[calc(52vw+0.9rem)]" : lift && dir === "rtl" ? "end-2" : "start-2"} bottom-[4.3rem] w-[min(23rem,46vw)] max-h-[calc(100dvh-8.5rem)]`
+      ? `${drawing ? "start-[calc(52vw+0.9rem)]" : lift && dir === "rtl" ? "end-2" : "start-2"} bottom-[calc(4.3rem+var(--dock-x,0px))] w-[min(23rem,46vw)] max-h-[calc(100dvh-8.5rem)]`
       : `${drawing ? "start-[calc(max(21rem,min(44rem,46vw))+1.4rem)]" : "start-3"} bottom-[calc(var(--dock-h,4rem)+2.7rem)] w-[23rem] max-h-[60dvh]`;
   return (
-    <section ref={ref} data-coach={name} aria-label={title} dir={dir} className={`glass sheet-in pointer-events-auto absolute z-[26] flex flex-col rounded-2xl ${place} ${stay && !phone ? "!z-40" : ""} ${phone && panel && !stay ? "hidden" : ""}`}>
+    <section ref={ref} data-coach={name} aria-label={title} dir={dir} className={`glass sheet-in pointer-events-auto absolute z-[26] flex flex-col rounded-2xl ${place} ${stay && !phone ? "!z-40" : ""} ${phone && panel && !stay && !strip ? "hidden" : ""}`}>
       <header className="flex shrink-0 items-center gap-2 pe-1 ps-3.5 pt-1">
         <Icon name="target" size={17} className="shrink-0 text-accent-ink" />
         <span className="min-w-0 flex-1 py-1">
-          <span className="block text-[13.5px] font-semibold leading-tight">{title}</span>
-          {sub && <span className="block text-[11px] leading-tight text-[var(--color-mute)]">{sub}</span>}
+          <span className="block text-[.84375rem] font-semibold leading-tight">{title}</span>
+          {sub && <span className="block text-[.6875rem] leading-tight text-[var(--color-mute)]">{sub}</span>}
         </span>
         {upright && (
           <button className="btn btn-ghost icon-btn !rounded-full" aria-expanded={!small} aria-label={t(small ? "expand" : "shrink")} onClick={() => setSmall(!small)}>

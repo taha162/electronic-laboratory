@@ -301,7 +301,7 @@ export function drawTrainerPanel(ctx: CanvasRenderingContext2D) {
     for (const kn of TRAINER_KNOBS) {
       ctx.lineWidth = 0.64;
       const R = kn.r + 3.2;
-      if (kn.label && !kn.id.startsWith("vr")) text(ctx, kn.label, kn.x, kn.y - kn.r - 6.5, 3.9, "center", false);
+      if (kn.label && !kn.id.startsWith("vr")) text(ctx, kn.label, kn.x, kn.y - kn.r - (kn.marks ? 13.5 : 6.5), 3.9, "center", false); // clear of the marks around a switch
       if (kn.id.startsWith("vr")) continue;
       if (kn.detents && kn.marks) {
         for (let i = 0; i < kn.detents; i++) {
@@ -481,6 +481,21 @@ export function draw7seg(
   const t = h * (shape.t ?? 0.11);
   const gap = h * (shape.gap ?? 0.22);
   const skew = h * (shape.skew ?? 0.08);
+  // the digits fill every cell: the minus stands in the margin left of them
+  if (chars.length > digits && chars[0].ch === "-") {
+    const len = Math.min(w - t, x * 0.7),
+      from = x - x * 0.12 - len,
+      top = y + h / 2 - t / 2,
+      sk = skew / 2;
+    ctx.fillStyle = on;
+    ctx.beginPath();
+    ctx.moveTo(from + sk, top);
+    ctx.lineTo(from + len + sk, top);
+    ctx.lineTo(from + len + sk - (skew * t) / h, top + t);
+    ctx.lineTo(from + sk - (skew * t) / h, top + t);
+    ctx.closePath();
+    ctx.fill();
+  }
   chars.slice(-digits).forEach((c, i) => {
     const ox = x + i * (w + gap);
     const segs = SEG[c.ch] ?? "";

@@ -33,9 +33,9 @@ export function Alerts() {
   return (
     // on a wide screen the lines stand in what an open panel (end) and the schematic (start) leave free
     <div
-      className={`pointer-events-none absolute inset-x-0 top-[calc(6.3rem+var(--share-h,0px))] z-20 flex flex-col items-center gap-1.5 px-2 text-[13px] md:top-[calc(var(--top-h,4.4rem)+var(--share-h,0px))] md:text-sm [@media(max-height:519px)]:top-[calc(4.4rem+var(--share-h,0px))] [&>*]:pointer-events-auto ${
-        panel ? "md:end-[31rem]" : ""
-      } ${drawing ? "md:start-[calc(max(21rem,min(44rem,46vw))+0.9rem)] md:max-xl:top-[calc(var(--top-h,4.4rem)+11.2rem)]" : ""}`}
+      className={`pointer-events-none absolute inset-x-0 top-[calc(6.3rem+var(--top-x,0px)+var(--share-h,0px))] z-20 flex flex-col items-center gap-1.5 px-2 text-[.8125rem] md:top-[calc(var(--top-h,4.4rem)+var(--share-h,0px)+var(--read-h,0px))] md:text-sm [@media(max-height:519px)]:top-[calc(4.4rem+var(--share-h,0px))] [&>*]:pointer-events-auto ${
+        panel ? "md:end-[var(--side-w,0rem)]" : ""
+      } ${drawing ? `md:start-[calc(max(21rem,min(44rem,46vw))+0.9rem)] ${panel ? "" : "md:max-xl:top-[calc(var(--top-h,4.4rem)+11.2rem)]"}` : ""}`}
     >
       {error && (
         <div role="alert" className="glass flex max-w-[26rem] items-start gap-3 rounded-2xl !border-[var(--color-bad)]/50 px-4 py-3 text-xs">
@@ -86,7 +86,7 @@ export function Alerts() {
               );
             })}
             {hot.length > 3 && <bdi>+{hot.length - 3} </bdi>}
-            <bdi dir="ltr" className="whitespace-nowrap text-[11px] opacity-80" title={t("heatSpeed")}>
+            <bdi dir="ltr" className="whitespace-nowrap text-[.6875rem] opacity-80" title={t("heatSpeed")}>
               ⏱ ×{speed}
             </bdi>
           </span>

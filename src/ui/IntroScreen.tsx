@@ -50,13 +50,27 @@ function InstagramGlyph() {
  * It doubles as the loading curtain: the scope window traces the real load progress
  * and the key unlocks once the bench is drawn.
  */
-export function IntroScreen({ onGone }: { onGone: () => void }) {
+const entered = () => {
+  try {
+    return sessionStorage.getItem(ENTERED_KEY) === "1";
+  } catch {
+    return false;
+  }
+};
+
+export function IntroScreen({ onLeave, onGone }: { /** the bench behind it may be used again */ onLeave: (again: boolean) => void; onGone: (again: boolean) => void }) {
   const lang = useBench((s) => s.lang);
   const ready = useUi((s) => s.ready);
   const retry = useLoad((s) => s.retry);
   const [shown, setShown] = useState(0);
   const [leaving, setLeaving] = useState(false);
   const [gone, setGone] = useState(false);
+  const key = useRef<HTMLButtonElement>(null);
+  // a dialog: the keyboard starts at the one thing to press, and everything behind it is inert (AppShell)
+  // Entered before in this tab, it leaves by itself and asks for nothing
+  useEffect(() => {
+    if (!entered()) key.current?.focus({ preventScroll: true });
+  }, []);
   const t0 = useRef(typeof performance !== "undefined" ? performance.now() : 0);
   const L = lang === "ar" ? "ar" : "en";
 
@@ -86,19 +100,17 @@ export function IntroScreen({ onGone }: { onGone: () => void }) {
     } catch {}
     sfx("tick");
     setLeaving(true);
-    setTimeout(() => (setGone(true), onGone()), 600);
+    onLeave(false);
+    setTimeout(() => (setGone(true), onGone(false)), 600);
   };
 
   // already entered in this tab: open the bench by itself as soon as it is ready
   useEffect(() => {
     if (!ready) return;
-    let again = false;
-    try {
-      again = sessionStorage.getItem(ENTERED_KEY) === "1";
-    } catch {}
-    if (again) {
+    if (entered()) {
       setLeaving(true);
-      const id = setTimeout(() => (setGone(true), onGone()), 600);
+      onLeave(true);
+      const id = setTimeout(() => (setGone(true), onGone(true)), 600);
       return () => clearTimeout(id);
     }
   }, [ready]);
@@ -120,6 +132,10 @@ export function IntroScreen({ onGone }: { onGone: () => void }) {
 
   return (
     <div
+      role="dialog"
+      inert={leaving}
+      aria-modal="true"
+      aria-labelledby="intro-title"
       className="absolute inset-0 z-50 grid place-items-center overflow-hidden p-3 transition-opacity duration-500"
       style={{
         opacity: leaving ? 0 : 1,
@@ -136,22 +152,22 @@ export function IntroScreen({ onGone }: { onGone: () => void }) {
 
       <section className="glass relative w-[min(100%,31rem)] rounded-[1.5rem] px-5 pb-5 pt-5 sm:px-7 sm:pt-6">
         <div className="flex items-center justify-between gap-3">
-          <span className="flex items-center gap-2 text-[11px] font-medium text-[var(--color-mute)]">
+          <span className="flex items-center gap-2 text-[.6875rem] font-medium text-[var(--color-mute)]">
             <LabMark size={24} />
             {TXT.uni[L]}
           </span>
           <button
             lang={L === "ar" ? "en" : "ar"}
             aria-label={L === "ar" ? "English" : "العربية"}
-            className="tap rounded-full bg-[var(--color-wash)] px-2.5 py-1 text-[11px] font-semibold text-[var(--color-ink)] hover:bg-wash2"
+            className="tap rounded-full bg-[var(--color-wash)] px-2.5 py-1 text-[.6875rem] font-semibold text-[var(--color-ink)] hover:bg-wash2"
             onClick={() => useBench.getState().setLang(L === "ar" ? "en" : "ar")}
           >
             {L === "ar" ? "EN" : "عربي"}
           </button>
         </div>
 
-        <h1 className="mt-3 text-[1.55rem] font-bold leading-[1.2] tracking-tight sm:text-[1.8rem]">{TXT.title[L]}</h1>
-        <p className="mt-2 text-[13px] leading-relaxed text-ink2">{TXT.purpose[L]}</p>
+        <h1 id="intro-title" className="mt-3 text-[1.55rem] font-bold leading-[1.2] tracking-tight sm:text-[1.8rem]">{TXT.title[L]}</h1>
+        <p className="mt-2 text-[.8125rem] leading-relaxed text-ink2">{TXT.purpose[L]}</p>
 
         {/* scope window: also the progress meter */}
         <div className="lcd mt-4 overflow-hidden rounded-xl p-1" dir="ltr">
@@ -182,8 +198,8 @@ export function IntroScreen({ onGone }: { onGone: () => void }) {
             ] as const
           ).map(([a, b]) => (
             <div key={a.en} className="rounded-xl bg-[var(--color-wash)] px-1 py-2.5">
-              <div className="text-[12.5px] font-bold leading-tight">{a[L]}</div>
-              <div className="mt-0.5 text-[11px] leading-tight text-[var(--color-mute)]">
+              <div className="text-[.78125rem] font-bold leading-tight">{a[L]}</div>
+              <div className="mt-0.5 text-[.6875rem] leading-tight text-[var(--color-mute)]">
                 {b[L]}
               </div>
             </div>
@@ -193,15 +209,15 @@ export function IntroScreen({ onGone }: { onGone: () => void }) {
         {/* developer */}
         <div className="mt-4 flex items-center gap-3 border-t border-[var(--color-edge)] pt-3.5">
           <div className="min-w-0 flex-1">
-            <div className="text-[11px] font-medium text-[var(--color-mute)]">{TXT.dev[L]}</div>
-            <div className="text-[15px] font-bold leading-tight">{TXT.name[L]}</div>
-            <p className="mt-0.5 text-[11.5px] leading-snug text-[var(--color-mute)]">{TXT.bio[L]}</p>
+            <div className="text-[.6875rem] font-medium text-[var(--color-mute)]">{TXT.dev[L]}</div>
+            <div className="text-[.9375rem] font-bold leading-tight">{TXT.name[L]}</div>
+            <p className="mt-0.5 text-[.71875rem] leading-snug text-[var(--color-mute)]">{TXT.bio[L]}</p>
           </div>
           <a
             href="https://instagram.com/tjd_162"
             target="_blank"
             rel="noopener noreferrer"
-            className="flex shrink-0 items-center gap-1.5 rounded-full bg-[var(--color-wash)] px-3 py-1.5 tap font-mono text-[12px] font-medium text-[var(--color-ink)] hover:bg-wash2"
+            className="flex shrink-0 items-center gap-1.5 rounded-full bg-[var(--color-wash)] px-3 py-1.5 tap font-mono text-[.75rem] font-medium text-[var(--color-ink)] hover:bg-wash2"
             dir="ltr"
           >
             <InstagramGlyph />
@@ -211,14 +227,16 @@ export function IntroScreen({ onGone }: { onGone: () => void }) {
 
         {/* the key into the lab: fills while the bench loads */}
         {retry && (
-          <p role="alert" data-load-failed className="mt-4 rounded-xl bg-[var(--color-bad)]/10 px-3 py-2 text-[12.5px] leading-relaxed text-bad-ink">
+          <p role="alert" data-load-failed className="mt-4 rounded-xl bg-[var(--color-bad)]/10 px-3 py-2 text-[.78125rem] leading-relaxed text-bad-ink">
             {TXT.failed[L]}
           </p>
         )}
         <button
+          ref={key}
+          data-enter
           onClick={retry ?? enter}
-          disabled={!ready && !retry}
-          className={`relative mt-4 block h-12 w-full overflow-hidden rounded-xl text-[15px] font-semibold transition-transform active:scale-[0.98] disabled:cursor-wait ${ready || retry ? "bg-[var(--color-accent)] text-white shadow-[0_6px_16px_rgba(28,95,212,0.3)]" : "bg-[var(--color-wash)] text-[var(--color-ink)]"}`}
+          aria-disabled={!ready && !retry}
+          className={`relative mt-4 block h-12 w-full overflow-hidden rounded-xl text-[.9375rem] font-semibold transition-transform active:scale-[0.98] aria-disabled:cursor-wait ${ready || retry ? "bg-[var(--color-accent)] text-white shadow-[0_6px_16px_rgba(28,95,212,0.3)]" : "bg-[var(--color-wash)] text-[var(--color-ink)]"}`}
         >
           {!ready && !retry && <span className="absolute inset-y-0 start-0 bg-[var(--color-accent)]/15 transition-[width] duration-300" style={{ width: `${pct}%` }} />}
           <span className="relative">{retry ? TXT.again[L] : ready ? TXT.enter[L] : `${TXT.loading[L]} · ${pct}%`}</span>

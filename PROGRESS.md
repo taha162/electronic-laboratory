@@ -1,6 +1,6 @@
 # Progress
 
-Current stage: **V2 Stage 6 – Integration and quality.** All six stages are implemented and tested against a real Supabase on this computer; **not yet connected to a hosted project**, which only the owner can create ([docs/BACKEND.md](docs/BACKEND.md)). Until then the live site has no account button and no shared bench, and works as before. The owner allowed merging and going on from stage to stage on 2026-12-23.
+Current work: [the interface audit](#interface-audit-december-2026). Before it: **V2 Stage 6 – Integration and quality.** All six stages are implemented and tested against a real Supabase on this computer; **not yet connected to a hosted project**, which only the owner can create ([docs/BACKEND.md](docs/BACKEND.md)). Until then the live site has no account button and no shared bench, and works as before. The owner allowed merging and going on from stage to stage on 2026-12-23.
 
 The first mission (P1 to P6) is finished, merged and on the live site. Its history follows below the V2 part.
 
@@ -23,6 +23,89 @@ The first mission (P1 to P6) is finished, merged and on the live site. Its histo
 | P6 offline, visual pass, final accessibility | done, merged (PR #27, 2026-12-23), checked on the live site |
 
 The conditions of section 33 of the first mission are reviewed one by one under [Acceptance criteria](#acceptance-criteria-section-33).
+
+# Interface audit (December 2026)
+
+An independent usability audit of commit `14f7bfc` listed 26 faults of the interface. They are corrected on the branch `claude/interface-clarity`, phase by phase; the solver, the circuits and the accepted readings are not touched. Each fault was reproduced first, and each correction has a test that fails without it (`tests/clarity.test.ts`, `tests/browser/clarity.mjs`).
+
+| Item | State |
+| --- | --- |
+| 1 displays keep the minus sign | done |
+| 2 range of the red meter, a verdict that says "not precise enough", a question before a reading goes into another row | done |
+| 3 Check wiring in Arabic | done |
+| 4 "wired by Show me" in the report | done |
+| 5 one Undo after Show me | done |
+| 6 the panel leaves the bench in view | done |
+| 7 the readouts stay beside the panel | done |
+| 8 wiring on a phone | done |
+| 9 the panel on a phone | done |
+| 10 steps as checklists | done |
+| 11 one bench per experiment | done |
+| 12 four stages | done |
+| 13 finding the way | done |
+| 14 the first reading in nine clicks | done |
+| 15 the top bar | done |
+| 16 the bottom bar | done |
+| 17 one button for help | done |
+| 18 one name for one thing | done |
+| 19 every socket has its own name | done |
+| 20 solver details leave the bench | done |
+| 21 addresses | done |
+| 22 text size | done |
+| 23 the first screen as a dialog | done |
+| 24 the tour answers a wrong connection | done |
+| 25 labels in the circuit diagrams | done |
+| 26 FUNCTION and RANGE on the panel | done |
+
+### Phase 1: wrong information
+
+- **Displays.** `draw7seg` dropped the leading character when every cell was full; a minus now stands in the left margin, as on the real glass.
+- **Red meter.** The 19 steps that connect it set `dvm.rng`: x.xx, and xx.x for the Zener in reverse, which reaches 10 V. Only the display changes. The step text, Guide me and Check wiring name the switch, and its whole plate answers a click. The theory carries the part of its tolerance that comes from the reading's digits (`Ref.blur`): when that is half the value or more, the verdict is "not precise enough to tell" and the range to use is named; a value that no reading of that voltage allows is still called different.
+- **Rows.** `src/lab/rowFit.ts` knows what the rows (and in Tables 4.2 and 7.1 the columns) stand for. A reading further from the row than half the way to its neighbour is asked about; sizes are compared, because the sheets write the voltages of a PNP and of a gate either way round. A table whose rows stand for nothing asks nothing.
+- **Report.** `work.shown` is gone; the cords kept with a reading say who laid them: all, some or none by Show me. Older files keep opening, their list of steps is ignored.
+- **Undo.** A change that sets dials, controls or the scope as well keeps them in its history entry. Undoing a cord still leaves the controls as they stand.
+
+### Phase 2: the bench stays visible
+
+- **Room beside a page.** `insets()` in `Viewport.tsx` measures whatever stands at the side, above and below, and the bench is framed again when one of them opens, closes or changes size (`Surroundings` in `Bench2D.tsx`). A whole bench stays whole; a bench that was zoomed keeps its scale and its middle. While wiring and measuring the page is 360 px wide.
+- **Readouts.** They become a line beside the page. The browser check asks for all 58 steps at 1280×720, 1366×768, 1440×900 and 1920×1080 whether a page or readout lies over a needed socket or lead.
+- **Phone, wiring.** The page is a strip with the connection of the moment, Back, Next and Expand, made from the step's own data (`src/lab/checklist.ts`). It moves to the next open line by itself, and the bench goes to its first socket, at least 24 px wide. The half sheet shows the step before the diagram; held sideways, the strip leaves all of the bench in view.
+- **Phone, taps.** When a finger comes down almost equally near to two sockets a list asks which one is meant; sockets that the board itself joins count as one. The picked socket is named, with Cancel. A second tap at once still zooms in. Hints speak of Esc only where there is a keyboard.
+
+### Phase 3: a shorter path
+
+- **Checklist.** Each step is a list made from its own data; `checkStep()` says what is open and every line ticks itself. A pressed line rings its sockets; on a phone the page folds to the strip. The full text is folded below, and Check wiring is gone because the list is the check. Where the screen is low the list stands before the drawing.
+- **One bench per experiment.** The store (version 9) keeps `benches` beside the one on the table, by `owner`: an experiment, free work, or an assignment. A bench comes back with its cords, dials, design and undo history; the history alone is not stored. A new bench starts with its experiment's board. Opening a save or a design puts the present bench aside, and one Undo goes back. Changing the board on one bench still empties it; a message says what went and that Undo brings it back.
+- **Four stages.** Prepare, Do, Analyze, Report. The names of the seven old ones are read as the four new ones (`WAS` in `work.ts`), so older files open at the right page; saves are format 5.
+- **Finding the way.** A circuit opens at its first unfinished stage (`firstStage`). One line says *Circuit 2 of 5 · Step 1 of 2*; the counters of the top bar and of the step buttons are gone. *Experiments* stands in the head of every stage. The circuits of Experiment 2 stand in four groups.
+- **First reading.** Entering opens the list, with *Continue where you stopped* and, on the first visit, the tour. A new experiment opens at its first circuit. `offers.ts` knows which reading belongs in which cell; when exactly one empty cell fits, one button saves it, and the values of a row together. In the browser check the first reading of Experiment 1 takes 9 presses wired by hand (five of them lab work) and 7 with *Wire it for me*. `tests/offers.test.ts` compares every offer with what a careful student writes, in all tables.
+
+### Phase 4: fewer, clearer controls
+
+**Rule for later stages: a new feature goes into one of the six places of the top bar (Experiments, Inside View, Saved work, Help, More, or the panel of the step), never onto a bar of its own. The top bar stays at 6 buttons and the bottom bar at 8; `bars` in `tests/browser/clarity.mjs` counts them.**
+
+- **Top bar.** Experiments, Inside View, Saved work, Help, More, language; each has a word at every size. Fault Hunt, the design page and the free bench with its board list stand at the end of the list of experiments. More holds the lab mode, the instruments, the account, the shared bench, the appearance and the sound.
+- **Inside View.** Schematic, X-ray and current were three buttons and could disagree. It is one view with one switch, voltage or current, for the drawing and the bench. A tapped part of the board shows its values, and from there the Physics Microscope opens; sockets still take cords. *Inspect* stays for reading sockets and cords.
+- **Bottom bar.** Undo, Redo, Clear, wire colour, Power, Whole bench, Board, Instruments. The seven views are the menu of Instruments.
+- **Help with this step.** A hint, what you should see, explain this reading, wire it for me, in that order. An entry that has nothing to say in a step (29 of the 58 have an expected picture) is left out. *Guide me* without a step is on the Help page.
+- **Names.** The red meter is the *DC VOLTAGE meter* (مقياس الفولتية الرقمي) everywhere, as its panel and the step texts have it. The button and the page it opens are both *Lab mode*.
+- **Sockets.** Sockets that would share a name are numbered in reading order: *socket 2 near CR1*. `tests/access.test.ts` compares all names of every board with the trainer, in both languages. The name shows under the mouse and when a socket is picked.
+- **Solver.** Equations, steps and time stand at the foot of the Instruments page; the bench speaks only when something is wrong or takes long.
+
+### Phase 5: addresses, access and small faults
+
+- **Addresses.** `src/ui/address.ts` writes the open place after the `#` and reads it back: `#/experiments`, `#/ex1/fwd/2` (second step of a circuit), `#/ex1/fwd/prepare`, `#/ex1/fwd/analyze`, `#/ex1/report`, `#/help`, `#/instruments` and so on; nothing after the `#` is the bench. Back returns to the place before and never changes a cord. A link opens its step on the board it needs, with the reader's own bench of that experiment. `#join=` and `#bench=` are left to the pages that read them. The tour and a challenge have no address of their own: Back ends the tour and gives the bench back; an experiment cannot be opened over a challenge. A new experiment, circuit or page gets its address from its data; a new page of its own needs one line in `PAGES`.
+- **No such page.** `src/app/not-found.tsx` says so in both languages, with a button to the lab.
+- **Text size.** *More → Text size*: 100, 115, 130 or 150 %, kept on the device and applied before the first paint. All sizes of the interface are in `rem`, so one size on the root enlarges words, icons, buttons and spaces together; new text must be in `rem` too. The bench keeps its own zoom, the report its print size. With larger text the bars of a phone take another row (`--top-x`, `--dock-x`), and on a laptop their words stand under the icons.
+- **First page.** A dialog with the focus on *Enter the lab* and everything behind it inert (39 presses of Tab before). The keyboard then goes on at the top bar.
+- **Tour.** A cord or lead in the wrong socket is answered with the socket used, the one that is meant and the way to take it out. Found on the way: a tour started in the first second and a half after opening the lab ended by itself, because the part for challenges, which arrives then, took its bench for one left behind.
+- **Drawings.** `bounds()` in `Schematic.tsx` measures the labels; the browser check compares every label of every circuit with the frame of its drawing.
+- **Panel.** The titles FUNCTION and RANGE stand above the marks of their switches.
+
+### Checks at the end of the audit work
+
+Type check and build (first load 273 kB); `npm test` 700 / 700, the accepted readings unchanged; `test:sim`, `test:boards`; every part of `test:browser`, the new ones being `clarity`, `room`, `finger`, `path`, `bars`, `address`, `text` and `door`; the suites of the backend on a local copy. Not checked here: Safari on a real iPhone, and a screen reader.
+
 
 # V2
 
@@ -815,7 +898,7 @@ https://eleclab.vercel.app runs P6 (commit `32e35e8`). The browser suite of P6 a
 
 | Requirement | Reason | Needed to implement |
 | --- | --- | --- |
-| Zooming the page with the browser (24, 26) | a pinch belongs to the bench, and the document asks for no accidental browser zoom; the bench has its own zoom, but panel text cannot be enlarged by a pinch | a text size setting |
+| Zooming the page with the browser (24, 26) | a pinch belongs to the bench, and the document asks for no accidental browser zoom; the bench has its own zoom, and the text of panels and bars its own size (*More → Text size*, 100 to 150 %) | nothing more |
 | The schematic from the keyboard (24, 26) | its values are in the *Table* view, which can be reached | the bench's arrow keys for the schematic |
 | Moving an oscilloscope or a multimeter panel without a pointer (26) | they open in a place where they can be used | arrow keys on the title bar |
 | Check with Safari and screen readers (24, 26) | not available here | a real iPhone with VoiceOver |

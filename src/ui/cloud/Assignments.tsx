@@ -11,7 +11,7 @@ import { useCloud } from "./store";
 import { closeResult, goFrom, goOn, loadMine, openGroup, openOnBench, openResult, seeOnBench, takeNewer, type MyTask } from "./tasks";
 
 const Tag = ({ tone, children }: { tone: "ok" | "warn" | "mute"; children: React.ReactNode }) => (
-  <span className={`rounded-md border px-1.5 py-0.5 text-[11.5px] font-medium ${tone === "ok" ? "border-current text-ok-ink" : tone === "warn" ? "border-current text-warn-ink" : "border-[var(--color-edge)] text-[var(--color-mute)]"}`}>{children}</span>
+  <span className={`rounded-md border px-1.5 py-0.5 text-[.71875rem] font-medium ${tone === "ok" ? "border-current text-ok-ink" : tone === "warn" ? "border-current text-warn-ink" : "border-[var(--color-edge)] text-[var(--color-mute)]"}`}>{children}</span>
 );
 
 function One({ a, course, now }: { a: MyTask; course: string; now: number }) {
@@ -29,7 +29,7 @@ function One({ a, course, now }: { a: MyTask; course: string; now: number }) {
   const before = w("beforeTask", { n: a.title });
   return (
     <li className={card} data-task={a.id} data-status={done ? (allLate ? "late" : "sent") : a.status === "closed" ? "closed" : over ? "missed" : "todo"}>
-      <div dir="auto" className="break-words text-[14px] font-semibold leading-snug">
+      <div dir="auto" className="break-words text-[.875rem] font-semibold leading-snug">
         {a.title}
       </div>
       <div className="mt-1.5 flex flex-wrap gap-1.5">
@@ -37,12 +37,12 @@ function One({ a, course, now }: { a: MyTask; course: string; now: number }) {
         {a.status === "closed" && <Tag tone="mute">{w("st_closed")}</Tag>}
         {here && <Tag tone="mute">{w("st_on")}</Tag>}
       </div>
-      <p className="mt-1.5 text-[12.5px] leading-relaxed text-[var(--color-mute)]">
+      <p className="mt-1.5 text-[.78125rem] leading-relaxed text-[var(--color-mute)]">
         {a.due_at ? `${tw("due")}: ${clock(lang, a.due_at)} (${tw("baghdad")})` : tw("noDue")} · {tw("points", { n: a.points })} · {a.group > 1 && <>{w("groupOf", { n: a.group })} · </>}{a.attempts === null ? w("attemptsFree") : w("attemptsOf", { a: a.sent.length, b: a.attempts })}
       </p>
-      {waiting && <p className="mt-1.5 text-[12.5px] font-medium text-warn-ink">{w("waitingHere")}</p>}
+      {waiting && <p className="mt-1.5 text-[.78125rem] font-medium text-warn-ink">{w("waitingHere")}</p>}
       {here && task.n < a.version && (
-        <div className="mt-2 rounded-lg border border-warn/50 bg-warn-wash p-2.5 text-[12.5px]" data-newer>
+        <div className="mt-2 rounded-lg border border-warn/50 bg-warn-wash p-2.5 text-[.78125rem]" data-newer>
           {w("newer")}
           <div className="mt-1.5">
             <Go on={`newer:${a.id}`} onClick={() => void takeNewer(a)}>
@@ -80,7 +80,7 @@ function One({ a, course, now }: { a: MyTask; course: string; now: number }) {
         <ul className="mt-2 border-t border-[var(--color-edge)] pt-1">
           {a.sent.map((s) => (
             <li key={s.id} className="flex items-center justify-between gap-2" data-sent={s.id}>
-              <span className="min-w-0 text-[12.5px] leading-snug">
+              <span className="min-w-0 text-[.78125rem] leading-snug">
                 {w("attempt", { n: s.attempt })} · {clock(lang, s.sent_at)} {s.late && <b className="text-warn-ink">({w("late")})</b>}
                 <span className="block text-[var(--color-mute)]">{s.final !== undefined && s.final !== null ? w("markNow", { a: s.final, b: s.points }) : w("markWait")}</span>
               </span>
@@ -89,7 +89,7 @@ function One({ a, course, now }: { a: MyTask; course: string; now: number }) {
               </button>
             </li>
           ))}
-          {a.sent.length > 1 && <li className="pt-1 text-[12px] text-[var(--color-mute)]">{w("best")}</li>}
+          {a.sent.length > 1 && <li className="pt-1 text-[.75rem] text-[var(--color-mute)]">{w("best")}</li>}
         </ul>
       )}
     </li>
@@ -105,7 +105,7 @@ export function MyAssignments({ course }: { course: string }) {
   return (
     <section data-assignments={mine.assignments.length}>
       <h3 className="sec">{w("assignments")}</h3>
-      {!mine.assignments.length && <p className="text-[13px] leading-relaxed">{w("noAssignments")}</p>}
+      {!mine.assignments.length && <p className="text-[.8125rem] leading-relaxed">{w("noAssignments")}</p>}
       <ul className="flex flex-col gap-2">
         {mine.assignments.map((a) => (
           <One key={a.id} a={a} course={course} now={Date.parse(mine.now)} />
@@ -127,37 +127,37 @@ export function MyResult() {
       <button className="btn btn-ghost min-h-11" onClick={closeResult}>
         <Icon name="prev" size={16} className="rtl:-scale-x-100" /> {w("backCourse")}
       </button>
-      <h3 dir="auto" className="mt-1 break-words text-[16px] font-semibold">
+      <h3 dir="auto" className="mt-1 break-words text-[1rem] font-semibold">
         {r.spec.title}
       </h3>
-      <p className="text-[12.5px] text-[var(--color-mute)]">
+      <p className="text-[.78125rem] text-[var(--color-mute)]">
         {w("attempt", { n: r.attempt })} · {w("handedAt", { t: clock(lang, r.sent_at) })} {r.late && <b className="text-warn-ink">({w("late")})</b>}
       </p>
       <div role="status" className="my-3">
         {r.released_at && r.final !== null && r.final !== undefined ? (
-          <p className="text-[22px] font-semibold" data-final={r.final}>
+          <p className="text-[1.375rem] font-semibold" data-final={r.final}>
             {w("markNow", { a: r.final, b: total })}
           </p>
         ) : (
-          <p className="rounded-lg bg-[var(--color-wash)] p-2.5 text-[13px] leading-relaxed">{w(!r.marked ? "notMarked" : shown ? "soFar" : "notReleased")}</p>
+          <p className="rounded-lg bg-[var(--color-wash)] p-2.5 text-[.8125rem] leading-relaxed">{w(!r.marked ? "notMarked" : shown ? "soFar" : "notReleased")}</p>
         )}
       </div>
       {r.feedback && (
         <div className={`${card} mb-3`} data-feedback>
-          <b className="text-[12.5px]">{w("feedback")}</b>
-          <p dir="auto" className="mt-1 whitespace-pre-wrap break-words text-[13.5px] leading-relaxed">
+          <b className="text-[.78125rem]">{w("feedback")}</b>
+          <p dir="auto" className="mt-1 whitespace-pre-wrap break-words text-[.84375rem] leading-relaxed">
             {r.feedback}
           </p>
         </div>
       )}
       {r.group !== null && r.group > 1 && (
-        <p className="mb-3 text-[12.5px] leading-relaxed" data-group-was={r.group}>
+        <p className="mb-3 text-[.78125rem] leading-relaxed" data-group-was={r.group}>
           {w("groupWas", { n: r.group })}
         </p>
       )}
       <Marks spec={r.spec} work={r.work} g={r} comments={r.comments} shown={shown && r.marked} />
       <Breaches g={r} />
-      {r.auto && <p className="mt-2 text-[12px] text-[var(--color-mute)]">{w("solverIs", { v: r.auto.solver })}</p>}
+      {r.auto && <p className="mt-2 text-[.75rem] text-[var(--color-mute)]">{w("solverIs", { v: r.auto.solver })}</p>}
       {r.work && (
         <div className="mt-3 flex flex-wrap gap-2">
           <button className="btn min-h-11" data-see onClick={() => seeOnBench(r.work!)}>

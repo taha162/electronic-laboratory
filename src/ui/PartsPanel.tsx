@@ -59,7 +59,7 @@ function PartTile({ e, on, onClick }: { e: Entry; on: boolean; onClick: () => vo
       <span className="flex h-9 w-full items-center justify-center">
         <Schematic fig={symbolOf(e.kind)} className={isTransistor(e.kind) ? "h-9" : "h-6"} />
       </span>
-      <span className="w-full text-balance text-center text-[11px] font-medium leading-tight">{e.name[lang]}</span>
+      <span className="w-full text-balance text-center text-[.6875rem] font-medium leading-tight">{e.name[lang]}</span>
     </button>
   );
 }
@@ -86,8 +86,8 @@ export function PartsPanel() {
   if (!open)
     return (
       <button
-        className={`glass pointer-events-auto absolute z-20 flex items-center gap-2 rounded-full py-2 pe-4 ps-3 text-[13px] font-semibold sheet-in ${
-          phone ? "bottom-[calc(8.4rem+env(safe-area-inset-bottom))] start-2" : "start-3 top-[4.6rem]"
+        className={`glass pointer-events-auto absolute z-20 flex items-center gap-2 rounded-full py-2 pe-4 ps-3 text-[.8125rem] font-semibold sheet-in ${
+          phone ? "bottom-[calc(8.4rem+var(--dock-x,0px)+env(safe-area-inset-bottom))] start-2" : "start-3 top-[4.6rem]"
         }`}
         onClick={() => setOpen(true)}
       >
@@ -95,7 +95,7 @@ export function PartsPanel() {
           <Icon name="part" size={17} />
         </span>
         {t("parts")}
-        {nParts > 0 && <span className="rounded-full bg-[var(--color-wash)] px-2 py-0.5 text-[11px] text-[var(--color-mute)]">{nParts}</span>}
+        {nParts > 0 && <span className="rounded-full bg-[var(--color-wash)] px-2 py-0.5 text-[.6875rem] text-[var(--color-mute)]">{nParts}</span>}
       </button>
     );
 
@@ -113,14 +113,14 @@ export function PartsPanel() {
       className={`glass pointer-events-auto absolute z-20 flex flex-col sheet-in ${
         phone
           ? "inset-x-0 bottom-0 max-h-[62vh] rounded-t-[1.4rem] pb-[max(0.75rem,env(safe-area-inset-bottom))]"
-          : "start-3 top-[4.6rem] max-h-[calc(100vh-11rem)] w-[19rem] rounded-[1.25rem]"
+          : "start-3 top-[calc(var(--read-h,0px)+4.6rem)] max-h-[calc(100vh-11rem)] w-[19rem] rounded-[1.25rem]"
       }`}
     >
       {phone && <div className="mx-auto mt-2 h-1 w-10 rounded-full bg-[var(--color-edge)]" />}
       <header className="flex items-center justify-between gap-2 px-4 pb-2 pt-3">
         <div>
           <h2 className="silk">{t("parts")}</h2>
-          <p className="mt-0.5 text-[11px] text-[var(--color-mute)]">{t("partsHint")}</p>
+          <p className="mt-0.5 text-[.6875rem] text-[var(--color-mute)]">{t("partsHint")}</p>
         </div>
         <button className="btn btn-ghost icon-btn !rounded-full" onClick={() => setOpen(false)} aria-label={t("close")}>
           <Icon name="close" />
@@ -135,9 +135,9 @@ export function PartsPanel() {
       </div>
       {/* the chosen part: its value, then place it */}
       <div className="mx-3 mt-2 rounded-2xl border border-[var(--color-edge)] bg-[var(--color-wash)] p-2.5">
-        <div className="mb-2 flex items-center justify-between text-[12px] font-semibold">
+        <div className="mb-2 flex items-center justify-between text-[.75rem] font-semibold">
           <span>{e.name[lang]}</span>
-          {LEG_TAGS[kind] && <span className="font-mono text-[11px] text-[var(--color-mute)]">{LEG_TAGS[kind]!.join(" · ")}</span>}
+          {LEG_TAGS[kind] && <span className="font-mono text-[.6875rem] text-[var(--color-mute)]">{LEG_TAGS[kind]!.join(" · ")}</span>}
         </div>
         {opts.length > 1 && (
           <div className="no-bar -mx-0.5 mb-2.5 flex gap-1 overflow-x-auto px-0.5">
@@ -149,7 +149,7 @@ export function PartsPanel() {
           </div>
         )}
         {e.all && (
-          <label className="mb-2.5 flex items-center justify-between gap-2 text-[12px]">
+          <label className="mb-2.5 flex items-center justify-between gap-2 text-[.75rem]">
             {t("allValues")}
             <select className="min-w-[6.5rem] bg-card font-mono" dir="ltr" data-all-values value={i} onChange={(x) => pickIt(+x.target.value)}>
               {e.all.map((v) => (
@@ -167,7 +167,7 @@ export function PartsPanel() {
       <button className="btn mx-3 mt-2 justify-center" data-design-here onClick={openDesign}>
         <Icon name="design" size={17} /> {t(designed ? "designOnBench" : "design")}
       </button>
-      <p className="px-4 pt-2 text-[11px] leading-snug text-[var(--color-mute)]">
+      <p className="px-4 pt-2 text-[.6875rem] leading-snug text-[var(--color-mute)]">
         {nParts > 0 && (
           <b className="text-[var(--color-ink)]">
             {nParts} {t("partsCount")} ·{" "}
@@ -192,17 +192,17 @@ function PlacingBar({ placing }: { placing: Placing }) {
   const leg = order[k] ?? 0;
   return (
     <div
-      className={`pointer-events-none absolute inset-x-0 z-30 flex justify-center px-2 ${phone ? "top-[3.9rem]" : "top-[4.6rem]"}`}
+      className={`pointer-events-none absolute inset-x-0 z-30 flex justify-center px-2 ${phone ? "top-[calc(3.9rem+var(--top-x,0px))]" : "top-[4.6rem]"}`}
     >
       <div className="glass pointer-events-auto flex max-w-full items-center gap-3 rounded-2xl py-2 pe-2 ps-3 sheet-in">
         <span className="grid h-10 w-12 shrink-0 place-items-center rounded-xl bg-[var(--color-wash)]">
           <Schematic fig={symbolOf(placing.kind)} className={isTransistor(placing.kind) ? "h-8" : "h-5"} />
         </span>
         <div className="min-w-0">
-          <div className="truncate text-[11px] text-[var(--color-mute)]">
+          <div className="truncate text-[.6875rem] text-[var(--color-mute)]">
             {placing.moving ? t("movingPart") : placing.text ?? ""} · {k + 1}/{n}
           </div>
-          <div className="truncate text-[13px] font-semibold">
+          <div className="truncate text-[.8125rem] font-semibold">
             {t("tapHoleFor")} {names[leg] ?? `${leg + 1}`}
           </div>
           {tags && (

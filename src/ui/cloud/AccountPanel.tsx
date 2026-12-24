@@ -25,17 +25,17 @@ function Work() {
   const nameOf = (s: (typeof here)[number]) => s.name.trim() || (s.experimentId ? EXPERIMENT_BY_ID[s.experimentId].title[lang] : day(new Date(s.date).toISOString()));
   return (
     <>
-      <p className="mt-2 text-[12.5px] leading-relaxed text-[var(--color-mute)]">{w("workNote")}</p>
+      <p className="mt-2 text-[.78125rem] leading-relaxed text-[var(--color-mute)]">{w("workNote")}</p>
       <h3 className="sec">{w("onDevice")}</h3>
-      {!here.length && <p className="text-[13px]">{w("noneHere")}</p>}
+      {!here.length && <p className="text-[.8125rem]">{w("noneHere")}</p>}
       <ul className="flex flex-col gap-2">
         {here.map((s) => (
           <li key={s.id} data-local={s.id} className={`${card} flex items-center justify-between gap-2`}>
-            <span className="min-w-0 break-words text-[13.5px] font-medium">
+            <span className="min-w-0 break-words text-[.84375rem] font-medium">
               <bdi>{nameOf(s)}</bdi>
             </span>
             {there.has(ids[s.id]) ? (
-              <span className="flex min-h-11 shrink-0 items-center gap-1 text-[12.5px] font-medium text-ok-ink" data-kept>
+              <span className="flex min-h-11 shrink-0 items-center gap-1 text-[.78125rem] font-medium text-ok-ink" data-kept>
                 <Icon name="check" size={14} /> {w("kept")}
               </span>
             ) : (
@@ -47,14 +47,14 @@ function Work() {
         ))}
       </ul>
       <h3 className="sec">{w("inAccount")}</h3>
-      {kept.length ? <p className="mb-1.5 text-[12px] text-[var(--color-mute)]">{w("room", { n: kept.length })}</p> : <p className="text-[13px]">{w("noneThere")}</p>}
+      {kept.length ? <p className="mb-1.5 text-[.75rem] text-[var(--color-mute)]">{w("room", { n: kept.length })}</p> : <p className="text-[.8125rem]">{w("noneThere")}</p>}
       <ul className="flex flex-col gap-2">
         {kept.map((k) => (
           <li key={k.id} data-cloud={k.id} className={card}>
-            <div className="break-words text-[13.5px] font-medium">
+            <div className="break-words text-[.84375rem] font-medium">
               <bdi>{k.name}</bdi>
             </div>
-            <div className="text-[12px] text-[var(--color-mute)]">{day(k.updated_at)}</div>
+            <div className="text-[.75rem] text-[var(--color-mute)]">{day(k.updated_at)}</div>
             <div className="mt-2 flex flex-wrap gap-2">
               <Go on={`open:${k.id}`} onClick={() => void fetchSave(k, w("before", { n: k.name }))}>
                 {w("open")}
@@ -93,14 +93,14 @@ function Mine() {
           return !!name.trim();
         })}
       >
-        {!me.name && <p className="mt-2 text-[13px] font-medium">{w("nameFirst")}</p>}
+        {!me.name && <p className="mt-2 text-[.8125rem] font-medium">{w("nameFirst")}</p>}
         <Text label={w("name")} hint={w("nameHint")} autoComplete="name" maxLength={80} value={name} onChange={setName} fault={!name.trim() && !!me.name && w("f_name")} />
         <Text label={w("number")} hint={w("optional")} ltr autoComplete="off" maxLength={30} value={number} onChange={setNumber} />
         <div className="mt-2">
           <Go on="me">{w("save")}</Go>
         </div>
       </form>
-      <dl className="mt-4 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-[13px]">
+      <dl className="mt-4 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-[.8125rem]">
         <dt className="text-[var(--color-mute)]">{w("mail")}</dt>
         <dd className="break-all">
           <bdi dir="ltr">{me.email}</bdi>
@@ -108,15 +108,15 @@ function Mine() {
         <dt className="text-[var(--color-mute)]">{w("role")}</dt>
         <dd data-role-is={me.role}>{w(`r_${me.role}`)}</dd>
       </dl>
-      <p className="mt-1 text-[12px] text-[var(--color-mute)]">{w("roleNote")}</p>
+      <p className="mt-1 text-[.75rem] text-[var(--color-mute)]">{w("roleNote")}</p>
       <div className="mt-4">
         <Go on="out" onClick={() => void signOut()}>
           {w("out")}
         </Go>
-        <p className="mt-1 text-[12px] text-[var(--color-mute)]">{w("outNote")}</p>
+        <p className="mt-1 text-[.75rem] text-[var(--color-mute)]">{w("outNote")}</p>
       </div>
       <h3 className="sec">{w("mine")}</h3>
-      <p className="text-[13px] leading-relaxed">{w("mineNote")}</p>
+      <p className="text-[.8125rem] leading-relaxed">{w("mineNote")}</p>
       <div className="mt-2">
         <Go on="export" onClick={() => void exportMe(saveFile)}>
           <Icon name="download" size={16} /> {w("export")}
@@ -125,7 +125,7 @@ function Mine() {
       <h3 className="sec">{w("del")}</h3>
       {me.leaves ? (
         <div data-leaves>
-          <p className="text-[13px] font-medium text-bad-ink">{w("delOn", { d: day(me.leaves) })}</p>
+          <p className="text-[.8125rem] font-medium text-bad-ink">{w("delOn", { d: day(me.leaves) })}</p>
           <div className="mt-2">
             <Go on="del" primary onClick={() => void askDeletion(false)}>
               {w("delBack")}
@@ -177,14 +177,14 @@ function Roles() {
             void setRole(found, role, reason.trim(), w(`r_${role}`)).then((ok) => ok && setFound(null));
           }}
         >
-          <p className="break-words text-[13.5px] font-medium">
+          <p className="break-words text-[.84375rem] font-medium">
             <bdi>{found.name || found.email}</bdi> <span className="font-normal text-[var(--color-mute)]">· {roleName(found.role)}</span>
           </p>
           {found.id === me ? (
-            <p className="mt-1 text-[12.5px]">{w("itsYou")}</p>
+            <p className="mt-1 text-[.78125rem]">{w("itsYou")}</p>
           ) : (
             <>
-              <label className="mt-2 block text-[13px] font-medium">
+              <label className="mt-2 block text-[.8125rem] font-medium">
                 {w("newRole")}
                 <select className="mt-1 min-h-11 w-full" value={role} onChange={(e) => pick(e.target.value as Role)}>
                   {(["student", "instructor", "admin"] as const).map((r) => (
@@ -211,13 +211,13 @@ function Roles() {
           <li key={p.id}>
             <button type="button" className="btn btn-ghost min-h-12 w-full justify-between text-start" onClick={() => show(p)}>
               <bdi className="min-w-0 break-words">{p.name || p.email}</bdi>
-              <span className="shrink-0 text-[12px] font-normal text-[var(--color-mute)]">{roleName(p.role)}</span>
+              <span className="shrink-0 text-[.75rem] font-normal text-[var(--color-mute)]">{roleName(p.role)}</span>
             </button>
           </li>
         ))}
       </ul>
       <h3 className="sec">{w("log")}</h3>
-      <ul data-log className="flex flex-col gap-1.5 text-[12.5px] leading-relaxed">
+      <ul data-log className="flex flex-col gap-1.5 text-[.78125rem] leading-relaxed">
         {log?.map((x, k) => (
           <li key={k} className="rounded-lg bg-[var(--color-wash)] px-3 py-1.5">
             <b>
@@ -289,7 +289,7 @@ export function AccountPanel() {
       <div data-who={who}>
         <div role={said && !said.ok ? "alert" : "status"}>
           {said && (
-            <p data-said={said.k} className={`mb-2 rounded-lg p-2.5 text-[13px] leading-relaxed ${said.ok ? "bg-[var(--color-ok)]/10 text-ok-ink" : "bg-[var(--color-bad)]/10 text-bad-ink"}`}>
+            <p data-said={said.k} className={`mb-2 rounded-lg p-2.5 text-[.8125rem] leading-relaxed ${said.ok ? "bg-[var(--color-ok)]/10 text-ok-ink" : "bg-[var(--color-bad)]/10 text-bad-ink"}`}>
               {w(said.k, Object.fromEntries(Object.entries(said.v ?? {}).map(([k, v]) => [k, `\u2068${v}\u2069`])))}
             </p>
           )}
@@ -297,7 +297,7 @@ export function AccountPanel() {
         {who === "asking" && <Loading />}
         {who === "away" && (
           <>
-            <p className="text-[13.5px] leading-relaxed">{w("away")}</p>
+            <p className="text-[.84375rem] leading-relaxed">{w("away")}</p>
             <button className="btn btn-primary mt-3 min-h-11" onClick={() => void start()}>
               {w("retry")}
             </button>

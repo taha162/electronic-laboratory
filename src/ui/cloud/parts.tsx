@@ -20,7 +20,7 @@ export function Text({ label, hint, fault, value, onChange, type = "text", ltr, 
   const [seen, setSeen] = useState(false);
   return (
     <div className="mt-3">
-      <label htmlFor={id} className="mb-1 block text-[13px] font-medium">
+      <label htmlFor={id} className="mb-1 block text-[.8125rem] font-medium">
         {label}
       </label>
       <div className="flex gap-2">
@@ -29,7 +29,7 @@ export function Text({ label, hint, fault, value, onChange, type = "text", ltr, 
           id={id}
           type={seen ? "text" : type}
           dir={ltr ? "ltr" : "auto"}
-          className="min-h-11 min-w-0 flex-1 !text-[15px]"
+          className="min-h-11 min-w-0 flex-1 !text-[.9375rem]"
           value={value}
           onChange={(e) => onChange(e.target.value)}
           aria-invalid={!!fault}
@@ -42,12 +42,12 @@ export function Text({ label, hint, fault, value, onChange, type = "text", ltr, 
         )}
       </div>
       {fault && (
-        <p id={`${id}-f`} className="mt-1 text-[12.5px] font-medium text-bad-ink">
+        <p id={`${id}-f`} className="mt-1 text-[.78125rem] font-medium text-bad-ink">
           {fault}
         </p>
       )}
       {hint && (
-        <p id={`${id}-h`} className="mt-1 text-[12px] leading-snug text-[var(--color-mute)]">
+        <p id={`${id}-h`} className="mt-1 text-[.75rem] leading-snug text-[var(--color-mute)]">
           {hint}
         </p>
       )}
@@ -59,12 +59,12 @@ export function Check({ label, hint, on, set, ...rest }: { label: string; hint?:
   const id = useId();
   return (
     <div className="mt-3">
-      <label className="tap flex min-h-11 cursor-pointer items-center gap-2 text-[13px]">
+      <label className="tap flex min-h-11 cursor-pointer items-center gap-2 text-[.8125rem]">
         <input type="checkbox" className="h-5 w-5 shrink-0" checked={on} onChange={(e) => set(e.target.checked)} aria-describedby={hint ? id : undefined} {...rest} />
         {label}
       </label>
       {hint && (
-        <p id={id} className="text-[12px] leading-snug text-[var(--color-mute)]">
+        <p id={id} className="text-[.75rem] leading-snug text-[var(--color-mute)]">
           {hint}
         </p>
       )}
@@ -77,7 +77,7 @@ export function Go({ on, children, primary, wide, danger, ...rest }: { on: strin
   const { w } = useW();
   const busy = useCloud((s) => s.busy);
   return (
-    <button {...rest} data-do={on} disabled={!!busy || rest.disabled} aria-busy={busy === on} className={`btn min-h-11 justify-center ${primary ? "btn-primary" : ""} ${danger ? "!bg-danger !text-white" : ""} ${wide ? "mt-4 min-h-12 w-full !text-[14px]" : ""}`}>
+    <button {...rest} data-do={on} disabled={!!busy || rest.disabled} aria-busy={busy === on} className={`btn min-h-11 justify-center ${primary ? "btn-primary" : ""} ${danger ? "!bg-danger !text-white" : ""} ${wide ? "mt-4 min-h-12 w-full !text-[.875rem]" : ""}`}>
       {busy === on ? w("working") : children}
     </button>
   );
@@ -89,7 +89,7 @@ export function Sure({ open, text, yes, on, go, danger = true }: { open: React.R
   const [ask, setAsk] = useState(false);
   if (!ask) return <span onClick={() => setAsk(true)}>{open}</span>;
   return (
-    <div role="alertdialog" aria-label={yes} className="mt-2 rounded-lg border border-[var(--color-edge)] bg-card p-3 text-[13px] leading-relaxed">
+    <div role="alertdialog" aria-label={yes} className="mt-2 rounded-lg border border-[var(--color-edge)] bg-card p-3 text-[.8125rem] leading-relaxed">
       {text}
       <div className="mt-2 flex flex-wrap gap-2">
         <Go
@@ -122,7 +122,7 @@ export const latin = (x: string) => x.replace(/[٠-٩]/g, (d) => String("٠١٢�
 export const Loading = () => {
   const { w } = useW();
   return (
-    <p role="status" className="mt-3 text-[13px] text-[var(--color-mute)]">
+    <p role="status" className="mt-3 text-[.8125rem] text-[var(--color-mute)]">
       {w("asking")}
     </p>
   );

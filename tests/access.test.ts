@@ -50,7 +50,12 @@ test("sockets: a name in each language, without the app's own shorthand", () => 
   useBench.setState({ lang: "en" });
   assert.equal(jackLabel("m:p.gnd", "kl23004"), "supply row · GND");
   assert.equal(jackLabel("m:bb.tp3", "breadboard"), "top + rail · 3");
-  // on the free board no two holes share a name
-  const bb = MODULES.find((m) => m.id === "breadboard")!;
-  assert.equal(new Set(bb.jacks.map((j) => jackLabel(`m:${j.id}`, "breadboard"))).size, bb.jacks.length);
+  // no two sockets on the table share a name, on any board, in any language
+  for (const lang of ["en", "ar"] as const) {
+    useBench.setState({ lang });
+    for (const m of MODULES) {
+      const all = [...m.jacks.filter((j) => !j.hidden).map((j) => `m:${j.id}`), ...TRAINER_JACKS.map((j) => `tr:${j.id}`)].map((j) => jackLabel(j, m.id));
+      assert.deepEqual(all.filter((n, i) => all.indexOf(n) !== i), [], `${m.id} ${lang}`);
+    }
+  }
 });

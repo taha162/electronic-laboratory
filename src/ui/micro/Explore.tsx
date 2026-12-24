@@ -67,13 +67,13 @@ function Slider({ d, value }: { d: Dial; value: number }) {
   const name = `${d.name.replace(/[_{}]/g, "")}${d.what ? ` (${d.what[lang]})` : ""}`;
   return (
     <div className="py-0.5" data-vary={d.key}>
-      <div className="flex items-baseline justify-between gap-2 text-[12.5px]">
+      <div className="flex items-baseline justify-between gap-2 text-[.78125rem]">
         <span>
-          <Eq s={d.name} className="font-semibold" /> {d.what && <span className="text-[11.5px] text-[var(--color-mute)]">{d.what[lang]}</span>}
+          <Eq s={d.name} className="font-semibold" /> {d.what && <span className="text-[.71875rem] text-[var(--color-mute)]">{d.what[lang]}</span>}
         </span>
         <span className="flex items-baseline gap-2">
           {changed && (
-            <s className="text-[11.5px] text-[var(--color-mute)]">
+            <s className="text-[.71875rem] text-[var(--color-mute)]">
               <Eq s={text(d, d.now)} />
             </s>
           )}
@@ -103,8 +103,8 @@ function Compare({ real, hypo }: { real: View; hypo: View }) {
   const rows = real.rows.filter((r) => r.id !== "T");
   for (const r of hypo.rows) if (r.id !== "T" && !rows.some((q) => q.id === r.id)) rows.push({ ...r, value: null });
   return (
-    <table className="w-full text-[12.5px]" data-compare>
-      <thead className="text-[11.5px] text-[var(--color-mute)]">
+    <table className="w-full text-[.78125rem]" data-compare>
+      <thead className="text-[.71875rem] text-[var(--color-mute)]">
         <tr>
           <th className="text-start font-medium">{W.quantity[lang]}</th>
           <th className="text-end font-medium">{W.real2[lang]}</th>
@@ -133,7 +133,7 @@ function Compare({ real, hypo }: { real: View; hypo: View }) {
                 <Eq s={show(h, r.unit)} />
               </td>
               <td className={cell}>
-                <bdi dir="ltr" className="font-mono text-[11.5px]">
+                <bdi dir="ltr" className="font-mono text-[.71875rem]">
                   {r.value !== null && h !== null ? percent(r.value, h) : ""}
                 </bdi>
               </td>
@@ -178,11 +178,11 @@ function Sensitivity({ an, p, real, dials }: { an: Analysis; p: PartInfo; real: 
   };
   return (
     <details className="fold mt-2 border-t border-[var(--color-edge)]" data-sens>
-      <summary className="text-[12.5px]">{W.sens[lang]}</summary>
-      <p className="mb-2 text-[12px] text-[var(--color-mute)]">{W.sensNote[lang]}</p>
+      <summary className="text-[.78125rem]">{W.sens[lang]}</summary>
+      <p className="mb-2 text-[.75rem] text-[var(--color-mute)]">{W.sensNote[lang]}</p>
       {rows ? (
-        <table className="w-full text-[12.5px]">
-          <thead className="text-[11.5px] text-[var(--color-mute)]">
+        <table className="w-full text-[.78125rem]">
+          <thead className="text-[.71875rem] text-[var(--color-mute)]">
             <tr>
               <th className="text-start font-medium">+10 %</th>
               {syms.map((r) => (
@@ -196,7 +196,7 @@ function Sensitivity({ an, p, real, dials }: { an: Analysis; p: PartInfo; real: 
             {rows.map(({ d, by }) => (
               <tr key={d.key}>
                 <th scope="row" className="border-t border-[var(--color-edge)] py-1 text-start font-medium">
-                  <Eq s={d.name} /> {d.key === "temp" && <bdi className="text-[11.5px]">(+10 °C)</bdi>}
+                  <Eq s={d.name} /> {d.key === "temp" && <bdi className="text-[.71875rem]">(+10 °C)</bdi>}
                 </th>
                 {by.map(([s, x]) => (
                   <td key={s} className="border-t border-[var(--color-edge)] py-1 text-end">
@@ -226,22 +226,22 @@ export function Explore({ an, p, real, hypo, dials }: { an: Analysis; p: PartInf
   const temp = dials.some((d) => d.key === "temp");
   return (
     <section className="mt-4 rounded-xl border-2 border-dashed border-[var(--s2)] px-3 pb-2" data-explore data-hypo={hypo.on || undefined}>
-      <h4 className="mt-2 text-[14px] font-bold">{W.whatIf[lang]}</h4>
-      <p className="mb-1.5 text-[12px] text-[var(--color-mute)]">{W.whatIfNote[lang]}</p>
+      <h4 className="mt-2 text-[.875rem] font-bold">{W.whatIf[lang]}</h4>
+      <p className="mb-1.5 text-[.75rem] text-[var(--color-mute)]">{W.whatIfNote[lang]}</p>
       {list(["own", "temp"])}
-      {temp && <p className="mb-1 text-[11.5px] text-[var(--color-mute)]">{W.tempWhat[lang]}</p>}
-      {full && !temp && <p className="mb-1 text-[11.5px] text-[var(--color-mute)]">{W.noTemp[lang]}</p>}
+      {temp && <p className="mb-1 text-[.71875rem] text-[var(--color-mute)]">{W.tempWhat[lang]}</p>}
+      {full && !temp && <p className="mb-1 text-[.71875rem] text-[var(--color-mute)]">{W.noTemp[lang]}</p>}
       {list(["source"])}
       {others.length > 0 && others.length <= 2 && list(["other"])}
       {others.length > 2 && (
         <details className="fold" open={others.some((d) => d.key in hypo.changes) || undefined}>
-          <summary className="text-[12.5px]">{W.around[lang]}</summary>
+          <summary className="text-[.78125rem]">{W.around[lang]}</summary>
           {list(["other"])}
         </details>
       )}
       {hypo.on && (
         <div className="mt-2" aria-live="polite">
-          {hypo.failed ? <p className="rounded-lg bg-[var(--warn-wash)] px-2.5 py-2 text-[12.5px] text-warn-ink">{W.failed[lang]}</p> : hypo.view ? <Compare real={real} hypo={hypo.view} /> : <p className="text-[12.5px] text-[var(--color-mute)]">{W.busy[lang]}</p>}
+          {hypo.failed ? <p className="rounded-lg bg-[var(--warn-wash)] px-2.5 py-2 text-[.78125rem] text-warn-ink">{W.failed[lang]}</p> : hypo.view ? <Compare real={real} hypo={hypo.view} /> : <p className="text-[.78125rem] text-[var(--color-mute)]">{W.busy[lang]}</p>}
         </div>
       )}
       <Sensitivity an={an} p={p} real={real} dials={dials} />
@@ -253,7 +253,7 @@ export function Explore({ an, p, real, hypo, dials }: { an: Analysis; p: PartInf
 export function HypoBar() {
   const { lang } = useT();
   return (
-    <div role="status" className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1 border-b border-dashed border-[var(--s2)] bg-[var(--warn-wash)] px-4 py-1.5 text-[12.5px] text-warn-ink" data-hypo-bar>
+    <div role="status" className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1 border-b border-dashed border-[var(--s2)] bg-[var(--warn-wash)] px-4 py-1.5 text-[.78125rem] text-warn-ink" data-hypo-bar>
       <b className="flex-1">◇ {W.hypo[lang]}</b>
       <button className="btn slim" data-hypo-reset onClick={() => useMicro.setState({ changes: {} })}>
         <Icon name="undo" size={15} /> {W.reset[lang]}

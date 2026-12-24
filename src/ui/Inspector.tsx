@@ -71,10 +71,10 @@ function Rows({ rows, an }: { rows: Row[]; an: Analysis }) {
       <dl className="grid grid-cols-[repeat(auto-fit,minmax(7rem,1fr))] gap-1.5">
         {rows.map((r) => (
           <div key={r.name} className="rounded-lg bg-[var(--color-wash)] px-2.5 py-1.5">
-            <dt className="text-[11px] text-[var(--color-mute)]">
-              <bdi>{r.name}</bdi> {r.dir && <span className="text-[11px]">{r.dir}</span>}
+            <dt className="text-[.6875rem] text-[var(--color-mute)]">
+              <bdi>{r.name}</bdi> {r.dir && <span className="text-[.6875rem]">{r.dir}</span>}
             </dt>
-            <dd className="font-mono text-[15px] font-semibold" dir="ltr">
+            <dd className="font-mono text-[.9375rem] font-semibold" dir="ltr">
               {r.s ? reading(r.s.mean, r.unit) : t("floating")}
             </dd>
           </div>
@@ -87,25 +87,25 @@ function Rows({ rows, an }: { rows: Row[]; an: Analysis }) {
     <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,17rem),1fr))] gap-2">
       {rows.map((r) => (
         <div key={r.name} className="rounded-lg bg-[var(--color-wash)] px-2.5 py-1.5">
-          <div className="flex items-baseline justify-between gap-2 text-[11px] text-[var(--color-mute)]">
+          <div className="flex items-baseline justify-between gap-2 text-[.6875rem] text-[var(--color-mute)]">
             <span>
               <bdi className="font-semibold text-[var(--color-ink)]">{r.name}</bdi> {r.dir}
             </span>
             {q === "inst" && r.s && (
               <span className={head("inst")}>
                 {t("q_inst")}{" "}
-                <bdi dir="ltr" className="inline-block min-w-[4.6rem] text-end font-mono text-[13px]">
+                <bdi dir="ltr" className="inline-block min-w-[4.6rem] text-end font-mono text-[.8125rem]">
                   {reading(r.wave ? an.at(r.wave, phase) : r.s.mean, r.unit)}
                 </bdi>
               </span>
             )}
           </div>
           {!r.s ? (
-            <div className="text-[13px]">{t("floating")}</div>
+            <div className="text-[.8125rem]">{t("floating")}</div>
           ) : (
             <>
               {r.wave && <Trace w={r.wave} color={r.unit === "V" ? "var(--s1)" : CURRENT_COLOR} phase={q === "inst" ? phase : null} />}
-              <dl className="mt-1 grid grid-cols-[repeat(auto-fit,minmax(8.2rem,1fr))] gap-x-3 gap-y-1 text-[11px] text-[var(--color-mute)]">
+              <dl className="mt-1 grid grid-cols-[repeat(auto-fit,minmax(8.2rem,1fr))] gap-x-3 gap-y-1 text-[.6875rem] text-[var(--color-mute)]">
                 {(
                   [
                     [t("q_rms"), reading(r.s.rms, r.unit), head("rms")],
@@ -116,7 +116,7 @@ function Rows({ rows, an }: { rows: Row[]; an: Analysis }) {
                 ).map(([k, v, c]) => (
                   <div key={k} className={c}>
                     <dt className="whitespace-nowrap">{k}</dt>
-                    <dd className="whitespace-nowrap font-mono text-[12.5px] text-[var(--color-ink)]" dir="ltr">
+                    <dd className="whitespace-nowrap font-mono text-[.78125rem] text-[var(--color-ink)]" dir="ltr">
                       {v}
                     </dd>
                   </div>
@@ -177,7 +177,7 @@ function HeatLine({ p }: { p: PartInfo }) {
   if (!heat && !tol) return null;
   const what = { value: { en: "of the printed value", ar: "من القيمة المطبوعة" }, gain: { en: "of the usual gain", ar: "من الكسب المعتاد" }, current: { en: "of the usual current", ar: "من التيار المعتاد" } }[p.def ? spreadOf(p.def.kind) : "value"];
   return (
-    <p className="mt-1.5 text-[12px]">
+    <p className="mt-1.5 text-[.75rem]">
       {heat && (
         <>
           {t("ratedPower")}: <bdi className="font-mono">{reading(heat.rating, "W")}</bdi>
@@ -201,7 +201,7 @@ function PartCard({ p, an }: { p: PartInfo; an: Analysis }) {
   const own = useBench((s) => (lent(s) || !p.id.startsWith("u.") ? undefined : s.customParts.find((x) => `u.${x.id}` === p.id && (valuesOf(x.kind) || (MODELS_OF[x.kind]?.length ?? 0) > 1))));
   return (
     <>
-      <p className="mb-2 text-[12px] text-[var(--color-mute)]">
+      <p className="mb-2 text-[.75rem] text-[var(--color-mute)]">
         {KINDS[p.kind]?.[lang]} {p.value && <bdi className="text-[var(--color-ink)]">{p.value}</bdi>} · {t(`st_${p.state}`)}
       </p>
       <Rows rows={rows.filter((r) => r.unit !== "W" || !an.period)} an={an} />
@@ -209,13 +209,13 @@ function PartCard({ p, an }: { p: PartInfo; an: Analysis }) {
         rows
           .filter((r) => r.unit === "W")
           .map((r) => (
-            <p key={r.name} className="mt-1.5 text-[12px]">
+            <p key={r.name} className="mt-1.5 text-[.75rem]">
               {r.name}: <bdi className="font-mono font-semibold">{reading(r.s!.mean, "W")}</bdi> ({t("q_mean")})
             </p>
           ))}
       <HeatLine p={p} />
       {own && (
-        <label className="mt-2 flex items-center justify-between gap-2 text-[12.5px] font-semibold">
+        <label className="mt-2 flex items-center justify-between gap-2 text-[.78125rem] font-semibold">
           {t(valuesOf(own.kind) ? "newValue" : "newType")}
           <ValueSelect p={own} className="min-w-[7rem]" />
         </label>
@@ -225,7 +225,7 @@ function PartCard({ p, an }: { p: PartInfo; an: Analysis }) {
           <Icon name="micro" size={17} /> {t("microOpen")}
         </button>
       )}
-      {p.onBoard && <p className="mt-2 text-[11px] text-[var(--color-mute)]">{t("howMeasurePart")}</p>}
+      {p.onBoard && <p className="mt-2 text-[.6875rem] text-[var(--color-mute)]">{t("howMeasurePart")}</p>}
     </>
   );
 }
@@ -239,24 +239,24 @@ function NetCard({ net, an }: { net: Net; an: Analysis }) {
   return (
     <>
       {net.state === "ground" ? (
-        <p className="text-[13px] font-semibold">{t("ground")}</p>
+        <p className="text-[.8125rem] font-semibold">{t("ground")}</p>
       ) : net.state === "floating" ? (
-        <p className="text-[12.5px]">{t("floatNote")}</p>
+        <p className="text-[.78125rem]">{t("floatNote")}</p>
       ) : (
         <>
           <Rows rows={[{ name: "V", unit: "V", s: net.v, wave: an.netWave(net) }]} an={an} />
-          <p className="mt-1.5 text-[11px] text-[var(--color-mute)]">
+          <p className="mt-1.5 text-[.6875rem] text-[var(--color-mute)]">
             {t("vRef")}. {t("howMeasure")}
           </p>
         </>
       )}
       {!an.mod.breadboard && socks.length > 1 && (
-        <p className="mt-1.5 text-[11.5px]">
+        <p className="mt-1.5 text-[.71875rem]">
           <span className="text-[var(--color-mute)]">{t("joins")}:</span> {list(socks)}
         </p>
       )}
       {parts.length > 0 && (
-        <p className="mt-1 text-[11.5px]">
+        <p className="mt-1 text-[.71875rem]">
           <span className="text-[var(--color-mute)]">{t("partsHere")}:</span> {list(parts)}
         </p>
       )}
@@ -283,7 +283,7 @@ function WireCard({ id, an }: { id: string; an: Analysis }) {
         ]}
         an={an}
       />
-      {c.shared && <p className="mt-1.5 text-[11.5px]">{t("sharedNote")}</p>}
+      {c.shared && <p className="mt-1.5 text-[.71875rem]">{t("sharedNote")}</p>}
     </>
   );
 }
@@ -298,7 +298,7 @@ function PathCard({ an, path, a, b }: { an: Analysis; path: Path | null; a: Targ
   const names = path?.parts.map((id) => nameOf({ kind: "part", id }, an, lang, t)) ?? [];
   return (
     <>
-      <p className="text-[13px]" role="status">
+      <p className="text-[.8125rem]" role="status">
         {same ? t("pathSame") : !path ? t("pathNone") : names.length ? `${t("pathThrough")} ${ltr(names.join(" → "))}` : t("pathDirect")}
         {path?.ground && !same && ` · ${t("pathGround")}`}
       </p>
@@ -325,7 +325,7 @@ export function Inspector({ an, path }: { an: Analysis | null; path: Path | null
   return (
     <div data-inspector role="region" aria-label={t("inspect")} className="scroll-thin max-h-full overflow-y-auto border-t border-[var(--color-edge)] bg-card px-3 pb-3 pt-1.5">
       <header className="mb-1 flex flex-wrap items-center gap-x-1.5">
-        <h3 className="min-w-0 flex-[1_1_7rem] truncate text-[14px] font-bold">
+        <h3 className="min-w-0 flex-[1_1_7rem] truncate text-[.875rem] font-bold">
           {sel.kind === "net" && net?.state !== "ground" && <span className="font-normal text-[var(--color-mute)]">{t("point")} </span>}
           {title(sel)}
           {sel2 && <> ⟶ {title(sel2)}</>}
@@ -343,11 +343,11 @@ export function Inspector({ an, path }: { an: Analysis | null; path: Path | null
         </button>
       </header>
       {picking ? (
-        <p className="rounded-lg bg-inv px-3 py-2 text-[12.5px] text-on-inv" role="status">
+        <p className="rounded-lg bg-inv px-3 py-2 text-[.78125rem] text-on-inv" role="status">
           {t("pathPick")}
         </p>
       ) : !an ? (
-        <p className="text-[12.5px] text-[var(--color-mute)]">{t(useSim.getState().error ? "noValues" : "stale")}</p>
+        <p className="text-[.78125rem] text-[var(--color-mute)]">{t(useSim.getState().error ? "noValues" : "stale")}</p>
       ) : sel2 ? (
         <PathCard an={an} path={path} a={sel} b={sel2} />
       ) : part ? (

@@ -65,6 +65,18 @@ export interface Stash {
   task?: TaskRecord | null;
 }
 
+/** the bench of an experiment (or of free work) while another one is on the table */
+export interface Parked {
+  snap: Snapshot;
+  design: DesignRecord | null;
+  /** its undo history, for as long as the page is open */
+  past?: HistoryEntry[];
+  future?: HistoryEntry[];
+}
+/** whose bench is on the table: an experiment's, the one for free work, or an assignment's */
+export const FREE = "free",
+  TASK = "task";
+
 /** the table is lent for something that is not to be changed freely; a shared bench is worked on like one's own */
 export const lent = (s: Pick<BenchState, "stash">) => !!s.stash && s.stash.by !== "shared";
 /**
@@ -77,6 +89,10 @@ const HANDS_FREE = { pending: null, heldLead: null, selectedWire: null, placing:
 
 export interface BenchState extends Snapshot {
   stash: Stash | null;
+  /** an experiment's id, "free" or "task"; it stays while the list of experiments is open */
+  owner: string;
+  /** the benches that are not on the table, by owner */
+  benches: Record<string, Parked>;
   /** the design that stands on the bench, if one was placed */
   design: DesignRecord | null;
   /** the assignment the bench is used for, with what was written for it */
@@ -139,7 +155,10 @@ export interface BenchState extends Snapshot {
   setScope(fn: (s: ScopeSettings) => ScopeSettings): void;
   setDmmMode(m: DmmMode, which?: DmmId): void;
   moveDevice(d: "osc" | "dmm", p: Partial<DevicePose>): void;
+  /** open an experiment with its own bench; null = none is open, the table stays as it is */
   setExperiment(id: string | null): void;
+  /** the bench for free work, which belongs to no experiment */
+  openFree(): void;
   setStep(n: number): void;
   setCell(exp: string, table: string, r: number, c: number, v: string, source?: CellSource): void;
   /** change the work of an experiment */
@@ -182,7 +201,8 @@ export interface BenchState extends Snapshot {
   /** a save fetched from the account, under the id it had there unless another save has it; returns its id */
   takeSave(x: unknown): string | null;
   deleteSave(id: string): void;
-  applySnapshot(s: Partial<Snapshot>): void;
+  /** put a set-up on the bench as one change; `since`: the bench it began from, when it took more than one move */
+  applySnapshot(s: Partial<Snapshot>, since?: BenchState): void;
   setQuality(q: "high" | "low"): void;
   setShowHints(v: boolean): void;
   notify(text: string): void;
@@ -204,21 +224,54 @@ export interface HistoryEntry {
   leads: Record<LeadId, string | null>;
   customParts: CustomPart[];
   design: DesignRecord | null;
+  /** the dials, controls and scope, kept with a change that sets them as well ("Show me"); a cord changes the wiring only */
+  set?: Pick<Snapshot, "knobs" | "scope" | "dmmMode" | "dmm2Mode" | "power" | "fuses">;
+  /** whose bench it was, kept with a change that also puts another bench on the table (opening a save) */
+  on?: { owner: string; experimentId: string | null; step: number };
 }
 const HISTORY_MAX = 120;
 const entryOf = (s: HistoryEntry): HistoryEntry => ({ moduleId: s.moduleId, damaged: s.damaged, wires: s.wires, leads: s.leads, customParts: s.customParts, design: s.design });
-function hist(s: HistoryEntry & { past: HistoryEntry[] }) {
-  const past = [...s.past, entryOf(s)];
+const settingsOf = (s: Snapshot): HistoryEntry["set"] => ({ knobs: s.knobs, scope: s.scope, dmmMode: s.dmmMode, dmm2Mode: s.dmm2Mode, power: s.power, fuses: s.fuses });
+function hist(s: HistoryEntry & { past: HistoryEntry[] }, set?: HistoryEntry["set"]) {
+  const past = [...s.past, set ? { ...entryOf(s), set } : entryOf(s)];
   if (past.length > HISTORY_MAX) past.shift();
   return { past, future: [] as HistoryEntry[] };
 }
+const whose = (s: BenchState): HistoryEntry["on"] => ({ owner: s.owner, experimentId: s.experimentId, step: s.step });
+/** where undo or redo leads, from the bench as it stands */
+const backTo = (s: BenchState, e: HistoryEntry): HistoryEntry => ({ ...entryOf(s), ...(e.set ? { set: settingsOf(s) } : {}), ...(e.on ? { on: whose(s) } : {}) });
 /** the bench as it was; undoing a cord does not un-burn a part, but going back to another board does bring that board's parts */
-const restore = (s: HistoryEntry, e: HistoryEntry) => ({
+const restore = (s: BenchState, { set, on, ...e }: HistoryEntry) => ({
   ...e,
-  damaged: e.moduleId === s.moduleId ? s.damaged : e.damaged,
+  ...set,
+  ...(on && on.owner !== s.owner ? { ...on, benches: parked(s, on.owner) } : {}),
+  damaged: e.moduleId === s.moduleId && !set ? s.damaged : e.damaged,
   // what was since written about the same design is not a change of the wiring
   design: sameDesign(s.design, e.design) ? s.design : e.design,
 });
+
+/** the benches beside the table when `next` takes it: the present one is put with them (an assignment keeps its own place) */
+const parked = (s: BenchState, next: string): Record<string, Parked> => {
+  const { [next]: _out, ...rest } = s.benches;
+  return s.owner === TASK ? rest : { ...rest, [s.owner]: { snap: snapshotOf(s), design: s.design, past: s.past, future: s.future } };
+};
+/** `next`'s bench on the table as it was left; a new one has the experiment's board and nothing else on it */
+const swap = (s: BenchState, next: string): Partial<BenchState> => {
+  const b = s.benches[next];
+  return {
+    ...(b?.snap ?? { ...EMPTY_TABLE, knobs: defaultKnobs(), moduleId: EXPERIMENT_BY_ID[next]?.module ?? s.moduleId }),
+    // the student's choice of Teaching or Real Lab mode stays
+    labMode: s.labMode,
+    design: b?.design ?? null,
+    past: b?.past ?? [],
+    future: b?.future ?? [],
+    owner: next,
+    benches: parked(s, next),
+    ...HANDS_FREE,
+  };
+};
+/** a borrowed table and an assignment's have no other bench behind them */
+const ownTable = (s: BenchState) => !s.stash && !s.task;
 
 /** what a save keeps, as text: two benches with the same content give the same text */
 const content = (x: { experimentId: string | null; snapshot: Snapshot; results: unknown; resultSources?: unknown; work?: Work; design?: DesignRecord; task?: TaskRecord }) => {
@@ -300,6 +353,18 @@ if (typeof window !== "undefined") {
   document.addEventListener("visibilitychange", () => document.visibilityState === "hidden" && flushStorage());
 }
 
+const known = (id: unknown): id is string => typeof id === "string" && (id === FREE || !!EXPERIMENT_BY_ID[id]);
+/** the benches read from storage; before v9 there was one, which belonged to the open experiment */
+function readBenches(p: Partial<BenchState>, stash: Stash | null): Pick<BenchState, "owner" | "benches"> {
+  const at = stash ?? p;
+  const owner = at.task ? TASK : known(p.owner) ? p.owner : known(at.experimentId) ? at.experimentId : FREE;
+  const benches = Object.entries(isObj(p.benches) ? p.benches : {}).flatMap(([k, b]) => {
+    const snap = known(k) && k !== owner && isObj(b) ? readSnapshot(b.snap) : null;
+    return snap ? [[k, { snap, design: readDesign(b.design) }] as const] : [];
+  });
+  return { owner, benches: Object.fromEntries(benches) };
+}
+
 export const useBench = create<BenchState>()(
   persist(
     (set, get) => ({
@@ -316,6 +381,8 @@ export const useBench = create<BenchState>()(
       fuses: [],
       labMode: "teach",
       stash: null,
+      owner: FREE,
+      benches: {},
       design: null,
       task: null,
 
@@ -350,7 +417,7 @@ export const useBench = create<BenchState>()(
           return {
             ...restore(s, prev),
             past: s.past.slice(0, -1),
-            future: [...s.future, entryOf(s)],
+            future: [...s.future, backTo(s, prev)],
             pending: null,
             heldLead: null,
             selectedWire: null,
@@ -363,7 +430,7 @@ export const useBench = create<BenchState>()(
           return {
             ...restore(s, nxt),
             future: s.future.slice(0, -1),
-            past: [...s.past, entryOf(s)],
+            past: [...s.past, backTo(s, nxt)],
             pending: null,
             heldLead: null,
             selectedWire: null,
@@ -486,8 +553,9 @@ export const useBench = create<BenchState>()(
       setScope: (fn) => set((s) => ({ scope: fn(s.scope) })),
       setDmmMode: (m, which = "dmm") => set(which === "dmm2" ? { dmm2Mode: m } : { dmmMode: m }),
       moveDevice: (d, p) => set((s) => ({ devices: { ...s.devices, [d]: { ...s.devices[d], ...p } } })),
-      // an experiment opens where it was left
-      setExperiment: (experimentId) => set((s) => ({ experimentId, step: experimentId ? Math.min(s.work[experimentId]?.step ?? 0, (EXPERIMENT_BY_ID[experimentId]?.steps.length ?? 1) - 1) : 0 })),
+      // an experiment opens where it was left, with its cords
+      setExperiment: (experimentId) => set((s) => ({ ...(experimentId && experimentId !== s.owner && ownTable(s) ? swap(s, experimentId) : {}), experimentId, step: experimentId ? Math.min(s.work[experimentId]?.step ?? 0, (EXPERIMENT_BY_ID[experimentId]?.steps.length ?? 1) - 1) : 0 })),
+      openFree: () => set((s) => (ownTable(s) ? { ...(s.owner !== FREE ? swap(s, FREE) : {}), experimentId: null, step: 0 } : {})),
       setStep: (step) => set((s) => ({ step, ...(s.experimentId ? { work: { ...s.work, [s.experimentId]: { ...(s.work[s.experimentId] ?? EMPTY_WORK), step } } } : {}) })),
       setWork: (exp, fn) =>
         set((s) => {
@@ -566,7 +634,12 @@ export const useBench = create<BenchState>()(
         if (worthKeeping(now) && !savedAs(now)) now.saveExperiment(backupName, true);
         now.using("design");
         // the student's choice of Teaching or Real Lab mode stays
-        set((s) => ({ ...hist(s), ...snap, labMode: s.labMode, design, experimentId: null, step: 0, ...HANDS_FREE }));
+        set((s) => {
+          // it is free work: the bench of an open experiment is put aside with all its cords
+          const moves = s.owner !== FREE && !s.task;
+          const past = moves ? [...s.past.slice(-HISTORY_MAX + 1), { ...entryOf(s), set: settingsOf(s), on: whose(s) }] : hist(s).past;
+          return { ...snap, past, future: [], ...(moves ? { owner: FREE, benches: parked(s, FREE) } : {}), labMode: s.labMode, design, experimentId: null, step: 0, ...HANDS_FREE };
+        });
       },
       setDesign: (fn) => set((s) => (s.design ? { design: fn(s.design) } : {})),
       openTask: (task, backupName) => {
@@ -575,7 +648,7 @@ export const useBench = create<BenchState>()(
         if (worthKeeping(now) && !savedAs(now)) now.saveExperiment(backupName, true);
         set((s) => {
           const x = task.spec;
-          return { ...EMPTY_TABLE, ...(x.start ?? {}), labMode: x.mode === "any" ? s.labMode : x.mode, damaged: [], fuses: [], hidden: undefined, task, design: null, experimentId: x.experiment, step: x.experiment ? (s.work[x.experiment]?.step ?? 0) : 0, past: [], future: [], ...HANDS_FREE };
+          return { ...EMPTY_TABLE, ...(x.start ?? {}), labMode: x.mode === "any" ? s.labMode : x.mode, damaged: [], fuses: [], hidden: undefined, task, owner: TASK, benches: parked(s, TASK), design: null, experimentId: x.experiment, step: x.experiment ? (s.work[x.experiment]?.step ?? 0) : 0, past: [], future: [], ...HANDS_FREE };
         });
       },
       setTask: (fn) => set((s) => (s.task ? { task: { ...s.task, ...fn(s.task) } } : {})),
@@ -583,7 +656,7 @@ export const useBench = create<BenchState>()(
         const now = get();
         if (now.stash || !now.task) return;
         if (!savedAs(now)) now.saveExperiment(saveName);
-        set({ ...EMPTY_TABLE, task: null, design: null, experimentId: null, step: 0, past: [], future: [], ...HANDS_FREE });
+        set((s) => ({ ...EMPTY_TABLE, ...swap({ ...s, moduleId: EMPTY_TABLE.moduleId }, FREE), task: null, experimentId: null, step: 0 }));
       },
       may: (what) => {
         const s = get();
@@ -624,13 +697,19 @@ export const useBench = create<BenchState>()(
         const now = get();
         if (backupName && worthKeeping(now) && !savedAs(now)) now.saveExperiment(backupName, true);
         const e = sv.experimentId;
-        if (backupName && e && e !== now.experimentId && (Object.keys(now.results[e] ?? {}).length || hasWork(now.work[e]))) {
-          // the same experiment's work was left open earlier, under another bench
-          set({ experimentId: e, step: now.work[e]?.step ?? 0 });
+        const owner = sv.task ? TASK : (e ?? FREE);
+        const beside = owner !== now.owner ? now.benches[owner] : undefined;
+        if (backupName && (e ?? FREE) !== (now.experimentId ?? FREE) && ((e && (Object.keys(now.results[e] ?? {}).length || hasWork(now.work[e]))) || (beside && worthKeeping({ ...now, ...beside.snap, experimentId: e, task: null })))) {
+          // the same experiment was left open earlier, with a bench of its own
+          const was = { ...snapshotOf(now), design: now.design, task: now.task, experimentId: now.experimentId, step: now.step };
+          set({ ...(beside ? { ...beside.snap, design: beside.design, task: null } : {}), experimentId: e, step: (e && now.work[e]?.step) || 0 });
           if (!savedAs(get())) get().saveExperiment(backupName, true);
+          set(was);
         }
         set((s) => ({
-          ...hist(s),
+          ...hist(s, settingsOf(s)),
+          // the save comes with its experiment: the bench of another one keeps its cords
+          ...(owner !== s.owner ? { past: [...s.past.slice(-HISTORY_MAX + 1), { ...entryOf(s), set: settingsOf(s), on: whose(s) }], owner, benches: parked(s, owner) } : {}),
           ...snap,
           // settings a save from an older version does not have yet
           knobs: { ...defaultKnobs(), ...snap.knobs },
@@ -671,7 +750,7 @@ export const useBench = create<BenchState>()(
         return y.id;
       },
       deleteSave: (id) => set((s) => ({ saves: s.saves.filter((x) => x.id !== id) })),
-      applySnapshot: (snap) => set((s) => ({ ...hist(s), design: null, ...snap, pending: null, heldLead: null })),
+      applySnapshot: (snap, since) => set((s) => ({ ...hist(since ?? s, settingsOf(since ?? s)), design: null, ...snap, pending: null, heldLead: null })),
       setQuality: (quality) => set({ quality }),
       setShowHints: (showHints) => set({ showHints }),
       notify: (text) => set({ toast: { text, t: Date.now() } }),
@@ -720,7 +799,8 @@ export const useBench = create<BenchState>()(
       // unknown origin, no written work), and the open step moves into that work
       // v7: the design on the bench is kept (older states have none)
       // v8: so is the assignment (older states have none)
-      version: 8,
+      // v9: every experiment has a bench of its own (merge() says whose the present one is), and four stages (readWork)
+      version: 9,
       migrate: (persisted, version) => {
         let p = { ...((persisted ?? {}) as Record<string, unknown>) };
         if (version < 3) {
@@ -768,6 +848,8 @@ export const useBench = create<BenchState>()(
         labMode: s.labMode,
         hidden: s.hidden,
         stash: s.stash,
+        owner: s.owner,
+        benches: Object.fromEntries(Object.entries(s.benches).map(([k, b]) => [k, { snap: b.snap, design: b.design }])),
         design: s.design,
         task: s.task,
         lang: s.lang,
@@ -800,6 +882,7 @@ export const useBench = create<BenchState>()(
           stash,
           design: readDesign(p.design),
           task: readTask(p.task),
+          ...readBenches(p, stash),
           // only a borrowed bench can have hidden faults
           hidden: stash && Array.isArray(p.hidden) ? p.hidden : undefined,
           results: isObj(p.results) ? Object.fromEntries(Object.entries(p.results).map(([k, t]) => [k, readTables(t)])) : {},

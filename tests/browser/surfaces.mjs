@@ -54,6 +54,8 @@ export async function tour(p, lang, at) {
   await at("intro");
   await p.locator("section button").last().click();
   await wait(700);
+  await at("the first list");
+  await lab(() => window.__lab.bench.getState().setPanel("none"));
   await lab(() => {
     const e = window.__lab.EXPERIMENTS.find((x) => x.id === "ex3");
     window.__lab.bench.getState().setExperiment("ex3");
@@ -67,21 +69,18 @@ export async function tour(p, lang, at) {
     await at("more");
     await more.click();
   }
-  const palette = p.locator("[data-swatch]");
-  if (!(await palette.count())) {
-    const b = p.locator("[data-palette]");
+  for (const [menu, name] of [["palette", "palette"], ["views", "the instruments' menu"]]) {
+    const b = p.locator(`[data-${menu}]`);
     await b.click();
-    await at("palette");
+    await at(name);
     await b.click();
   }
-  await lab(() => {
-    const u = window.__lab.ui.getState();
-    u.setSchematic(true);
-    u.setInsight(true);
-    u.setFlow(true);
-  });
+  await lab(() => window.__lab.ui.getState().setInside(true));
   await wait(700);
   await at("views");
+  await lab(() => window.__lab.ui.getState().setFlow(true));
+  await wait(300);
+  await at("views, by current");
   await lab(() => window.__lab.live.getState().select({ kind: "part", id: "m.R7" }));
   await at("inspector");
   await lab(() => (window.__lab.live.getState().select(null), window.__lab.ui.setState({ schematicView: "table" })));
@@ -89,9 +88,7 @@ export async function tour(p, lang, at) {
   await lab(() => {
     const u = window.__lab.ui.getState();
     window.__lab.ui.setState({ schematicView: "drawing" });
-    u.setSchematic(false);
-    u.setInsight(false);
-    u.setFlow(false);
+    u.setInside(false);
   });
   const panel = async (x) => {
     await lab((x) => {
@@ -108,10 +105,10 @@ export async function tour(p, lang, at) {
     const b = window.__lab.bench.getState();
     b.setExperiment("ex4");
     for (let r = 0; r < 6; r++) for (let c = 0; c < 9; c++) b.setCell("ex4", "t42", r, c, (r * 1.7 + c * 0.05).toFixed(2), r % 2 ? "m" : "h");
-    b.setWork("ex4", () => ({ stage: "goal", circuit: null }));
+    b.setWork("ex4", () => ({ stage: "prepare", circuit: null }));
   });
-  await at("goal");
-  for (const st of ["predict", "build", "measure", "analyze", "explain", "report"]) {
+  await at("prepare");
+  for (const st of ["prepare", "do", "analyze", "report"]) {
     await lab((st) => window.__lab.bench.getState().setWork("ex4", () => ({ stage: st, circuit: "out", closed: { out: "skipped" } })), st);
     await wait(120);
     await at(st);

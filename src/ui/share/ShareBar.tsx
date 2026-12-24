@@ -22,7 +22,7 @@ export function Question() {
   const again = c.why === "conflict" && !swapped && mayEdit(now);
   const what = sum(theirs.length ? theirs.map((x) => [x.k, mine.get(x.k)]) : c.op.set, mod, lang);
   return (
-    <div role="alertdialog" aria-label={w("clash")} data-clash={c.why} className="mt-1.5 rounded-xl border border-[var(--color-edge)] bg-card p-2.5 text-[13px] leading-relaxed">
+    <div role="alertdialog" aria-label={w("clash")} data-clash={c.why} className="mt-1.5 rounded-xl border border-[var(--color-edge)] bg-card p-2.5 text-[.8125rem] leading-relaxed">
       {c.why !== "conflict" ? (
         <p>{w(c.why === "full_bench" ? "r_full_bench" : "r_bad_change", { x: what })}</p>
       ) : swapped ? (
@@ -43,7 +43,7 @@ export function Question() {
             {w("useMine")}
           </button>
         )}
-        {list.length > 1 && <span className="text-[12px] text-[var(--color-mute)]">{w("more", { n: list.length - 1 })}</span>}
+        {list.length > 1 && <span className="text-[.75rem] text-[var(--color-mute)]">{w("more", { n: list.length - 1 })}</span>}
       </div>
     </div>
   );
@@ -74,7 +74,7 @@ function Last() {
     return true;
   };
   return (
-    <span role="status" data-last className="block truncate text-[12px] text-[var(--color-mute)]">
+    <span role="status" data-last className="block truncate text-[.75rem] text-[var(--color-mute)]">
       {m && w("changed", { n: nameOf(m.by), x: sum(same.map((x) => [x.k, value(x.k)]), mod, lang) })}
     </span>
   );
@@ -105,10 +105,10 @@ export function ShareBar() {
   if (!now) return null;
   const others = now.people.filter((p) => here.includes(p.id) && !isMe(p.id));
   return (
-    <div ref={box} data-share-bar data-waiting={unsent} className={`glass sheet-in absolute rounded-2xl ${asks && panel !== "share" ? "z-[25]" : "z-10"} px-2 py-1 ${phone ? (landscape ? "end-2 top-[5.9rem] w-[min(21rem,48vw)]" : "inset-x-2 top-[6.2rem]") : "inset-x-3 top-[calc(var(--top-h,4.4rem)+0.2rem)] mx-auto max-w-md"} ${panel !== "none" && !phone ? "md:end-[31rem] md:max-xl:hidden" : ""}`}>
+    <div ref={box} data-share-bar data-waiting={unsent} className={`glass sheet-in absolute rounded-2xl ${asks && panel !== "share" ? "z-[25]" : "z-10"} px-2 py-1 ${phone ? (landscape ? "end-2 top-[5.9rem] w-[min(21rem,48vw)]" : "inset-x-2 top-[calc(6.2rem+var(--top-x,0px))]") : "inset-x-3 top-[calc(var(--top-h,4.4rem)+var(--read-h,0px)+0.2rem)] mx-auto max-w-md"} ${panel !== "none" && !phone ? "md:end-[var(--side-w,0rem)] md:max-xl:hidden" : ""}`}>
       <button className="tap flex min-h-11 w-full items-center gap-2 text-start" data-share-open aria-label={w("openPanel")} onClick={() => useBench.getState().setPanel("share")}>
         <span className="min-w-0 flex-1">
-          <span className="flex items-center gap-2 text-[12.5px]">
+          <span className="flex items-center gap-2 text-[.78125rem]">
             <b className="min-w-0 truncate">
               <bdi>{now.title}</bdi>
             </b>
@@ -128,7 +128,7 @@ export function ShareBar() {
         <span className="relative flex items-center">
           <Icon name="note" size={18} />
           {news > 0 && (
-            <span data-news={news} className="absolute -end-1.5 -top-2 min-w-4 rounded-full bg-danger px-1 text-center text-[11px] font-bold leading-4 text-white">
+            <span data-news={news} className="absolute -end-1.5 -top-2 min-w-4 rounded-full bg-danger px-1 text-center text-[.6875rem] font-bold leading-4 text-white">
               {news}
             </span>
           )}

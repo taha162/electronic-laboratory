@@ -1,8 +1,8 @@
 "use client";
 /**
- * The analysis tools beside the bench: what to show (voltage, current, schematic), which quantity of
- * a varying circuit, the legends, the schematic itself (or the same values as tables) and the
- * inspector. Docked at the start side; on an upright phone above the bottom bar.
+ * The Inside View beside the bench: the drawing of the circuit that is really wired (or the same values as tables), one
+ * switch that colours it and the bench by voltage or by current, which quantity of a varying circuit, the legends, and
+ * the values of the part, point or cord that was tapped. Docked at the start side; on an upright phone above the bottom bar.
  */
 import { useEffect, useState } from "react";
 import { useBench } from "@/store/bench";
@@ -32,7 +32,7 @@ function Quantity({ an }: { an: Analysis | null }) {
     phase = useLive((s) => (s.quantity === "inst" ? s.phase : 0));
   const L = useLive.getState();
   if (!an) return null;
-  if (!an.period) return <span className="px-1 text-[11.5px] text-[var(--color-mute)]">{t("dcOnly")}</span>;
+  if (!an.period) return <span className="px-1 text-[.71875rem] text-[var(--color-mute)]">{t("dcOnly")}</span>;
   return (
     <>
       <div role="radiogroup" aria-label={t("quantity")} className="flex shrink-0 rounded-[0.7rem] bg-[var(--color-wash)] p-0.5">
@@ -61,7 +61,7 @@ function Quantity({ an }: { an: Analysis | null }) {
               L.setPhase(+e.target.value);
             }}
           />
-          <span className="shrink-0 font-mono text-[11px]" title={t("slower")}>
+          <span className="shrink-0 font-mono text-[.6875rem]" title={t("slower")}>
             {slowDown(an.period)}
           </span>
         </div>
@@ -86,11 +86,11 @@ function Legends({ an, notes }: { an: Analysis | null; notes: boolean }) {
     </span>
   );
   return (
-    <div className="shrink-0 space-y-1 px-3 pb-1.5 text-[11px] leading-snug text-[var(--color-mute)]" data-legend>
+    <div className="shrink-0 space-y-1 px-3 pb-1.5 text-[.6875rem] leading-snug text-[var(--color-mute)]" data-legend>
       <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5">
         {xray && (
           <>
-            <span className="flex items-center gap-1.5 font-mono text-[11px] text-[var(--color-ink)]" dir="ltr">
+            <span className="flex items-center gap-1.5 font-mono text-[.6875rem] text-[var(--color-ink)]" dir="ltr">
               {rms ? "0" : `−${max}`}
               <span className="inline-block h-2.5 w-20 rounded-full" style={{ background: `linear-gradient(90deg, ${stops.join(",")})` }} />
               {rms ? "" : "+"}
@@ -118,7 +118,7 @@ function Tables({ an }: { an: Analysis | null }) {
   const q = useLive((s) => s.quantity),
     sel = useLive((s) => s.sel);
   const phase = useLive((s) => (s.quantity === "inst" ? s.phase : 0));
-  if (!an) return <p className="p-3 text-[12.5px] text-[var(--color-mute)]">{t(useSim.getState().error ? "noValues" : "stale")}</p>;
+  if (!an) return <p className="p-3 text-[.78125rem] text-[var(--color-mute)]">{t(useSim.getState().error ? "noValues" : "stale")}</p>;
   const wired = new Set<number>();
   const s = an.built.snap;
   for (const w of s.wires) wired.add(an.netOf(w.a)!.id);
@@ -132,10 +132,10 @@ function Tables({ an }: { an: Analysis | null }) {
   const row = "cursor-pointer border-t border-[var(--color-edge)] hover:bg-[var(--color-wash)]";
   const cell = "w-full min-h-[2.1rem] text-start [@media(pointer:coarse)]:min-h-[44px]";
   return (
-    <div className="scroll-thin min-h-0 flex-1 overflow-y-auto bg-card px-3 pb-14 text-[12.5px]" data-analysis-table>
+    <div className="scroll-thin min-h-0 flex-1 overflow-y-auto bg-card px-3 pb-14 text-[.78125rem]" data-analysis-table>
       <table className="w-full">
-        <caption className="pb-1 pt-2 text-start text-[12px] font-bold">{t("nodes")}</caption>
-        <thead className="text-[11px] text-[var(--color-mute)]">
+        <caption className="pb-1 pt-2 text-start text-[.75rem] font-bold">{t("nodes")}</caption>
+        <thead className="text-[.6875rem] text-[var(--color-mute)]">
           <tr>
             <th className="text-start font-medium">{t("point")}</th>
             <th className="text-end font-medium">
@@ -165,8 +165,8 @@ function Tables({ an }: { an: Analysis | null }) {
         </tbody>
       </table>
       <table className="mt-2 w-full">
-        <caption className="pb-1 pt-2 text-start text-[12px] font-bold">{t("branches")}</caption>
-        <thead className="text-[11px] text-[var(--color-mute)]">
+        <caption className="pb-1 pt-2 text-start text-[.75rem] font-bold">{t("branches")}</caption>
+        <thead className="text-[.6875rem] text-[var(--color-mute)]">
           <tr>
             <th className="text-start font-medium">{t("part")}</th>
             <th className="text-start font-medium">{t("direction")}</th>
@@ -187,12 +187,12 @@ function Tables({ an }: { an: Analysis | null }) {
               <tr key={p.id} className={row} style={on ? { background: "var(--warn-wash)" } : undefined} onClick={() => useLive.getState().select({ kind: "part", id: p.id })}>
                 <td>
                   <button className={cell} aria-pressed={on}>
-                    <bdi className="font-semibold">{p.label}</bdi> <bdi className="text-[11px] text-[var(--color-mute)]">{p.value}</bdi>
+                    <bdi className="font-semibold">{p.label}</bdi> <bdi className="text-[.6875rem] text-[var(--color-mute)]">{p.value}</bdi>
                   </button>
                 </td>
-                <td className="text-[11px]">{p.state === "active" && signed && Math.abs(i) >= 1e-7 ? ltr(fwd ? `${a} → ${b}` : `${b} → ${a}`) : ""}</td>
+                <td className="text-[.6875rem]">{p.state === "active" && signed && Math.abs(i) >= 1e-7 ? ltr(fwd ? `${a} → ${b}` : `${b} → ${a}`) : ""}</td>
                 <td className="whitespace-nowrap text-end font-mono">
-                  {p.state === "active" || p.state === "idle" ? <bdi dir="ltr">{`${tr3 ? (p.kind === "NPN" || p.kind === "PNP" ? "Ic " : "Id ") : ""}${reading(tr3 ? i : Math.abs(i), "A")}`}</bdi> : <span className="font-sans text-[11px]">{t(`st_${p.state}`)}</span>}
+                  {p.state === "active" || p.state === "idle" ? <bdi dir="ltr">{`${tr3 ? (p.kind === "NPN" || p.kind === "PNP" ? "Ic " : "Id ") : ""}${reading(tr3 ? i : Math.abs(i), "A")}`}</bdi> : <span className="font-sans text-[.6875rem]">{t(`st_${p.state}`)}</span>}
                 </td>
               </tr>
             );
@@ -205,7 +205,8 @@ function Tables({ an }: { an: Analysis | null }) {
 
 export function AnalysisDock() {
   const { t, dir } = useT();
-  const { phone, landscape } = usePhone();
+  const { phone, landscape, narrow } = usePhone();
+  const caps = phone || narrow;
   const xray = useUi((s) => s.insight),
     flow = useUi((s) => s.flow),
     open = useUi((s) => s.schematic),
@@ -247,29 +248,37 @@ export function AnalysisDock() {
   const tools = (
     [
       ["schematic", "schematic", open, () => U.setSchematic(!open), "schematicTip"],
-      ["xrayV", "xray", xray, () => U.setInsight(!xray), "insightTip"],
-      ["flowI", "flow", flow, () => U.setFlow(!flow), "flowTip"],
       ["inspect", "inspect", inspect, () => U.setInspect(!inspect), "inspectTip"],
     ] as const
-  )
-    // on a phone on its side the first two stand in the bar beside this sheet anyway
-    .filter(([k]) => words || (k !== "schematic" && k !== "xrayV"))
-    .map(([k, icon, active, run, tip]) => (
-    <button key={k} className={phone ? `btn key-cap shrink-0 ${words ? "" : "!min-w-[2.75rem]"}` : `btn ${active ? "" : "btn-ghost"} shrink-0 !px-2.5`} data-on={active} aria-pressed={active} aria-label={t(k)} title={t(tip)} onClick={run}>
+  ).map(([k, icon, active, run, tip]) => (
+    <button key={k} data-tool={k} className={caps ? `btn key-cap shrink-0 ${words ? "" : "!min-w-[2.75rem]"}` : `btn ${active ? "" : "btn-ghost"} shrink-0 !px-2.5`} data-on={active} aria-pressed={active} aria-label={t(k)} title={t(tip)} onClick={run}>
       <Icon name={icon} size={17} />
       {words && <span>{t(k)}</span>}
     </button>
   ));
+  const colours = (
+    <div role="radiogroup" aria-label={t("colours")} data-colours className="flex shrink-0 rounded-[0.7rem] bg-[var(--color-wash)] p-0.5">
+      {(
+        [
+          ["xrayV", "xray", xray, () => U.setInsight(true), "insightTip"],
+          ["flowI", "flow", flow, () => U.setFlow(true), "flowTip"],
+        ] as const
+      ).map(([k, icon, active, run, tip]) => (
+        <button key={k} role="radio" aria-checked={active} data-on={active} data-colour={k} className="btn slim" aria-label={t(k)} title={t(tip)} onClick={run}>
+          {(!words || !caps) && <Icon name={icon} size={17} />}
+          {words && <span>{t(k)}</span>}
+        </button>
+      ))}
+    </div>
+  );
   const drawer = breadboard && (
-    <button className={phone ? `btn key-cap shrink-0 ${words ? "" : "!min-w-[2.75rem]"}` : "btn btn-ghost shrink-0 !px-2.5"} aria-label={t("parts")} title={t("parts")} onClick={() => U.setPartsOpen(true)}>
+    <button className={caps ? `btn key-cap shrink-0 ${words ? "" : "!min-w-[2.75rem]"}` : "btn btn-ghost shrink-0 !px-2.5"} aria-label={t("parts")} title={t("parts")} onClick={() => U.setPartsOpen(true)}>
       <Icon name="part" size={17} />
       {words && <span>{t("parts")}</span>}
     </button>
   );
   const close = () => {
-    U.setInsight(false);
-    U.setFlow(false);
-    U.setSchematic(false);
+    U.setInside(false);
     useLive.getState().select(null);
   };
   const end = (
@@ -287,17 +296,17 @@ export function AnalysisDock() {
   const values = (
     <>
       <Quantity an={an} />
-      {!an && <span className="px-1 text-[11.5px] text-[var(--color-mute)]">{t(error ? "noValues" : "stale")}</span>}
+      {!an && <span className="px-1 text-[.71875rem] text-[var(--color-mute)]">{t(error ? "noValues" : "stale")}</span>}
     </>
   );
   const place = upright
-    ? `inset-x-2 bottom-[calc(7.3rem+env(safe-area-inset-bottom))] ${open ? (sel ? "h-[54dvh]" : "h-[46dvh]") : "max-h-[46dvh]"}`
+    ? `inset-x-2 bottom-[calc(7.3rem+var(--dock-x,0px)+env(safe-area-inset-bottom))] ${open ? (sel ? "h-[54dvh]" : "h-[46dvh]") : "max-h-[46dvh]"}`
     : phone
       ? open
         ? "start-2 top-2 bottom-2 w-[52vw]"
         : "start-2 top-[3.2rem] max-w-[60vw] max-h-[calc(100dvh-7.6rem)]"
       : `start-3 top-[var(--top-h,4.4rem)] ${open ? "bottom-[calc(var(--dock-h,4rem)+0.8rem)] w-[min(44rem,46vw)] min-w-[21rem]" : `max-h-[calc(100dvh-10rem)] ${sel ? "w-[26rem]" : "max-w-[min(48rem,calc(100vw-13.5rem))]"}`}`;
-  const tab = "btn shrink-0 border border-[var(--color-edge)] !px-2.5 !text-[12px]";
+  const tab = "btn shrink-0 border border-[var(--color-edge)] !px-2.5 !text-[.75rem]";
   const tabs = (
     <>
       <button className={tab} style={{ background: "color-mix(in srgb, var(--raised) 94%, transparent)" }} onClick={() => useUi.setState({ schematicView: view === "table" ? "drawing" : "table" })}>
@@ -312,27 +321,31 @@ export function AnalysisDock() {
   );
   const inspector = sel && <Inspector an={an} path={path} />;
   return (
-    <section data-analysis-dock data-circuit={an ? circuitVersion(an.built.snap) : ""} aria-label={t("analysis")} dir={dir} className={`glass pointer-events-auto absolute z-10 flex flex-col overflow-hidden rounded-[1.1rem] ${place}`}>
+    <section data-analysis-dock data-circuit={an ? circuitVersion(an.built.snap) : ""} aria-label={t("inside")} dir={dir} className={`glass pointer-events-auto absolute z-10 flex flex-col overflow-hidden rounded-[1.1rem] ${place}`}>
       {upright || (open && !phone) ? (
         <>
-          <div className="no-bar flex shrink-0 items-center gap-1 overflow-x-auto p-1.5">
-            {tools}
-            {drawer}
+          <div className="flex shrink-0 items-center p-1.5">
+            <div className="no-bar flex min-w-0 flex-1 items-center gap-1 overflow-x-auto">
+              {colours}
+              {tools}
+              {drawer}
+            </div>
             {end}
           </div>
           <div className="flex shrink-0 flex-wrap items-center gap-1.5 px-2 pb-1.5">{values}</div>
         </>
       ) : (
         <div className={`flex shrink-0 items-center gap-1 p-1.5 ${phone ? "no-bar overflow-x-auto" : "flex-wrap"}`}>
+          {colours}
           {tools}
           {drawer}
           {values}
           {end}
         </div>
       )}
-      {inspect && <p className="shrink-0 bg-inv px-3 py-1.5 text-[11.5px] text-on-inv">{t("inspectOn")}</p>}
+      {inspect && <p className="shrink-0 bg-inv px-3 py-1.5 text-[.71875rem] text-on-inv">{t("inspectOn")}</p>}
       <Legends an={an} notes={notes || wide} />
-      {open && (nothing || !power) && <p className="shrink-0 border-t border-[var(--color-edge)] px-3 py-1.5 text-[11.5px] text-[var(--color-mute)]">{nothing ? t(breadboard ? "emptyBoard" : "nothingWired") : t("powerOff")}</p>}
+      {open && (nothing || !power) && <p className="shrink-0 border-t border-[var(--color-edge)] px-3 py-1.5 text-[.71875rem] text-[var(--color-mute)]">{nothing ? t(breadboard ? "emptyBoard" : "nothingWired") : t("powerOff")}</p>}
       {open ? (
         <div className={`flex min-h-0 flex-1 ${phone && landscape ? "flex-row" : "flex-col"}`}>
           <div className="flex min-h-0 min-w-0 flex-1 flex-col">
@@ -340,7 +353,7 @@ export function AnalysisDock() {
               {view === "drawing" ? <SchematicView an={an} path={path} all={all} /> : <Tables an={an} />}
               <div className="absolute bottom-1.5 start-1.5 flex gap-1">{tabs}</div>
               {view === "drawing" && !used && !nothing && (
-                <p className="pointer-events-none absolute inset-x-0 bottom-[3.4rem] mx-auto w-fit max-w-[90%] rounded-full bg-inv px-3 py-1 text-center text-[11px] text-on-inv">{t("tapToInspect")}</p>
+                <p className="pointer-events-none absolute inset-x-0 bottom-[3.4rem] mx-auto w-fit max-w-[90%] rounded-full bg-inv px-3 py-1 text-center text-[.6875rem] text-on-inv">{t("tapToInspect")}</p>
               )}
             </div>
           </div>

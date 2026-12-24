@@ -490,7 +490,7 @@ export const EXPERIMENTS: ExperimentDef[] = [
       {
         title: { en: "Measure IB, IC, IE (NPN Q2, Fig. 4.3)", ar: "قياس IB و IC و IE (NPN Q2، الشكل 4.3)" },
         text: {
-          en: "+12V of the KL-21001 to the module's +12V supply socket. Patch the KL-21001 VR2 (10KΩ) into A, B, C of block a and clip B to the socket beside it. Multimeter 1 (μA) from there to R1 (IB); the DC CURRENT METER of the main unit from R3 (1K) to the Q2 collector (IC); multimeter 2 (mA) from the Q2 emitter to the GND rail (IE). DC VOLTAGE (digital) across C–E. Adjust VR2 for IB = 10 … 50 μA (Table 1).",
+          en: "+12V of the KL-21001 to the module's +12V supply socket. Patch the KL-21001 VR2 (10KΩ) into A, B, C of block a and clip B to the socket beside it. Multimeter 1 (μA) from there to R1 (IB); the DC CURRENT METER of the main unit from R3 (1K) to the Q2 collector (IC); multimeter 2 (mA) from the Q2 emitter to the GND rail (IE). DC VOLTAGE meter across C–E. Adjust VR2 for IB = 10 … 50 μA (Table 1).",
           ar: "وصّل +12V من جهاز KL-21001 إلى مقبس +12V في صف التغذية للبورد. اربط VR2 (10KΩ) من جهاز KL-21001 بالمقابس A و B و C في block a، واربط B بمشبك مع المقبس المجاور. الملتيميتر 1 (μA) من هناك إلى R1 (IB)، ومقياس التيار المستمر للجهاز من R3 (1K) إلى جامع Q2 (IC)، والملتيميتر 2 (mA) من باعث Q2 إلى خط الأرضي (IE). الفولتميتر الرقمي بين C و E. اضبط VR2 ليكون IB = 10 … 50 μA (الجدول 1).",
         },
         wires: [
@@ -1062,7 +1062,7 @@ function rewire(base: StepDef, swaps: [string, string, W | null][], add: W[] = [
   addStep("ex1", "3.4 LED characteristic", {
     title: { en: "3.4 LED reverse bias (Table 1.6)", ar: "3.4 الثنائي الضوئي بانحياز عكسي (الجدول 1.6)" },
     text: {
-      en: "Turn off and re-locate the connections so the LED is reverse biased: VR3 now works as a voltage divider — A to the R2 side (VR place), C to the GND socket of block e and the wiper B to the CR4 cathode. Multimeter (μA) from the CR4 anode to the bottom bar, bar to GND. DC VOLTAGE meter across CR4 (red on the cathode). Turn VR3 for VR = 1 … 5 V (Table 1.6). The LED stays dark and the current is tiny: the multimeter mostly reads the ≈ 0.1 μA per volt drawn by the 10 MΩ DC voltmeter.",
+      en: "Turn off and re-locate the connections so the LED is reverse biased: VR3 now works as a voltage divider — A to the R2 side (VR place), C to the GND socket of block e and the wiper B to the CR4 cathode. Multimeter (μA) from the CR4 anode to the bottom bar, bar to GND. DC VOLTAGE meter across CR4 (red on the cathode). Turn VR3 for VR = 1 … 5 V (Table 1.6). The LED stays dark and the current is tiny: the multimeter mostly reads the ≈ 0.1 μA per volt drawn by the 10 MΩ DC VOLTAGE meter.",
       ar: "أطفئ الأجهزة وأعد ترتيب التوصيلات ليكون الثنائي بانحياز عكسي: تعمل VR3 الآن كمقسم جهد — A إلى جهة R2 (مكان VR)، و C إلى مقبس الأرضي في block e، والطرف الأوسط B إلى كاثود CR4. الملتيميتر (μA) من أنود CR4 إلى القضيب السفلي، والقضيب إلى الأرضي. مقياس الفولتية الرقمي على طرفي CR4 (الأحمر على الكاثود). دوّر VR3 لتكون VR = 1 … 5V (الجدول 1.6). يبقى الثنائي مطفأً والتيار ضئيل جداً: يقرأ الملتيميتر غالباً ≈ 0.1μA لكل فولت يسحبها مقياس الفولتية (10MΩ).",
     },
     wires: [
@@ -1297,8 +1297,8 @@ function rewire(base: StepDef, swaps: [string, string, W | null][], add: W[] = [
   ): StepDef => ({
     title: { en: `Extra circuit (${letter})`, ar: `الدائرة الإضافية (${letter})` },
     text: {
-      en: `Free breadboard (the board menu, or "Show me"). Generator output → column 1 of the top strip, generator GND → the top − rail. ${en} CH1 on column 1 (Vi), CH2 on the output (Vo). ${square ? "Square" : "Sine"} wave 10 Vp-p, 1 kHz; the sheet asks for both waves, so switch the FUNCTION knob to the ${square ? "sine" : "square"} wave afterwards and compare.`,
-      ar: `لوحة التجميع الحرة (من قائمة اللوحة، أو «أرني»). خرج المولد إلى العمود 1 في الشريط العلوي، وأرضي المولد إلى الخط السالب العلوي. ${ar} المجس CH1 على العمود 1 ‏(Vi)، والمجس CH2 على الخرج (Vo). موجة ${square ? "مربعة" : "جيبية"} 10Vp-p و 1kHz؛ والشيت يطلب الموجتين، لذا حوّل مفتاح FUNCTION بعدها إلى الموجة ${square ? "الجيبية" : "المربعة"} وقارن.`,
+      en: `Free breadboard (the board menu, or “Wire it for me”). Generator output → column 1 of the top strip, generator GND → the top − rail. ${en} CH1 on column 1 (Vi), CH2 on the output (Vo). ${square ? "Square" : "Sine"} wave 10 Vp-p, 1 kHz; the sheet asks for both waves, so switch the FUNCTION knob to the ${square ? "sine" : "square"} wave afterwards and compare.`,
+      ar: `لوحة التجميع الحرة (من قائمة اللوحة، أو «وصّلها بدلاً عني»). خرج المولد إلى العمود 1 في الشريط العلوي، وأرضي المولد إلى الخط السالب العلوي. ${ar} المجس CH1 على العمود 1 ‏(Vi)، والمجس CH2 على الخرج (Vo). موجة ${square ? "مربعة" : "جيبية"} 10Vp-p و 1kHz؛ والشيت يطلب الموجتين، لذا حوّل مفتاح FUNCTION بعدها إلى الموجة ${square ? "الجيبية" : "المربعة"} وقارن.`,
     },
     module: "breadboard",
     parts,
@@ -1394,6 +1394,19 @@ function rewire(base: StepDef, swaps: [string, string, W | null][], add: W[] = [
 }
 
 export const EXPERIMENT_BY_ID = Object.fromEntries(EXPERIMENTS.map((e) => [e.id, e]));
+
+/** the DC VOLTAGE meter of the trainer: its RANGE switch in every step that connects it, in the settings and in words */
+for (const exp of EXPERIMENTS)
+  exp.steps.forEach((s, i) => {
+    if (!effectiveStep(exp, i).wires?.some((w) => w.includes("tr:dvm.v"))) return;
+    // the Zener's breakdown is above the 9.99 V range
+    const wide = s.title.en.includes("(CR3) reverse");
+    s.knobs = { ...s.knobs, "dvm.rng": wide ? 0 : 1 };
+    s.text = {
+      en: `${s.text.en} ${wide ? "RANGE switch of the DC VOLTAGE meter: xx.x." : "RANGE switch of the DC VOLTAGE meter: x.xx (xx.x from 10 V up)."}`,
+      ar: `${s.text.ar} ${wide ? "مفتاح RANGE في مقياس الفولتية الرقمي على xx.x." : "مفتاح RANGE في مقياس الفولتية الرقمي على x.xx (وعلى xx.x من 10V فما فوق)."}`,
+    };
+  });
 
 /**
  * The full set-up of step `idx`: steps only list what changes from the step before, so

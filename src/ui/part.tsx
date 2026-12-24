@@ -43,7 +43,7 @@ function Waiting({ bad, again }: { bad: boolean; again: () => void }) {
   const { t } = useT();
   return (
     <Panel title={t(bad ? "partFailed" : "partLoading")} onClose={() => useBench.getState().setPanel("none")}>
-      <div data-part={bad ? "failed" : "loading"} role={bad ? "alert" : "status"} className="text-[13.5px] leading-relaxed">
+      <div data-part={bad ? "failed" : "loading"} role={bad ? "alert" : "status"} className="text-[.84375rem] leading-relaxed">
         {bad ? (
           <>
             <p className="mb-3">{t("partFailedWhy")}</p>

@@ -307,6 +307,9 @@ function Item({ el }: { el: El }) {
   }
 }
 
+/** how wide a text of the drawing is, in grid units: Arial's own widths, rounded up a little */
+const textW = (s: string, size = 10) => [...s].reduce((w, c) => w + (/[iIjl.,:;·'| ]/.test(c) ? 0.3 : /[-−()/rtf]/.test(c) ? 0.4 : /[mMW%]/.test(c) ? 0.95 : /[A-ZΩ+=→≈]/.test(c) ? 0.74 : 0.58), 0) * (size / U);
+
 /** bounding box of a figure in px, with room for labels */
 export function bounds(f: Fig) {
   let x0 = Infinity,
@@ -329,15 +332,17 @@ export function bounds(f: Fig) {
       add(m, 1.4);
       if (e.l || e.v) {
         const horiz = Math.abs(e.b[0] - e.a[0]) >= Math.abs(e.b[1] - e.a[1]);
-        if (horiz) add(m, 2.4);
-        else add([m[0] + 1.3 * (e.side ?? 1) + 4.2 * (e.side ?? 1), m[1]]);
+        const w = Math.max(textW(e.l ?? ""), textW(e.v ?? ""));
+        if (horiz) (add(m, 2.4), add([m[0] - w / 2, m[1]]), add([m[0] + w / 2, m[1]]));
+        // beside a vertical part the label begins where it is drawn: past the round of a meter, or past the part
+        else add([m[0] + (e.side ?? 1) * ((e.t === "M" || e.t === "AC" || e.t === "SQ" ? 1.5 : e.t === "BAT" ? 1.3 : 1.1) + w), m[1]]);
       }
     } else if (e.t === "NPN" || e.t === "PNP" || e.t === "NJF") {
       const pins = transistorPins(e.at, e.flip, e.vflip);
       add(pins.b);
       add(pins.c);
       add(pins.e);
-      if (e.l) add([e.at[0] + (e.flip ? -5 : 5), e.at[1] + 1]);
+      if (e.l || e.v) add([e.at[0] + (e.flip ? -1 : 1) * (1.7 + Math.max(textW(e.l ?? ""), textW(e.v ?? "", 8.5))), e.at[1] + 1]);
     } else if (e.t === "gnd") add([e.at[0], e.at[1] + 1.2], 0.8);
     else if (e.t === "term") {
       add(e.at, 0.5);
@@ -353,10 +358,10 @@ export function bounds(f: Fig) {
         }
       }
     } else if (e.t === "txt") {
-      const w = e.s.length * 0.6 * ((e.size ?? 10) / 10);
-      const a = e.anchor ?? "middle";
-      add([e.at[0] + (a === "start" ? w : a === "middle" ? w / 2 : 0), e.at[1] + 0.3]);
-      add([e.at[0] - (a === "end" ? w : a === "middle" ? w / 2 : 0), e.at[1] - 1]);
+      const w = textW(e.s, e.size),
+        x = e.anchor === "start" ? e.at[0] : e.anchor === "end" ? e.at[0] - w : e.at[0] - w / 2;
+      add([x, e.at[1] - (e.size ?? 10) / U]);
+      add([x + w, e.at[1] + 0.3]);
     } else add(e.at, 0.5);
   }
   const pad = 0.8;

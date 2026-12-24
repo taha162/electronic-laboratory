@@ -2,6 +2,7 @@
 import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { create } from "zustand";
 import { useBench } from "@/store/bench";
+import { boardJoins } from "@/lab/experimentActions";
 import { sfx } from "@/audio/audio";
 import { useUi } from "@/ui/uiState";
 import { useLive } from "@/lab/live";
@@ -26,6 +27,12 @@ export interface ViewApi {
   /** the view as it is, and back to it */
   get(): V;
   goto(v: V): void;
+  /** the whole bench is in view */
+  whole(): boolean;
+  /** what stands beside the bench opened, closed or changed its size */
+  surround(): void;
+  /** bring elements of the bench into view; `zoom`: close enough that the one needed now is easy to hit */
+  follow(at: string[], focus: number, zoom: boolean): void;
   /** where a point of the bench is on the screen */
   toScreen(p: P): P;
   /** move the bench only if this point is under a bar or off the screen */
@@ -37,28 +44,35 @@ export const useView = () => useContext(ViewCtx)!;
 
 /** a marked place is framed clear of the card at its side, and stays so until another view is chosen: else the next tap would settle it back under the card */
 let besideCard = false;
-/** room taken by the top bar / dock so framed views stay clear of them */
-function insets() {
+/** where the bench is not covered: bars, readouts, and whatever stands open beside it */
+function insets(card = true) {
   const i = bars();
+  if (typeof window === "undefined") return i;
+  const w = window.innerWidth,
+    h = window.innerHeight,
+    phone = Math.min(w, h) < 520;
   // the card of the guide or the tour over a phone's bench
-  const g = typeof window !== "undefined" && (besideCard || Math.min(window.innerWidth, window.innerHeight) < 520) && document.querySelector("[data-coach]")?.getBoundingClientRect();
-  if (g && g.height && window.innerWidth >= 520) {
-    if ((g.left + g.right) / 2 < window.innerWidth / 2) i.left = Math.max(i.left, g.right + 8);
-    else i.right = Math.max(i.right, window.innerWidth - g.left + 8);
+  const g = card && (besideCard || phone) && document.querySelector("[data-coach]")?.getBoundingClientRect();
+  if (g && g.height && w >= 520) {
+    if ((g.left + g.right) / 2 < w / 2) i.left = Math.max(i.left, g.right + 8);
+    else i.right = Math.max(i.right, w - g.left + 8);
   } else if (g && g.height) {
-    if (g.top > window.innerHeight / 3) i.bottom = Math.max(i.bottom, window.innerHeight - g.top + 6);
+    if (g.top > h / 3) i.bottom = Math.max(i.bottom, h - g.top + 6);
     else i.top = Math.max(i.top, g.bottom + 6);
   }
-  if (typeof window === "undefined") return i;
-  // the page of a design leaves the board above it in view on an upright phone
-  const low = useBench.getState().panel === "design" && document.querySelector("aside[data-low]")?.getBoundingClientRect();
-  if (low) i.bottom = Math.max(i.bottom, window.innerHeight - low.top + 6);
+  // the experiment while wiring on a phone: a strip under the bench, or beside it when the phone lies
+  const strip = document.querySelector("[data-strip]")?.getBoundingClientRect();
+  if (strip && w > h) {
+    if ((strip.left + strip.right) / 2 < w / 2) i.left = Math.max(i.left, strip.right + 6);
+    else i.right = Math.max(i.right, w - strip.left + 6);
+  } else if (strip) i.bottom = Math.max(i.bottom, h - strip.top + 6);
+  // a page that leaves the board above it in view on an upright phone
+  const low = document.querySelector("aside[data-low]")?.getBoundingClientRect();
+  if (low) i.bottom = Math.max(i.bottom, h - low.top + 6);
   if (!useUi.getState().schematic) return i;
   // the schematic is docked over one side (or the lower part) of the bench
   const d = document.querySelector("[data-analysis-dock]")?.getBoundingClientRect();
   if (!d || !d.width) return i;
-  const w = window.innerWidth,
-    h = window.innerHeight;
   if (besideCard && g) return i; // the card stands beyond the schematic
   if (d.width > w * 0.8) return { ...i, bottom: Math.max(i.bottom, h - d.top + 6) };
   return (d.left + d.right) / 2 < w / 2 ? { ...i, left: Math.max(i.left, d.right + 8) } : { ...i, right: Math.max(i.right, w - d.left + 8) };
@@ -68,11 +82,23 @@ function bars() {
   const w = window.innerWidth,
     h = window.innerHeight;
   const phone = Math.min(w, h) < 520;
-  if (phone) return w > h ? { top: 48, bottom: 60, left: 8, right: 8 } : { top: 92, bottom: 118, left: 6, right: 6 };
-  // the readings column sits at the end side of wide screens: the left one in Arabic
-  const end = w >= 768 ? 190 : 16;
-  const bottom = Math.max(84, (parseFloat(document.documentElement.style.getPropertyValue("--dock-h")) || 0) + 18);
-  return document.documentElement.dir === "rtl" ? { top: 70, bottom, left: end, right: 16 } : { top: 70, bottom, left: 16, right: end };
+  const root = document.documentElement;
+  // the bars grow with the size of the text
+  const k = parseFloat(getComputedStyle(root).fontSize) / 16 || 1;
+  const px = (k: string) => parseFloat(root.style.getPropertyValue(k)) || 0;
+  if (phone) return { top: (w > h ? 48 : 92) * k + px("--top-x"), bottom: (w > h ? 60 : 118) * k + px("--dock-x"), left: w > h ? 8 : 6, right: w > h ? 8 : 6 };
+  let top = Math.max(70, px("--top-h") + 8);
+  const bottom = Math.max(84, px("--dock-h") + 18);
+  // the readouts sit at the end side of wide screens (the left one in Arabic): in a column, or in a line beside an open page.
+  // The page is still easing in when it is measured, so its place is read from the layout, not from the screen
+  let end = w >= 768 ? 190 * k : 16;
+  const side = document.querySelector<HTMLElement>("aside[data-side]");
+  if (side) {
+    end = (root.dir === "rtl" ? side.offsetLeft + side.offsetWidth : w - side.offsetLeft) + 12;
+    const line = document.querySelector("[data-readings]")?.getBoundingClientRect();
+    if (line?.height) top = Math.max(top, line.bottom + 8);
+  }
+  return root.dir === "rtl" ? { top, bottom, left: end, right: 16 } : { top, bottom, left: 16, right: end };
 }
 
 interface V {
@@ -98,6 +124,10 @@ interface PtrEvent {
   target: EventTarget | null;
 }
 
+/** the least width (px) of a socket that the student is led to on a phone */
+const FINGER = 26;
+/** sockets nearly as close to a finger as the nearest one (px): the tap may have meant any of them */
+const DOUBT = 7.5;
 const SLOP = 7;
 const DOUBLE_MS = 320;
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
@@ -187,9 +217,9 @@ class ViewCtl {
     return { left: g?.left ?? 0, top: g?.top ?? 0 };
   }
   /** the part of the screen not covered by the bars */
-  area() {
+  area(card = true) {
     const { w, h } = this.size();
-    const i = insets();
+    const i = insets(card);
     return { x: i.left, y: i.top, w: Math.max(60, w - i.left - i.right), h: Math.max(60, h - i.top - i.bottom) };
   }
   limits() {
@@ -261,8 +291,74 @@ class ViewCtl {
     cancelAnimationFrame(this.raf);
     this.raf = 0;
   }
+  /** where the view is going, or is */
+  aim: V | null = null;
+  goal() {
+    return (this.raf && this.aim) || this.v;
+  }
+  /** the clear part of the screen the present view was made for */
+  room: Rect | null = null;
+  /** the trainer alone, shown instead of the whole bench above a half sheet */
+  core: Rect | null = null;
+  instead: V | null = null;
+  whole(a: Rect = this.room ?? this.area(false)) {
+    const { s, x, y } = this.goal(),
+      r = this.home,
+      q = this.instead;
+    if (q && Math.abs(q.s / s - 1) < 0.01 && Math.abs(q.x - x) < 3 && Math.abs(q.y - y) < 3) return true;
+    return x + r.x * s > a.x - 6 && y + r.y * s > a.y - 6 && x + (r.x + r.w) * s < a.x + a.w + 6 && y + (r.y + r.h) * s < a.y + a.h + 6;
+  }
+  /**
+   * The clear part of the screen changed. A bench that was in view as a whole stays so; of a closer view
+   * the middle stays in the middle, at the same scale, so that closing the page brings it back.
+   */
+  surround() {
+    // the guide's card comes and goes over a phone's bench without moving it
+    const a = this.area(false),
+      o = this.room;
+    this.room = a;
+    if (!o || [a.x - o.x, a.y - o.y, a.w - o.w, a.h - o.h].every((d) => Math.abs(d) < 1)) return;
+    if (this.whole(o)) {
+      const half = this.core && document.querySelector("aside[data-low]");
+      const to = this.target(half ? this.core! : this.home);
+      this.instead = half ? to : null;
+      return this.animateTo(to);
+    }
+    const { s, x, y } = this.goal();
+    this.animateTo(this.inside({ s, x: x + a.x + a.w / 2 - o.x - o.w / 2, y: y + a.y + a.h / 2 - o.y - o.h / 2 }));
+  }
+  follow(at: string[], focus: number, zoom: boolean) {
+    const rects = at.map((q): Rect | null => {
+      const r = this.inner?.querySelector(q)?.getBoundingClientRect();
+      if (!r?.width) return null;
+      const [x, y] = this.toWorld(r.left, r.top);
+      return { x, y, w: r.width / this.v.s, h: r.height / this.v.s };
+    });
+    const f = rects[focus] ?? rects.find(Boolean);
+    if (!f) return;
+    const a = this.area(false);
+    this.room = a;
+    const mid = (r: Rect, s: number) => this.animateTo(this.inside({ s, x: a.x + a.w / 2 - (r.x + r.w / 2) * s, y: a.y + a.h / 2 - (r.y + r.h / 2) * s }));
+    if (!zoom) {
+      const { s, x, y } = this.goal();
+      const [px, py] = [x + (f.x + f.w / 2) * s, y + (f.y + f.h / 2) * s];
+      if (px < a.x || px > a.x + a.w || py < a.y || py > a.y + a.h) mid(f, s);
+      return;
+    }
+    // the line that names the picked socket stands over the lower edge
+    a.h = Math.max(60, a.h - 56);
+    const all = rects.filter((r): r is Rect => !!r);
+    const x0 = Math.min(...all.map((r) => r.x)),
+      y0 = Math.min(...all.map((r) => r.y)),
+      box = { x: x0, y: y0, w: Math.max(...all.map((r) => r.x + r.w)) - x0, h: Math.max(...all.map((r) => r.y + r.h)) - y0 };
+    const need = FINGER / Math.min(f.w, f.h);
+    const fit = Math.min((a.w - 40) / box.w, (a.h - 40) / box.h);
+    if (fit >= need) mid(box, Math.min(fit, Math.max(need * 1.1, 3.2)));
+    else mid(f, need * 1.1);
+  }
   animateTo(to: V, ms = 320) {
     this.stop();
+    this.aim = to;
     const from = { ...this.v };
     const t0 = performance.now();
     const step = () => {
@@ -292,7 +388,10 @@ class ViewCtl {
   }
 
   /* ---- fingers / mouse ---- */
+  /** where the finger really went down: the browser moves a tap's click to what it takes for the target */
+  touch: { x: number; y: number } | null = null;
   down(e: PtrEvent) {
+    this.touch = e.pointerType === "touch" ? { x: e.clientX, y: e.clientY } : null;
     if (e.pointerType === "mouse" && e.button !== 0) return;
     this.stop();
     // a new touch sequence: forget any finger whose lift we never heard of
@@ -502,11 +601,13 @@ class ViewCtl {
       } else s.attachLead(l, G.from);
     }
   }
-  /** the Inspect tool: a tap reads what it lands on instead of wiring it */
+  /** in the Inside View a tap on a part shows its values; with Inspect on it also reads sockets and cords instead of wiring them */
   tapInspect(e: { target: EventTarget | null; clientX: number; clientY: number }) {
     const t = e.target as Element | null;
     const s = useBench.getState();
-    if (!useUi.getState().inspect || s.pending || s.heldLead || s.placing || t?.closest?.("[data-del],[data-knob],[data-wheel]")) return false;
+    const u = useUi.getState();
+    if (!u.inspect && (u.insight || u.flow || u.schematic)) return this.tapPart(e);
+    if (!u.inspect || s.pending || s.heldLead || s.placing || t?.closest?.("[data-del],[data-knob],[data-wheel]")) return false;
     // the instruments' own buttons keep working
     const own = t?.closest?.("[data-hit]");
     if (own && !own.matches("[data-jack],[data-wire],[data-lead],[data-part]")) return false;
@@ -518,6 +619,48 @@ class ViewCtl {
     else if (at) useLive.getState().select(at);
     else useLive.getState().select(null);
     sfx("tick");
+    return true;
+  }
+  /** a part of the board, or one of the student's own (which is also picked up for its tools); sockets and cords stay for wiring */
+  tapPart(e: { target: EventTarget | null; clientX: number; clientY: number }) {
+    const t = e.target as Element | null;
+    const s = useBench.getState();
+    if (s.pending || s.heldLead || s.placing || t?.closest?.("[data-del],[data-knob],[data-wheel],[data-jack],[data-wire],[data-lead]")) return false;
+    const own = t?.closest?.("[data-hit]");
+    if (own && !own.matches("[data-part]")) return false;
+    const p = this.toWorld(e.clientX, e.clientY);
+    if (!own && this.nearest(p, this.snapR(true))) return false;
+    const at = benchPick.at?.(p, clamp(22 / this.v.s, 4, 14));
+    if (at?.kind !== "part") return false;
+    useLive.getState().select(at);
+    if (own) return false;
+    sfx("tick");
+    return true;
+  }
+  /** a finger between several sockets: the student says which one was meant */
+  tapChoose(e: { target: EventTarget | null; detail: number }) {
+    if (!this.touch || !e.detail) return false;
+    const t = e.target as Element | null;
+    if (!t?.closest || t.closest("[data-del]")) return false;
+    const s = useBench.getState();
+    const carrying = !!(s.pending || s.heldLead || s.placing);
+    if (!t.closest("[data-jack]") && t.closest("[data-hit]") && !(carrying && t.closest("[data-lead],[data-wire]"))) return false;
+    const p = this.toWorld(this.touch.x, this.touch.y);
+    const list = this.loadJacks()
+      .map((j) => ({ id: j.id, d: Math.hypot(j.p[0] - p[0], j.p[1] - p[1]) * this.v.s }))
+      .sort((a, b) => a.d - b.d);
+    if (!list.length || list[0].d > this.snapR() * this.v.s) return false;
+    // sockets that the board itself joins are one and the same point
+    const ids: string[] = [];
+    for (const { id, d } of list) if (d - list[0].d < DOUBT && id !== s.pending && !s.placing?.pins.includes(id) && !ids.some((x) => boardJoins(x, id))) ids.push(id);
+    if (!ids.length) return false;
+    const { x, y } = this.touch,
+      t0 = performance.now();
+    if (ids.length > 1) useUi.setState({ choose: { x, y, ids: ids.slice(0, 8), again: () => performance.now() - t0 < 2 * DOUBLE_MS && this.doubleTap(x, y) } });
+    else {
+      s.clickJack(ids[0]);
+      sfx("plug");
+    }
     return true;
   }
   /** a tap near a socket (or on a plug / cord end already in it) lands in that socket */
@@ -613,7 +756,7 @@ class ViewCtl {
     clearTimeout(this.wheelT);
     this.wheelT = setTimeout(() => this.settle(), 250);
   }
-  /** the window changed size: keep what was in the middle of the screen in the middle */
+  /** the window changed size: a bench in view as a whole stays so, else what was in the middle of the screen stays there */
   resize() {
     this.jacks = null;
     this.measure();
@@ -621,6 +764,13 @@ class ViewCtl {
     const o = this.lastSize;
     this.lastSize = { w, h };
     if (!o.w || (o.w === w && o.h === h)) return;
+    const whole = this.whole();
+    this.room = this.area(false);
+    if (whole) {
+      this.stop();
+      this.instead = null;
+      return this.set(this.target(this.home));
+    }
     const V = this.v;
     const wx = (o.w / 2 - V.x) / V.s,
       wy = (o.h / 2 - V.y) / V.s;
@@ -635,13 +785,14 @@ class ViewCtl {
  * Taps go straight through to the sockets, knobs and instruments; a tap that turned into a
  * drag is swallowed.
  */
-export function Viewport({ world, home, children, overlay }: { world: { W: number; H: number }; home: Rect; children: ReactNode; overlay?: ReactNode }) {
+export function Viewport({ world, home, core, children, overlay }: { world: { W: number; H: number }; home: Rect; core: Rect; children: ReactNode; overlay?: ReactNode }) {
   const { t } = useT();
   const box = useRef<HTMLDivElement>(null);
   const inner = useRef<HTMLDivElement>(null);
   const [ctl] = useState(() => new ViewCtl());
   ctl.world = world;
   ctl.home = home;
+  ctl.core = core;
   const [api] = useState<ViewApi>(() => ({
     frame: (r, animate = true, clearOfCard = false) => {
       besideCard = clearOfCard;
@@ -656,6 +807,12 @@ export function Viewport({ world, home, children, overlay }: { world: { W: numbe
     scale: () => ctl.v.s,
     get: () => ({ ...ctl.v }),
     goto: (v) => ctl.animateTo(ctl.inside(v)),
+    whole: () => ctl.whole(),
+    surround: () => ctl.surround(),
+    follow: (at, focus, zoom) => {
+      besideCard = false;
+      ctl.follow(at, focus, zoom);
+    },
     toScreen: ([x, y]) => {
       const { left, top } = ctl.origin();
       return [left + ctl.v.x + x * ctl.v.s, top + ctl.v.y + y * ctl.v.s];
@@ -685,6 +842,7 @@ export function Viewport({ world, home, children, overlay }: { world: { W: numbe
     ctl.measure();
     ctl.lastSize = ctl.size();
     ctl.stop();
+    ctl.room = ctl.area(false);
     ctl.set(ctl.target(ctl.home));
     ctl.sharpS = ctl.v.s;
   }, [ctl, home.x, home.y, home.w, home.h, world.W, world.H]);
@@ -741,7 +899,7 @@ export function Viewport({ world, home, children, overlay }: { world: { W: numbe
         onPointerCancel={(e) => ctl.up(e, true)}
         onPointerLeave={() => usePointer.getState().set(null)}
         onClickCapture={(e) => {
-          if (ctl.swallow || ctl.tapInspect(e) || ctl.tapSnap(e)) {
+          if (ctl.swallow || ctl.tapInspect(e) || ctl.tapChoose(e) || ctl.tapSnap(e)) {
             e.stopPropagation();
             e.preventDefault();
           }

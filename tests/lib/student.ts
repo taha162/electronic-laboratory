@@ -42,8 +42,8 @@ export const knob = (id: string, v: number) => (st().setKnob(id, v), settle());
 const base = (f: LiveReading | undefined) => f?.value ?? null;
 export function read(name: string): LiveReading {
   // the range switch of the panel meter, and the volts per division, as the signal needs them
-  if (name === "KL-21001") {
-    const fine = Math.abs(useSim.getState().readings.dvm.v) < 9.9 ? 1 : 0;
+  if (name === "DC VOLTAGE") {
+    const fine = Math.abs(useSim.getState().readings.dvm.v) < 9.995 ? 1 : 0;
     if ((st().knobs["dvm.rng"] ?? 0) !== fine) knob("dvm.rng", fine);
   }
   const ch = name.startsWith("CH1") ? 0 : name.startsWith("CH2") ? 1 : null;
@@ -90,8 +90,12 @@ const exact = {
   dmm: () => useSim.getState().readings.dmm.value,
   dmm2: () => useSim.getState().readings.dmm2.value,
 };
+/** a suite can look at the bench each time a reading is about to be written down */
+let onWrite: ((ex: string, table: string, r: number, c: number, x: LiveReading) => void) | null = null;
+export const watchWrites = (f: typeof onWrite) => void (onWrite = f);
 /** write a reading into a cell the way the table's buttons do */
 export function write(ex: string, table: string, r: number, c: number, x: LiveReading) {
+  onWrite?.(ex, table, r, c, x);
   const text = toCell(x, unitOf(table, c));
   if (text === null) throw new Error(`${x.name} (${x.unit}) does not belong in ${table} column ${c}`);
   st().setCell(ex, table, r, c, text, sourceOf(x, unitOf(table, c)));
@@ -107,7 +111,7 @@ function dvmAt(red: string, black: string): LiveReading {
   const wires = st().wires;
   useBench.setState({ wires: wires.map((w) => (w.a === "tr:dvm.v" ? { ...w, b: red } : w.a === "tr:dvm.com" ? { ...w, b: black } : w)) });
   settle();
-  const r = read("KL-21001");
+  const r = read("DC VOLTAGE");
   useBench.setState({ wires });
   settle();
   return r;
@@ -139,7 +143,7 @@ export const LABS: Record<string, (m: LabMode) => void> = {
       open(ex, i, m, {}, FINE);
       rows(ex, t).forEach((x, r) => {
         if (!turn(id, exact.dvm, Number(x))) return void unreached.push(`${t} ${x}`);
-        write(ex, t, r, 0, read("KL-21001"));
+        write(ex, t, r, 0, read("DC VOLTAGE"));
         write(ex, t, r, 1, read("DMM 1"));
       });
     };
@@ -154,7 +158,7 @@ export const LABS: Record<string, (m: LabMode) => void> = {
       if (!turn("adj.v", exact.dmm2, Number(x))) return void unreached.push(`t14 ${x}`);
       write(ex, "t14", r, 0, read("DMM 2"));
       write(ex, "t14", r, 1, read("DMM 1"));
-      write(ex, "t14", r, 2, read("KL-21001"));
+      write(ex, "t14", r, 2, read("DC VOLTAGE"));
     });
   },
   ex2(m) {
@@ -210,7 +214,7 @@ export const LABS: Record<string, (m: LabMode) => void> = {
         else if (!turn("vr2", exact.dmm, want)) return void unreached.push(`${t} ${x}`);
         write("ex4", t, r, 0, read("DMM 1"));
         write("ex4", t, r, 1, read("mA meter"));
-        write("ex4", t, r, 2, read("KL-21001"));
+        write("ex4", t, r, 2, read("DC VOLTAGE"));
         write("ex4", t, r, 5, read("DMM 2"));
         const [b, e] = t === "t41" ? ["m:a.q2b", "m:a.q2e"] : ["m:a.q1b", "m:a.q1e"];
         if (r && want !== null) write("ex4", t, r, 3, dvmAt("m:a.s7", "tr:ps.gnd"));
@@ -240,7 +244,7 @@ export const LABS: Record<string, (m: LabMode) => void> = {
       open("ex5", i as number, m, {}, { ...kn, "fg.amp": 0 });
       write("ex5", "t51", r as number, 0, read("DMM 2"));
       write("ex5", "t51", r as number, 1, read("DMM 1"));
-      write("ex5", "t51", r as number, 3, read("KL-21001"));
+      write("ex5", "t51", r as number, 3, read("DC VOLTAGE"));
       write("ex5", "t51", r as number, 4, dvmAt("m:a.qb", "m:a.qe"));
       calc("ex5", "t51", r as number, 2);
       const q = (r as number) / 2;
@@ -278,13 +282,13 @@ export const LABS: Record<string, (m: LabMode) => void> = {
     open("ex6", 1, m, {}, FINE);
     write("ex6", "t62", 0, 1, read("DMM 1"));
     write("ex6", "t62", 0, 2, read("DMM 2"));
-    write("ex6", "t62", 0, 3, read("KL-21001"));
+    write("ex6", "t62", 0, 3, read("DC VOLTAGE"));
     write("ex6", "t62", 0, 0, dvmAt("m:c.qb", "m:c.qe"));
     const w = st().wires.filter((x) => x.a !== "tr:ps.p5");
     open("ex6", 1, m, { wires: w });
     write("ex6", "t62", 1, 1, read("DMM 1"));
     write("ex6", "t62", 1, 2, read("DMM 2"));
-    write("ex6", "t62", 1, 3, read("KL-21001"));
+    write("ex6", "t62", 1, 3, read("DC VOLTAGE"));
     write("ex6", "t62", 1, 0, dvmAt("m:c.qb", "m:c.qe"));
     for (const [i, r] of [[2, 2], [3, 3]]) {
       open("ex6", i, m);
