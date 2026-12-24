@@ -1,6 +1,6 @@
 # Design decisions
 
-State: **24 December 2026. No direction is approved. The production interface has not been changed.**
+State: **24 December 2026. The four directions below were turned down by the owner (D7). A fifth, Waterline, was made at his request from two concepts of the first round and waits for his decision. The production interface has not been changed.**
 
 The four prototypes live outside this repository, on the owner's private review page "ElecLab: four ways around your bench". They were built from commit `9008c30`.
 
@@ -32,6 +32,25 @@ Predictions, looking inside, what if, faults. No points, streaks, mascots or tim
 
 ### D6. The approval comes before the production work
 Nothing of this enters `src/` until the owner names a direction or a combination.
+
+### D7. Two worlds, one line: Waterline
+**Asked for by the owner on 24 December 2026**, who judged the four directions of D3 a failure: merge *Bench* (the coloured ground, large letters, things one can touch) and *Sea Level* (the sea is 0 V, voltages are heights) of the first round, with the equipment unchanged (D1), and with a new look, experience and transitions.
+
+One rule carries the whole design: **above the line is dry, below it is water.**
+
+| Step | Picture | What the line does |
+| --- | --- | --- |
+| Choose | a sea with eight coloured islands, on each one real component | everything is sea |
+| Predict | the horizon; the student sets a flag on a pole that stands in the water | it is 0 V of the pole |
+| Wire | the real bench on the ground colour of the experiment | the edge of the text, and the measure of progress |
+| Measure | the water rises over the bench, the bench tilts, the voltages rise as columns out of its own sockets | it is the surface, 0 V |
+| Understand | the camera sinks to the horizon and the landscape is the graph | it is the axis of the graph |
+| Report | the sheet comes up out of the water | |
+
+*The bench in the relief is the bench itself*, not a picture of it: the same live drawing is tilted by the camera, and the columns are drawn over it. The displays go on working. The board's print shows through clear shallow water where the circuit is; the rest lies in deep water, so attention goes where it is needed.
+*Moving between dry and flooded* is one gesture: pull the edge of the water up or down. It can be stopped half way and let go.
+*Checked:* the source of the lab in the prototype is identical to `9008c30`, and the nine printed fronts are the same. The half-wave, full-wave and bridge-with-capacitor circuits were wired, measured and reported by hand by scripts, on phone and computer, in Arabic and English; three fault missions were solved in it; no automatic accessibility finding at four sizes.
+*Open:* tried in Chrome only and without a graphics card, so how smooth it is on students' phones is not known. A device without WebGL gets the same steps, flat. Only Experiment 3 is complete, and Experiment 1 has its diode test.
 
 ## How the known problems are answered
 
@@ -97,4 +116,4 @@ In Chrome only, by scripts that touch the screen as a finger would, and by looki
 
 ## Next step
 
-The owner names one direction, or one with parts from others. Then, in this order: a list of every function of the present lab with its place in the new interface; Experiment 3 in production behind a switch; a trial with students; the other experiments.
+The owner approves Waterline, or says what to change in it. Then, in this order: a list of every function of the present lab with its place in the new interface; Experiment 3 in production behind a switch; a trial with students; the other experiments.

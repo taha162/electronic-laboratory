@@ -1,6 +1,6 @@
 # Visual system
 
-What is common to every direction, then the four directions themselves. No direction has been chosen. After the decision the chosen section becomes the system and the others stay as a record.
+What is common to every direction, then Waterline, which waits for approval, then the four earlier directions, which were turned down and stay as a record (see design-decisions.md, D7).
 
 ## Fixed: the equipment
 
@@ -36,6 +36,25 @@ The page and Case shift these two traces to fit their ground but keep them apart
 **Motion.** About a quarter of a second for a change of state. The bench moves with the lab's own camera. The AC period runs 300 times slower than 50 Hz, and only when asked. With "reduce motion" everything arrives at once.
 
 **Report.** Black on white paper in all directions and both themes, because it is printed.
+
+## Waterline
+
+*Two fields and one line. The ground of the experiment above, the sea below.*
+
+| | Light | Dark |
+| --- | --- | --- |
+| Sea | `#0c6577`, shallow `#48b9ba` | `#082b38`, shallow `#17697c` |
+| Text on the sea | `#ffffff`, second `#cfecec` | `#ffffff`, second `#a5ccd1` |
+| Text on the ground | `#0b2228` | `#fdf6e4` |
+| Main button, "here" | `#ffce3d` | `#ffce3d` |
+
+Ground, one for each experiment: diodes `#f2674b`, clippers `#b3bf3a`, rectifiers `#ebb02b`, transistor `#e8dcc3`, amplifiers `#e97f9b`, switch `#ef8b3e`, FET `#a893d8`, RC and RL `#8fc7e8`. In the dark they are mixed with a warm black.
+
+Height colours: blue below the surface, cream at 0 V, then orange to deep red. The height says the same without the colour.
+
+Type: Kufam for Arabic and Archivo, a little wide, for Latin headings; Readex Pro for text in both scripts.
+
+Motion: one camera for everything, 1.2 to 2.7 seconds for a change of step, and each change can be interrupted. With "reduce motion" there are cuts and one still instant.
 
 ## Closer
 
