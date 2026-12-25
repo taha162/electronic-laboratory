@@ -32,6 +32,10 @@ interface UiState {
   follow: { at: string[]; focus: number; zoom: boolean; t: number } | null;
   /** how much of a phone's screen the open page takes: all of it, the lower half, or (an experiment while wiring) one strip */
   sheet: "strip" | "half" | "full";
+  /** the half of the stage at the bench that the student asked for; null = wiring until everything is in place, then measuring */
+  half: "wire" | "measure" | null;
+  /** what has just been finished: a circuit, or the whole experiment; its page lies over everything */
+  done: { exp: string; circuit: string | null } | null;
   /** the page of experiments shows their list, also while one of them is open */
   expList: boolean;
   /** a tap that could have meant several sockets: the student says which */
@@ -69,6 +73,8 @@ export const useUi = create<UiState>((set) => ({
   mark: null,
   follow: null,
   sheet: "full",
+  half: null,
+  done: null,
   expList: false,
   choose: null,
   partsOpen: true,

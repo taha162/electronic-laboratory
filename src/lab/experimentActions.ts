@@ -102,6 +102,31 @@ export function applyStep(module: string, step: StepDef, keep = false) {
   useBench.getState().applySnapshot({ ...patch, power: true, damaged: [], fuses: [] }, s);
 }
 
+/** one line of a step's list put in place by the app; whatever else is on the bench stays as it is */
+export function applyLine(step: StepDef, line: { id: string; kind: string; pair?: [string, string] }) {
+  const s = useBench.getState();
+  const patch: Partial<ReturnType<typeof useBench.getState>> = {};
+  const [, key, at] = line.id.split("/");
+  if (line.kind === "wire") {
+    const [a, b] = line.pair!;
+    const w = step.wires?.find((q) => q[0] === a && q[1] === b);
+    patch.wires = [...s.wires, { id: newId("w"), a, b, color: w?.[2] ?? "red", kind: w?.[3] ?? "wire", by: "app" }];
+  } else if (line.kind === "lead") patch.leads = { ...s.leads, [key]: at };
+  else if (line.id.startsWith("wrong/")) patch.wires = s.wires.filter((w) => w.id !== key);
+  else if (line.kind === "part") {
+    const part = stepParts(step)[Number(key)];
+    patch.customParts = [...(s.customParts as CustomPart[]).filter((p) => p.id !== part.id && p.pins.join() !== part.pins.join()), part];
+  } else if (line.kind === "mode") {
+    if (key === "dmm") patch.dmmMode = step.dmmMode;
+    else patch.dmm2Mode = step.dmm2Mode;
+  } else if (line.kind === "knob") {
+    const no = refusal(s, { k: "knob", id: key });
+    if (no) return s.notify(no[s.lang]);
+    patch.knobs = { ...s.knobs, [key]: key === "dvm.rng" ? ((s.knobs[key] ?? 0) > 0.5 ? 0 : 1) : step.knobs![key] };
+  } else return;
+  s.applySnapshot(patch, s);
+}
+
 /** the loose parts of a step as bench parts */
 export function stepParts(step: StepDef): CustomPart[] {
   return (step.parts ?? []).map((p, k) => ({ id: `S${k + 1}`, kind: p.kind, value: p.value, model: p.model, text: p.text, label: p.text, pins: p.pins, gpins: p.pins }));

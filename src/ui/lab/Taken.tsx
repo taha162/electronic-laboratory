@@ -31,7 +31,7 @@ export function Taken({ circuit, work }: { circuit: ReturnType<typeof circuitsOf
   const each = list.map((x) => shownIn(x.setup.snap));
   const by = each.every((x) => x === "all") ? "all" : each.some(Boolean) ? "some" : null;
   return (
-    <details className="fold mt-5 border-y border-[var(--color-edge)] text-[.8125rem]" data-taken onToggle={(e) => setOpen(e.currentTarget.open)}>
+    <details className="tile fold px-4 text-[.875rem]" data-taken onToggle={(e) => setOpen(e.currentTarget.open)}>
       <summary>
         <span>
           {w("taken")}

@@ -8,7 +8,7 @@ import { useUi } from "./uiState";
 import { applyStep, boardJoins as joined } from "@/lab/experimentActions";
 import { effectiveStep, EXPERIMENTS } from "@/lab/experiments";
 import { enterLab, useTour } from "./tourStore";
-import { TopBar } from "./TopBar";
+import { Foot, TopBar } from "./TopBar";
 import { Dock } from "./Dock";
 import { HoverTip, Readings, Toast } from "./Hud";
 import { ScopePanel } from "./ScopePanel";
@@ -16,7 +16,6 @@ import { PartsPanel } from "./PartsPanel";
 import { HelpPanel } from "./HelpPanel";
 import { KnobSheet } from "./KnobSheet";
 import { IntroScreen } from "./IntroScreen";
-import { GeneratorChip } from "./GeneratorChip";
 import { Alerts } from "./Alerts";
 import { AnalysisDock } from "./AnalysisDock";
 import { circuitVersion } from "@/lab/circuitVersion";
@@ -28,10 +27,12 @@ import { followTheme } from "./theme";
 import { followTextSize } from "./textSize";
 import { startOffline, useOffline } from "./offline";
 import { useLoad } from "./loadProgress";
+import { useFull } from "./places";
 import { installAudioUnlock } from "@/audio/audio";
 
 // fetched when the bench is ready, so that it neither delays the first page nor its own first opening
 const InstrumentsPanel = part(() => import("./InstrumentsPanel").then((m) => m.InstrumentsPanel), "panel");
+const Home = part(() => import("./Home").then((m) => m.Home), "panel");
 const ExperimentPanel = part(() => import("./ExperimentPanel").then((m) => m.ExperimentPanel), "panel");
 const SavesPanel = part(() => import("./SavesPanel").then((m) => m.SavesPanel), "panel");
 const HuntPanel = part(() => import("./HuntPanel").then((m) => m.HuntPanel), "panel");
@@ -51,7 +52,7 @@ const LabScene = part(() => import("@/bench2d/Bench2D").then((m) => m.default), 
 function ReviewBar() {
   const { t } = useT();
   return (
-    <div role="status" data-reviewing className="glass sheet-in absolute inset-x-2 top-[calc(var(--top-h,4.4rem)+0.2rem)] z-10 mx-auto flex max-w-xl flex-wrap items-center justify-between gap-2 rounded-2xl px-3 py-1.5 text-[.78125rem]">
+    <div role="status" data-reviewing className="glass sheet-in absolute inset-x-2 top-[calc(var(--top-h)+var(--read-h,0px)+0.2rem)] z-[16] mx-auto flex max-w-xl flex-wrap items-center justify-between gap-2 rounded-2xl px-3 py-1.5 text-[.78125rem]">
       <span className="min-w-0 flex-1">{t("reviewing")}</span>
       <button
         className="btn btn-primary min-h-11"
@@ -76,6 +77,8 @@ export default function AppShell() {
   const guide = useUi((s) => s.guide);
   const marked = useUi((s) => !!s.mark?.sels.length);
   const tour = useTour();
+  /** a page has the whole screen: the bench and its tools rest behind it */
+  const full = useFull();
   const [hydrated, setHydrated] = useState(false);
   const [intro, setIntro] = useState(true);
   /** the first page is a dialog: nothing behind it can be reached until it is left */
@@ -122,28 +125,39 @@ export default function AppShell() {
     // automation / debugging handle
     const w = window as unknown as { __lab?: Record<string, unknown> };
     w.__lab = { ...(w.__lab ?? {}), bench: useBench, ui: useUi, sim: useSim, live: useLive, heat: useHeat, applyStep, effectiveStep, EXPERIMENTS, circuit: () => circuitVersion(useBench.getState()), joined };
-    const later = setTimeout(() => void Promise.all([ExperimentPanel, SavesPanel, InstrumentsPanel, HuntPanel, MicroPanel, DesignPanel, GuideCard, ...(CLOUD || useBench.getState().task ? [AccountPanel, TaskPanel] : []), ...(CLOUD ? [SharePanel] : [])].map((p) => p.get())).catch(() => {}), 1500);
-    return () => ((left = true), clearTimeout(later), unfollow());
+    const later = setTimeout(() => void Promise.all([Home, ExperimentPanel, SavesPanel, InstrumentsPanel, HuntPanel, MicroPanel, DesignPanel, GuideCard, ...(CLOUD || useBench.getState().task ? [AccountPanel, TaskPanel] : []), ...(CLOUD ? [SharePanel] : [])].map((p) => p.get())).catch(() => {}), 1500);
+    // the day of the newest seal stands beside the name
+    let unseal = () => {};
+    const seals = setTimeout(() => void import("./progress").then((m) => left || (unseal = m.watchSeals())).catch(() => {}), 1200);
+    return () => ((left = true), clearTimeout(later), clearTimeout(seals), unseal(), unfollow());
   }, []);
   return (
     <main className="fixed inset-0 select-none">
       <div className="contents" inert={behind === true}>
-        <div className="absolute inset-0">{hydrated && <LabScene />}</div>
+        {/* the bench is never unmounted: behind a page it only goes out of sight and out of reach */}
+        <div className={`absolute inset-0 ${full ? "invisible" : ""}`} inert={!!full}>
+          {hydrated && <LabScene />}
+        </div>
         {hydrated && (
           <>
+            {!full && (
+              <>
+                <Readings />
+                <AnalysisDock />
+                <Alerts />
+                <Dock />
+                <HoverTip />
+                <KnobSheet />
+                <JackChooser />
+              </>
+            )}
             <TopBar />
-            <Readings />
-            <GeneratorChip />
-            <AnalysisDock />
-            <Alerts />
-            <Dock />
-            <HoverTip />
-            <KnobSheet />
+            <Foot />
             <Toast />
-            <JackChooser />
-            {guide && <GuideCard />}
+            {guide && !full && <GuideCard />}
             {tour.on && <TourCard />}
             {marked && <Spotlight />}
+            {panel === "home" && <Home />}
             {panel === "experiment" && <ExperimentPanel />}
             {panel === "scope" && <ScopePanel />}
             {panel === "saves" && <SavesPanel />}

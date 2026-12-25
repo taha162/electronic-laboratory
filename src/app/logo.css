@@ -77,8 +77,10 @@
 [data-charge="full"] .m-jar {
   animation: jar-take 0.42s both;
 }
-[data-charge="full"] .m-halo,
 [data-charge="full"] .m-warm {
+  animation: jar-on 0.5s both;
+}
+[data-charge="full"] .m-halo {
   animation:
     jar-on 0.5s both,
     jar-breathe 3.2s 0.5s ease-in-out infinite;

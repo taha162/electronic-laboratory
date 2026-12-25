@@ -1,9 +1,7 @@
 import { useId } from "react";
 import { JAR, SPARK } from "./Logo";
+import { sealDate } from "./sealed";
 import { RING } from "./sealRing";
-
-/** day, month, year as they are written on the seal */
-export const sealDate = (at: number) => ((d) => `${String(d.getDate()).padStart(2, "0")}.${String(d.getMonth() + 1).padStart(2, "0")}.${d.getFullYear()}`)(new Date(at));
 
 const INK = "#17181d",
   PAPER = "#fff6e8";

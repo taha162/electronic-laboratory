@@ -9,6 +9,7 @@ import { LEG_NAMES, LEG_TAGS } from "@/lab/partGeometry";
 import { Schematic } from "./Schematic";
 import { openDesign } from "./design/open";
 import { useT } from "./i18n";
+import { Grip } from "./Panel";
 import { useUi } from "./uiState";
 import { usePhone } from "./usePhone";
 
@@ -87,11 +88,11 @@ export function PartsPanel() {
     return (
       <button
         className={`glass pointer-events-auto absolute z-20 flex items-center gap-2 rounded-full py-2 pe-4 ps-3 text-[.8125rem] font-semibold sheet-in ${
-          phone ? "bottom-[calc(8.4rem+var(--dock-x,0px)+env(safe-area-inset-bottom))] start-2" : "start-3 top-[4.6rem]"
+          phone ? "bottom-[calc(var(--dock-h)+0.5rem)] start-3" : "end-[calc(var(--tools-w,0px)+0.75rem)] top-[calc(var(--top-h)+var(--read-h,0px)+0.4rem)]"
         }`}
         onClick={() => setOpen(true)}
       >
-        <span className="grid h-7 w-7 place-items-center rounded-full bg-[var(--color-accent)] text-white">
+        <span className="grid h-7 w-7 place-items-center rounded-full bg-inv text-on-inv">
           <Icon name="part" size={17} />
         </span>
         {t("parts")}
@@ -110,14 +111,14 @@ export function PartsPanel() {
 
   return (
     <aside
-      className={`glass pointer-events-auto absolute z-20 flex flex-col sheet-in ${
+      className={`pointer-events-auto absolute z-20 flex flex-col ${
         phone
-          ? "inset-x-0 bottom-0 max-h-[62vh] rounded-t-[1.4rem] pb-[max(0.75rem,env(safe-area-inset-bottom))]"
-          : "start-3 top-[calc(var(--read-h,0px)+4.6rem)] max-h-[calc(100vh-11rem)] w-[19rem] rounded-[1.25rem]"
+          ? "sheet dip sheet-up inset-x-0 bottom-0 max-h-[62vh] pb-[max(0.75rem,env(safe-area-inset-bottom))]"
+          : "glass sheet sheet-in end-[calc(var(--tools-w,0px)+0.75rem)] top-[calc(var(--top-h)+var(--read-h,0px)+0.4rem)] max-h-[calc(100vh-11rem)] w-[19rem] rounded-[2rem]"
       }`}
     >
-      {phone && <div className="mx-auto mt-2 h-1 w-10 rounded-full bg-[var(--color-edge)]" />}
-      <header className="flex items-center justify-between gap-2 px-4 pb-2 pt-3">
+      {phone && <Grip down={() => setOpen(false)} />}
+      <header className={`flex items-center justify-between gap-2 px-4 pb-2 ${phone ? "pt-7" : "pt-3"}`}>
         <div>
           <h2 className="silk">{t("parts")}</h2>
           <p className="mt-0.5 text-[.6875rem] text-[var(--color-mute)]">{t("partsHint")}</p>
@@ -192,9 +193,9 @@ function PlacingBar({ placing }: { placing: Placing }) {
   const leg = order[k] ?? 0;
   return (
     <div
-      className={`pointer-events-none absolute inset-x-0 z-30 flex justify-center px-2 ${phone ? "top-[calc(3.9rem+var(--top-x,0px))]" : "top-[4.6rem]"}`}
+      className={`pointer-events-none absolute inset-x-0 z-30 flex justify-center px-2 top-[calc(var(--top-h)+var(--read-h,0px)+0.3rem)]`}
     >
-      <div className="glass pointer-events-auto flex max-w-full items-center gap-3 rounded-2xl py-2 pe-2 ps-3 sheet-in">
+      <div className="glass pointer-events-auto flex max-w-full items-center gap-3 rounded-[1.6rem] py-2 pe-2 ps-3 sheet-in">
         <span className="grid h-10 w-12 shrink-0 place-items-center rounded-xl bg-[var(--color-wash)]">
           <Schematic fig={symbolOf(placing.kind)} className={isTransistor(placing.kind) ? "h-8" : "h-5"} />
         </span>

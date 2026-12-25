@@ -1,10 +1,16 @@
 @import "tailwindcss";
+@import "./logo.css";
 
 @theme {
-  --color-lcd: #14181b;
   --color-lamp: #2fbf71;
   --font-sans: var(--font-readex), system-ui, sans-serif;
   --font-mono: var(--font-plex-mono), ui-monospace, "SF Mono", Menlo, monospace;
+  /* everything is round */
+  --radius-md: 0.7rem;
+  --radius-lg: 0.95rem;
+  --radius-xl: 1.2rem;
+  --radius-2xl: 1.6rem;
+  --radius-3xl: 2.2rem;
 }
 /* declared here so that Tailwind knows the names (bg-card, text-ok-ink ...); the values follow below */
 @theme inline {
@@ -27,42 +33,65 @@
 
 /*
  * The two presentations. `.lit` keeps the light one whatever the theme: the bench and its labels are
- * a real thing under the lab's lamps, and a report is a sheet of paper.
+ * a real thing under the lab's lamps, and the pastel cards keep their dark lettering.
  */
 :root,
 .lit {
   color-scheme: light;
-  /* light chrome that sits on the bench like paper; the readouts are dark instrument displays */
-  --color-panel: #ffffff;
-  --color-edge: rgb(23 32 42 / 0.12);
-  --color-ink: #141b24;
-  --color-mute: #596372;
-  --color-wash: #f2f3f1;
-  --color-accent: #1f63e0;
+  /* frosted sheets on a warm light ground; ink pills for what is pressed or on; orange for the one next thing */
+  --ground: #efeeec;
+  --color-panel: #fbfaf8;
+  --color-edge: rgb(22 23 29 / 0.11);
+  --color-ink: #16171d;
+  --color-mute: #5f606a;
+  --color-wash: #f1efec;
+  --color-accent: #ff6b1e;
   --color-ok: #138a4a;
   --color-bad: #c73023;
+  --rim: rgb(255 255 255 / 0.95);
   --card: #ffffff;
   --raised: #ffffff;
-  --wash2: #e6e8e4;
-  --ink2: #3d4650;
-  --inv: #141b24;
+  --wash2: #e6e3de;
+  --ink2: #3b3c45;
+  --inv: #16171d;
   --on-inv: #ffffff;
-  --accent-ink: #1a56c4;
+  --accent-ink: #ad3c00;
   --ok-ink: #0d6b39;
   --bad-ink: #a92a1e;
   --danger: #a92a1e;
   --warn: #f0a020;
   --warn-ink: #8a4a00;
-  --warn-wash: #fff3dc;
+  --warn-wash: #fff1d6;
   --hot: #c2500f;
   --lead: #c81e1e;
+  /* the light that falls into the corners of every page */
+  --glow-mint: rgb(203 236 220 / 0.85);
+  --glow-sky: rgb(214 222 252 / 0.9);
+  --glow-peach: rgb(255 219 194 / 0.85);
+  /* thin words beside the bold ones */
+  --thin: #7a7b84;
+  /* the track of a slide, and the bar of places at the foot of a phone */
+  --track: #8f9095;
+  --foot: #55565e;
+  /* the orange that carries white lettering */
+  --cta-a: #f0620f;
+  --cta-b: #e4520a;
+  /* cards: one colour for each experiment */
+  --c-coral: #fbcfc5;
+  --c-mint: #c6eadd;
+  --c-yellow: #fce2a6;
+  --c-blue: #cfdcfb;
+  --c-pink: #facfdf;
+  --c-lime: #e0edbe;
+  --c-lavender: #dad3f7;
+  --c-sky: #c9e6f1;
   /* the table under the instruments, and the page behind the start screen */
-  --table-a: #f1f0ec;
-  --table-b: #dedcd6;
-  --table-c: #cfccc5;
+  --table-a: #f6f5f3;
+  --table-b: #e8e6e2;
+  --table-c: #dcd9d4;
   /* technical drawings and plots */
   --paper: #ffffff;
-  --paper-dot: #e3e7ec;
+  --paper-dot: #e7e6e3;
   --draw: #1a1f27;
   --draw-faint: #b4bbc5;
   --draw-note: #59626f;
@@ -88,8 +117,8 @@
   --v-mag-lo: #a98fdc;
   --v-mag-hi: #541aa0;
   --i-flow: #c2410c;
-  --s1: #257de0;
-  --s2: #e8641c;
+  --s1: #e4590c;
+  --s2: #2f6fe0;
   --r1: #0a2c5c;
   --r2: #0e3d7e;
   --r3: #15509f;
@@ -98,29 +127,35 @@
   --r6: #4a94e8;
   --r7: #6fabef;
   --r8: #8fbef4;
-  --grid: #e7e9ed;
-  --axis: #aeb5bf;
-  --shadow: 20 30 40;
+  --grid: #ecebe8;
+  --axis: #b4b3b0;
+  --shadow: 58 48 40;
   --swatch-rim: rgb(0 0 0 / 0.25);
+  /* the readouts: the meters' own channel colours, dark enough to be read on white */
+  --lcd-dvm: #c02a10;
+  --lcd-1: #806300;
+  --lcd-2: #0a6489;
 }
-/* the lab in the evening: graphite sheets, light drawing ink, the same instruments */
+/* the lab in the evening: warm graphite sheets, light drawing ink, the same instruments */
 [data-theme="dark"] {
   color-scheme: dark;
-  --color-panel: #1b2026;
-  --color-edge: rgb(222 232 245 / 0.15);
-  --color-ink: #e9edf1;
-  --color-mute: #a4afbb;
-  --color-wash: #2a3139;
-  --color-accent: #2c6ae0;
+  --ground: #1b1a1c;
+  --color-panel: #242326;
+  --color-edge: rgb(255 248 240 / 0.14);
+  --color-ink: #f2f0ed;
+  --color-mute: #b0adb0;
+  --color-wash: #313034;
+  --color-accent: #ff7a33;
   --color-ok: #2fae6b;
   --color-bad: #ff8375;
-  --card: #232930;
-  --raised: #3a434d;
-  --wash2: #374049;
-  --ink2: #c6ced7;
-  --inv: #e9edf1;
-  --on-inv: #14191f;
-  --accent-ink: #8db6ff;
+  --rim: rgb(255 250 245 / 0.1);
+  --card: #2c2b2f;
+  --raised: #434147;
+  --wash2: #3f3d43;
+  --ink2: #cfccca;
+  --inv: #f4f2ef;
+  --on-inv: #17181d;
+  --accent-ink: #ffab7c;
   --ok-ink: #74d9a5;
   --bad-ink: #ffa196;
   --danger: #b8372a;
@@ -129,15 +164,21 @@
   --warn-wash: #3d321f;
   --hot: #ff9a5c;
   --lead: #ff6b60;
-  --table-a: #30353b;
-  --table-b: #22262b;
-  --table-c: #181b1f;
-  --paper: #1f252c;
-  --paper-dot: #343c46;
-  --draw: #e3e8ed;
-  --draw-faint: #57616d;
-  --draw-note: #a9b3bf;
-  --draw-lead: #9aa6b4;
+  --glow-mint: rgb(58 96 82 / 0.34);
+  --glow-sky: rgb(64 72 118 / 0.4);
+  --glow-peach: rgb(112 66 40 / 0.36);
+  --thin: #a19ea2;
+  --track: #5c5a60;
+  --foot: #3b393f;
+  --table-a: #35333a;
+  --table-b: #262429;
+  --table-c: #1a191c;
+  --paper: #232226;
+  --paper-dot: #3b393f;
+  --draw: #e9e6e3;
+  --draw-faint: #605d66;
+  --draw-note: #b1adb2;
+  --draw-lead: #a19da6;
   --draw-ch1: #f7e98a;
   --draw-ch1-bg: #453d12;
   --draw-ch2: #9fe0f7;
@@ -159,8 +200,8 @@
   --v-mag-lo: #a494c9;
   --v-mag-hi: #c08bff;
   --i-flow: #ff9450;
-  --s1: #4a8fe8;
-  --s2: #e8743c;
+  --s1: #f0702c;
+  --s2: #4f8cf0;
   --r1: #cfe2fb;
   --r2: #b0d0f8;
   --r3: #92bdf4;
@@ -169,10 +210,23 @@
   --r6: #4a86d6;
   --r7: #4078c4;
   --r8: #3a6cb0;
-  --grid: #343d47;
-  --axis: #6b7683;
+  --grid: #3a383d;
+  --axis: #736f77;
   --shadow: 0 0 0;
   --swatch-rim: rgb(255 255 255 / 0.4);
+  --lcd-dvm: #ff8a70;
+  --lcd-1: #f0d84a;
+  --lcd-2: #6fd0f2;
+}
+/* the one movement of the interface: it leaves at once and arrives softly. Three lengths, no others */
+:root {
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --quick: 0.14s;
+  --std: 0.32s;
+  --slow: 0.56s;
+  /* what stands around the bench says here how much it takes (TopBar, Dock, Panel, Strip, Foot) */
+  --top-h: 4.8rem;
+  --dock-h: 0.75rem;
 }
 
 html,
@@ -180,7 +234,7 @@ body {
   height: 100%;
   margin: 0;
   overflow: hidden;
-  background: var(--table-b);
+  background: var(--ground);
   color: var(--color-ink);
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
@@ -190,90 +244,413 @@ body {
   -webkit-tap-highlight-color: transparent;
   -webkit-text-size-adjust: 100%;
 }
+/* the thin first word of a heading; the bold one after it is what it is about */
+.thin {
+  font-weight: 300;
+  color: var(--thin);
+}
+.duo {
+  font-weight: 700;
+  line-height: 1.22;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+.duo > i {
+  font-style: normal;
+  font-weight: 300;
+  color: var(--thin);
+}
 
-/* a floating sheet: opaque (no backdrop blur, which phones redraw on every frame) */
-/* a menu that hangs on its button */
+/* a floating sheet: frosted by its colour, not by a blur, which phones would redraw on every frame */
 .popover {
-  padding: 0.4rem;
-  border-radius: 1rem;
+  padding: 0.5rem;
+  border-radius: 1.6rem;
 }
 .glass,
 .popover {
-  background: var(--color-panel);
+  background-color: var(--color-panel);
   color: var(--color-ink);
-  border: 1px solid var(--color-edge);
+  border: 1.5px solid var(--rim);
   box-shadow:
-    0 1px 1px rgb(var(--shadow) / 0.05),
-    0 4px 10px rgb(var(--shadow) / 0.08),
-    0 16px 36px -12px rgb(var(--shadow) / 0.2);
+    0 1px 2px rgb(var(--shadow) / 0.05),
+    0 10px 28px -8px rgb(var(--shadow) / 0.16),
+    0 28px 60px -28px rgb(var(--shadow) / 0.28);
+}
+.popover {
+  animation: pop-in 0.22s var(--ease) both;
+  transform-origin: 50% 0;
+}
+/* light in the corners: a page or a sheet of its own */
+.ground {
+  background-color: var(--ground);
+  background-image:
+    radial-gradient(60% 42% at 0% 0%, var(--glow-mint), transparent),
+    radial-gradient(62% 46% at 100% 0%, var(--glow-sky), transparent),
+    radial-gradient(70% 40% at 82% 104%, var(--glow-peach), transparent);
+}
+[dir="rtl"] .ground {
+  background-image:
+    radial-gradient(60% 42% at 0% 0%, var(--glow-mint), transparent),
+    radial-gradient(62% 46% at 100% 0%, var(--glow-sky), transparent),
+    radial-gradient(70% 40% at 82% 104%, var(--glow-peach), transparent);
+}
+.sheet {
+  background-color: var(--color-panel);
+  background-image:
+    radial-gradient(70% 16rem at 100% 0, var(--glow-sky), transparent),
+    radial-gradient(80% 18rem at 0 100%, var(--glow-peach), transparent);
 }
 
-/* sheets and drawers ease in instead of popping */
+/* ---------- how things arrive ---------- */
 @keyframes sheet-in {
   from {
     opacity: 0;
-    transform: translateY(6px) scale(0.985);
+    transform: translateY(14px) scale(0.985);
   }
-  to {
-    opacity: 1;
-    transform: none;
+}
+@keyframes pop-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.96);
+  }
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(22px);
+  }
+}
+@keyframes page-in {
+  from {
+    opacity: 0;
+    transform: translateX(var(--from, 26px));
   }
 }
 @keyframes coach-pulse {
   50% {
     box-shadow:
       0 0 0 2px rgba(255, 255, 255, 0.75),
-      0 0 4px rgba(255, 176, 0, 0.35);
+      0 0 4px rgba(255, 107, 30, 0.35);
   }
 }
 .coach-pulse {
   animation: coach-pulse 1.4s ease-in-out infinite;
 }
 .sheet-in {
-  animation: sheet-in 0.22s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  animation: sheet-in var(--std) var(--ease) both;
+}
+/* from below, as far as it is high at most; from the side where it stands */
+@keyframes sheet-up {
+  from {
+    transform: translateY(min(100%, 16rem));
+  }
+}
+.sheet-up {
+  animation: sheet-up 0.42s var(--ease) both;
+}
+@keyframes sheet-side {
+  from {
+    opacity: 0;
+    transform: translateX(var(--from, -26px));
+  }
+}
+.sheet-side {
+  animation: sheet-side 0.42s var(--ease) both;
+}
+[dir="rtl"] .sheet-side {
+  --from: 26px;
+}
+/* one after the other, all within half a second */
+.rise {
+  animation: rise var(--slow) var(--ease) both;
+  animation-delay: calc(min(var(--i, 0), 8) * 45ms);
+}
+.page-in {
+  animation: page-in 0.42s var(--ease) both;
+}
+[dir="rtl"] .page-in {
+  --from: -26px;
 }
 
+/* ---------- buttons ---------- */
 .btn {
   position: relative;
   display: inline-flex;
   align-items: center;
-  gap: 0.4rem;
-  min-height: 2.1rem;
-  border-radius: 0.6rem;
-  padding: 0.4rem 0.72rem;
+  gap: 0.45rem;
+  min-height: 2.35rem;
+  border-radius: 999px;
+  padding: 0.45rem 0.95rem;
   font-size: 0.8rem;
   font-weight: 500;
   line-height: 1;
   color: var(--color-ink);
-  background: var(--color-wash);
+  background-color: var(--card);
   border: 0;
+  box-shadow:
+    0 0 0 1px var(--color-edge),
+    0 2px 6px -3px rgb(var(--shadow) / 0.2);
   transition:
-    background-color 0.15s ease,
-    color 0.15s ease,
-    box-shadow 0.15s ease,
-    transform 0.1s ease;
+    background-color var(--quick) ease,
+    color var(--quick) ease,
+    box-shadow var(--quick) ease,
+    transform 0.24s var(--ease);
   white-space: nowrap;
   cursor: pointer;
 }
 .btn:hover {
-  background: var(--wash2);
+  background-color: var(--color-wash);
 }
 .btn:active {
-  transform: scale(0.96);
+  transform: scale(0.94);
+  transition-duration: 0.08s;
 }
-.btn[data-on="true"] {
-  background: var(--color-accent);
-  color: #fff;
-  box-shadow: 0 4px 12px -4px rgb(31 99 224 / 0.55);
+.btn[data-on="true"],
+.btn-primary {
+  background-color: var(--inv);
+  color: var(--on-inv);
+  box-shadow: 0 10px 20px -12px rgb(var(--shadow) / 0.7);
 }
 .btn-primary {
-  background: var(--color-accent);
-  color: #fff;
   font-weight: 600;
-  box-shadow: 0 6px 16px -6px rgb(31 99 224 / 0.6);
 }
+.btn[data-on="true"]:hover,
 .btn-primary:hover {
-  background: #1a56c4;
+  background-color: color-mix(in srgb, var(--inv) 86%, var(--color-accent));
+}
+/* the one next thing of a page: large white letters on orange */
+.cta {
+  position: relative;
+  display: flex;
+  min-height: 3.6rem;
+  align-items: center;
+  justify-content: center;
+  gap: 0.7rem;
+  padding: 0.6rem 1.6rem;
+  border-radius: 999px;
+  font-size: 1.1875rem;
+  font-weight: 700;
+  line-height: 1.15;
+  color: #fff;
+  background-color: var(--cta-b);
+  background-image: linear-gradient(180deg, var(--cta-a), var(--cta-b));
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.28),
+    0 18px 34px -16px rgb(228 82 10 / 0.75);
+  cursor: pointer;
+  transition:
+    transform 0.24s var(--ease),
+    box-shadow 0.24s var(--ease);
+}
+.cta svg {
+  transition: transform 0.24s var(--ease);
+}
+.cta:hover svg:last-child {
+  transform: translateX(-4px);
+}
+[dir="ltr"] .cta:hover svg:last-child {
+  transform: translateX(4px);
+}
+.cta:active {
+  transform: scale(0.97);
+}
+.cta[data-ink] {
+  color: var(--on-inv);
+  background: var(--inv);
+  box-shadow: 0 18px 34px -18px rgb(var(--shadow) / 0.8);
+}
+.cta:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+/* a round key: the way back, the menu, the tools over the bench */
+.round {
+  position: relative;
+  display: grid;
+  width: 3.25rem;
+  height: 3.25rem;
+  flex-shrink: 0;
+  place-items: center;
+  border-radius: 999px;
+  color: var(--color-ink);
+  background-color: var(--color-panel);
+  border: 1.5px solid var(--rim);
+  box-shadow: 0 8px 22px -10px rgb(var(--shadow) / 0.42);
+  cursor: pointer;
+  transition:
+    background-color var(--quick) ease,
+    color var(--quick) ease,
+    transform 0.24s var(--ease);
+}
+.round:hover {
+  background-color: var(--card);
+}
+.round:active {
+  transform: scale(0.9);
+}
+.round[data-on="true"] {
+  background-color: var(--inv);
+  color: var(--on-inv);
+}
+.round:disabled {
+  color: color-mix(in srgb, var(--color-mute) 65%, transparent);
+  cursor: default;
+}
+/* pills side by side, the chosen one in ink */
+.pills {
+  display: flex;
+  align-items: center;
+  gap: 0.15rem;
+  padding: 0.35rem;
+  border-radius: 999px;
+}
+.pills > button {
+  display: inline-flex;
+  min-height: 2.75rem;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  padding: 0.4rem 1.35rem;
+  border-radius: 999px;
+  font-size: 0.9375rem;
+  font-weight: 400;
+  white-space: nowrap;
+  color: var(--color-ink);
+  cursor: pointer;
+  transition:
+    background-color var(--std) var(--ease),
+    color var(--quick) ease,
+    transform 0.24s var(--ease);
+}
+.pills > button:hover {
+  background-color: var(--color-wash);
+}
+.pills > button:active {
+  transform: scale(0.96);
+}
+.pills > :is([data-on="true"], [aria-current]) {
+  background-color: var(--inv);
+  color: var(--on-inv);
+  font-weight: 600;
+}
+
+/*
+ * A slide: drag the white key to the other end, or simply press it. The key is as wide as its words;
+ * --x is how far it has been drawn.
+ */
+.slide {
+  position: relative;
+  display: flex;
+  width: 100%;
+  min-height: 4rem;
+  align-items: center;
+  padding: 0.35rem;
+  border-radius: 999px;
+  background-color: var(--track);
+  box-shadow:
+    inset 0 2px 6px rgb(0 0 0 / 0.14),
+    0 0 0 1.5px rgb(255 255 255 / 0.25);
+  cursor: pointer;
+  touch-action: pan-y;
+  overflow: hidden;
+}
+.slide-key {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  min-height: 3.3rem;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.4rem 1.6rem;
+  border-radius: 999px;
+  background-color: #fff;
+  color: #16171d;
+  font-size: 1.0625rem;
+  font-weight: 600;
+  white-space: nowrap;
+  box-shadow: 0 6px 16px -6px rgb(0 0 0 / 0.4);
+  transform: translateX(var(--x, 0px));
+}
+.slide:not([data-held]) .slide-key {
+  transition: transform 0.42s var(--ease);
+}
+.slide-way {
+  display: flex;
+  flex: 1;
+  justify-content: center;
+  color: #fff;
+}
+.slide-way > svg {
+  margin-inline: -0.2rem;
+  animation: way 1.8s ease-in-out infinite;
+  animation-delay: calc(var(--n) * 0.18s);
+}
+@keyframes way {
+  0%,
+  100% {
+    opacity: 0.35;
+  }
+  40% {
+    opacity: 1;
+  }
+}
+.slide-end {
+  display: grid;
+  width: 5.4rem;
+  min-height: 3.3rem;
+  flex-shrink: 0;
+  place-items: center;
+  border-radius: 999px;
+  color: #fff;
+  background-color: rgb(255 255 255 / 0.2);
+}
+.slide:disabled,
+.slide[aria-disabled="true"] {
+  cursor: default;
+}
+.slide:disabled .slide-key {
+  opacity: 0.6;
+}
+.slide[data-small] {
+  min-height: 3.4rem;
+}
+.slide[data-small] :is(.slide-key, .slide-end) {
+  min-height: 2.75rem;
+}
+
+/* a sheet that rises over the lower part of a phone's screen; its handle sits in a dip of the edge */
+.dip {
+  --dip: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 220 26' preserveAspectRatio='none'%3E%3Cpath d='M0 0C46 0 56 25 110 25S174 0 220 0Z'/%3E%3C/svg%3E") 50% 0 / 13.5rem 1.6rem no-repeat;
+  border-radius: 2rem 2rem 0 0;
+  -webkit-mask:
+    var(--dip),
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    var(--dip),
+    linear-gradient(#000 0 0);
+  mask-composite: exclude;
+}
+.handle {
+  display: block;
+  width: 3.4rem;
+  height: 0.34rem;
+  border-radius: 99px;
+  background: #fff;
+  box-shadow: 0 1px 5px rgb(0 0 0 / 0.35);
+}
+/* the place to take hold of a sheet: as large as a finger, the line in it is the sign */
+.grip {
+  position: absolute;
+  inset: 0 25% auto;
+  z-index: 2;
+  display: flex;
+  height: 2.75rem;
+  align-items: flex-start;
+  justify-content: center;
+  padding-top: 0.55rem;
+  touch-action: none;
+  cursor: grab;
 }
 
 /* the parts drawer: a tile per part, chips for its value */
@@ -284,30 +661,30 @@ body {
   gap: 0.3rem;
   min-width: 0;
   padding: 0.55rem 0.35rem 0.5rem;
-  border-radius: 0.9rem;
+  border-radius: 1.2rem;
   background: var(--color-wash);
   border: 1.5px solid transparent;
   color: var(--color-ink);
   cursor: pointer;
   transition:
-    border-color 0.15s ease,
-    background-color 0.15s ease,
-    transform 0.1s ease;
+    border-color var(--quick) ease,
+    background-color var(--quick) ease,
+    transform 0.24s var(--ease);
 }
 .part-tile:hover {
   background: var(--wash2);
 }
 .part-tile:active {
-  transform: scale(0.96);
+  transform: scale(0.95);
 }
 .part-tile[data-on="true"] {
   background: var(--card);
   border-color: var(--color-accent);
-  box-shadow: 0 4px 14px -6px rgb(31 99 224 / 0.45);
+  box-shadow: 0 10px 22px -12px rgb(255 107 30 / 0.6);
 }
 .value-chip {
   flex-shrink: 0;
-  padding: 0.38rem 0.7rem;
+  padding: 0.38rem 0.8rem;
   border-radius: 999px;
   font-family: var(--font-mono);
   font-size: 0.75rem;
@@ -316,8 +693,8 @@ body {
   color: var(--color-ink);
   cursor: pointer;
   transition:
-    background-color 0.15s ease,
-    color 0.15s ease;
+    background-color var(--quick) ease,
+    color var(--quick) ease;
 }
 .value-chip[data-on="true"] {
   background: var(--inv);
@@ -342,17 +719,17 @@ body {
   color: var(--ok-ink);
 }
 .leg-dot[data-state="now"] {
-  background: var(--color-accent);
-  color: #fff;
+  background: var(--inv);
+  color: var(--on-inv);
   animation: leg-pulse 1.4s ease-in-out infinite;
 }
 @keyframes leg-pulse {
   0%,
   100% {
-    box-shadow: 0 0 0 0 rgb(31 99 224 / 0.45);
+    box-shadow: 0 0 0 0 rgb(255 107 30 / 0.55);
   }
   50% {
-    box-shadow: 0 0 0 5px rgb(31 99 224 / 0);
+    box-shadow: 0 0 0 5px rgb(255 107 30 / 0);
   }
 }
 .btn:disabled {
@@ -366,7 +743,7 @@ summary:focus-visible,
 a:focus-visible,
 [tabindex]:focus-visible,
 input:focus-visible {
-  outline: 2px solid var(--accent-ink);
+  outline: 2.5px solid var(--accent-ink);
   outline-offset: 2px;
 }
 /* the bench is one stop for the Tab key */
@@ -378,35 +755,37 @@ input:focus-visible {
   background: rgb(12 16 22 / 0.16);
 }
 .btn-ghost:not([data-on="true"]) {
-  background: transparent;
+  background-color: transparent;
+  box-shadow: none;
 }
 .btn-ghost:not([data-on="true"]):hover {
-  background: var(--color-wash);
+  background-color: var(--color-wash);
 }
-/* phone keys: icon above a short caption, no plate until pressed */
+/* keys with their word: icon above a short caption, no plate until it is on */
 .key-cap {
   flex-direction: column;
   justify-content: center;
-  gap: 0.2rem;
+  gap: 0.3rem;
   min-height: 2.75rem;
   min-width: min(3rem, 12.3vw);
-  padding: 0.3rem min(0.4rem, 1.7vw);
+  padding: 0.35rem min(0.4rem, 1.7vw);
   font-size: 0.6875rem;
-  color: var(--ink2);
-  background: transparent;
+  color: var(--color-ink);
+  border-radius: 1.4rem;
 }
-.key-cap[data-on="true"] {
-  background: color-mix(in srgb, var(--color-accent) 14%, transparent);
-  color: var(--accent-ink);
+.key-cap:not([data-on="true"]) {
+  background-color: transparent;
+  box-shadow: none;
 }
 .btn.slim {
-  min-height: 1.9rem;
-  padding-inline: 0.65rem;
+  min-height: 2rem;
+  padding-inline: 0.8rem;
   font-size: 0.75rem;
 }
 .icon-btn {
   justify-content: center;
-  padding: 0.3rem 0.4rem;
+  padding: 0.3rem 0.5rem;
+  min-width: 2.35rem;
 }
 /* fingers: every control is at least 44 px high and wide */
 @media (pointer: coarse) {
@@ -445,20 +824,18 @@ input:focus-visible {
   font-size: 0.95rem;
   font-weight: 700;
 }
-/* instrument readout */
+/* what an instrument shows at this moment: dark figures on a frosted pill */
 .lcd {
-  background: var(--color-lcd);
-  color: #e9ece6;
-  border: 1px solid #000;
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.06),
-    0 4px 14px rgb(var(--shadow) / 0.2);
+  background-color: var(--color-panel);
+  color: var(--color-ink);
+  border: 1.5px solid var(--rim);
+  box-shadow: 0 8px 22px -12px rgb(var(--shadow) / 0.4);
 }
 .chip {
   font-family: var(--font-mono);
   font-size: 0.72rem;
-  padding: 0.25rem 0.5rem;
-  border-radius: 0.4rem;
+  padding: 0.25rem 0.6rem;
+  border-radius: 999px;
   background: var(--color-wash);
   border: 1px solid var(--color-edge);
 }
@@ -478,46 +855,14 @@ textarea {
   line-height: 1.6;
   user-select: text;
 }
-/* the stages of an experiment: seven equal tabs on every width */
-.stage {
-  position: relative;
-  display: flex;
-  min-width: 44px;
-  min-height: 44px;
-  flex: 1 1 auto;
-  align-items: center;
-  justify-content: center;
-  padding-inline: 0.12rem;
-  font-size: 0.74rem;
-  font-weight: 500;
-  color: var(--color-mute);
-  cursor: pointer;
-}
-.stage[aria-current="step"] {
-  color: var(--accent-ink);
-  font-weight: 700;
-}
-.stage[aria-current="step"]::after {
-  content: "";
-  position: absolute;
-  inset-inline: 0.35rem;
-  bottom: -1px;
-  height: 3px;
-  border-radius: 3px 3px 0 0;
-  background: var(--accent-ink);
-}
-.stage:focus-visible {
-  outline: 2px solid var(--accent-ink);
-  outline-offset: -3px;
-}
 .task {
   display: flex;
   width: 100%;
-  min-height: 34px;
+  min-height: 38px;
   align-items: flex-start;
-  gap: 0.55rem;
-  padding: 0.4rem 0.4rem;
-  border-radius: 0.6rem;
+  gap: 0.65rem;
+  padding: 0.55rem 0.7rem;
+  border-radius: 1rem;
   text-align: start;
   line-height: 1.35;
   cursor: pointer;
@@ -535,8 +880,12 @@ textarea {
   color: var(--color-mute);
 }
 .task[aria-current="step"] {
-  background: color-mix(in srgb, var(--color-accent) 14%, transparent);
+  background: color-mix(in srgb, var(--color-accent) 13%, transparent);
   font-weight: 600;
+}
+.task[aria-current="step"] .tick {
+  border-color: var(--color-accent);
+  background: var(--color-accent);
 }
 .task:focus-visible {
   outline: 2px solid var(--accent-ink);
@@ -544,21 +893,22 @@ textarea {
 }
 .tick {
   display: grid;
-  width: 1.05rem;
-  height: 1.05rem;
+  width: 1.15rem;
+  height: 1.15rem;
   flex-shrink: 0;
   place-items: center;
   margin-top: 0.05rem;
   border: 1.5px solid var(--color-mute);
-  border-radius: 0.3rem;
+  border-radius: 99px;
 }
 .task[data-done] .tick {
   border-color: transparent;
+  background: transparent;
   color: var(--color-ok);
 }
 .sec {
-  margin: 1.1rem 0 0.4rem;
-  font-size: 0.82rem;
+  margin: 1.35rem 0 0.55rem;
+  font-size: 0.95rem;
   font-weight: 700;
 }
 summary {
@@ -618,8 +968,8 @@ textarea,
 select {
   background: var(--color-wash);
   border: 1px solid var(--color-edge);
-  border-radius: 0.55rem;
-  padding: 0.38rem 0.55rem;
+  border-radius: 0.95rem;
+  padding: 0.45rem 0.75rem;
   color: var(--color-ink);
   font-size: 0.8rem;
 }

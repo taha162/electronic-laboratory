@@ -300,12 +300,12 @@ export function AnalysisDock() {
     </>
   );
   const place = upright
-    ? `inset-x-2 bottom-[calc(7.3rem+var(--dock-x,0px)+env(safe-area-inset-bottom))] ${open ? (sel ? "h-[54dvh]" : "h-[46dvh]") : "max-h-[46dvh]"}`
+    ? `inset-x-2 bottom-[calc(var(--dock-h)+0.4rem)] ${open ? (sel ? "h-[54dvh]" : "h-[46dvh]") : "max-h-[46dvh]"}`
     : phone
       ? open
         ? "start-2 top-2 bottom-2 w-[52vw]"
-        : "start-2 top-[3.2rem] max-w-[60vw] max-h-[calc(100dvh-7.6rem)]"
-      : `start-3 top-[var(--top-h,4.4rem)] ${open ? "bottom-[calc(var(--dock-h,4rem)+0.8rem)] w-[min(44rem,46vw)] min-w-[21rem]" : `max-h-[calc(100dvh-10rem)] ${sel ? "w-[26rem]" : "max-w-[min(48rem,calc(100vw-13.5rem))]"}`}`;
+        : "start-2 top-[var(--top-h)] max-w-[60vw] max-h-[calc(100dvh-7.6rem)]"
+      : `end-[var(--tools-w,0.75rem)] top-[calc(var(--top-h)+0.25rem)] ${open ? "bottom-[calc(var(--dock-h)+0.1rem)] w-[min(42rem,44vw)] min-w-[21rem]" : `max-h-[calc(100dvh-10rem)] ${sel ? "w-[26rem]" : "max-w-[min(48rem,calc(100vw-13.5rem))]"}`}`;
   const tab = "btn shrink-0 border border-[var(--color-edge)] !px-2.5 !text-[.75rem]";
   const tabs = (
     <>
@@ -321,7 +321,7 @@ export function AnalysisDock() {
   );
   const inspector = sel && <Inspector an={an} path={path} />;
   return (
-    <section data-analysis-dock data-circuit={an ? circuitVersion(an.built.snap) : ""} aria-label={t("inside")} dir={dir} className={`glass pointer-events-auto absolute z-10 flex flex-col overflow-hidden rounded-[1.1rem] ${place}`}>
+    <section data-analysis-dock data-circuit={an ? circuitVersion(an.built.snap) : ""} aria-label={t("inside")} dir={dir} className={`glass sheet sheet-in pointer-events-auto absolute z-[13] flex flex-col overflow-hidden rounded-[2rem] ${place}`}>
       {upright || (open && !phone) ? (
         <>
           <div className="flex shrink-0 items-center p-1.5">

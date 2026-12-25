@@ -3,7 +3,6 @@
 import { create } from "zustand";
 import { useBench } from "@/store/bench";
 import { t } from "./i18n";
-import { useUi } from "./uiState";
 
 /** set once the tour was offered, taken or finished: it never opens by itself again */
 const SEEN = "mosul-elab-welcomed";
@@ -23,7 +22,7 @@ export function setWelcomed() {
   useTour.setState({ offer: false });
 }
 /**
- * "Enter the lab" was pressed: the list of experiments is the first thing in sight, with the tour offered in it on
+ * "Enter the lab" was pressed: the home page with the experiments is the first thing in sight, with the tour offered in it on
  * the very first visit only. A link, an assignment or a borrowed bench has already said where to go.
  */
 export function enterLab() {
@@ -33,8 +32,7 @@ export function enterLab() {
     useTour.setState({ offer: true });
   }
   if (s.panel !== "none" || s.stash || s.task) return;
-  useUi.setState({ expList: true });
-  s.setPanel("experiment");
+  s.setPanel("home");
 }
 export function startTour() {
   const s = useBench.getState();

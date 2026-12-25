@@ -5,6 +5,7 @@ import { useBench } from "@/store/bench";
 import { reducedMotion } from "@/lab/live";
 import { Icon } from "./icons";
 import { useT } from "./i18n";
+import { Face } from "./kit";
 import { usePhone } from "./usePhone";
 import { useUi } from "./uiState";
 
@@ -50,7 +51,7 @@ export function Spotlight() {
   return (
     <div ref={box} aria-hidden className="pointer-events-none fixed inset-0 z-[45] overflow-hidden" dir="ltr">
       {sels.split("|").map((q) => (
-        <div key={q} data-ring={q} className={`absolute left-0 top-0 rounded-2xl border-[3px] border-[#ffb000] shadow-[0_0_0_2px_rgba(255,255,255,0.75),0_0_18px_rgba(255,176,0,0.6)] ${reducedMotion() ? "" : "coach-pulse"}`} style={{ opacity: 0 }} />
+        <div key={q} data-ring={q} className={`absolute left-0 top-0 rounded-2xl border-[3px] border-[#ff6b1e] shadow-[0_0_0_2px_rgba(255,255,255,0.75),0_0_18px_rgba(255,107,30,0.55)] ${reducedMotion() ? "" : "coach-pulse"}`} style={{ opacity: 0 }} />
       ))}
     </div>
   );
@@ -92,15 +93,15 @@ export function CoachCard({ title, sub, name, onClose, closeLabel, stay, childre
       : `${scope ? "left-2" : "start-2"} bottom-2 !z-40 w-[min(20rem,40vw)] max-h-[60dvh]`
     : upright
     ? drawing || lift
-      ? `inset-x-2 ${lift ? "top-[calc(6.3rem+var(--top-x,0px))]" : "top-[calc(4.2rem+var(--top-x,0px))]"} max-h-[38dvh]`
-      : "inset-x-2 bottom-[calc(7.3rem+var(--dock-x,0px)+env(safe-area-inset-bottom))] max-h-[46dvh]"
+      ? `inset-x-2 ${lift ? "top-[calc(var(--top-h)+var(--read-h,0px))]" : "top-[calc(var(--top-h)+0.2rem)]"} max-h-[38dvh]`
+      : "inset-x-2 bottom-[calc(var(--dock-h)+0.4rem)] max-h-[46dvh]"
     : phone
-      ? `${drawing ? "start-[calc(52vw+0.9rem)]" : lift && dir === "rtl" ? "end-2" : "start-2"} bottom-[calc(4.3rem+var(--dock-x,0px))] w-[min(23rem,46vw)] max-h-[calc(100dvh-8.5rem)]`
-      : `${drawing ? "start-[calc(max(21rem,min(44rem,46vw))+1.4rem)]" : "start-3"} bottom-[calc(var(--dock-h,4rem)+2.7rem)] w-[23rem] max-h-[60dvh]`;
+      ? `${drawing ? "start-[calc(52vw+0.9rem)]" : lift && dir === "rtl" ? "end-2" : "start-2"} bottom-[calc(var(--dock-h)+0.4rem)] w-[min(23rem,46vw)] max-h-[calc(100dvh-8.5rem)]`
+      : `${drawing ? "end-[calc(var(--tools-w,0px)+max(21rem,min(42rem,44vw))+0.75rem)]" : "end-[calc(var(--tools-w,0px)+0.75rem)]"} bottom-[calc(var(--dock-h)+0.4rem)] w-[23rem] max-h-[60dvh]`;
   return (
-    <section ref={ref} data-coach={name} aria-label={title} dir={dir} className={`glass sheet-in pointer-events-auto absolute z-[26] flex flex-col rounded-2xl ${place} ${stay && !phone ? "!z-40" : ""} ${phone && panel && !stay && !strip ? "hidden" : ""}`}>
-      <header className="flex shrink-0 items-center gap-2 pe-1 ps-3.5 pt-1">
-        <Icon name="target" size={17} className="shrink-0 text-accent-ink" />
+    <section ref={ref} data-coach={name} aria-label={title} dir={dir} className={`glass sheet-in pointer-events-auto absolute z-[26] flex flex-col rounded-[1.8rem] ${place} ${stay && !phone ? "!z-40" : ""} ${phone && panel && !stay && !strip ? "hidden" : ""}`}>
+      <header className="flex shrink-0 items-center gap-2.5 pe-1.5 ps-3 pt-2">
+        <Face size={38} />
         <span className="min-w-0 flex-1 py-1">
           <span className="block text-[.84375rem] font-semibold leading-tight">{title}</span>
           {sub && <span className="block text-[.6875rem] leading-tight text-[var(--color-mute)]">{sub}</span>}

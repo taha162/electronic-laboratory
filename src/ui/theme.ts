@@ -5,7 +5,7 @@ import { THEME_KEY } from "./themeScript";
 /** the look of the interface; kept apart from the bench, so that changing it touches no work */
 export type ThemeChoice = "auto" | "light" | "dark";
 /** the browser's own bars take the colour of the table */
-const BAR = { light: "#dedcd6", dark: "#22262b" };
+const BAR = { light: "#efeeec", dark: "#1b1a1c" };
 
 const wanted = (c: ThemeChoice): "light" | "dark" => (c !== "auto" ? c : typeof matchMedia !== "undefined" && matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
 

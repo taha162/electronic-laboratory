@@ -21,8 +21,10 @@ interface Follow {
   /** the student is being led from line to line on the bench */
   on: boolean;
   reached: Set<string>;
+  /** how many lines of the open step are not in place yet */
+  left: number | null;
 }
-export const useFollow = create<Follow>(() => ({ key: "", picked: null, on: false, reached: new Set() }));
+export const useFollow = create<Follow>(() => ({ key: "", picked: null, on: false, reached: new Set(), left: null }));
 
 export interface List {
   tasks: Task[];
@@ -59,12 +61,15 @@ export function useChecklist(id: string, step: number): List {
   }, [key, eff, s.knobs]);
   const chosen = mine && f.picked ? tasks.findIndex((t) => t.id === f.picked) : -1;
   const at = chosen >= 0 ? chosen : tasks.findIndex((t) => !t.done);
-  return { tasks, at, left: tasks.filter((t) => !t.done).length, go: (i) => useFollow.setState({ key, picked: tasks[i]?.id ?? null, on: true }) };
+  const left = tasks.filter((t) => !t.done).length;
+  useEffect(() => useFollow.setState({ left }), [left]);
+  return { tasks, at, left, go: (i) => useFollow.setState({ key, picked: tasks[i]?.id ?? null, on: true }) };
 }
 
-/** rings on the place of the present line; on a phone the bench comes to it, large enough for a finger */
+/** marks on the place of the present line; while connecting (`lead`) and on a phone the bench comes to it, large enough for a finger */
 export function useFollowBench({ tasks, at }: List, lead: boolean) {
   const { phone } = usePhone();
+  const zoom = phone || lead;
   const guide = useUi((s) => s.guide);
   const on = useFollow((s) => s.on) || lead;
   const pending = useBench((s) => s.pending);
@@ -80,13 +85,13 @@ export function useFollowBench({ tasks, at }: List, lead: boolean) {
     was.current = t ? { id: t.id, done: t.done } : null;
     if (w && !w.done && t?.id === w.id && t.done) useFollow.setState({ picked: null });
     // everything is in place: the whole bench is what is needed now
-    if (w && at < 0 && phone && !guide) useUi.getState().view("seat");
-  }, [t?.id, t?.done, at, phone, guide]);
+    if (w && at < 0 && zoom && !guide) useUi.getState().view("seat");
+  }, [t?.id, t?.done, at, zoom, guide]);
   const where = t?.at.join("|") ?? "";
   useEffect(() => {
     if (guide) return;
     useUi.setState({ mark: t && where ? { sels: t.pair ? [] : where.split("|"), pair: t.pair ?? null, ghost: false } : null });
-    if (t && where) useUi.setState({ follow: { at: where.split("|"), focus, zoom: phone, t: Date.now() } });
-  }, [where, focus, guide, phone]);
+    if (t && where) useUi.setState({ follow: { at: where.split("|"), focus, zoom, t: Date.now() } });
+  }, [where, focus, guide, zoom]);
   useEffect(() => () => void (useUi.getState().guide || useUi.setState({ mark: null })), []);
 }

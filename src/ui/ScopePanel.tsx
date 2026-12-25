@@ -71,12 +71,12 @@ export function ScopePanel() {
   return (
     <aside
       aria-label={t("scopeTitle")}
-      className={`glass sheet-in pointer-events-auto absolute z-30 flex max-h-[calc(100dvh-5.2rem-var(--top-x,0px))] w-[min(46rem,calc(100vw-1.5rem))] flex-col rounded-2xl ${pos ? "" : "inset-x-0 top-[calc(4.4rem+var(--top-x,0px))] mx-auto"}`}
+      className={`glass sheet-in pointer-events-auto absolute z-30 flex max-h-[calc(100dvh-var(--top-h)-1rem)] w-[min(46rem,calc(100vw-1.5rem))] flex-col rounded-[2rem] ${pos ? "" : "inset-x-0 top-[calc(var(--top-h)+0.3rem)] mx-auto"}`}
       style={pos ? { left: pos.x, top: pos.y } : undefined}
       dir="ltr"
     >
       <header
-        className="flex shrink-0 cursor-move touch-none items-center justify-between border-b border-[var(--color-edge)] px-4 py-2"
+        className="flex shrink-0 cursor-move touch-none items-center justify-between ps-6 pe-3 pb-1 pt-3"
         onPointerDown={(e) => {
           const r = (e.currentTarget.parentElement as HTMLElement).getBoundingClientRect();
           drag.current = { dx: e.clientX - r.left, dy: e.clientY - r.top };
@@ -85,7 +85,7 @@ export function ScopePanel() {
         onPointerMove={(e) => drag.current && setPos({ x: Math.min(Math.max(e.clientX - drag.current.dx, 120 - e.currentTarget.offsetWidth), window.innerWidth - 120), y: Math.min(Math.max(e.clientY - drag.current.dy, 0), window.innerHeight - 60) })}
         onPointerUp={() => (drag.current = null)}
       >
-        <h2 className="text-sm font-semibold">{t("scopeTitle")}</h2>
+        <h2 className="text-[1.05rem] font-bold">{t("scopeTitle")}</h2>
         <button className="btn btn-ghost icon-btn" aria-label={t("close")} onClick={() => useBench.getState().setPanel("none")}>
           <Icon name="close" />
         </button>

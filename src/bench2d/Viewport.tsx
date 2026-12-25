@@ -38,6 +38,9 @@ export interface ViewApi {
   /** move the bench only if this point is under a bar or off the screen */
   reveal(p: P): void;
   zoom(f: number, p?: P): void;
+  /** the part of the bench that is seen from close by, at every move; null: more or less all of it */
+  watch(f: ((r: Rect | null) => void) | null): void;
+  center(p: P): void;
 }
 const ViewCtx = createContext<ViewApi | null>(null);
 export const useView = () => useContext(ViewCtx)!;
@@ -86,19 +89,19 @@ function bars() {
   // the bars grow with the size of the text
   const k = parseFloat(getComputedStyle(root).fontSize) / 16 || 1;
   const px = (k: string) => parseFloat(root.style.getPropertyValue(k)) || 0;
-  if (phone) return { top: (w > h ? 48 : 92) * k + px("--top-x"), bottom: (w > h ? 60 : 118) * k + px("--dock-x"), left: w > h ? 8 : 6, right: w > h ? 8 : 6 };
-  let top = Math.max(70, px("--top-h") + 8);
-  const bottom = Math.max(84, px("--dock-h") + 18);
-  // the readouts sit at the end side of wide screens (the left one in Arabic): in a column, or in a line beside an open page.
-  // The page is still easing in when it is measured, so its place is read from the layout, not from the screen
-  let end = w >= 768 ? 190 * k : 16;
+  // under the bar at the top stands the line of readouts, in one row or two
+  const line = document.querySelector("[data-readings]")?.getBoundingClientRect();
+  const top = Math.max(px("--top-h") + 8, line?.height ? line.bottom + 6 : 0);
+  const dock = document.querySelector("[data-dock]")?.getBoundingClientRect();
+  if (phone) return { top, bottom: dock ? h - dock.top + 6 : (w > h ? 60 : 68) * k, left: 6, right: 6 };
+  // the tools: a column at the end side (the left one in Arabic), or a bar below on an upright tablet
+  const column = !!dock && dock.height > dock.width;
+  const end = column ? dock.width + 32 : 14,
+    bottom = column || !dock ? 16 : h - dock.top + 10;
+  // an open page stands at the other side. It is still easing in when it is measured, so its place is read from the layout, not from the screen
   const side = document.querySelector<HTMLElement>("aside[data-side]");
-  if (side) {
-    end = (root.dir === "rtl" ? side.offsetLeft + side.offsetWidth : w - side.offsetLeft) + 12;
-    const line = document.querySelector("[data-readings]")?.getBoundingClientRect();
-    if (line?.height) top = Math.max(top, line.bottom + 8);
-  }
-  return root.dir === "rtl" ? { top, bottom, left: end, right: 16 } : { top, bottom, left: 16, right: end };
+  const start = side ? (root.dir === "rtl" ? w - side.offsetLeft : side.offsetLeft + side.offsetWidth) + 12 : 14;
+  return root.dir === "rtl" ? { top, bottom, left: end, right: start } : { top, bottom, left: start, right: end };
 }
 
 interface V {
@@ -258,10 +261,19 @@ class ViewCtl {
     this.raw = raw;
     this.apply();
   }
+  /** told of every move of the bench: the small map draws its frame by it */
+  seen: ((r: Rect | null) => void) | null = null;
   apply() {
     const el = this.inner;
     if (!el) return;
     const { s, x, y } = this.v;
+    // seen from close by, the edges of the screen step back
+    const a = this.room;
+    const near = !!a && s * Math.min(this.home.w, this.world.W) > a.w * 1.3 && s * Math.min(this.home.h, this.world.H) > a.h * 1.3;
+    this.box?.toggleAttribute("data-near", near);
+    if (this.seen) {
+      this.seen(near ? { x: (a.x - x) / s, y: (a.y - y) / s, w: a.w / s, h: a.h / s } : null);
+    }
     el.style.transform = `translate(${x}px, ${y}px) scale(${s})`;
     // the layer stays a GPU texture, so moving it costs nothing; once a zoom has settled it
     // is drawn again at the new scale so the print is sharp
@@ -355,6 +367,10 @@ class ViewCtl {
     const fit = Math.min((a.w - 40) / box.w, (a.h - 40) / box.h);
     if (fit >= need) mid(box, Math.min(fit, Math.max(need * 1.1, 3.2)));
     else mid(f, need * 1.1);
+    // the small map steps aside for what is meant
+    const m = this.box?.querySelector("[data-minimap]")?.getBoundingClientRect(),
+      { s, x, y } = this.goal();
+    this.box?.toggleAttribute("data-covered", !!m && all.some((r) => x + (r.x + r.w) * s > m.left - 24 && x + r.x * s < m.right + 24 && y + (r.y + r.h) * s > m.top - 24 && y + r.y * s < m.bottom + 24));
   }
   animateTo(to: V, ms = 320) {
     this.stop();
@@ -827,6 +843,15 @@ export function Viewport({ world, home, core, children, overlay }: { world: { W:
         dy = py < a.y + m ? a.y + m - py : py > a.y + a.h - m ? a.y + a.h - m - py : 0;
       if (dx || dy) ctl.animateTo(ctl.inside({ s, x: ctl.v.x + dx, y: ctl.v.y + dy }), 160);
     },
+    watch: (f) => {
+      ctl.seen = f;
+      ctl.apply();
+    },
+    center: (p) => {
+      const a = ctl.area(false),
+        { s } = ctl.goal();
+      ctl.animateTo(ctl.inside({ s, x: a.x + a.w / 2 - p[0] * s, y: a.y + a.h / 2 - p[1] * s }));
+    },
     zoom: (f, p) => {
       const a = ctl.area();
       const at = p ? [ctl.v.x + p[0] * ctl.v.s, ctl.v.y + p[1] * ctl.v.s] : [a.x + a.w / 2, a.y + a.h / 2];
@@ -917,6 +942,7 @@ export function Viewport({ world, home, core, children, overlay }: { world: { W:
         </div>
         {/* in the dark the white bench is dimmed a little, all of it alike, so nothing on it changes its colour against the rest */}
         <div aria-hidden className="bench-dim pointer-events-none absolute inset-0" />
+        <div aria-hidden className="bench-lens pointer-events-none absolute inset-0" />
         <p id="bench-how" className="sr-only">
           {t("benchHow")}
         </p>

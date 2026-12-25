@@ -1,7 +1,7 @@
 "use client";
 /**
  * Every place in the lab has an address after the #, so that Back returns to the place before and a copied link
- * opens the same step: #/experiments, #/ex1/fwd/2 (second step of a circuit), #/ex1/fwd/analyze, #/help.
+ * opens the same step: #/home, #/experiments, #/ex1/fwd/2 (second step of a circuit), #/ex1/fwd/analyze, #/help.
  * The links of the backend (#join=…, #bench=…) are read by the pages they belong to and never written here.
  */
 import { CLOUD } from "@/cloud/config";
@@ -11,7 +11,7 @@ import { useBench, type PanelId } from "@/store/bench";
 import { useTour } from "./tourStore";
 import { useUi } from "./uiState";
 
-const PAGES: Partial<Record<PanelId, string>> = { saves: "saved", help: "help", hunt: "fault-hunt", micro: "microscope", design: "design", dmm: "instruments", scope: "oscilloscope", account: "account", task: "assignment", share: "shared" };
+const PAGES: Partial<Record<PanelId, string>> = { home: "home", saves: "saved", help: "help", hunt: "fault-hunt", micro: "microscope", design: "design", dmm: "instruments", scope: "oscilloscope", account: "account", task: "assignment", share: "shared" };
 const st = useBench.getState;
 
 /** an experiment with the bench that belongs to it; a new one starts on its own board */

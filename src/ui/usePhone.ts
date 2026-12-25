@@ -38,17 +38,3 @@ export function usePhone() {
   }, [text]);
   return s;
 }
-
-/**
- * With larger text a phone's bar may need another row. What stands above or below it is placed for the usual number of
- * rows (2.95rem each) and moves on by the rest, which is told here to the page's root.
- */
-export function extraRows(el: HTMLElement, rows: number, name: "--top-x" | "--dock-x") {
-  const root = document.documentElement;
-  const ro = new ResizeObserver(() => {
-    const row = 2.95 * parseFloat(getComputedStyle(root).fontSize);
-    root.style.setProperty(name, `${Math.max(0, Math.round(el.offsetHeight / row) - rows) * row}px`);
-  });
-  ro.observe(el);
-  return () => (ro.disconnect(), void root.style.removeProperty(name));
-}

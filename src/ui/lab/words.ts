@@ -4,9 +4,10 @@ import { useBench } from "@/store/bench";
 /** words of the experiment workspace (loaded with it, not with the first page) */
 const W = {
   // stages
-  s_prepare: { en: "Prepare", ar: "حضّر" },
+  s_prepare: { en: "Predict", ar: "توقّع" },
   s_predict: { en: "Predict", ar: "توقّع" },
-  s_do: { en: "Do", ar: "نفّذ" },
+  s_do: { en: "Wire", ar: "وصّل" },
+  s_measure: { en: "Measure", ar: "قِس" },
   s_analyze: { en: "Analyze", ar: "حلّل" },
   s_explain: { en: "Explain", ar: "فسّر" },
   stages: { en: "Stages of the experiment", ar: "مراحل التجربة" },
@@ -19,6 +20,41 @@ const W = {
   allIn: { en: "All in place: open the table", ar: "كل شيء في مكانه، افتح الجدول" },
   circuitOf: { en: "Circuit {n} of {m}", ar: "الدائرة {n} من {m}" },
   stepOf: { en: "Step {n} of {m}", ar: "الخطوة {n} من {m}" },
+  lineOf: { en: "Connection {n} of {m}", ar: "الوصلة {n} من {m}" },
+  l_wire: { en: "Run a cord from A to B", ar: "صِل سلكًا من أ إلى ب" },
+  l_lead: { en: "Put lead A into socket B", ar: "ضع الطرف أ في المقبس ب" },
+  l_part: { en: "Place the part", ar: "ركّب القطعة" },
+  l_board: { en: "Insert the board", ar: "ركّب اللوحة" },
+  l_mode: { en: "Turn the selector", ar: "أدر مفتاح الملتيميتر" },
+  l_knob: { en: "Set the control", ar: "اضبط المفتاح" },
+  l_fix: { en: "Put this right first", ar: "أصلح هذا أولًا" },
+  layWire: { en: "Wire it for me", ar: "وصّلها لي" },
+  laySet: { en: "Set it for me", ar: "اضبطها لي" },
+  layPart: { en: "Place it for me", ar: "ركّبها لي" },
+  layFix: { en: "Take it out for me", ar: "أزله لي" },
+  now: { en: "Now", ar: "الآن" },
+  toMeasure: { en: "On to measuring", ar: "إلى القياس" },
+  toTable: { en: "Open the table", ar: "افتح الجدول" },
+  leftLines: { en: "Connections still open: {n}", ar: "وصلات لم تكتمل بعد: {n}" },
+  saveReading: { en: "Save the reading", ar: "احفظ القراءة" },
+  youSaid: { en: "You predicted", ar: "توقّعت" },
+  theoryShort: { en: "Theory", ar: "النظرية" },
+  notRead: { en: "not read yet", ar: "لم تُقرأ بعد" },
+  saved: { en: "saved", ar: "محفوظة" },
+  drawing: { en: "Drawing of the circuit", ar: "رسم الدائرة" },
+  more: { en: "More", ar: "المزيد" },
+  less: { en: "Less", ar: "أقل" },
+  expNo: { en: "Experiment {n}", ar: "التجربة {n}" },
+  a_match: { en: "Your readings match theory", ar: "قراءاتك تطابق النظرية" },
+  a_some: { en: "Some readings need another look", ar: "بعض القراءات يحتاج مراجعة" },
+  a_none: { en: "No readings recorded yet", ar: "لا قراءات مسجّلة بعد" },
+  a_have: { en: "Your readings and theory", ar: "قراءاتك مع النظرية" },
+  finishCircuit: { en: "Finish the circuit", ar: "اختم الدائرة" },
+  d_circuit: { en: "Complete: circuit {n} of {m}", ar: "اكتملت الدائرة {n} من {m}" },
+  d_exp: { en: "Complete: experiment {n}", ar: "اكتملت التجربة {n}" },
+  d_stay: { en: "Stay in this circuit", ar: "ابقَ في هذه الدائرة" },
+  d_sealed: { en: "Stamped on {d}", ar: "خُتمت في {d}" },
+  d_list: { en: "All experiments", ar: "كل التجارب" },
   toDo: { en: "To do", ar: "المطلوب" },
   allPlaced: { en: "Everything is in place", ar: "كل شيء في مكانه" },
   done: { en: "done", ar: "تم" },
@@ -30,6 +66,22 @@ const W = {
   saveIt: { en: "Save", ar: "احفظ" },
   savedIn: { en: "Saved in", ar: "حُفظت في" },
   cont: { en: "Continue where you stopped", ar: "تابع من حيث توقفت" },
+  contShort: { en: "Continue", ar: "تابع" },
+  begin: { en: "Start here", ar: "ابدأ من هنا" },
+  goOn: { en: "Continue", ar: "أكمل العمل" },
+  ofValues: { en: "{n} of {m} values", ar: "{n} من {m} قيمة" },
+  yourProgress: { en: "Your progress", ar: "تقدّمك" },
+  ofCircuits: { en: "of {n} circuits", ar: "من {n} دائرة" },
+  whatToday: { en: "What will you try today?", ar: "ماذا تجرّب اليوم؟" },
+  chooseYours: { en: "Choose your experiment", ar: "اختر تجربتك" },
+  f_all: { en: "All", ar: "الكل" },
+  f_begun: { en: "Begun", ar: "بدأتها" },
+  f_done: { en: "Complete", ar: "اكتملت" },
+  f_none: { en: "None here yet.", ar: "لا توجد هنا تجربة بعد." },
+  nOf: { en: "{n} of {m}", ar: "{n} من {m}" },
+  firstCircuit: { en: "First circuit", ar: "أول دائرة" },
+  startExp: { en: "Start experiment {n}", ar: "ابدأ التجربة {n}" },
+  goOnExp: { en: "Continue experiment {n}", ar: "أكمل التجربة {n}" },
   beyond: { en: "Beyond the experiments", ar: "خارج التجارب" },
   designSub: { en: "Say what you need: it is calculated, simulated and put on the bench", ar: "اذكر ما تحتاجه، فيُحسب ويُحاكى ويوضع على الطاولة" },
   free: { en: "Free bench", ar: "الطاولة الحرة" },
@@ -218,6 +270,16 @@ const W = {
 } as const;
 
 export type WKey = keyof typeof W;
+const COUNTED = {
+  circuit: ["circuit", "circuits", "دائرة واحدة", "دائرتان", "دوائر", "دائرة"],
+  link: ["connection", "connections", "وصلة واحدة", "وصلتان", "وصلات", "وصلة"],
+} as const;
+/** "5 circuits", with the Arabic dual and plural forms */
+export function counted(n: number, of: keyof typeof COUNTED, ar: boolean) {
+  const [one, many, a1, a2, few, lots] = COUNTED[of];
+  if (!ar) return `${n} ${n === 1 ? one : many}`;
+  return n === 1 ? a1 : n === 2 ? a2 : `${n} ${n % 100 >= 3 && n % 100 <= 10 ? few : lots}`;
+}
 export function useW() {
   const lang = useBench((s) => s.lang);
   return { lang, ar: lang === "ar", w: (k: WKey, v?: Record<string, string | number>) => Object.entries(v ?? {}).reduce((s: string, [a, b]) => s.replace(`{${a}}`, String(b)), W[k][lang]) };

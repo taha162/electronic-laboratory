@@ -22,8 +22,6 @@ export function Alerts() {
   const speed = useBench((s) => THERMAL_SPEED[s.labMode ?? "teach"]);
   const { h, label } = useHeat();
   const veil = useUi((s) => s.veil);
-  const panel = useBench((s) => s.panel !== "none");
-  const drawing = useUi((s) => s.schematic);
   const error = useSim((s) => s.error);
   const unsettled = useSim((s) => s.unsettled);
   // parts above their rating now, or still hot from before; burnt ones have their own line
@@ -33,9 +31,7 @@ export function Alerts() {
   return (
     // on a wide screen the lines stand in what an open panel (end) and the schematic (start) leave free
     <div
-      className={`pointer-events-none absolute inset-x-0 top-[calc(6.3rem+var(--top-x,0px)+var(--share-h,0px))] z-20 flex flex-col items-center gap-1.5 px-2 text-[.8125rem] md:top-[calc(var(--top-h,4.4rem)+var(--share-h,0px)+var(--read-h,0px))] md:text-sm [@media(max-height:519px)]:top-[calc(4.4rem+var(--share-h,0px))] [&>*]:pointer-events-auto ${
-        panel ? "md:end-[var(--side-w,0rem)]" : ""
-      } ${drawing ? `md:start-[calc(max(21rem,min(44rem,46vw))+0.9rem)] ${panel ? "" : "md:max-xl:top-[calc(var(--top-h,4.4rem)+11.2rem)]"}` : ""}`}
+      className="between pointer-events-none absolute top-[calc(var(--top-h)+var(--read-h,0px)+var(--share-h,0px)+0.35rem)] z-[15] flex flex-col items-center gap-1.5 px-2 text-[.8125rem] md:text-sm [&>*]:pointer-events-auto"
     >
       {error && (
         <div role="alert" className="glass flex max-w-[26rem] items-start gap-3 rounded-2xl !border-[var(--color-bad)]/50 px-4 py-3 text-xs">

@@ -10,6 +10,7 @@ import { meterName, reference, wrongCords } from "./guide";
 import type { ExperimentDef, StepDef } from "./experiments";
 import { getModule } from "./modules";
 import { buildCircuit } from "./netlist";
+import type { WireColor } from "./types";
 import { adjVoltage, fgAmplitudeVpp, fgFrequency } from "./trainer";
 
 export type TaskKind = "fix" | "board" | "part" | "wire" | "lead" | "mode" | "knob";
@@ -21,8 +22,10 @@ export interface Task {
   done: boolean;
   /** where it is on the bench, in the order the hand goes there (CSS selectors) */
   at: string[];
-  /** two points to join */
+  /** two points to join, their names, and the colour of what joins them */
   pair?: [string, string];
+  names?: [string, string];
+  color?: WireColor;
 }
 
 const isLead = (id: string) => !id.includes(":");
@@ -60,8 +63,8 @@ export function checklist(exp: ExperimentDef, i: number, step: StepDef, s: Bench
     const lost = !here ? true : found.parts.some((q) => q.pins.join() === p.pins.join());
     out.push({ id: `part/${k}`, kind: "part", text: partText(p, ar), done: !lost, at: p.pins.map(sel) });
   });
-  for (const [a, b] of step.wires ?? []) out.push({ id: `wire/${a}/${b}`, kind: "wire", text: `${name(a)} ↔ ${name(b)}`, done: !open(a, b), at: [sel(a), sel(b)], pair: [a, b] });
-  for (const [l, j] of Object.entries(step.leads ?? {})) if (j) out.push({ id: `lead/${l}/${j}`, kind: "lead", text: `${name(l)} ${to} ${name(j)}`, done: !open(l, j), at: [sel(l), sel(j)], pair: [l, j] });
+  for (const [a, b, color] of step.wires ?? []) out.push({ id: `wire/${a}/${b}`, kind: "wire", text: `${name(a)} ↔ ${name(b)}`, done: !open(a, b), at: [sel(a), sel(b)], pair: [a, b], names: [name(a), name(b)], color: color ?? "red" });
+  for (const [l, j] of Object.entries(step.leads ?? {})) if (j) out.push({ id: `lead/${l}/${j}`, kind: "lead", text: `${name(l)} ${to} ${name(j)}`, done: !open(l, j), at: [sel(l), sel(j)], pair: [l, j], names: [name(l), name(j)], color: /com|gnd|\.g/.test(l) ? "black" : l.startsWith("ch2") ? "blue" : l.startsWith("ch1") ? "yellow" : "red" });
   for (const [f, want, have] of [["dmm", step.dmmMode, s.dmmMode], ["dmm2", step.dmm2Mode, s.dmm2Mode ?? "dca"]] as const)
     if (want && Object.entries(step.leads ?? {}).some(([l, j]) => j && l.startsWith(`${f}.`)))
       out.push({ id: `mode/${f}`, kind: "mode", text: `${T("multimeter", "الملتيميتر")} ${f === "dmm" ? 1 : 2}: ${meterName(want, ar)}`, done: want === have, at: [`[data-dial="${f}"]`] });

@@ -175,16 +175,16 @@ export function Chart({ c, width }: { c: ChartModel; width?: number }) {
 
   return (
     <figure className="chart m-0" ref={ref} data-chart={c.id}>
-      <figcaption className="mb-1 flex min-h-[1.6rem] items-center gap-2 text-[.78125rem] font-semibold">
+      <figcaption className="mb-1 flex min-h-[1.6rem] items-center gap-2 text-[.875rem] font-semibold">
         <span className="min-w-0 flex-1">{t(c.title)}</span>
         {!still && c.y.log === "may" && (
-          <button className="btn !text-[.6875rem]" aria-pressed={log} data-on={log} onClick={() => setLog(!log)}>
+          <button className="btn !text-[.78125rem]" aria-pressed={log} data-on={log} onClick={() => setLog(!log)}>
             {w("logScale")}
           </button>
         )}
       </figcaption>
       {(legend.length > 1 || c.family) && (
-        <ul className="mb-1 flex flex-wrap gap-x-3 gap-y-0.5 text-[.6875rem] text-[var(--color-mute)]">
+        <ul className="mb-1 flex flex-wrap gap-x-3 gap-y-0.5 text-[.78125rem] text-[var(--color-mute)]">
           {legend.map((q, i) => (
             <li key={i} className="flex items-center gap-1.5">
               <svg width="18" height="10" aria-hidden>
@@ -292,7 +292,7 @@ export function Chart({ c, width }: { c: ChartModel; width?: number }) {
         {cur && <circle cx={cur.px} cy={cur.py} r={7.5} fill="none" stroke={INK} strokeWidth={1.6} />}
       </svg>
       {!still && (
-        <p className="mt-1 min-h-[1.1rem] text-[.71875rem]" aria-live="polite" data-readout>
+        <p className="mt-1 min-h-[1.1rem] text-[.8125rem]" aria-live="polite" data-readout>
           {cur ? (
             <>
               <bdi className="text-[var(--color-mute)]">{t(cur.s.name)}</bdi> · <bdi>{cur.text}</bdi>
@@ -303,7 +303,7 @@ export function Chart({ c, width }: { c: ChartModel; width?: number }) {
         </p>
       )}
       {(c.note || c.missing > 0 || dropped > 0) && (
-        <div className="mt-0.5 text-[.6875rem] leading-snug text-[var(--color-mute)]">
+        <div className="mt-0.5 text-[.78125rem] leading-snug text-[var(--color-mute)]">
           {c.note && <p>{c.note[lang]}</p>}
           {c.missing > 0 && <p>{w("missingPts", { n: c.missing })}</p>}
           {dropped > 0 && <p>{w("notLog", { n: dropped })}</p>}
@@ -311,7 +311,7 @@ export function Chart({ c, width }: { c: ChartModel; width?: number }) {
       )}
       {!still && (
         <div className="mt-1 flex flex-wrap items-start gap-2">
-          <details className="min-w-0 flex-1 text-[.6875rem]">
+          <details className="min-w-0 flex-1 text-[.78125rem]">
             <summary className="flex min-h-[44px] cursor-pointer items-center font-medium text-accent-ink">{w("asTable")}</summary>
             <div className="scroll-thin max-h-56 overflow-auto">
               <table className="w-full border-collapse font-mono" dir="ltr">
@@ -341,7 +341,7 @@ export function Chart({ c, width }: { c: ChartModel; width?: number }) {
               </table>
             </div>
           </details>
-          <button className="btn !text-[.6875rem]" onClick={() => saveFile(new Blob([chartCsv(c, ar)], { type: "text/csv;charset=utf-8" }), `chart-${c.id}.csv`)}>
+          <button className="btn !text-[.78125rem]" onClick={() => saveFile(new Blob([chartCsv(c, ar)], { type: "text/csv;charset=utf-8" }), `chart-${c.id}.csv`)}>
             <Icon name="download" size={15} /> {w("csv")}
           </button>
         </div>
