@@ -37,7 +37,32 @@ The page and Case shift these two traces to fit their ground but keep them apart
 
 **Report.** Black on white paper in all directions and both themes, because it is printed.
 
-## Waterline
+## Workbench
+
+*Neutral surfaces, one accent. The equipment is the only thing with colour.*
+
+| | Light | Dark |
+| --- | --- | --- |
+| Ground of charts and pages | `#f0f1ef` | `#13181a` |
+| Panel and bars | `#fcfcfb` | `#1b2224` |
+| Text, second text | `#1d2326`, `#566066` | `#e4e9e8`, `#a3b0b2` |
+| Hairline, edge of a control | `#dfe1de`, `#8b9599` | `#2e383b`, `#758488` |
+| Accent: main button, "here", output | `#0b5d68` | `#7cc9cb` |
+| Input in graphs | `#96701c` | `#d9b264` |
+
+Contrast on the panel: text 15.5 and 13.2 to 1, second text 6.3 and 7.2, letters on the main button 7.6 and 8.9. The bench keeps the lab's own table colours.
+
+Type: IBM Plex Sans Arabic for both scripts, in three weights (400, 500, 600). 16 px for text, 18 for the instruction, 21 for the circuit, 13 as the smallest.
+
+Layout: bar 56 px; panel 392 px at the reading side; the rest is the bench. On a phone: bar 48, steps 44, then 44 % bench and 56 % task, with the button at the lower edge.
+
+Shape: corners of 8 to 12 px, hairlines instead of shadows; a shadow only under what floats over the bench.
+
+Motion: 0.16 to 0.24 seconds for a change of content, 0.42 for the camera, 0.85 for opening the voltage view. Nothing repeats. With "reduce motion" everything arrives at once.
+
+Voltage scale: teal above 0 V, brown below, near white at 0 V, on matt columns with a thin line every 5 V. The height says the same without the colour.
+
+## Waterline (turned down, D8)
 
 *Two fields and one line. The ground of the experiment above, the sea below.*
 

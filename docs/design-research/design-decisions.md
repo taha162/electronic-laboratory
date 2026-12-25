@@ -1,6 +1,6 @@
 # Design decisions
 
-State: **24 December 2026. The four directions below were turned down by the owner (D7). A fifth, Waterline, was made at his request from two concepts of the first round and waits for his decision. The production interface has not been changed.**
+State: **25 December 2026. The four directions below (D7) and Waterline after them (D8) were turned down by the owner. The present proposal is the Workbench (D8). It waits for his decision. The production interface has not been changed.**
 
 The four prototypes live outside this repository, on the owner's private review page "ElecLab: four ways around your bench". They were built from commit `9008c30`.
 
@@ -51,6 +51,24 @@ One rule carries the whole design: **above the line is dry, below it is water.**
 *Moving between dry and flooded* is one gesture: pull the edge of the water up or down. It can be stopped half way and let go.
 *Checked:* the source of the lab in the prototype is identical to `9008c30`, and the nine printed fronts are the same. The half-wave, full-wave and bridge-with-capacitor circuits were wired, measured and reported by hand by scripts, on phone and computer, in Arabic and English; three fault missions were solved in it; no automatic accessibility finding at 1440, 820 and 390 px.
 *Open:* tried in Chrome only and without a graphics card, so how smooth it is on students' phones is not known. A device without WebGL gets the same steps, flat. Only Experiment 3 is complete, and Experiment 1 has its diode test.
+
+### D8. A tool, not a game: the Workbench
+**Asked for by the owner on 25 December 2026.** He turned Waterline down: it distracted, and it looked like a cartoon game. He wants something professional, restful for the eye and smooth to use. The equipment stays unchanged (D1).
+
+| What was wrong in Waterline | What the Workbench does |
+| --- | --- |
+| Large coloured grounds and a sea | Neutral surfaces and one accent. The equipment is the only thing with colour. |
+| Every step moved the camera and the layout | Two places that never move: the task at the side (below, on a phone) and the bench. Measured: no box changes its place between the steps. |
+| Waves, flags and rings that moved by themselves | Nothing moves unless it is touched. Measured: no running animation, and two pictures of the screen 1.3 seconds apart are the same. |
+| Islands instead of a list | A plain list of experiments with a piece of the real board beside each name |
+| Metaphors to learn | Five steps by name: Predict, Wire, Measure, Analyse, Report |
+
+*One thing at a time.* The panel gives one instruction with one action in it, and one filled button. A connection is written as "from" and "to" with the colour of its cord, and the next cord is taken in that colour.
+*The multimeter's display is repeated beside the button that saves the reading*, so on a phone nobody looks for it on a small bench.
+*Voltages as heights are kept, because they explain,* but only as a view that is asked for: the real bench tilts once in less than a second, the rest of it fades, and the circuit's own lines stand up in one quiet colour scale. It stands still; the student moves the moment with a slider, or presses play.
+*The camera:* on a computer one view for the cords and one for the instruments. On a phone it goes to the two sockets of the present step, because a finger needs them large.
+*Checked by scripts, in Chrome:* five of the six rectifier circuits from the prediction to the report by touching sockets (half wave on phone, on phone held sideways and on computer, the others on one of them; both languages), the diode test, three fault missions, quick jumps between the steps, no WebGL. No automatic accessibility finding at 1440, 820 and 390 px. The lab's source in the prototype is identical to `9008c30`.
+*Open:* no student has used it, no real phone, no Safari. The half wave with a capacitor was not run by hand. On a phone held sideways the diagram's letters are 10.5 px high. The large control panels of the instruments, named saves, accounts, print and the Teaching and Real Lab switch have no place in it yet.
 
 ## How the known problems are answered
 
@@ -116,4 +134,4 @@ In Chrome only, by scripts that touch the screen as a finger would, and by looki
 
 ## Next step
 
-The owner approves Waterline, or says what to change in it. Then, in this order: a list of every function of the present lab with its place in the new interface; Experiment 3 in production behind a switch; a trial with students; the other experiments.
+The owner approves the Workbench, or says what to change in it. Then, in this order: a list of every function of the present lab with its place in the new interface; Experiment 3 in production behind a switch; a trial with students; the other experiments.
