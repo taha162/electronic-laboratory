@@ -3,7 +3,7 @@
  * The Physics Microscope: one component of the student's own circuit at three levels. It reads the
  * solution every other view reads and writes nothing to the bench; "what if" is solved beside it.
  */
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useBench } from "@/store/bench";
 import type { Analysis, PartInfo } from "@/lab/analysis";
 import { currentAnalysis, isFresh, reducedMotion, useAnalysis } from "@/lab/live";
@@ -25,7 +25,8 @@ import { Curve } from "./Curve";
 import { Explore, HypoBar, useHypo } from "./Explore";
 import { Inside, Key, pictureKey } from "./Inside";
 import { Block } from "./Tags";
-import { canStage, Glass, isGlass, Stage } from "./Stage";
+import { canStage, Solid, Stage } from "./Stage";
+import { OpenKey, Shelf } from "../Part3D";
 import { PICTURE, THE, W } from "./words";
 import { usePhone } from "../usePhone";
 
@@ -42,6 +43,17 @@ function choices(an: Analysis): { mine: PartInfo[]; rest: PartInfo[] } {
   return { mine: parts.filter(inUse).sort(order), rest: parts.filter((p) => !inUse(p)).sort(order) };
 }
 
+/** the part at the head of its page, where there is no room for it beside the page */
+function Hand({ v, def }: { v: View; def?: PartInfo["def"] }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <div className="micro-hand">
+      <Solid v={v} def={def} open={open} setOpen={setOpen} />
+      <OpenKey open={open} setOpen={setOpen} />
+    </div>
+  );
+}
+
 function List({ an }: { an: Analysis }) {
   const { t, lang } = useT();
   const { mine, rest } = choices(an);
@@ -51,9 +63,10 @@ function List({ an }: { an: Analysis }) {
         const none = levelOfPart(p.kind) === "none";
         return (
           <li key={p.id}>
-            <button className="flex min-h-11 w-full cursor-pointer items-center gap-2 rounded-lg bg-[var(--color-wash)] px-3 py-1.5 text-start text-[.8125rem] hover:bg-wash2" data-pick={p.id} onClick={() => lookAt(p.id)}>
+            <button className="flex min-h-11 w-full cursor-pointer flex-wrap items-center gap-x-2 rounded-lg bg-[var(--color-wash)] px-3 py-1.5 text-start text-[.8125rem] hover:bg-wash2" data-pick={p.id} onClick={() => lookAt(p.id)}>
               <bdi className="font-bold">{p.label}</bdi>
-              <span className="min-w-0 flex-1">
+              {/* with large words the state goes under the name */}
+              <span className="min-w-min flex-[1_1_6rem]">
                 {KINDS[p.kind]?.[lang]} <bdi className="text-[var(--color-mute)]">{p.value}</bdi>
               </span>
               <span className="text-[.71875rem] text-[var(--color-mute)]">{none ? W.noLevel[lang] : t(`st_${p.state}`)}</span>
@@ -68,8 +81,12 @@ function List({ an }: { an: Analysis }) {
       <p className="mb-3 text-[.8125rem]">{W.pickNote[lang]}</p>
       <h3 className="sec">{W.inCircuit[lang]}</h3>
       {mine.length ? rows(mine) : <p className="text-[.78125rem] text-[var(--color-mute)]">{W.nothing[lang]}</p>}
+      <div className="shelf-box mt-5">
+        <h3 className="sec">{W.shelf[lang]}</h3>
+        <Shelf />
+      </div>
       {rest.length > 0 && (
-        <details className="fold mt-3" open={!mine.length || undefined}>
+        <details className="fold mt-5" open={!mine.length || undefined}>
           <summary className="text-[.8125rem]">{W.others[lang]}</summary>
           {rows(rest)}
         </details>
@@ -448,10 +465,10 @@ export function MicroPanel() {
   const same = useBench(() => !!an && isFresh(an));
   const fresh = same && !error;
   const tabs = useRef<HTMLDivElement>(null);
-  // the part went with its board or was taken away
+  // the part went with its board or was taken away: only the solution of the bench as it is now can tell
   useEffect(() => {
-    if (an && id && !an.parts.has(id)) useMicro.setState({ id: null, phase: null });
-  }, [an, id]);
+    if (an && same && id && !an.parts.has(id)) useMicro.setState({ id: null, phase: null });
+  }, [an, same, id]);
 
   const { mine, rest } = an ? choices(an) : { mine: [], rest: [] };
   const option = (q: PartInfo) => (
@@ -485,7 +502,7 @@ export function MicroPanel() {
   };
   return (
     <>
-    {large && stage && <Stage v={hypo.view?.region ? hypo.view : real!} model={p!.def?.model} />}
+    {large && stage && <Stage v={hypo.view?.region ? hypo.view : real!} def={p!.def} />}
     <Panel
       open={!phone && !narrow}
       title={head ?? W.title[lang]}
@@ -546,9 +563,9 @@ export function MicroPanel() {
             </p>
           )}
           <div style={fresh ? undefined : { opacity: 0.55 }}>
+            {level === "edu" && !(large && stage) && canStage(real) && <Hand v={hypo.view?.region ? hypo.view : real} def={p.def} />}
             {level === "edu" && real.level === "full" && (
               <>
-                {!(large && stage) && isGlass(real) && real.state !== "burnt" && <Glass v={real} />}
                 <Glance v={real} p={p} an={an} alt={hypo.view} />
                 <button className="cta mb-4 w-full" data-to-bench-back onClick={closeMicro}>
                   {W.toBench[lang]}

@@ -87,7 +87,7 @@ const STEPS: Step[] = [
     say: { en: "Drag the bench to move it and turn the mouse wheel to zoom. A double-click goes in, and another comes back out. Try it.", ar: "اسحب الطاولة لتحريكها، وأدر عجلة الفأرة للتكبير. النقر المزدوج يقرّبك، ومرة أخرى يبعدك. جرّب." },
     touch: { en: "Drag the bench with one finger and zoom with two. A double-tap goes in, and another comes back out. Try it.", ar: "اسحب الطاولة بإصبع وكبّر بإصبعين. النقر المزدوج يقرّبك، ومرة أخرى يبعدك. جرّب." },
     view: "seat",
-    seen: { en: "Among the tools, Instruments (the dial) goes to the meters, the board or the oscilloscope, and Whole (the frame) brings all of the bench back.", ar: "بين الأدوات: «الأجهزة» (رمز القرص) تنقلك إلى العدادات أو اللوحة أو الراسم، و«الكل» (رمز الإطار) يعيد الطاولة كاملة إلى العرض." },
+    seen: { en: "Among the tools, the lens goes close to the meters, the board or the oscilloscope, and the frame brings all of the bench back.", ar: "بين الأدوات: العدسة تقرّبك من العدادات أو اللوحة أو الراسم، والإطار يعيد الطاولة كاملة." },
   },
   {
     id: "cord",
@@ -123,7 +123,7 @@ const STEPS: Step[] = [
     id: "knob",
     title: { en: "Turn a control", ar: "إدارة مقبض" },
     say: { en: "Drag the knob of VR1 up or down, or click it for a large slider with the exact value. Watch multimeter 1 while you turn.", ar: "اسحب مقبض \u2066VR1\u2069 إلى الأعلى أو الأسفل، أو انقره ليظهر شريط كبير بالقيمة الدقيقة. راقب الملتيميتر \u20661\u2069 وأنت تديره." },
-    touch: { en: "Drag the knob of VR1 up or down, or tap it for a large slider with the exact value. Watch the reading ① at the top while you turn.", ar: "اسحب مقبض \u2066VR1\u2069 إلى الأعلى أو الأسفل، أو المسه ليظهر شريط كبير بالقيمة الدقيقة. راقب القراءة ① في الأعلى وأنت تديره." },
+    touch: { en: "Drag the knob of VR1 up or down, or tap it for a large slider with the exact value. Watch multimeter 1 while you turn.", ar: "اسحب مقبض \u2066VR1\u2069 إلى الأعلى أو الأسفل، أو المسه ليظهر شريط كبير بالقيمة الدقيقة. راقب الملتيميتر \u20661\u2069 وأنت تديره." },
     marks: ['[data-knob="vr1"]'],
     view: "pots",
     done: (s, was) => Math.abs((s.knobs.vr1 ?? 0) - (was.knobs.vr1 ?? 0)) > 0.08,

@@ -1,6 +1,6 @@
 "use client";
 /** An experiment on a phone at the bench: one connection at a time, then one reading at a time, and the rest of the screen is the bench. */
-import { useMemo, useRef } from "react";
+import { useLayoutEffect, useMemo, useRef } from "react";
 import { circuitsOf } from "@/lab/circuits";
 import { effectiveStep, EXPERIMENT_BY_ID } from "@/lab/experiments";
 import { Icon } from "../icons";
@@ -29,6 +29,13 @@ export function Strip({ id, step }: { id: string; step: number }) {
   const t = offer.list.length ? undefined : tasks[at];
   const box = useRef<HTMLElement>(null);
   useSheetHeight(box, !landscape);
+  // on a phone that lies the tools and the messages keep to what it leaves free
+  useLayoutEffect(() => {
+    if (!landscape || !box.current) return;
+    const root = document.documentElement.style;
+    root.setProperty("--strip-w", `${box.current.offsetWidth + 8}px`);
+    return () => void root.removeProperty("--strip-w");
+  }, [landscape]);
   const move = (d: number) => go(at < 0 ? tasks.length - 1 : Math.min(tasks.length - 1, Math.max(0, at + d)));
   const open = () => useUi.setState({ sheet: landscape ? "full" : "half" });
   const key = (name: "lineBack" | "lineNext", off: boolean, d: number) => (

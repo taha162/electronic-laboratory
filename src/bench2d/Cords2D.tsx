@@ -7,7 +7,7 @@ import { PLASTIC_COLORS } from "@/draw/colors";
 import { useUi } from "@/ui/uiState";
 import { sfx } from "@/audio/audio";
 import { jackWorld, leadOrigin, type Layout, type P } from "./geometry";
-import { usePointer, useSnap } from "./Viewport";
+import { usePointer, useScale, useSnap } from "./Viewport";
 
 const LEADS: LeadId[] = ["osc.ch1", "osc.ch2", "dmm.com", "dmm.v", "dmm2.com", "dmm2.v", "osc.ch1g", "osc.ch2g"];
 
@@ -261,42 +261,49 @@ function Leads({ L, mod }: { L: Layout; mod: ModuleDef }) {
 /* guide, carried cord                                                 */
 /* ---------------------------------------------------------------- */
 /** the free side of a place: the letter beside it covers no other socket and not the way to the other end */
-function beside(p: P, other: P | null, all: P[]): P {
-  let best: P = [p[0] + BESIDE, p[1]],
+function beside(p: P, other: P | null, all: P[], far: number): P {
+  let best: P = [p[0] + far, p[1]],
     most = -1;
   for (let k = 0; k < 8; k++) {
-    const q: P = [p[0] + BESIDE * Math.cos((k * Math.PI) / 4), p[1] + BESIDE * Math.sin((k * Math.PI) / 4)];
+    const q: P = [p[0] + far * Math.cos((k * Math.PI) / 4), p[1] + far * Math.sin((k * Math.PI) / 4)];
     let d = 40;
     for (const j of all) if (j !== p && (j[0] !== p[0] || j[1] !== p[1])) d = Math.min(d, Math.hypot(j[0] - q[0], j[1] - q[1]));
     if (other) {
       // the cord to the other end leaves on its side
       const l = Math.hypot(other[0] - p[0], other[1] - p[1]) || 1;
-      d = Math.min(d, 12 - 9 * (((q[0] - p[0]) * (other[0] - p[0]) + (q[1] - p[1]) * (other[1] - p[1])) / (BESIDE * l)));
+      d = Math.min(d, 12 - 9 * (((q[0] - p[0]) * (other[0] - p[0]) + (q[1] - p[1]) * (other[1] - p[1])) / (far * l)));
     }
     if (d > most + 0.01) (most = d), (best = q);
   }
   return best;
 }
-const BESIDE = 10.5;
-/** a place that is meant now: its ring, and the letter by which the page beside the bench names it */
-function Marked({ p, other, all, end, letter }: { p: P; other: P | null; all: P[]; end: "a" | "b"; letter: string }) {
-  const q = useMemo(() => beside(p, other, all), [p[0], p[1], other?.[0], other?.[1], all]); // eslint-disable-line react-hooks/exhaustive-deps
+/**
+ * A place that is meant now: its ring, and the letter by which the page beside the bench names it. `k`: how many times
+ * larger than drawn, so that both can be read while the whole trainer is in view.
+ */
+function Marked({ p, other, all, end, letter, k }: { p: P; other: P | null; all: P[]; end: "a" | "b"; letter: string; k: number }) {
+  // two sockets side by side: each ring keeps to its own
+  const apart = other ? Math.hypot(other[0] - p[0], other[1] - p[1]) : Infinity;
+  const r = Math.min(5.2 * k, Math.max(5.2, apart * 0.5)),
+    R = 4.9 * k;
+  const q = useMemo(() => beside(p, other, all, r + R + 0.4), [p[0], p[1], other?.[0], other?.[1], all, r, R]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
-    <g data-end={end} className="mark">
-      <circle className="mark-call" cx={p[0]} cy={p[1]} r={5} />
-      <circle className="mark-ring" cx={p[0]} cy={p[1]} r={5.2} />
-      <circle className="mark-letter" cx={q[0]} cy={q[1]} r={4.9} />
-      <text x={q[0]} y={q[1]} dy=".33em" textAnchor="middle" fontSize={5.6}>
+    <g data-end={end} className="mark" style={{ "--k": k } as React.CSSProperties}>
+      <circle className="mark-call" cx={p[0]} cy={p[1]} r={r} />
+      <circle className="mark-ring" cx={p[0]} cy={p[1]} r={r} />
+      <circle className="mark-letter" cx={q[0]} cy={q[1]} r={R} />
+      <text x={q[0]} y={q[1]} dy=".33em" textAnchor="middle" fontSize={5.8 * k}>
         {letter}
       </text>
     </g>
   );
 }
 /** four corners around what is meant */
-function Corners({ pts }: { pts: P[] }) {
+function Corners({ pts, k }: { pts: P[]; k: number }) {
   const xs = pts.map((p) => p[0]),
     ys = pts.map((p) => p[1]);
-  const [x0, x1, y0, y1] = [Math.min(...xs) - 17, Math.max(...xs) + 17, Math.min(...ys) - 15, Math.max(...ys) + 15];
+  const [mx, my] = [6 + 11 * k, 4 + 11 * k];
+  const [x0, x1, y0, y1] = [Math.min(...xs) - mx, Math.max(...xs) + mx, Math.min(...ys) - my, Math.max(...ys) + my];
   const c = 6,
     l = 7;
   return <path className="mark-corners" d={`M${x0} ${y0 + c + l}v${-l}a${c} ${c} 0 0 1 ${c} ${-c}h${l}M${x1 - c - l} ${y0}h${l}a${c} ${c} 0 0 1 ${c} ${c}v${l}M${x1} ${y1 - c - l}v${l}a${c} ${c} 0 0 1 ${-c} ${c}h${-l}M${x0 + c + l} ${y1}h${-l}a${c} ${c} 0 0 1 ${-c} ${-c}v${-l}`} />;
@@ -307,7 +314,10 @@ function Guide({ L, mod }: { L: Layout; mod: ModuleDef }) {
   const leads = useBench((s) => s.leads);
   const ar = useBench((s) => s.lang === "ar");
   const all = useMemo(() => [...TRAINER_JACKS.map((j) => `tr:${j.id}`), ...mod.jacks.map((j) => `m:${j.id}`)].map((id) => jackWorld(id, mod, L)!), [mod, L]);
+  const s = useScale((x) => (mark?.pair ? x.s : 1));
   if (!mark?.pair) return null;
+  // a letter is at least 17 px across, whatever the bench stands at
+  const k = Math.round(Math.min(Math.max(1, 8.5 / (4.9 * s)), 4.5) * 10) / 10;
   const pos = (id: string): P | null => {
     if (id.includes(":")) return jackWorld(id, mod, L);
     const l = id as LeadId;
@@ -322,9 +332,9 @@ function Guide({ L, mod }: { L: Layout; mod: ModuleDef }) {
   return (
     <g key={mark.pair.join()} pointerEvents="none" data-guide-pair={mark.pair.join()}>
       {pa && pb && (mark.ghost || near) && <path data-ghost={mark.ghost || undefined} className="mark-way" d={near ? `M${pa}L${pb}` : cordPath(pa, pb).d} />}
-      {near ? <Corners pts={[pa, pb]} /> : [pa, pb].map((p, i) => p && <Corners key={i} pts={[p]} />)}
-      {pa && <Marked p={pa} other={pb} all={all} end="a" letter={ar ? "أ" : "A"} />}
-      {pb && <Marked p={pb} other={pa} all={all} end="b" letter={ar ? "ب" : "B"} />}
+      {near ? <Corners pts={[pa, pb]} k={k} /> : [pa, pb].map((p, i) => p && <Corners key={i} pts={[p]} k={k} />)}
+      {pa && <Marked p={pa} other={pb} all={all} end="a" letter={ar ? "أ" : "A"} k={k} />}
+      {pb && <Marked p={pb} other={pa} all={all} end="b" letter={ar ? "ب" : "B"} k={k} />}
     </g>
   );
 }

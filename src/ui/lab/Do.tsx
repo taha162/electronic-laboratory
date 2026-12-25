@@ -10,8 +10,8 @@ import { useAfterPaint } from "@/lab/live";
 import { getModule } from "@/lab/modules";
 import { offers, type Offer } from "@/lab/offers";
 import { instrumentReadings } from "@/lab/readings";
-import { dropWave, goStage, recordWave, seen, takeReading } from "@/lab/record";
-import { partsOf, predictionsOf } from "@/lab/study";
+import { dropWave, goStage, recordWave, takeReading } from "@/lab/record";
+import { partsOf } from "@/lab/study";
 import { unitOf } from "@/lab/theory";
 import { snapshotOf, useBench } from "@/store/bench";
 import { changeBoard } from "../board";
@@ -39,9 +39,8 @@ function Checklist({ list }: { list: List }) {
   const { phone } = usePhone();
   const { tasks, at, left, go } = list;
   const led = useFollow((s) => s.on);
-  // the list folds up when everything is in place, and opens again when something is taken away
-  const [open, setOpen] = useState(left > 0);
-  useEffect(() => setOpen(left > 0), [left > 0]); // eslint-disable-line react-hooks/exhaustive-deps
+  // the next line stands above it, large: the whole list is one press away
+  const [open, setOpen] = useState(false);
   // the list moves on with the hand, if it is in view
   const box = useRef<HTMLOListElement>(null);
   const was = useRef(at);
@@ -89,7 +88,6 @@ function Current({ list, step, module }: { list: List; step: StepDef; module: st
   if (!t) return null;
   return (
     <section className="tile p-5" data-current={t.id} data-done={t.done || undefined}>
-      <p className="text-[.84375rem] text-[var(--color-mute)]">{w("lineOf", { n: at + 1, m: tasks.length })}</p>
       <div key={t.id} className="line-in">
         <h3 className="mb-3 mt-0.5 text-[1.3rem] font-bold leading-snug">{lineTitle(t, w)}</h3>
         {t.names ? <Pair t={t} className="mb-4" /> : <p className="mb-4 text-[.9375rem] leading-relaxed">{ar ? iso(t.text) : t.text}</p>}
@@ -165,11 +163,6 @@ function Help({ exp, circuit, cur }: { exp: ExperimentDef; circuit: Circuit; cur
               {expect && <p className="px-2.5 pb-2 text-[.78125rem] leading-relaxed text-ok-ink">{step.expect[lang]}</p>}
             </li>
           )}
-          <li>
-            <button className="task" data-why onClick={() => (useUi.setState({ instTab: "meters" }), st().setPanel("dmm"))}>
-              <Icon name="gauge" size={17} className="shrink-0" /> <span>{w("whyReading")}</span>
-            </button>
-          </li>
           {(wires || step.knobs) && !noShow && (
             <li>
               <button
@@ -183,8 +176,7 @@ function Help({ exp, circuit, cur }: { exp: ExperimentDef; circuit: Circuit; cur
               >
                 <Icon name="plug" size={17} className="shrink-0" />
                 <span>
-                  {w("autowire")}
-                  <span className="block text-[.71875rem] text-[var(--color-mute)]">{w("autowireNote")}</span>
+                  {w("autowire")} <span className="text-[.75rem] text-[var(--color-mute)]">{w("autowireNote")}</span>
                 </span>
               </button>
             </li>
@@ -212,14 +204,13 @@ function Help({ exp, circuit, cur }: { exp: ExperimentDef; circuit: Circuit; cur
       {did && did.wired === wired && (
         <div role="status" data-shown className="mt-2 flex flex-wrap items-center gap-2 rounded-lg bg-[var(--color-wash)] p-2 text-[.75rem] leading-relaxed">
           <span className="min-w-0 flex-1">
-            {w("shownDid")} {[`${w("laid")} ${did.added}`, did.removed > 0 && `${w("tookAway")} ${did.removed}`, did.parts > 0 && `${w("looseParts")} ${did.parts}`, did.leads > 0 && `${w("leadsPut")} ${did.leads}`].filter(Boolean).join(lang === "ar" ? "، " : ", ")}. {did.added > 0 && w("dashes")}
+            {w("shownDid")} {[`${w("laid")} ${did.added}`, did.removed > 0 && `${w("tookAway")} ${did.removed}`, did.parts > 0 && `${w("looseParts")} ${did.parts}`, did.leads > 0 && `${w("leadsPut")} ${did.leads}`].filter(Boolean).join(lang === "ar" ? "، " : ", ")}
           </span>
           <button className="btn" onClick={() => (st().undo(), setDid(null))}>
             <Icon name="undo" size={15} /> {t("undo")}
           </button>
         </div>
       )}
-      {wired.some((x) => x.by === "app") && <p className="mt-1.5 text-[.6875rem] text-[var(--color-mute)]">{w("byApp")}</p>}
     </>
   );
 }
@@ -289,7 +280,6 @@ const Records = memo(function Records({ exp, circuit, cur }: { exp: ExperimentDe
   return (
     <section data-records className="tile p-4">
       <h3 className="sec !mt-0">{w("readings")}</h3>
-      {parts.length > 0 && <p className="mb-2 text-[.71875rem] text-[var(--color-mute)]">{w("measureHint")}</p>}
       {parts.map((p) => {
         const t = tableOf(exp, p.table);
         const more = t.rows.length > p.rows.length;
@@ -342,18 +332,15 @@ export function Do({ exp, circuit, cur, half, next }: { exp: ExperimentDef; circ
   const step = exp.steps[cur],
     mod = step.module ?? exp.module,
     pos = circuit.idx.indexOf(cur);
-  const fresh = !work.closed[circuit.id] && predictionsOf(exp, circuit.id).length > 0 && !seen(exp.id, circuit.id);
   const goOn = useCallback(() => (pos < circuit.idx.length - 1 ? st().setStep(circuit.idx[pos + 1]) : next?.()), [circuit, pos, next]);
   const to = (h: "wire" | "measure") => useUi.setState({ half: h });
   return (
     <div className="flex flex-col gap-3" data-half={half}>
-      <h3 className="px-1 text-[.9375rem] font-semibold leading-snug" data-step-title>
-        {step.title[lang]}
-      </h3>
-      {fresh && (
-        <button className="btn self-start" onClick={() => goStage(exp.id, "prepare")}>
-          {w("toPredict")}
-        </button>
+      {/* a circuit of one step is named above already */}
+      {circuit.idx.length > 1 && (
+        <h3 className="px-1 text-[.9375rem] font-semibold leading-snug" data-step-title>
+          {step.title[lang]}
+        </h3>
       )}
       {moduleId !== mod && (
         <div className="flex items-center justify-between gap-2 rounded-2xl bg-[var(--color-accent)]/12 p-3 text-[.8125rem]">
@@ -374,10 +361,10 @@ export function Do({ exp, circuit, cur, half, next }: { exp: ExperimentDef; circ
               {w("toMeasure")} <On />
             </button>
           )}
-          <Checklist list={list} />
           <figure className="tile m-0 !bg-card p-3">
-            <Schematic fig={circuit.draw} className="mx-auto max-h-44 w-full" title={circuit.title[lang]} />
+            <Schematic fig={circuit.draw} className="mx-auto max-h-40 w-full" title={circuit.title[lang]} />
           </figure>
+          <Checklist list={list} />
         </>
       ) : (
         <>
@@ -402,7 +389,7 @@ export function Do({ exp, circuit, cur, half, next }: { exp: ExperimentDef; circ
       {/* the same one in both halves: what it says after wiring a step stays when the readings come up */}
       <Tip key={cur} text={step.text[lang]} />
       <Help exp={exp} circuit={circuit} cur={cur} />
-      <div className="mt-1 flex flex-wrap justify-between gap-2">
+      {half === "measure" && <div className="mt-1 flex flex-wrap justify-between gap-2">
         {pos < circuit.idx.length - 1 || next ? (
           <button className="btn min-h-11" data-go-on onClick={goOn}>
             {w(pos < circuit.idx.length - 1 ? "nextStep" : "nextCircuit")}
@@ -413,7 +400,7 @@ export function Do({ exp, circuit, cur, half, next }: { exp: ExperimentDef; circ
         <button className="btn btn-primary min-h-11" data-to-analyze onClick={() => goStage(exp.id, "analyze")}>
           {w("s_analyze")} <On size={17} />
         </button>
-      </div>
+      </div>}
     </div>
   );
 }

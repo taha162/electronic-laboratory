@@ -11,7 +11,7 @@ import { useBench, type PanelId } from "@/store/bench";
 import { useTour } from "./tourStore";
 import { useUi } from "./uiState";
 
-const PAGES: Partial<Record<PanelId, string>> = { home: "home", saves: "saved", help: "help", hunt: "fault-hunt", micro: "microscope", design: "design", dmm: "instruments", scope: "oscilloscope", account: "account", task: "assignment", share: "shared" };
+const PAGES: Partial<Record<PanelId, string>> = { home: "home", saves: "saved", help: "help", hunt: "fault-hunt", micro: "microscope", design: "design", scope: "oscilloscope", account: "account", task: "assignment", share: "shared" };
 const st = useBench.getState;
 
 /** an experiment with the bench that belongs to it; a new one starts on its own board */
@@ -46,7 +46,8 @@ export function openAddress(hash: string): boolean {
   }
   const [first, second, third] = hash.replace(/^#\/?/, "").split("/");
   const show = (panel: PanelId) => (useBench.setState({ panel }), true);
-  if (!first) return show("none");
+  // the page of the instruments is gone: they are on the bench
+  if (!first || first === "instruments") return show("none");
   const page = (Object.keys(PAGES) as PanelId[]).find((k) => PAGES[k] === first);
   if (page) return ((page === "account" || page === "share") && !CLOUD) || (page === "task" && !st().task) ? false : show(page);
   // a challenge has the bench: no experiment can be opened beside it

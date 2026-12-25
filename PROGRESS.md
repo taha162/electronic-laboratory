@@ -1,6 +1,6 @@
 # Progress
 
-Current work: [the redesign](#redesign-december-2026). Before it: [the interface audit](#interface-audit-december-2026), merged as PR #34, and **V2 Stage 6 – Integration and quality.** All six stages are implemented and tested against a real Supabase on this computer; **not yet connected to a hosted project**, which only the owner can create ([docs/BACKEND.md](docs/BACKEND.md)). Until then the live site has no account button and no shared bench, and works as before. The owner allowed merging and going on from stage to stage on 2026-12-23.
+Current work: [ten points after the redesign](#ten-points-after-the-redesign-december-2026). Before it: [the redesign](#redesign-december-2026), merged as PR #35, and [the interface audit](#interface-audit-december-2026), merged as PR #34, and **V2 Stage 6 – Integration and quality.** All six stages are implemented and tested against a real Supabase on this computer; **not yet connected to a hosted project**, which only the owner can create ([docs/BACKEND.md](docs/BACKEND.md)). Until then the live site has no account button and no shared bench, and works as before. The owner allowed merging and going on from stage to stage on 2026-12-23.
 
 The first mission (P1 to P6) is finished, merged and on the live site. Its history follows below the V2 part.
 
@@ -23,6 +23,66 @@ The first mission (P1 to P6) is finished, merged and on the live site. Its histo
 | P6 offline, visual pass, final accessibility | done, merged (PR #27, 2026-12-23), checked on the live site |
 
 The conditions of section 33 of the first mission are reviewed one by one under [Acceptance criteria](#acceptance-criteria-section-33).
+
+# Ten points after the redesign (December 2026)
+
+The owner's list after using the redesign, with four pictures. The solver, the circuits, the tables and the accepted readings are untouched.
+
+| Point | Now |
+| --- | --- |
+| 1 the bar of readings | gone. The readings are on the instruments and in *Measure* |
+| 2 fewer words in the experiments | a step shows one line; the reason, the checklist, the settings, the circuits of an experiment and the notes are folded behind their own line |
+| 3 no close zoom while led | the whole trainer stays in view; the camera leans a little (at most 1.3 times nearer) towards the place that is meant. A finger beside the place takes it, because its sockets are smaller now |
+| first page | drawn after the owner's picture, for phone and wide screens, light and dark. The lab's own mark instead of the picture's wave, no university, no report |
+| 4 parts in three dimensions | eleven parts to turn, open and connect either way, on the first page and in the microscope, where the wired part itself can be turned too (`src/parts3d`, `src/ui/Part3D.tsx`) |
+| 5 *Instruments* | the page is deleted. Generator and meter functions are set on the bench or in the sheet of their knob; a blown fuse says so by itself and is replaced there |
+| 6 the tools | under the top bar on a phone and an upright tablet; a wide screen keeps them at the side, where they cover nothing |
+| 7 the places at the foot | a lower bar, keys still 44 px |
+| 8 *Help* | the last entry of *More* |
+| 9 heat | the third view beside voltage and current |
+| 10 lab mode | a switch of two under *More*; the comparison of the two is gone from the app and stays in [docs/SIMULATOR.md](docs/SIMULATOR.md) |
+
+**One dependency was added:** `three` 0.188, for point 4. It is no part of the first load (`/` stays at 240 kB, limit 286) and is fetched when a part is shown. It draws only while something moves, gives its memory back when the page closes, and a browser without WebGL shows a picture instead. The offline copy grew from 1.5 to 2.2 MB.
+
+### Tests that were changed on purpose
+
+| Test | Change |
+| --- | --- |
+| `clarity`, 58 steps | it asked for a socket at least 24 px wide while led, which needs the close zoom of point 3. Now: the whole trainer and the socket in view and uncovered, the connection readable, **and a finger 12 px beside the socket still takes it** |
+| `instruments`, `address`, `text` | the deleted page and the bar of readings are no longer looked for; the sheets of generator, meters and fuse are checked in their place |
+| `surfaces` (contrast, sizes, dark) | visits the sheets and the heat view instead of the deleted page |
+| `visit` | presses the entry by its own mark; the key of the same name at the foot of the first page opens the half-wave rectifier, as the words beside it say, and has a check of its own |
+| `workspace` | waits until the page inside the panel has slid into its place, not the panel alone |
+| `tour`, `keys`, `hands`, `clarity` | wait until the bench has stopped moving before they press; the camera moves with every step now |
+| new: `solid` (`tests/browser/parts3d.mjs`), `tests/parts3d.test.ts` | turning, opening, both ways of the voltage, all eleven, keyboard, less motion, no WebGL, memory given back |
+
+Found by the suites and corrected on the way: a part chosen right after a change on the bench was dropped again; a dial on a phone needed two presses; the thin word of the lab's name was too pale over the picture; a student who had zoomed in could be shown one end of a connection only; every tap in a led view slid the bench by some 60 px, so a double tap could miss; a phone turned on its side kept a bench a fifth of its size; the writing fields of the studio and of the shared bench had shrunk to 39 px; a pressed stage first built the other half of the page that was being left; at 150 % text the key of a part ran off a phone, and the state of an unwired part lay over its name.
+
+### Checks at the end of the ten points
+
+Run on 2026-12-25. After the last small edits (rows that wrap at large text) the parts they touch were run again: `text`, `solid`, `design`, `micro`, `bars`, `offline`, and the unit tests.
+
+| Suite | Result |
+| --- | --- |
+| `npx tsc --noEmit` | clean |
+| `npm test` | 765 of 765 |
+| `npm run test:sim`, `test:boards` | all pass, four boards |
+| `npm run test:browser`, its 25 parts | 1247 checks. All pass, except that one limit in `visit` is crossed in some runs, see below |
+| `npm run test:cloud` (local database) | 43 of 43 |
+| `test:cloud:browser`: accounts, assignments, whole path | 82, 112, 87; none failed |
+| `test:cloud:browser`: shared bench | 153 of 153 in one run, 152 in others: the last of 120 arrivals within a second, see below |
+| `test:cloud:restore` | all pass |
+
+**Two limits of time that this computer holds only some of the time.** Both were compared with `main` (c6ba766) on the same machine, the two versions in turn:
+
+| | limit | `main` | now |
+| --- | --- | --- | --- |
+| `visit`: another stage of a circuit, processor slowed four times, 90th percentile of ten | 100 ms | 94 to 131 ms | 94 and 127 ms |
+| `share`: six benches in one computer, each lays cords at once, the last arrival | 1000 ms | 680 to 1001 ms, half within 361 ms; up to 1441 ms at busier moments | 697 to 947 ms, half within 348 ms; up to 1950 ms at busier moments |
+
+Neither limit was changed. Of a pressed stage the program's own part went down from up to 65 ms to 22 to 30 ms, at a processor slowed four times; the rest is the browser's drawing.
+
+`tests/baseline/accepted.json`, `src/sim` and the wiring of the 58 steps are the same files as on `main`. **Not tested on a real iPhone**; the phone was Chromium with the measures of an iPhone 13, without a graphics card.
 
 # Redesign (December 2026)
 

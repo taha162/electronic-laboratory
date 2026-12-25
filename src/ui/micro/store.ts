@@ -20,6 +20,8 @@ interface MicroState {
   moving: boolean;
   /** the part stands large beside its page and covers the bench (a wide screen) */
   stage: boolean;
+  /** on the stage: the picture of the crystal instead of the part */
+  crystal: boolean;
   /** the panel to go back to */
   back: PanelId;
 }
@@ -35,6 +37,7 @@ export const useMicro = create<MicroState>(() => ({
   changes: {},
   moving: typeof matchMedia === "undefined" || !matchMedia("(prefers-reduced-motion: reduce)").matches,
   stage: true,
+  crystal: false,
   back: "none",
 }));
 

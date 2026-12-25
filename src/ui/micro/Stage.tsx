@@ -1,50 +1,25 @@
 "use client";
-/** The part itself, large, beside its page on a wide screen: the glass diode with its layers named, or the picture of the crystal; and the voltage across it on a scale. */
-import type { CSSProperties } from "react";
+/** The part itself, large, beside its page on a wide screen: to be turned and opened, or the picture of its crystal; and the voltage across it on a scale. */
+import { useState, type CSSProperties } from "react";
 import type { View } from "@/lab/microscope";
 import { show } from "@/lab/microscope";
-import type { L10n } from "@/lab/experiments";
+import type { PartDef } from "@/lab/types";
+import { FORM } from "@/parts3d/names";
+import type { Way } from "@/parts3d/viewer";
 import { Eq } from "../lab/Eq";
 import { useT } from "../i18n";
+import { OpenKey, Part3D } from "../Part3D";
 import { useMicro } from "./store";
 import { Inside, Key } from "./Inside";
 import { KIND } from "./Tags";
 import { W } from "./words";
 
-const l = (en: string, ar: string): L10n => ({ en, ar });
-/** in the units of the picture (1200 wide): the point meant, and where its name stands */
-const NAMES = [
-  { id: "p", at: [557, 372], to: [250, 78], name: l("P layer", "طبقة P"), what: l("the anode", "الأنود") },
-  { id: "n", at: [598, 306], to: [640, 58], name: l("N layer", "طبقة N"), what: l("the cathode", "الكاثود") },
-  { id: "ring", at: [676, 372], to: [890, 668], name: l("The band", "الحلقة"), what: l("marks the cathode", "تدل على الكاثود") },
-] as const;
+/** which way the current goes through it now */
+const wayOf = (v: View): Way => ({ forward: "forward", reverse: "reverse", breakdown: "back" } as Record<string, Way>)[v.region?.id ?? ""] ?? null;
 
-/** a glass diode with its two layers and its band; the light in it follows its state */
-export function Glass({ v }: { v: View }) {
-  const { lang } = useT();
-  const lit = v.region?.id === "forward" || v.region?.id === "breakdown";
-  return (
-    <figure className="glass-part" role="img" aria-label={NAMES.map((n) => `${n.name[lang]}: ${n.what[lang]}`).join(lang === "ar" ? "، " : ", ")} data-glass={lit ? "on" : "off"}>
-      <i aria-hidden className="glass-floor" />
-      <i aria-hidden className="glass-light" />
-      <img src="/art/diode.webp" alt="" draggable={false} />
-      <svg viewBox="0 0 1200 760" aria-hidden>
-        {NAMES.map((n) => (
-          <g key={n.id}>
-            <path d={`M${n.at[0]} ${n.at[1]}L${n.to[0]} ${n.to[1]}`} />
-            <circle cx={n.at[0]} cy={n.at[1]} r="17" className="fill-white/45" />
-            <circle cx={n.at[0]} cy={n.at[1]} r="9" className="glass-dot" />
-          </g>
-        ))}
-      </svg>
-      {NAMES.map((n) => (
-        <span key={n.id} aria-hidden className="glass-name" style={{ left: `${n.to[0] / 12}%`, top: `${n.to[1] / 7.6}%` }}>
-          <b>{n.name[lang]}</b>
-          <span>{n.what[lang]}</span>
-        </span>
-      ))}
-    </figure>
-  );
+/** the part in three dimensions, in the state it is in now; it opens when the page does */
+export function Solid({ v, def, open, setOpen }: { v: View; def?: PartDef; open: boolean; setOpen: (on: boolean) => void }) {
+  return <Part3D id={FORM[v.kind]} look={{ kind: v.kind, text: def?.model && /^[\w-]{3,9}$/.test(def.model) ? def.model : undefined, ohms: def?.value }} way={isDiode(v) ? wayOf(v) : null} open={open} setOpen={setOpen} />;
 }
 
 const nice = (x: number) => {
@@ -81,22 +56,25 @@ function Rule({ v }: { v: View }) {
   );
 }
 
-export const canStage = (v: View | null): v is View => !!v && v.level === "full" && v.state !== "burnt";
-export const isGlass = (v: View) => v.kind === "D" || v.kind === "Z";
+const isDiode = (v: View) => v.kind === "D" || v.kind === "Z" || v.kind === "LED";
+export const canStage = (v: View | null): v is View => !!v && !!FORM[v.kind] && v.state !== "burnt";
 
-export function Stage({ v, model }: { v: View; model?: string }) {
+export function Stage({ v, def }: { v: View; def?: PartDef }) {
   const { lang } = useT();
-  const moving = useMicro((s) => s.moving);
+  const moving = useMicro((s) => s.moving),
+    crystal = useMicro((s) => s.crystal);
+  const [open, setOpen] = useState(true);
+  const picture = crystal && v.level === "full";
   return (
     <section className="micro-stage" aria-label={W.inside[lang]} data-micro-stage data-moving={moving || undefined}>
       <Rule v={v} />
-      {isGlass(v) ? (
-        <Glass v={v} />
+      {!picture ? (
+        <Solid v={v} def={def} open={open} setOpen={setOpen} />
       ) : (
         <div className="tile crystal rise" style={{ "--i": 0 } as CSSProperties}>
           {v.region ? (
             <>
-              <Inside v={v} moving={moving} model={model} />
+              <Inside v={v} moving={moving} model={def?.model} />
               <Key v={v} />
             </>
           ) : (
@@ -105,9 +83,20 @@ export function Stage({ v, model }: { v: View; model?: string }) {
         </div>
       )}
       <div className="stage-foot">
-        <span className="text-[.8125rem] text-[var(--color-mute)]">
+        <span className="stage-note">
           {KIND.illus.name[lang]}: {KIND.illus.what[lang]}
         </span>
+        {v.level === "full" && (
+          <div role="group" aria-label={W.face[lang]} className="glass pills">
+            <button aria-pressed={!picture} data-face="part" onClick={() => useMicro.setState({ crystal: false })}>
+              {W.solid[lang]}
+            </button>
+            <button aria-pressed={picture} data-face="crystal" onClick={() => useMicro.setState({ crystal: true })}>
+              {W.crystal[lang]}
+            </button>
+          </div>
+        )}
+        {!picture && <OpenKey open={open} setOpen={setOpen} />}
         <button className="btn" data-stage-off onClick={() => useMicro.setState({ stage: false })}>
           {W.seeBench[lang]}
         </button>

@@ -1,14 +1,11 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { useBench } from "@/store/bench";
-import { useSim, readDvm } from "@/lab/simController";
+import { useSim } from "@/lab/simController";
 import { jackLabel } from "@/lab/experimentActions";
 import { currentAnalysis, useLive } from "@/lab/live";
 import { reading } from "@/lab/units";
-import { fmtEng } from "@/sim/measure";
-import { getFrame } from "@/scope/scopeState";
-import { GeneratorChip } from "./GeneratorChip";
-import { openInstruments, useUi } from "./uiState";
+import { useUi } from "./uiState";
 import { useT } from "./i18n";
 import { iso } from "./iso";
 import { usePhone } from "./usePhone";
@@ -88,107 +85,11 @@ export function StatusHint() {
         </div>
       )}
       {hint && <div className="max-w-[92vw] rounded-full bg-inv px-4 py-1.5 text-center text-xs text-on-inv shadow-lg">{hint}</div>}
-      {/* only what a student can act on or wait for; the figures of the calculation are on the instruments page */}
+      {/* only what a student can act on or wait for */}
       <div className={`items-center gap-2 text-[.6875rem] text-[var(--color-mute)] ${phone || name || !(err || busy) ? "hidden" : "hidden lg:flex"}`}>
         <span className="inline-block h-1.5 w-1.5 rounded-full" style={{ background: err ? "var(--color-bad)" : "#d9a21b" }} />
         {err ? t(`simFail_${err}`) : t("simBusy")}
       </div>
-    </div>
-  );
-}
-
-/** compact instrument readouts in one line under the bar; a tap opens the instruments panel, where each one is explained */
-export function Readings() {
-  const { phone, landscape } = usePhone();
-  const r = useSim((s) => s.readings);
-  useSim((s) => s.version);
-  const failed = useSim((s) => s.error !== null);
-  const dmmMode = useBench((s) => s.dmmMode);
-  const dmm2Mode = useBench((s) => s.dmm2Mode ?? "dca");
-  const scope = useBench((s) => s.scope);
-  const real = useBench((s) => s.labMode === "real");
-  const { t } = useT();
-  const knobs = useBench((s) => s.knobs);
-  const power = useBench((s) => s.power);
-  const alone = useBench((s) => s.panel === "none");
-  // what hangs below the line of readouts asks for its height
-  const line = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const el = line.current;
-    if (!el) return;
-    const root = document.documentElement.style;
-    const ro = new ResizeObserver(() => root.setProperty("--read-h", `${el.offsetHeight + 6}px`));
-    ro.observe(el);
-    return () => (ro.disconnect(), void root.removeProperty("--read-h"));
-  }, [phone]);
-  const d = readDvm(r, knobs, power);
-  const dvm = d.text === "" ? "OFF" : `${d.text ?? "OL"} ${d.unit}`;
-  // what the oscilloscope itself measures, with its coupling and its limits; null = no measurement
-  const ch = failed ? [null, null] : getFrame().meas;
-  const meters = [dmmMode === "off" ? "OFF" : `${r.dmm.text} ${r.dmm.unit}`, dmm2Mode === "off" ? "OFF" : `${r.dmm2.text} ${r.dmm2.unit}`];
-  if (phone)
-    // phones: one compact pill of readings
-    return (
-      <div ref={line} className={`pointer-events-none absolute top-[var(--top-h)] z-[11] flex ${landscape ? "end-3" : "inset-x-0 justify-center"}`} dir="ltr">
-        <button data-readings aria-label={t("instruments")} className="lcd hit-44 pointer-events-auto relative flex max-w-[96vw] items-center gap-2.5 whitespace-nowrap rounded-full px-4 py-1.5 font-mono text-[.8125rem] font-medium" onClick={() => openInstruments("meters")}>
-          {real && <span className="font-sans text-[.6875rem] font-bold text-warn-ink">{t("mode_real")}</span>}
-          {meters.map((m, i) => (
-            <span key={i}>
-              <span className="text-[var(--color-mute)]">{i ? "②" : "①"}</span>
-              {m}
-            </span>
-          ))}
-          <span className="text-[var(--lcd-dvm)]">{dvm}</span>
-          {[0, 1].map((i) =>
-            scope.ch[i].on && ch[i] ? (
-              <span key={i} style={{ color: `var(--lcd-${i + 1})` }}>
-                {fmtEng(ch[i]!.vpp, "Vpp")}
-              </span>
-            ) : null,
-          )}
-        </button>
-      </div>
-    );
-  // each keeps its width whatever it shows: a new value must not move the bench
-  const pill = "lcd pill pointer-events-auto flex min-w-[8.6rem] items-center justify-between gap-2 whitespace-nowrap rounded-full px-3.5 py-1.5 transition-colors hover:bg-card";
-  return (
-    <div ref={line} data-readings className="between pointer-events-none absolute top-[calc(var(--top-h)+0.35rem)] z-[11] hidden flex-wrap justify-center gap-1.5 md:flex" dir="ltr">
-      {real && (
-        <button className={`${pill} !min-w-0 text-[.6875rem] font-bold text-warn-ink`} onClick={() => openInstruments("mode")}>
-          {t("mode_real")}
-        </button>
-      )}
-      {meters.map((m, i) => (
-        <button key={i} className={pill} onClick={() => openInstruments("meters")}>
-          <span className="text-[.6875rem] text-[var(--color-mute)]">
-            {t("dmm")} {i + 1}
-          </span>
-          <span className="font-mono text-sm font-semibold">{m}</span>
-        </button>
-      ))}
-      <div className={pill}>
-        <span className="text-[.6875rem] text-[var(--color-mute)]">{t("dvm")}</span>
-        <span className="font-mono text-sm font-semibold text-[var(--lcd-dvm)]">{dvm}</span>
-      </div>
-      {[0, 1].map((i) =>
-        scope.ch[i].on ? (
-          <button key={i} className={`${pill} font-mono text-[.6875rem]`} onClick={() => useBench.getState().panel !== "scope" && useBench.getState().setPanel("scope")}>
-            <span className="font-bold" style={{ color: `var(--lcd-${i + 1})` }}>
-              CH{i + 1}
-            </span>
-            <span>{ch[i] ? fmtEng(ch[i]!.vpp, "Vpp") : "----"}</span>
-            <span className="text-[var(--color-mute)]">{ch[i] && ch[i]!.freq > 0 ? fmtEng(ch[i]!.freq, "Hz") : ""}</span>
-            {/* two pieces, each in its own direction */}
-            {ch[i] && alone && (
-              <span className="hidden gap-1 text-[var(--color-mute)] xl:flex">
-                <bdi>{t("avgOf")}</bdi>
-                <bdi>{fmtEng(ch[i]!.mean, "V")}</bdi>
-              </span>
-            )}
-          </button>
-        ) : null,
-      )}
-      <GeneratorChip />
     </div>
   );
 }

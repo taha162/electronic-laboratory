@@ -11,7 +11,7 @@ import { Wordmark } from "./Logo";
 import { useTour } from "./tourStore";
 import { goHome, useFull, useInExperiment, usePlaces } from "./places";
 import { sealDate, useSealed } from "./sealed";
-import { openInstruments, useUi } from "./uiState";
+import { useUi } from "./uiState";
 import { usePhone } from "./usePhone";
 import { useTheme, type ThemeChoice } from "./theme";
 import { SIZES, useTextSize } from "./textSize";
@@ -31,7 +31,6 @@ function More({ close, start }: { close: () => void; start: boolean }) {
     borrowed = useBench(lent),
     redoable = useBench(canRedo),
     wires = useBench((s) => s.wires.length);
-  const tab = useUi((s) => s.instTab);
   const full = useFull();
   const inside = useInExperiment();
   const { phone } = usePhone();
@@ -39,7 +38,7 @@ function More({ close, start }: { close: () => void; start: boolean }) {
   const text = useTextSize();
   const item = (id: string, icon: string, text: string, run: () => void, on: boolean, value?: string, off?: boolean) => (
     <button key={id} className="task" {...{ [`data-${id}`]: "" }} disabled={off} style={off ? { opacity: 0.45 } : undefined} aria-current={on ? "page" : undefined} onClick={() => (run(), close())}>
-      <Icon name={icon} size={18} className="shrink-0" /> <span className="min-w-0 flex-1">{text}</span>
+      <Icon name={icon} size={18} className="shrink-0" /> <span className="min-w-0 flex-1" lang={id === "lang" ? (lang === "ar" ? "en" : "ar") : undefined}>{text}</span>
       {value && <span className="text-[.75rem] text-[var(--color-mute)]">{value}</span>}
     </button>
   );
@@ -48,11 +47,11 @@ function More({ close, start }: { close: () => void; start: boolean }) {
       <Icon name={id} size={18} className="shrink-0" /> <span className="min-w-0 flex-1">{t(id === "saves" ? "myWork" : "help")}</span>
     </button>
   );
-  const rule = "mt-1 border-t border-[var(--color-edge)] pt-1";
+  const rule = "mt-1 border-t border-[var(--color-edge)] pt-1 first:mt-0 first:border-0";
   return (
-    <div role="group" aria-label={t("more")} data-more-menu className={`popover absolute top-[calc(100%+0.5rem)] z-40 flex max-h-[calc(100dvh-7rem)] w-[min(18rem,calc(100vw-1.5rem))] flex-col gap-0.5 overflow-y-auto ${start ? "start-0" : "end-0"}`}>
+    <div role="group" aria-label={t("more")} data-more-menu className={`popover absolute top-[calc(100%+0.5rem)] z-40 flex max-h-[calc(100dvh-var(--top-h)-var(--nav-h,0px)-1rem)] w-[min(18rem,calc(100vw-1.5rem))] flex-col gap-0.5 overflow-y-auto ${start ? "start-0" : "end-0"}`}>
       {phone && !full && (
-        <div className="mb-1 border-b border-[var(--color-edge)] pb-1">
+        <div className={CLOUD || inside || panel !== "none" ? "mb-1 border-b border-[var(--color-edge)] pb-1" : ""}>
           {item("redo", "redo", t("redo"), () => st.redo(), false, undefined, !redoable)}
           {item("clear", "clear", t("clearAll"), () => st.clearWires(), false, String(wires), !wires)}
           <label className="flex items-center gap-2 px-2.5 py-1 text-[.8125rem]">
@@ -68,12 +67,21 @@ function More({ close, start }: { close: () => void; start: boolean }) {
         </div>
       )}
       {(inside || (phone && !full && panel !== "none")) && page("saves")}
-      {phone && page("help")}
-      {item("lab-mode", "flask", t("modeBtn"), () => openInstruments("mode"), panel === "dmm" && tab === "mode", t(`mode_${mode}`))}
-      {item("instruments", "gauge", t("instruments"), () => openInstruments("meters"), panel === "dmm" && tab !== "mode")}
       {CLOUD && item("account", "account", t("account"), () => panel !== "account" && st.setPanel("account"), panel === "account")}
       {CLOUD && !hunting && item("share", "share", t("share"), () => panel !== "share" && st.setPanel("share"), panel === "share")}
       <div className={`${rule} px-2.5 pb-1 !pt-2`}>
+        <span id="lab-mode" className="flex items-center gap-2 text-[.8125rem]">
+          <Icon name="flask" size={18} className="shrink-0" /> {t("modeBtn")}
+        </span>
+        <div role="radiogroup" aria-labelledby="lab-mode" data-lab-mode className="mt-1.5 grid grid-cols-2 gap-1 rounded-full bg-[var(--color-wash)] p-1">
+          {(["teach", "real"] as const).map((m) => (
+            <button key={m} role="radio" aria-checked={mode === m} data-mode={m} data-on={mode === m} className="btn btn-ghost justify-center !px-1 !text-[.75rem]" onClick={() => st.setLabMode(m)}>
+              {t(`mode_${m}`)}
+            </button>
+          ))}
+        </div>
+      </div>
+      <div className="px-2.5 pb-1 pt-1.5">
         <span id="text-size" className="flex items-center gap-2 text-[.8125rem]">
           <Icon name="textSize" size={18} className="shrink-0" /> {t("textSize")}
         </span>
@@ -102,6 +110,7 @@ function More({ close, start }: { close: () => void; start: boolean }) {
         <span className="text-[.75rem] text-[var(--color-mute)]">{t(sound ? "isOn" : "isOff")}</span>
       </button>
       {phone && item("lang", "lang", lang === "ar" ? "English" : "العربية", () => st.setLang(lang === "ar" ? "en" : "ar"), false)}
+      {phone && page("help")}
     </div>
   );
 }
@@ -218,7 +227,7 @@ function Places({ places }: { places: ReturnType<typeof usePlaces> }) {
       {at >= 0 && <i aria-hidden />}
       {places.map((p) => (
         <button key={p.id} {...p.mark} aria-label={t(p.word)} title={t(p.word)} aria-current={p.on ? "page" : undefined} onClick={p.go}>
-          <Icon name={p.icon} size={24} />
+          <Icon name={p.icon} size={22} />
         </button>
       ))}
     </nav>
@@ -240,12 +249,12 @@ export function Foot() {
   useEffect(() => {
     if (!here) return;
     const root = document.documentElement.style;
-    root.setProperty("--nav-h", "calc(4.9rem + env(safe-area-inset-bottom))");
+    root.setProperty("--nav-h", "calc(max(2.75rem, 44px) + 1.1rem + env(safe-area-inset-bottom))");
     return () => void root.removeProperty("--nav-h");
   }, [here]);
   if (!here) return null;
   return (
-    <div className="pointer-events-none absolute inset-x-0 bottom-0 z-[34] px-3 pb-[calc(0.6rem+env(safe-area-inset-bottom))]">
+    <div className="pointer-events-none absolute inset-x-0 bottom-0 z-[34] px-3 pb-[calc(0.5rem+env(safe-area-inset-bottom))]">
       <Places places={places} />
     </div>
   );

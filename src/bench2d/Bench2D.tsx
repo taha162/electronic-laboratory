@@ -54,7 +54,7 @@ function DockedView({ L }: { L: ReturnType<typeof makeLayout> }) {
   return null;
 }
 
-/** Pages, readouts and strips that open, close or change their size beside the bench: it moves into the room they leave. */
+/** Pages, tools and strips that open, close or change their size beside the bench: it moves into the room they leave. */
 function Surroundings() {
   const api = useView();
   useEffect(() => {
@@ -68,12 +68,12 @@ function Surroundings() {
     const sizes = new ResizeObserver(later);
     const watch = () => {
       sizes.disconnect();
-      main.querySelectorAll("aside[data-side], [data-strip], [data-readings], [data-dock]").forEach((e) => sizes.observe(e));
+      main.querySelectorAll("aside[data-side], [data-strip], [data-dock]").forEach((e) => sizes.observe(e));
       later();
     };
     const seen = new MutationObserver(watch);
     seen.observe(main.querySelector(":scope > .contents") ?? main, { childList: true });
-    // the bars say how high they stand in the root's style (--top-h, --dock-h, --read-h)
+    // the bars say how high they stand in the root's style (--top-h, --dock-h, --bar-h)
     const bars = new MutationObserver(later);
     bars.observe(document.documentElement, { attributes: true, attributeFilter: ["style", "dir"] });
     watch();
@@ -85,6 +85,12 @@ function Surroundings() {
 /** Dock view chips frame a part of the bench */
 function ViewCommands({ L }: { L: ReturnType<typeof makeLayout> }) {
   const api = useView();
+  // an address may have opened a step before the bench was there
+  useEffect(() => {
+    const f = useUi.getState().follow;
+    const id = f && requestAnimationFrame(() => api.follow(f.at, f.focus, f.zoom));
+    return () => void (id && cancelAnimationFrame(id));
+  }, [api]);
   useEffect(
     () =>
       useUi.subscribe((s, p) => {
@@ -96,7 +102,7 @@ function ViewCommands({ L }: { L: ReturnType<typeof makeLayout> }) {
         if (!s.viewCmd || s.viewCmd === p.viewCmd) return;
         const mod = getModule(useBench.getState().moduleId);
         if (!s.viewCmd.name.startsWith("@")) return api.frame(viewRect(s.viewCmd.name, mod, L));
-        // "@id,id": these points of the bench, with some of what is around them
+        // "@id,id": the whole trainer, leaning towards these points of the bench
         const leads = useBench.getState().leads;
         const at = s.viewCmd.name.slice(1).split(",").flatMap((id): P[] => {
           const jack = id.includes(":") ? id : leads[id as LeadId];
@@ -106,7 +112,7 @@ function ViewCommands({ L }: { L: ReturnType<typeof makeLayout> }) {
         if (!at.length) return;
         const xs = at.map((q) => q[0]),
           ys = at.map((q) => q[1]);
-        api.frame({ x: Math.min(...xs) - 60, y: Math.min(...ys) - 45, w: Math.max(...xs) - Math.min(...xs) + 120, h: Math.max(...ys) - Math.min(...ys) + 90 }, true, true);
+        api.approach({ x: Math.min(...xs), y: Math.min(...ys), w: Math.max(...xs) - Math.min(...xs), h: Math.max(...ys) - Math.min(...ys) });
       }),
     [api, L],
   );

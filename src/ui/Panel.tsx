@@ -38,6 +38,7 @@ export function Grip({ up, down, className = "" }: { up?: () => void; down?: () 
  * The height belongs to the root, and every change of it costs a look at the whole page: so it stays while
  * a sheet covers everything (nothing is seen above it then), and goes with the last sheet.
  */
+let sheets = 0;
 export function useSheetHeight(ref: React.RefObject<HTMLElement | null>, on: boolean, covers = false) {
   useLayoutEffect(() => {
     const el = ref.current;
@@ -48,9 +49,12 @@ export function useSheetHeight(ref: React.RefObject<HTMLElement | null>, on: boo
       if (root.getPropertyValue("--strip-h") !== h) root.setProperty("--strip-h", h);
     });
     if (on) ro.observe(el);
+    sheets++;
     return () => {
       ro.disconnect();
-      queueMicrotask(() => document.querySelector("[data-strip], [data-sheet-on]") || root.removeProperty("--strip-h"));
+      sheets--;
+      // the next sheet may come in the same moment; a phone turned on its side has its strip beside the bench, not under it
+      queueMicrotask(() => sheets || root.removeProperty("--strip-h"));
     };
   }, [on, covers, ref]);
 }

@@ -38,9 +38,13 @@ function stepCount(n: number, ar: boolean) {
   if (n === 2) return "خطوتان";
   return n <= 10 ? `${n} خطوات` : `${n} خطوة`;
 }
-export const Fold = ({ title, children, open, onToggle }: { title: string; children: React.ReactNode; open?: boolean; onToggle?: React.ReactEventHandler<HTMLDetailsElement> }) => (
-  <details className="fold border-b border-[var(--color-edge)] text-[.8125rem]" open={open} onToggle={onToggle}>
-    <summary>{title}</summary>
+export const Fold = ({ title, n, id, children, open, onToggle }: { title: React.ReactNode; /** how many things are in it */ n?: number; id?: string; children: React.ReactNode; open?: boolean; onToggle?: React.ReactEventHandler<HTMLDetailsElement> }) => (
+  <details className="fold border-b border-[var(--color-edge)] text-[.8125rem] last:border-0" data-fold={id} open={open} onToggle={onToggle}>
+    <summary>
+      <span className="flex-1">
+        {title} {n !== undefined && <span className="font-normal text-[var(--color-mute)]">{n}</span>}
+      </span>
+    </summary>
     <div className="pb-3 leading-relaxed">{children}</div>
   </details>
 );
@@ -55,18 +59,25 @@ const Points = ({ list }: { list: string[] }) => (
 );
 
 /* ---------- goal ---------- */
-function Goal({ exp, circuits, open }: { exp: ExperimentDef; circuits: Circuit[]; open: (c: Circuit) => void }) {
-  const { lang, ar, w } = useW();
+/** what stands behind the experiment, a line for each: opened by whoever wants it */
+function About({ exp, children }: { exp: ExperimentDef; children?: React.ReactNode }) {
+  const { lang, w } = useW();
   const { t } = useT();
-  const x = useCtx(exp.id);
   const s = STUDY[exp.id];
   const noTheory = useNoTheory();
   return (
-    <div>
-      <div className="tile px-4 pb-1 pt-3.5">
-      <p className="mb-1 text-[.875rem] leading-relaxed text-[var(--color-mute)]"><Rich s={s.purpose[lang]} /></p>
+    <div className="tile px-4 py-1">
+      {children}
+      <Fold title={t("objective")} id="goal">
+        <p className="mb-2" data-objective>
+          {exp.objective[lang]}
+        </p>
+        <p>
+          <Rich s={s.purpose[lang]} />
+        </p>
+      </Fold>
       {noTheory && <p className="border-b border-[var(--color-edge)] py-2.5 text-[.78125rem]" data-no-theory>{w("noTheory")}</p>}
-      {!noTheory && <Fold title={w("theory")} onToggle={seesTheory}>
+      {!noTheory && <Fold title={w("theory")} id="theory" onToggle={seesTheory}>
         {s.theory.map((p) => (
           <p key={p.en} className="mb-2">
             <Rich s={p[lang]} />
@@ -83,17 +94,21 @@ function Goal({ exp, circuits, open }: { exp: ExperimentDef; circuits: Circuit[]
           ))}
         </dl>
       </Fold>}
-      <Fold title={w("observe")}>
+      <Fold title={w("observe")} id="observe">
         <Points list={s.observe.map((o) => o[lang])} />
       </Fold>
-      <Fold title={w("safety")}>
+      <Fold title={w("safety")} id="safety">
         <Points list={s.safety.map((o) => o[lang])} />
       </Fold>
-      </div>
-      <h3 className="mt-6 px-1 text-[1.15rem] font-bold">
-        {t("circuits")} <span className="font-light text-[var(--color-mute)]">{circuits.length}</span>
-      </h3>
-      <p className="mb-3 px-1 text-[.8125rem] text-[var(--color-mute)]">{t("circuitsHint")}</p>
+    </div>
+  );
+}
+/** the circuits of the experiment as cards */
+function Circuits({ exp, circuits, open }: { exp: ExperimentDef; circuits: Circuit[]; open: (c: Circuit) => void }) {
+  const { lang, ar, w } = useW();
+  const x = useCtx(exp.id);
+  return (
+    <div>
       {grouped(circuits).map((g) => (
         <section key={g.group ?? ""} data-group={g.group ?? undefined}>
           {g.group && <h4 className="mb-2 mt-4 px-1 text-[.875rem] font-semibold">{GROUPS[g.group][lang]}</h4>}
@@ -141,7 +156,7 @@ function Predict({ exp, circuit }: { exp: ExperimentDef; circuit: Circuit }) {
   const list = predictionsOf(exp, circuit.id);
   const closed = work.closed[circuit.id];
   const any = list.some((p) => work.predictions[pid(circuit.id, p.id)]);
-  const late = !closed && seen(exp.id, circuit.id);
+  const late = !closed && list.length > 0 && seen(exp.id, circuit.id);
   const finish = () => (closePrediction(exp.id, circuit.id), goStage(exp.id, "do"));
   return (
     <div>
@@ -149,7 +164,7 @@ function Predict({ exp, circuit }: { exp: ExperimentDef; circuit: Circuit }) {
         <Schematic fig={circuit.draw} className="mx-auto max-h-52 w-full" title={circuit.title[lang]} />
       </div>
       {!list.length && <p className="text-[.8125rem]">{w("noPredict")}</p>}
-      {list.length > 0 && !closed && <p className="mb-3 text-[.8125rem] leading-relaxed text-[var(--color-mute)]">{w(late ? "predictLate" : "predictIntro")}</p>}
+      {late && <p className="mb-3 text-[.8125rem] text-[var(--color-mute)]">{w("predictLate")}</p>}
       {closed && (
         <p className="mb-3 rounded-2xl bg-[var(--color-ok)]/10 px-3.5 py-2.5 text-[.8125rem] text-ok-ink" data-closed={closed}>
           {w(closed)}
@@ -204,34 +219,46 @@ function Predict({ exp, circuit }: { exp: ExperimentDef; circuit: Circuit }) {
 }
 
 /* ---------- prepare ---------- */
-/** what the experiment is for, then the open circuit's question; answered, it stands below the rest */
+/** the open circuit's question, or the circuits to choose from; everything else is a line that opens */
 export function Prepare({ exp, circuits, circuit, open }: { exp: ExperimentDef; circuits: Circuit[]; circuit: Circuit | null; open: (c: Circuit) => void }) {
-  const { lang, w } = useW();
+  const { w } = useW();
   const { t } = useT();
   const work = useWork(exp.id);
+  const [list, setList] = useState(false);
   const asks = !!circuit && predictionsOf(exp, circuit.id).length > 0;
   const now = asks && !work.closed[circuit.id];
   const predict = circuit && <Predict key={circuit.id} exp={exp} circuit={circuit} />;
+  if (!circuit)
+    return (
+      <>
+        <Circuits exp={exp} circuits={circuits} open={open} />
+        <div className="mt-5">
+          <About exp={exp} />
+        </div>
+      </>
+    );
   return (
     <>
-      <p className="mb-3 px-1 text-[.875rem] leading-relaxed" data-objective>
-        <b>{t("objective")}: </b>
-        {exp.objective[lang]}
-      </p>
       {now && (
-        <section data-predict-now className="tile rise mb-5 p-5">
-          <h2 className="mb-3 text-[1.3rem] font-bold leading-snug">
-            {w("s_predict")}: {circuit.title[lang]}
-          </h2>
+        <section data-predict-now className="tile rise mb-4 p-5">
           {predict}
         </section>
       )}
-      <Goal exp={exp} circuits={circuits} open={open} />
-      {asks && !now && (
-        <div className="tile mt-4 px-4">
-          <Fold title={`${w("predictions")}: ${circuit.title[lang]}`}>{predict}</Fold>
-        </div>
+      {!now && (
+        <button className="cta mb-4 w-full" data-to-build onClick={() => goStage(exp.id, "do")}>
+          {w("toBuild")} <On />
+        </button>
       )}
+      <About exp={exp}>
+        {asks && !now && (
+          <Fold title={w("predictions")} id="predictions">
+            {predict}
+          </Fold>
+        )}
+        <Fold title={t("circuits")} n={circuits.length} id="circuits" open={list} onToggle={(e) => setList(e.currentTarget.open)}>
+          {list && <Circuits exp={exp} circuits={circuits} open={open} />}
+        </Fold>
+      </About>
     </>
   );
 }
@@ -369,7 +396,7 @@ function Half({ row, name, i }: { row: Row; name: string; i: number }) {
     </div>
   );
 }
-const FEW = 6;
+const FEW = 4;
 export function Analyze({ exp, circuit, next, go, csv }: { exp: ExperimentDef; circuit: Circuit; next?: () => void; go: (stage: Stage, circuit?: string) => void; csv: () => void }) {
   const { lang, ar, w } = useW();
   const work = useWork(exp.id);
@@ -419,7 +446,6 @@ export function Analyze({ exp, circuit, next, go, csv }: { exp: ExperimentDef; c
           </div>
         </div>
       )}
-      {!has && <p className="px-1 text-[.84375rem] text-[var(--color-mute)]">{w("nothingYet")}</p>}
       {dials.length > 0 && (
         <div className="halves" data-n={dials.length}>
           {dials.map((r, i) => (
@@ -483,7 +509,7 @@ export function Analyze({ exp, circuit, next, go, csv }: { exp: ExperimentDef; c
       {theory && rows.length > 0 && (
         <section className="tile p-4">
           <h3 className="sec !mt-0">{w("comparison")}</h3>
-          <p className="mb-1 text-[.78125rem] text-[var(--color-mute)]" data-summary>
+          <p className="mb-1 text-[.8125rem] text-[var(--color-mute)]" data-summary>
             {w("summary", { a: good, b: rows.length })}
           </p>
           {list.map((r) => (
@@ -497,12 +523,13 @@ export function Analyze({ exp, circuit, next, go, csv }: { exp: ExperimentDef; c
         </section>
       )}
       {derived.length > 0 && (
-        <section className="tile p-4">
-          <h3 className="sec !mt-0">{w("calculations")}</h3>
-          {derived.map((d) => (
-            <Calculation key={d.id} d={d} theory={theory} />
-          ))}
-        </section>
+        <div className="tile px-4">
+          <Fold title={w("calculations")} n={derived.length} id="calculations">
+            {derived.map((d) => (
+              <Calculation key={d.id} d={d} theory={theory} />
+            ))}
+          </Fold>
+        </div>
       )}
       <Taken circuit={circuit} work={work} />
       <Explain exp={exp} />
@@ -525,26 +552,23 @@ function Explain({ exp }: { exp: ExperimentDef }) {
   const work = useWork(exp.id);
   const qs = questionsOf(exp);
   const set = (p: (k: Work) => Partial<Work>) => st().setWork(exp.id, p);
-  const group = (sheet: boolean) =>
-    qs.some((q) => q.sheet === sheet) && (
-      <>
-        <h3 className="sec">{w(sheet ? "sheetQs" : "guidedQs")}</h3>
-        {!sheet && <p className="mb-2 text-[.78125rem] text-[var(--color-mute)]">{w("guidedNote")}</p>}
+  // the sheet's own questions stand open; what the app asks beside them is folded away
+  const group = (sheet: boolean) => {
+    const own = qs.filter((q) => q.sheet === sheet);
+    return own.length ? (
+      <Fold key={String(sheet)} title={w(sheet ? "sheetQs" : "guidedQs")} n={own.length} id={sheet ? "sheet" : "guided"} open={sheet || !qs.some((q) => q.sheet) || undefined}>
         <ol className="space-y-3">
-          {qs
-            .filter((q) => q.sheet === sheet)
-            .map((q, i) => (
-              <li key={q.key}>
-                <Writing id={q.key} label={<Rich s={`${i + 1}. ${q.q[lang]}`} />} hint={w("answer")} value={work.answers[q.key] ?? ""} set={(v) => set((k) => ({ answers: { ...k.answers, [q.key]: v } }))} />
-              </li>
-            ))}
+          {own.map((q, i) => (
+            <li key={q.key}>
+              <Writing id={q.key} label={<Rich s={`${i + 1}. ${q.q[lang]}`} />} hint={w("answer")} value={work.answers[q.key] ?? ""} set={(v) => set((k) => ({ answers: { ...k.answers, [q.key]: v } }))} />
+            </li>
+          ))}
         </ol>
-      </>
-    );
+      </Fold>
+    ) : null;
+  };
   return (
-    <section data-explain className="tile p-4">
-      <h2 className="text-[1.15rem] font-bold">{w("s_explain")}</h2>
-      <p className="mt-1 text-[.8125rem] text-[var(--color-mute)]">{w("explainIntro")}</p>
+    <section data-explain className="tile px-4">
       {group(true)}
       {group(false)}
     </section>
@@ -570,8 +594,8 @@ export function Finish({ exp, go, csv }: { exp: ExperimentDef; go: (stage: Stage
           </button>
         </p>
       )}
-      <h3 className="sec !mt-0">{w("openWork")}</h3>
       {left.length ? (
+        <Fold title={w("openWork")} n={left.length} id="open">
         <ul className="text-[.84375rem]" data-open-items={left.length}>
           {left.map((o) => (
             <li key={o.text.en}>
@@ -582,6 +606,7 @@ export function Finish({ exp, go, csv }: { exp: ExperimentDef; go: (stage: Stage
             </li>
           ))}
         </ul>
+        </Fold>
       ) : (
         <p className="text-[.8125rem] text-ok-ink">{w("allDone")}</p>
       )}
@@ -594,12 +619,11 @@ export function Finish({ exp, go, csv }: { exp: ExperimentDef; go: (stage: Stage
             {w("reopen")}
           </button>
         ) : (
-          <button className="btn" disabled={!any} data-finish onClick={() => (st().setWork(exp.id, () => ({ finishedAt: Date.now() })), useUi.setState({ done: { exp: exp.id, circuit: null } }))}>
+          <button className="btn" disabled={!any} title={any ? undefined : w("finishNone")} data-finish onClick={() => (st().setWork(exp.id, () => ({ finishedAt: Date.now() })), useUi.setState({ done: { exp: exp.id, circuit: null } }))}>
             <Icon name="check" size={16} /> {w(left.length ? "finishOpen" : "finish")}
           </button>
         )}
       </div>
-      {!any && <p className="mt-1.5 text-[.71875rem] text-[var(--color-mute)]">{w("finishNone")}</p>}
       <div className="mt-6 border-t border-[var(--color-edge)] pt-3">
         {!ask ? (
           <button className="btn" onClick={() => setAsk(true)} disabled={!any && !work.finishedAt && left.length === openItems(exp, NO_CTX).length}>

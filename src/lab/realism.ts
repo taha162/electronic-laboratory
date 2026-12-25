@@ -1,6 +1,6 @@
 /**
  * Teaching mode and Real Lab mode: the one table of what differs between them (EFFECTS), and the
- * numbers behind it. docs/SIMULATOR.md and the mode sheet of the app show the same table.
+ * numbers behind it. docs/SIMULATOR.md shows the same table.
  *
  * The circuit's physics is never switched off: meters load the circuit and sources have their
  * output resistance in both modes. Real Lab adds what makes one real bench differ from the
