@@ -13,6 +13,16 @@
 .name:active {
   transform: scale(0.97);
 }
+/* over the bench the name stands on a paper of its own, whatever instrument lies under it */
+:root:not([data-full], [data-beside="start"]) .top-bar .name {
+  width: fit-content;
+  max-width: 100%;
+  padding: 0.3rem 0.5rem;
+  border-radius: 1.4rem;
+  background-color: var(--color-panel);
+  border: 1.5px solid var(--rim);
+  box-shadow: 0 8px 22px -10px rgb(var(--shadow) / 0.42);
+}
 /* the rod goes in again when a pointer comes near */
 @media (hover: hover) {
   .name:hover .m-rod {

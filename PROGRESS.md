@@ -58,14 +58,43 @@ No check was dropped to get a green result. These describe something else now:
 | --- | --- |
 | report, discussion, conclusion (unit and browser) | removed with the feature; in their place: nothing asks for them, old saves and files still open with these texts in them, the CSV, the end page with the seal of the day |
 | `path`, `walk`, `workspace`, `hands`, `instruments` | four tabs; after the last cord the readings open by themselves, the list is one press back |
-| `bars`, `views`, `tour`, `address`, `first` | the new places and tools, counted anew |
+| `bars`, `views`, `tour`, `address`, `door` | the new places and tools, counted anew |
 | `room` | while wiring the bench is close to the present connection: its first socket must be in sight and free, for all 58 steps; then, with the whole bench in view, everything a step needs must be free, as before. The whole bench beside the page may be 70 % of its size alone (was 80 %), because the tools now stand beside it |
 | `text` | a card that lies askew is measured by its own width; sheets are compared with the bar they could really touch |
 | `touch`, `wide`, `desk` | **stricter:** text over a gradient or a picture is measured by the pixels behind it, not by the colour named in the style |
 
 ### Checks at the end of the redesign
 
-RESULTS
+Run on 2026-12-25 on the final code of the branch, every suite on a build of that code.
+
+| Suite | Result |
+| --- | --- |
+| `npx tsc --noEmit` | clean |
+| `npm test` | 760 of 760 |
+| `npm run test:sim`, `test:boards` | all pass, four boards |
+| `npm run test:browser`, its 24 parts | 1196 checks, none failed |
+| `npm run test:cloud` (local database) | 43 of 43 |
+| `test:cloud:browser`: accounts, assignments, shared bench, whole path | 82, 112, 153, 87; none failed |
+| `test:cloud:restore` | all pass |
+
+`tests/baseline/accepted.json`, `src/sim` and the wiring of the 58 steps are the same files as on `main`. First load of `/` 252 kB (limit 286); offline copy 110 files, 1.5 MB.
+
+**Speed**, 90th percentile to the next painted frame, processor slowed four times, the same machine:
+
+| | `main` before | redesign |
+| --- | --- | --- |
+| a cord | about 50 ms | 24 ms |
+| another tab of a circuit | 71 to 76 ms | 63 ms |
+| a knob | not compared | 18 ms |
+| a typed reading | not compared | 28 ms |
+
+The first version of the redesign was slower than `main` (cord up to 171 ms, tab 187 ms), and `visit` caught it. Three rules came out of that:
+
+- No `main:has(...)`. Such a rule is asked again after every change on the bench and cost 27 ms per cord. What stands open is written on the root by `useRootMark` (`src/ui/rootMark.ts`) instead, and styles read it there.
+- Never `> *` behind a mark on the root: it restyles the whole page.
+- A pressed tab is painted first, its page is built in the next frame (`useAfterPaint`).
+
+Found by the suites and corrected on the way: the chosen tab went pale after a touch (new check in `offline`); a double tap over a socket took up and dropped a cord instead of zooming; a part chosen before the microscope had loaded was not opened (new code split); the lab's name could not be read over a dark instrument.
 
 # Interface audit (December 2026)
 

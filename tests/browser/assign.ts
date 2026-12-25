@@ -133,6 +133,8 @@ async function whole(tk: string, sk: string, lang: string) {
   check(!(await s.page.locator("[data-view]").count()), `${say} and none of the instructor's pages`);
   await s.act(`task:${id}`);
   check((await has(s, `[data-assignment="${id}"]`)) && (await bench(s, "b.customParts.length === 2 && b.wires.length === 2")), `${say} opened, its circuit stands on the student's bench`);
+  // a forced click does not wait for the sheet to have risen into its place
+  await s.page.evaluate(() => Promise.all(document.querySelector("[data-design]")!.closest("aside")!.getAnimations().map((x) => x.finished.catch(() => {}))));
   await near(s, "[data-design]").click({ force: true });
   check((await bench(s, "b.panel")) !== "design" && (await soon(() => s.page.evaluate(() => !!(window as any).__lab.bench.getState().toast))), `${say} the design tool, not allowed here, stays shut and says why`);
   if ((await bench(s, "b.panel")) !== "task") await bench(s, `b.setPanel("task")`);
