@@ -38,7 +38,7 @@ export function Strip({ id, step }: { id: string; step: number }) {
   );
   const kept = readings.filter((q) => q.text && !q.offered);
   return (
-    <section ref={box} data-strip data-kind={t ? "line" : "reading"} aria-label={w(t ? "wiring" : "readings")} className={`strip pointer-events-auto absolute z-20 ${landscape ? "glass sheet sheet-in bottom-2 end-2 w-[16.5rem] rounded-[1.6rem] p-3" : "sheet dip sheet-up inset-x-0 bottom-0"}`}>
+    <section ref={box} data-strip data-kind={t ? "line" : "reading"} aria-label={w(t ? "wiring" : "readings")} className={`strip pointer-events-auto absolute z-20 ${landscape ? "glass sheet sheet-in scroll-thin bottom-2 end-2 max-h-[calc(100dvh-var(--top-h)-0.8rem)] w-[min(16.5rem,45vw)] overflow-y-auto rounded-[1.6rem] p-3" : "sheet dip sheet-up inset-x-0 bottom-0"}`}>
       {!landscape && <Grip up={open} />}
       <div className="flex items-center gap-1">
         <span className="min-w-0 flex-1 text-[.84375rem] text-[var(--color-mute)]" data-count>

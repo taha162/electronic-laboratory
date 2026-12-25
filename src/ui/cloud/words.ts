@@ -45,7 +45,7 @@ export const W = {
   inAccount: l("In the account", "في الحساب"),
   onDevice: l("On this device", "على هذا الجهاز"),
   noneThere: l("Nothing is kept in the account yet.", "لا شيء محفوظ في الحساب بعد."),
-  noneHere: l("There is no saved work on this device. Save the bench under Saved work first.", "لا توجد أعمال محفوظة على هذا الجهاز. احفظ الطاولة أولًا من «الأعمال المحفوظة»."),
+  noneHere: l("There is no saved work on this device. Save the bench under My work first.", "لا توجد أعمال محفوظة على هذا الجهاز. احفظ الطاولة أولًا من «أعمالي»."),
   workNote: l("Nothing is sent by itself. A copy goes to the account only when you press the button: circuit, settings, results and written answers.", "لا يُرسل شيء من تلقاء نفسه. تذهب نسخة إلى الحساب فقط عندما تضغط الزر: الدائرة والإعدادات والنتائج والإجابات المكتوبة."),
   keep: l("Keep in my account", "احفظ في حسابي"),
   kept: l("in the account", "في الحساب"),

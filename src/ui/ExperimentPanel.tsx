@@ -1,5 +1,5 @@
 "use client";
-import { memo, useDeferredValue, useEffect, useMemo, useState } from "react";
+import { startTransition, memo, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { useBench } from "@/store/bench";
 import { checkStep } from "@/lab/experimentActions";
 import { effectiveStep, EXPERIMENT_BY_ID } from "@/lab/experiments";
@@ -127,6 +127,17 @@ function Where({ id, circuits, at, cur, stage, x }: { id: string; circuits: Circ
 /** the stages as the student sees them: at the bench one first connects, then measures */
 const TABS = ["prepare", "do", "measure", "analyze"] as const;
 
+/** a value that reaches the page only once the frame before it is on the screen: a pressed tab answers at once */
+function useAfterPaint<T>(v: T): T {
+  const [seen, set] = useState(v);
+  useEffect(() => {
+    let h: ReturnType<typeof setTimeout> | undefined;
+    const f = requestAnimationFrame(() => (h = setTimeout(() => startTransition(() => set(v)))));
+    return () => (cancelAnimationFrame(f), clearTimeout(h));
+  }, [v]);
+  return seen;
+}
+
 function Workspace({ id }: { id: string }) {
   const { lang } = useT();
   const { w } = useW();
@@ -153,17 +164,28 @@ function Workspace({ id }: { id: string }) {
   }, [own, circuit, step]);
 
   // the pressed stage is marked at once; its page follows, however much there is to calculate
-  const page = useDeferredValue(stage);
+  const page = useAfterPaint(stage);
   // on a phone the bench must stay in view: at the bench the page is one strip, a connection or a reading at a time
+  // unless the student asked for one of the two halves: then that one opens, with its tables
+  const asked = useRef<"wire" | "measure" | null>(null);
+  const was = useRef(false);
   useEffect(() => {
     const e = stage === "do" ? effectiveStep(exp, cur) : null;
     const wired = !!e && checkStep(e.module ?? exp.module, e).ok;
-    useUi.setState({ sheet: e ? "strip" : "full", half: null });
+    const half = e ? asked.current : null;
+    asked.current = null;
+    was.current = wired;
+    const page = half === "measure" || (half === "wire" && wired);
+    useUi.setState({ sheet: !e ? "full" : page ? (window.innerWidth > window.innerHeight ? "full" : "half") : "strip", half });
     useFollow.setState({ left: wired ? 0 : null });
   }, [stage, exp, cur]);
   const wired = useFollow((s) => s.left === 0);
   // what the student chose holds until the last connection is in, or one is taken away
-  useEffect(() => useUi.setState({ half: null }), [wired]);
+  useEffect(() => {
+    if (was.current === wired) return;
+    was.current = wired;
+    useUi.setState({ half: null });
+  }, [wired]);
   const half = useUi((s) => s.half) ?? (wired ? "measure" : "wire");
   /** a stage is ticked when nothing of it is left */
   const left = useMemo(() => openItems(exp, x), [exp, x]);
@@ -174,6 +196,7 @@ function Workspace({ id }: { id: string }) {
     analyze: !left.some((o) => o.stage === "analyze"),
   };
   const open = (s: (typeof TABS)[number]) => {
+    if (stage !== "do" && (s === "do" || s === "measure")) asked.current = s === "do" ? "wire" : "measure";
     goStage(id, s === "measure" ? "do" : s);
     if (s !== "do" && s !== "measure") return;
     useUi.setState({ half: s === "do" ? "wire" : "measure" });
@@ -184,7 +207,7 @@ function Workspace({ id }: { id: string }) {
   const tabs = (
     <nav aria-label={w("stages")} className={`pills ${phone ? "mx-4 mb-2 bg-[var(--color-wash)] !p-1" : "glass pointer-events-auto"}`} data-stages>
       {TABS.map((s) => (
-        <button key={s} data-stage={s} aria-current={s === now ? "step" : undefined} aria-label={complete[s] ? `${w(`s_${s}` as WKey)}, ${w("stageDone")}` : undefined} className={phone ? "flex-1 !px-1" : ""} onClick={() => open(s)}>
+        <button key={s} data-stage={s} aria-current={s === now ? "step" : undefined} aria-label={complete[s] ? `${w(`s_${s}` as WKey)}, ${w("stageDone")}` : undefined} className={phone ? "flex-1 !px-1 !text-[min(.9375rem,4vw)]" : ""} onClick={() => open(s)}>
           {w(`s_${s}` as WKey)}
           {complete[s] && <Icon name="check" size={14} className="shrink-0 opacity-80" />}
         </button>

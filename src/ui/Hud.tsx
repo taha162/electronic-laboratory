@@ -21,13 +21,14 @@ export function HoverTip() {
   const phase = useLive((s) => (hover && insight && s.quantity === "inst" ? s.phase : 0));
   const { t, lang } = useT();
   useSim((s) => (hover && insight ? s.version : 0));
-  const [pos, setPos] = useState({ x: 0, y: 0 });
+  // nothing is said beside a pointer that has not moved yet
+  const [pos, setPos] = useState<{ x: number; y: number } | null>(null);
   useEffect(() => {
     const h = (e: PointerEvent) => setPos({ x: e.clientX, y: e.clientY });
     window.addEventListener("pointermove", h);
     return () => window.removeEventListener("pointermove", h);
   }, []);
-  if (!hover) return null;
+  if (!hover || !pos) return null;
   let label = hover.label;
   let volt: string | null = null;
   if (hover.id.startsWith("tr:") || hover.id.startsWith("m:")) {

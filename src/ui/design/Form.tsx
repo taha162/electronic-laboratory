@@ -54,7 +54,7 @@ function Sentence() {
           {w("fill")} <On />
         </button>
       </div>
-      <p className="text-[.8125rem] leading-relaxed text-[var(--color-mute)]">{w("sayNote")}</p>
+      <p className="text-[.8125rem] leading-relaxed text-ink2">{w("sayNote")}</p>
     </form>
   );
 }

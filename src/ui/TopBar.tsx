@@ -8,6 +8,7 @@ import { useT } from "./i18n";
 import { Icon } from "./icons";
 import { Back, Face } from "./kit";
 import { Wordmark } from "./Logo";
+import { useTour } from "./tourStore";
 import { goHome, useFull, useInExperiment, usePlaces } from "./places";
 import { sealDate, useSealed } from "./sealed";
 import { openInstruments, useUi } from "./uiState";
@@ -232,7 +233,10 @@ export function Foot() {
   // over the bench only while nothing else stands at the foot of the screen
   const drawer = useUi((s) => s.partsOpen);
   const sheet = useBench((s) => s.moduleId === "breadboard" && drawer && !s.placing);
-  const here = phone && !landscape && !inside && (!!full || panel === "saves" || (panel === "none" && !sheet));
+  // the card of the guide or of the tour stands over the bench too: together they would leave too little of it
+  const card = useUi((s) => s.guide),
+    tour = useTour((s) => s.on && !s.places);
+  const here = phone && !landscape && !inside && (!!full || panel === "saves" || (panel === "none" && !sheet && !card && !tour));
   useEffect(() => {
     if (!here) return;
     const root = document.documentElement.style;

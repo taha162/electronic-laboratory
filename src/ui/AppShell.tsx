@@ -17,7 +17,6 @@ import { HelpPanel } from "./HelpPanel";
 import { KnobSheet } from "./KnobSheet";
 import { IntroScreen } from "./IntroScreen";
 import { Alerts } from "./Alerts";
-import { AnalysisDock } from "./AnalysisDock";
 import { circuitVersion } from "@/lab/circuitVersion";
 import { useLive } from "@/lab/live";
 import { useHeat } from "@/lab/heat";
@@ -32,6 +31,7 @@ import { installAudioUnlock } from "@/audio/audio";
 
 // fetched when the bench is ready, so that it neither delays the first page nor its own first opening
 const InstrumentsPanel = part(() => import("./InstrumentsPanel").then((m) => m.InstrumentsPanel), "panel");
+const AnalysisDock = part(() => import("./AnalysisDock").then((m) => m.AnalysisDock));
 const Home = part(() => import("./Home").then((m) => m.Home), "panel");
 const ExperimentPanel = part(() => import("./ExperimentPanel").then((m) => m.ExperimentPanel), "panel");
 const SavesPanel = part(() => import("./SavesPanel").then((m) => m.SavesPanel), "panel");
@@ -75,6 +75,7 @@ export default function AppShell() {
   const reviewing = useBench((s) => s.stash?.by === "review");
   const shared = useBench((s) => s.stash?.by === "shared");
   const guide = useUi((s) => s.guide);
+  const inside = useUi((s) => s.insight || s.flow || s.schematic);
   const marked = useUi((s) => !!s.mark?.sels.length);
   const tour = useTour();
   /** a page has the whole screen: the bench and its tools rest behind it */
@@ -85,8 +86,9 @@ export default function AppShell() {
   const [behind, setBehind] = useState<boolean | "again">(true);
   // and then the keyboard goes on at the first of its places
   useEffect(() => {
-    if (behind === false) document.querySelector<HTMLElement>("[data-topbar] button")?.focus({ preventScroll: true });
-  }, [behind]);
+    // once more when the first page is gone: the bar of the page that opens then is another one
+    if (behind === false && (intro || document.activeElement === document.body)) document.querySelector<HTMLElement>("[data-topbar] button")?.focus({ preventScroll: true });
+  }, [behind, intro]);
   useEffect(() => {
     document.documentElement.lang = lang;
     document.documentElement.dir = lang === "ar" ? "rtl" : "ltr";
@@ -100,7 +102,12 @@ export default function AppShell() {
       const b = useBench.getState();
       b.notify(t(b.lang, s.online ? "netBack" : s.state === "ready" ? "netGone" : "netGoneOpen"));
     });
-    return () => (unsub(), ends.forEach((f) => f()));
+    // on a small screen one sheet at a time
+    const one = useUi.subscribe((s, p) => {
+      const st = useBench.getState();
+      if (s.schematic && !p.schematic && st.panel !== "none" && window.innerWidth < 1180) st.setPanel(st.panel);
+    });
+    return () => (unsub(), one(), ends.forEach((f) => f()));
   }, []);
   useEffect(() => {
     setHydrated(true);
@@ -125,7 +132,7 @@ export default function AppShell() {
     // automation / debugging handle
     const w = window as unknown as { __lab?: Record<string, unknown> };
     w.__lab = { ...(w.__lab ?? {}), bench: useBench, ui: useUi, sim: useSim, live: useLive, heat: useHeat, applyStep, effectiveStep, EXPERIMENTS, circuit: () => circuitVersion(useBench.getState()), joined };
-    const later = setTimeout(() => void Promise.all([Home, ExperimentPanel, SavesPanel, InstrumentsPanel, HuntPanel, MicroPanel, DesignPanel, GuideCard, ...(CLOUD || useBench.getState().task ? [AccountPanel, TaskPanel] : []), ...(CLOUD ? [SharePanel] : [])].map((p) => p.get())).catch(() => {}), 1500);
+    const later = setTimeout(() => void Promise.all([Home, ExperimentPanel, SavesPanel, InstrumentsPanel, HuntPanel, MicroPanel, DesignPanel, GuideCard, AnalysisDock, ...(CLOUD || useBench.getState().task ? [AccountPanel, TaskPanel] : []), ...(CLOUD ? [SharePanel] : [])].map((p) => p.get())).catch(() => {}), 1500);
     // the day of the newest seal stands beside the name
     let unseal = () => {};
     const seals = setTimeout(() => void import("./progress").then((m) => left || (unseal = m.watchSeals())).catch(() => {}), 1200);
@@ -143,7 +150,7 @@ export default function AppShell() {
             {!full && (
               <>
                 <Readings />
-                <AnalysisDock />
+                {inside && <AnalysisDock />}
                 <Alerts />
                 <Dock />
                 <HoverTip />

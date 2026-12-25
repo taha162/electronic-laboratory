@@ -49,9 +49,9 @@ function Continue({ phone }: { phone: boolean }) {
         <span className="go-small">{w(stopped ? (phone ? "contShort" : "cont") : "begin")}</span>
         <span className="go-title">{(circuit ?? exp).title[lang]}</span>
         <span className="mt-auto w-full">
-          <span className="flex items-center gap-3">
-            <Bar at={!p ? 0 : wave ? +p.wave : p.need ? p.have / p.need : 0} on="#fff" className="!h-2 max-w-[17rem] flex-1 bg-white/40" />
-            <bdi className="whitespace-nowrap">{p && !wave ? w("ofValues", { n: p.have, m: p.need }) : `${exp.no} · ${LOOK[exp.id][lang]}`}</bdi>
+          <span className="go-far flex items-center gap-3">
+            {p && <Bar at={wave ? +p.wave : p.need ? p.have / p.need : 0} on="#fff" className="!h-2 max-w-[17rem] flex-1 bg-white/40" />}
+            <bdi className={p && !wave ? "whitespace-nowrap" : ""}>{p && !wave ? w("ofValues", { n: p.have, m: p.need }) : `${exp.no} · ${LOOK[exp.id][lang]}`}</bdi>
           </span>
           {!phone && (
             <span className="cta mt-6 w-fit !text-[1.0625rem]" data-ink="">

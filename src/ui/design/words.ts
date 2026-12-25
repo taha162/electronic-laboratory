@@ -94,7 +94,7 @@ export const W = {
   // placing
   place: l("Place on the bench", "ضعها على الطاولة"),
   placeAnyway: l("Place it anyway", "ضعها رغم ذلك"),
-  placeNote: l("On the free breadboard, with cords and instruments. What is on the bench now is kept in Saved work first if it is not saved yet.", "على لوحة التجارب الحرة مع الأسلاك والأجهزة. وما على الطاولة الآن يُحفظ أولًا في «المحفوظات» إن لم يكن محفوظًا."),
+  placeNote: l("On the free breadboard, with cords and instruments. What is on the bench now is kept in My work first if it is not saved yet.", "على لوحة التجارب الحرة مع الأسلاك والأجهزة. وما على الطاولة الآن يُحفظ أولًا في «أعمالي» إن لم يكن محفوظًا."),
   backup: l("Before a design", "قبل وضع تصميم"),
   placed: l("The design is on the bench. Every part and cord can be changed.", "التصميم على الطاولة. يمكن تغيير كل قطعة وسلك."),
   // bench

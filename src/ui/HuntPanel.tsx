@@ -134,9 +134,9 @@ function Challenge({ hunt }: { hunt: Hunt }) {
   useEffect(() => useUi.setState({ sheet: tab === "evidence" || tab === "repair" ? "half" : "full" }), [tab]);
   const upright = phone && !landscape;
   const bar = (
-    <nav aria-label={h("tabs")} className="flex shrink-0 border-b border-[var(--color-edge)] px-1">
+    <nav aria-label={h("tabs")} className="pills hunt-tabs">
       {HUNT_TABS.map((x) => (
-        <button key={x} className="stage" data-hunt-tab={x} aria-current={x === tab ? "step" : undefined} onClick={() => useHunt.getState().setTab(x)}>
+        <button key={x} data-hunt-tab={x} aria-current={x === tab ? "step" : undefined} onClick={() => useHunt.getState().setTab(x)}>
           {h(`t_${x}`)}
           {x === "evidence" && n > 0 ? ` (${n})` : ""}
         </button>

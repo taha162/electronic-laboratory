@@ -177,8 +177,9 @@ export function Dock() {
   if (phone)
     return (
       <>
+        <i data-dock-room aria-hidden className="invisible absolute bottom-0 h-[var(--dock-h)] w-px" />
         <div ref={menu.box} style={landscape && docked ? { insetInlineStart: "calc(52vw + 0.5rem)" } : undefined} className="tools-at pointer-events-none absolute inset-x-0 z-[12] flex justify-center">
-          <div ref={bar} data-dock className="pointer-events-auto relative flex gap-[min(0.5rem,1.6vw)]">
+          <div ref={bar} data-dock className="tools-row pointer-events-auto relative flex gap-[min(0.5rem,1.6vw)]">
             {whole}
             {onOff}
             {wire}
@@ -194,7 +195,7 @@ export function Dock() {
     return (
       <div className="between pointer-events-none absolute bottom-0 z-[12] flex flex-col items-center py-3">
         <div ref={menu.box} className="flex max-w-full">
-          <div ref={bar} data-dock className="glass pointer-events-auto flex max-w-full flex-wrap items-center justify-center gap-1 rounded-[2rem] px-3 py-1.5">
+          <div ref={bar} data-dock className="glass tool-bar pointer-events-auto flex max-w-full flex-wrap items-center justify-center gap-1 rounded-[2rem] px-3 py-1.5">
             {undo}
             {redo}
             {rule}

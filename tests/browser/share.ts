@@ -424,7 +424,7 @@ async function look(lang: string, kind: string) {
     if (!(await ali.page.evaluate(() => !!document.getElementById("still")))) await ali.page.addStyleTag({ content: "*,*::before,*::after{transition:none!important;animation-duration:0s!important;animation-delay:0s!important}.share-mark{animation:none!important}" }).then((h: any) => h.evaluate((e: any) => (e.id = "still")));
     for (const dark of [false, true]) {
       await ali.page.evaluate((d: boolean) => ((document.documentElement.dataset.theme = d ? "dark" : "light"), new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))), dark);
-      const a = await ali.page.evaluate(audit);
+      const { found: a } = await ali.page.evaluate(audit);
       // names and titles are written by people, in the letters they like
       for (const k of ["latin", "attrs"]) if ((a[k] = a[k]?.filter((x: string) => !`Ali Hasan Sara Omar ${title}`.includes(x) && !PRINTED.has(x)))?.length === 0) delete a[k];
       check(!Object.values(a).some((x: any) => x?.length), `${name} ${what}${dark ? " dark" : ""}: contrast and size`, a);

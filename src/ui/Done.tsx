@@ -79,7 +79,7 @@ export function Done() {
         <div className="done-seal">
           <Seal at={day} ar={ar} size={148} stamp />
         </div>
-        <p className="text-[.9375rem] text-[var(--color-mute)]">{circuit ? circuit.title[lang] : exp.title[lang]}</p>
+        <p className="done-of">{circuit ? circuit.title[lang] : exp.title[lang]}</p>
         <Duo as="h2" id="done-title" className="done-title">
           {circuit ? w("d_circuit", { n: at + 1, m: circuits.length }) : w("d_exp", { n: exp.no })}
         </Duo>
@@ -111,7 +111,7 @@ export function Done() {
         <div className="done-keys">
           {next ? (
             <button className="cta w-full" data-done-next onClick={() => (close(), openCircuit(exp.id, next))}>
-              <span className="min-w-0 truncate">
+              <span className="min-w-0 text-balance">
                 {w("nextCircuit")}: {next.title[lang]}
               </span>
               <On />
@@ -121,7 +121,7 @@ export function Done() {
               {w("d_list")} <On />
             </button>
           )}
-          <button className="btn btn-ghost mx-auto min-h-11" data-done-stay onClick={close}>
+          <button className="btn btn-ghost mx-auto !min-h-11" data-done-stay onClick={close}>
             {w("d_stay")}
           </button>
         </div>

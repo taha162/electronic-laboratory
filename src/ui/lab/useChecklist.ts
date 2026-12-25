@@ -87,6 +87,11 @@ export function useFollowBench({ tasks, at }: List, lead: boolean) {
     // everything is in place: the whole bench is what is needed now
     if (w && at < 0 && zoom && !guide) useUi.getState().view("seat");
   }, [t?.id, t?.done, at, zoom, guide]);
+  // beside a wide page the bench comes close only while connecting: after it the whole of it is back
+  useEffect(() => {
+    if (!lead || phone) return;
+    return () => void (useUi.getState().guide || useUi.getState().view("seat"));
+  }, [lead, phone]);
   const where = t?.at.join("|") ?? "";
   useEffect(() => {
     if (guide) return;

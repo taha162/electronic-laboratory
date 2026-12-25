@@ -12,6 +12,7 @@ import { SLOW_PERIOD, scaleMax, sameTarget, useAnalysis, useLive, usePath } from
 import { CURRENT_COLOR, FLOAT_COLOR, GROUND_COLOR, netColor, voltColor } from "@/lab/scale";
 import { useSim } from "@/lab/simController";
 import { reading } from "@/lab/units";
+import { useRootMark } from "./rootMark";
 import { useUi } from "./uiState";
 import { usePhone } from "./usePhone";
 import { useT } from "./i18n";
@@ -204,6 +205,8 @@ function Tables({ an }: { an: Analysis | null }) {
   );
 }
 
+/** the hint is not given again when the dock is opened once more */
+let hintUsed = false;
 export function AnalysisDock() {
   const { t, dir } = useT();
   const { phone, landscape, narrow } = usePhone();
@@ -225,7 +228,10 @@ export function AnalysisDock() {
   const [notes, setNotes] = useState(false);
   const wide = open && !phone;
   /** the hint goes away once something has been read */
-  const [used, setUsed] = useState(false);
+  const [used, setUsed] = useState(hintUsed);
+  useEffect(() => {
+    if (used) hintUsed = true;
+  }, [used]);
   useEffect(() => {
     if (sel) setUsed(true);
     if (!open || nothing) return;
@@ -233,15 +239,8 @@ export function AnalysisDock() {
     return () => clearTimeout(h);
   }, [sel, open, nothing]);
   const on = xray || flow || open;
-  // on a small screen one sheet at a time
-  useEffect(
-    () =>
-      useUi.subscribe((s, p) => {
-        const st = useBench.getState();
-        if (s.schematic && !p.schematic && st.panel !== "none" && window.innerWidth < 1180) st.setPanel(st.panel);
-      }),
-    [],
-  );
+  useRootMark("otherCard", on ? "" : null);
+  useRootMark("flowFull", open && view === "flow" && phone && !landscape ? "" : null);
   if (!on) return null;
   const U = useUi.getState();
   const upright = phone && !landscape;
@@ -310,19 +309,22 @@ export function AnalysisDock() {
         ? "start-2 top-2 bottom-2 w-[52vw]"
         : "start-2 top-[var(--top-h)] max-w-[60vw] max-h-[calc(100dvh-7.6rem)]"
       : `end-[var(--tools-w,0.75rem)] top-[calc(var(--top-h)+0.25rem)] ${open ? "bottom-[calc(var(--dock-h)+0.1rem)] w-[min(42rem,44vw)] min-w-[21rem]" : `max-h-[calc(100dvh-10rem)] ${sel ? "w-[26rem]" : "max-w-[min(48rem,calc(100vw-13.5rem))]"}`}`;
-  const tab = "btn shrink-0 border border-[var(--color-edge)] !px-2.5 !text-[.75rem]";
+  const tab = "btn shrink-0 justify-center border border-[var(--color-edge)] !px-2.5 !text-[.75rem]";
+  /** a word, or its sign alone where the drawing is narrow: beside an open card on a phone that lies */
+  const brief = phone && landscape && !!sel && !page;
+  const face = (icon: string, word: string) => (brief ? <Icon name={icon} size={18} /> : word);
   const tabs = (
     <>
       {(["drawing", "table", "flow"] as const)
         .filter((k) => k !== view)
         .map((k) => (
-          <button key={k} className={tab} data-view-of={k} style={{ background: "color-mix(in srgb, var(--raised) 94%, transparent)" }} onClick={() => useUi.setState({ schematicView: k })}>
-            {t(k === "flow" ? "flowPage" : k)}
+          <button key={k} className={`${tab} ${brief ? "icon-btn min-w-11" : ""}`} data-view-of={k} aria-label={brief ? t(k === "flow" ? "flowPage" : k) : undefined} style={{ background: "color-mix(in srgb, var(--raised) 94%, transparent)" }} onClick={() => useUi.setState({ schematicView: k })}>
+            {face(k === "flow" ? "flow" : k === "table" ? "list" : "schematic", t(k === "flow" ? "flowPage" : k))}
           </button>
         ))}
       {!breadboard && view === "drawing" && (
-        <button className={tab} style={all ? undefined : { background: "color-mix(in srgb, var(--raised) 94%, transparent)" }} aria-pressed={all} data-on={all} title={t("allBlocksTip")} onClick={() => setAll(!all)}>
-          {t("allBlocks")}
+        <button className={`${tab} ${brief ? "icon-btn min-w-11" : ""}`} aria-label={brief ? t("allBlocks") : undefined} style={all ? undefined : { background: "color-mix(in srgb, var(--raised) 94%, transparent)" }} aria-pressed={all} data-on={all} title={t("allBlocksTip")} onClick={() => setAll(!all)}>
+          {face("board", t("allBlocks"))}
         </button>
       )}
     </>
@@ -359,7 +361,7 @@ export function AnalysisDock() {
           <div className="flex min-h-0 min-w-0 flex-1 flex-col">
             <div className="@container relative flex min-h-0 flex-1 flex-col">
               {view === "drawing" ? <SchematicView an={an} path={path} all={all} /> : view === "flow" ? <Flow an={an} /> : <Tables an={an} />}
-              <div className={page ? "flow-tabs" : "absolute bottom-1.5 start-1.5 flex flex-wrap gap-1"}>{tabs}</div>
+              <div className={page ? "flow-tabs" : `absolute bottom-1.5 start-1.5 flex flex-wrap gap-1 ${brief ? "end-[3.4rem]" : ""}`}>{tabs}</div>
               {view === "drawing" && !used && !nothing && (
                 <p className="pointer-events-none absolute inset-x-0 bottom-[3.4rem] mx-auto w-fit max-w-[90%] rounded-full bg-inv px-3 py-1 text-center text-[.6875rem] text-on-inv">{t("tapToInspect")}</p>
               )}

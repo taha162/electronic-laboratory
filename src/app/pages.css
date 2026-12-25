@@ -5,6 +5,7 @@
 
 /* ---------- the bar at the top ---------- */
 .name {
+  min-height: 44px;
   border-radius: 1.2rem;
   cursor: pointer;
   transition: transform 0.24s var(--ease);
@@ -110,10 +111,14 @@
 .top-bar .foot > i {
   inset-inline-start: calc(0.4rem + (var(--key) + 0.3rem) * var(--at));
 }
+.top-bar .round:not(.pill-key) {
+  width: min(3.25rem, 62px);
+  height: min(3.25rem, 62px);
+}
 @media (max-height: 519px) {
-  .top-bar .round {
-    width: 2.75rem;
-    height: 2.75rem;
+  .top-bar .round:not(.pill-key) {
+    width: min(2.75rem, 52px);
+    height: min(2.75rem, 52px);
   }
 }
 
@@ -133,8 +138,8 @@
     bottom: calc(max(var(--strip-h, 0px), env(safe-area-inset-bottom)) + 0.4rem);
   }
   .tools-at .round {
-    width: 2.75rem;
-    height: 2.75rem;
+    width: 44px;
+    height: 44px;
   }
 }
 .tool {
@@ -155,6 +160,13 @@
     background-color var(--quick) ease,
     color var(--quick) ease,
     transform 0.24s var(--ease);
+}
+/* with larger text beside an open page: the words stay whole and the keys in two rows */
+[data-beside] .tool-bar .tool {
+  min-width: 44px;
+  flex: 1 1 22%;
+  padding-inline: 0.2rem;
+  font-size: min(0.75rem, 1.55vw);
 }
 .tool:hover {
   background-color: var(--color-wash);
@@ -262,7 +274,7 @@
   }
 }
 /* what scrolls passes under the bar without mixing with it */
-main:has(> .contents > .page) .top-bar::before {
+[data-full] .top-bar::before {
   content: "";
   position: absolute;
   inset: 0 0 -0.6rem;
@@ -388,14 +400,14 @@ main:has(> .contents > .page) .top-bar::before {
   padding: 2rem 2.3rem;
   border-radius: 2.3rem;
   color: #fff;
-  background-color: #e0560c;
-  background-image: linear-gradient(255deg, #e4520a, #f26a12 45%, #ffb52e 92%);
+  background-color: #c84206;
+  background-image: linear-gradient(255deg, #c84206, #cb4506 62%, #ea5f10 82%, #ffb52e 112%);
   box-shadow: 0 30px 50px -30px rgb(228 82 10 / 0.8);
   cursor: pointer;
   transition: transform 0.4s var(--ease);
 }
 [dir="ltr"] .go-on {
-  background-image: linear-gradient(105deg, #e4520a, #f26a12 45%, #ffb52e 92%);
+  background-image: linear-gradient(105deg, #c84206, #cb4506 62%, #ea5f10 82%, #ffb52e 112%);
 }
 .go-small {
   font-size: 1.0625rem;
@@ -403,7 +415,7 @@ main:has(> .contents > .page) .top-bar::before {
 }
 .go-title {
   margin-top: 0.4rem;
-  max-width: min(11ch, 58%);
+  max-width: min(11ch, 52%);
   font-size: clamp(1.8rem, 2.9vw, 2.7rem);
   font-weight: 700;
   line-height: 1.22;
@@ -414,8 +426,17 @@ main:has(> .contents > .page) .top-bar::before {
   inset-inline-end: 3%;
   top: 7%;
   height: 74%;
-  width: auto;
+  width: 46%;
+  object-fit: contain;
+  object-position: right center;
   filter: drop-shadow(0 24px 24px rgb(120 40 0 / 0.25));
+}
+[dir="rtl"] .go-part {
+  object-position: left center;
+}
+.go-far {
+  max-width: 52%;
+  padding-top: 0.6rem;
 }
 .hunt-card {
   position: relative;
@@ -434,7 +455,7 @@ main:has(> .contents > .page) .top-bar::before {
   position: absolute !important;
   bottom: -9%;
   inset-inline-end: 12%;
-  width: min(13.5rem, 52%);
+  width: min(13.5rem, 52%, 250px);
 }
 [dir="ltr"] .hunt-bot {
   inset-inline-end: 8%;
@@ -548,6 +569,9 @@ main:has(> .contents > .page) .top-bar::before {
     width: 45%;
     height: auto;
   }
+  .go-far {
+    max-width: none;
+  }
   /* glass, laid askew over the card before it */
   .home .hunt-card {
     margin-top: -4.6rem;
@@ -589,9 +613,9 @@ main:has(> .contents > .page) .top-bar::before {
 }
 .exp-part {
   position: absolute;
-  inset-inline-end: 3.4rem;
+  inset-inline-end: 2.6rem;
   top: 6%;
-  width: 45%;
+  width: 42%;
   max-height: 80%;
   object-fit: contain;
 }
@@ -724,6 +748,17 @@ main:has(> .contents > .page) .top-bar::before {
 [data-theme="dark"] .intro-hero {
   background-image: linear-gradient(180deg, #1d3a33, #22403a 62%);
 }
+/* over a picture the lettering is darker (at night lighter) than on a sheet */
+.intro-hero {
+  --thin: #484952;
+  --thin-big: #666771;
+  --color-mute: #484952;
+}
+[data-theme="dark"] .intro-hero {
+  --thin: #cdcacd;
+  --thin-big: #bdbabd;
+  --color-mute: #cdcacd;
+}
 .intro-room,
 .intro-bench,
 .intro-nav,
@@ -840,12 +875,16 @@ main:has(> .contents > .page) .top-bar::before {
 /* a phone on its side: the robot beside the words */
 @media (max-height: 519px) and (orientation: landscape) {
   .intro-hero {
+    --thin-big: var(--thin);
     display: grid;
     grid-template: auto 1fr / 38% 1fr;
   }
   .intro-bar {
     grid-column: 1 / -1;
     padding-top: 0.5rem;
+  }
+  .intro-handle {
+    display: none;
   }
   .intro-stage {
     margin: 0;
@@ -890,10 +929,13 @@ main:has(> .contents > .page) .top-bar::before {
     position: absolute;
     inset: 0;
     display: block;
-    background: url("/art/room.webp") 50% 50% / cover;
+    /* the wall is lit where the words stand */
+    background:
+      linear-gradient(270deg, rgb(248 244 239 / 0.62) 18%, transparent 58%),
+      url("/art/room.webp") 50% 50% / cover;
   }
   [data-theme="dark"] .intro-room {
-    background-image: url("/art/room-dark.webp");
+    background-image: linear-gradient(270deg, rgb(20 18 22 / 0.72) 18%, rgb(20 18 22 / 0.42) 62%), url("/art/room-dark.webp");
   }
   [dir="ltr"] .intro-room {
     transform: scaleX(-1);
@@ -1271,6 +1313,18 @@ main:has(> .contents > .page) .top-bar::before {
     top: calc(var(--top-h) - 3.7rem);
   }
 }
+.hunt-tabs {
+  margin: 0 1rem 0.5rem;
+  flex-shrink: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+  background-color: var(--color-wash);
+}
+.hunt-tabs > button {
+  flex: 1 0 auto;
+  padding-inline: 0.7rem;
+  font-size: 0.875rem;
+}
 .stages-top button {
   min-width: 5.4rem;
 }
@@ -1369,7 +1423,7 @@ main:has(> .contents > .page) .top-bar::before {
 }
 .pair i[data-end="b"] {
   color: #fff;
-  background-color: #d2480a;
+  background-color: #cb4409;
 }
 .line-in {
   animation: rise 0.36s var(--ease) both;
@@ -1698,7 +1752,7 @@ main:has(> .contents > .page) .top-bar::before {
   height: auto;
 }
 [data-covered] > .minimap,
-main:has([data-analysis-dock], [data-coach]) .minimap {
+[data-other-card] .minimap {
   display: none;
 }
 
@@ -1838,7 +1892,7 @@ main:has([data-analysis-dock], [data-coach]) .minimap {
 .done-sun {
   position: absolute;
   bottom: -6rem;
-  width: 26rem;
+  width: min(26rem, 92%);
   height: 26rem;
   border-radius: 99px;
   background: radial-gradient(closest-side, rgb(255 255 255 / 0.85), rgb(255 240 200 / 0.35) 55%, transparent);
@@ -1885,6 +1939,13 @@ main:has([data-analysis-dock], [data-coach]) .minimap {
   top: -4.4rem;
   inset-inline-end: 1.1rem;
   rotate: -9deg;
+}
+/* the seal lies over the corner: no word runs under it */
+.done-of {
+  padding-inline-end: 8.6rem;
+  color: var(--color-mute);
+  font-size: 0.9375rem;
+  text-wrap: balance;
 }
 .done-title {
   display: block;
@@ -1970,7 +2031,7 @@ main:has([data-analysis-dock], [data-coach]) .minimap {
 }
 
 /* a sheet over the whole height of a phone leaves no room for the readouts */
-main:has([data-tall]) [data-readings] {
+[data-beside="over"] :is([data-readings], [data-dock]) {
   visibility: hidden;
 }
 @media (max-width: 519px) {
@@ -2017,7 +2078,7 @@ main:has([data-tall]) [data-readings] {
   font-size: 1.9rem;
   line-height: 1.25;
 }
-main:has(.flow-full) :is([data-dock], [data-nav], [data-readings], [data-side]) {
+[data-flow-full] :is([data-dock], [data-nav], [data-readings], [data-side]) {
   visibility: hidden;
 }
 .flow-full .flow-title {
@@ -2470,7 +2531,7 @@ main:has(.flow-full) :is([data-dock], [data-nav], [data-readings], [data-side]) 
   }
 }
 /* the bar over the sky is written in white */
-main:has(.sky-page) .top-bar {
+[data-full="sky"] .top-bar {
   --color-ink: #fff;
   --thin: rgb(255 255 255 / 0.78);
   --color-mute: rgb(255 255 255 / 0.78);
@@ -2478,21 +2539,28 @@ main:has(.sky-page) .top-bar {
   --on-inv: #16171d;
   color: #fff;
 }
-main:has(.sky-page) .top-bar :is(.round, .popover) {
+[data-full="sky"] .top-bar :is(.round, .popover) {
   --color-ink: #16171d;
   --color-mute: #5f606a;
 }
-[data-theme="dark"] main:has(.sky-page) .top-bar :is(.round, .popover) {
+[data-theme="dark"][data-full="sky"] .top-bar :is(.round, .popover) {
   --color-ink: #f2f0ed;
   --color-mute: #b0adb0;
 }
-main:has(.sky-page) .top-bar .pills {
+[data-full="sky"] .top-bar .pills {
   background-color: rgb(40 48 70 / 0.62);
   border-color: rgb(255 255 255 / 0.16);
 }
-main:has(.sky-page) .top-bar .pills > button:hover {
+[data-full="sky"] .top-bar .pills > button:hover:not([aria-current]) {
   background-color: rgb(255 255 255 / 0.14);
 }
-main:has(> .contents .sky-page) .top-bar::before {
+[data-full="sky"] .top-bar::before {
   background: linear-gradient(#01030f 45%, transparent);
+}
+/* a phone on its side: the tools stand in what the open page leaves free */
+[data-beside="end"] .tools-at {
+  inset-inline-end: calc(min(30rem, 56vw) + 0.75rem);
+}
+[data-beside="end"] .tools-row {
+  gap: min(0.5rem, 0.65vw);
 }

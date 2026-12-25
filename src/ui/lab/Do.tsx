@@ -92,7 +92,7 @@ function Current({ list, step, module }: { list: List; step: StepDef; module: st
       <p className="text-[.84375rem] text-[var(--color-mute)]">{w("lineOf", { n: at + 1, m: tasks.length })}</p>
       <div key={t.id} className="line-in">
         <h3 className="mb-3 mt-0.5 text-[1.3rem] font-bold leading-snug">{lineTitle(t, w)}</h3>
-        {t.names ? <Pair t={t} className="mb-4" data-tall="" /> : <p className="mb-4 text-[.9375rem] leading-relaxed">{ar ? iso(t.text) : t.text}</p>}
+        {t.names ? <Pair t={t} className="mb-4" /> : <p className="mb-4 text-[.9375rem] leading-relaxed">{ar ? iso(t.text) : t.text}</p>}
       </div>
       <LayIt t={t} step={step} module={module} />
     </section>
@@ -139,6 +139,8 @@ function Help({ exp, circuit, cur }: { exp: ExperimentDef; circuit: Circuit; cur
     st().using("show");
     const before = snapshotOf(st());
     applyStep(mod, eff, keep);
+    // it was complete already (a cord too many came out): the readings come up all the same
+    if (useFollow.getState().left === 0) useUi.setState({ half: "measure" });
     setOwn(null);
     setOpen(false);
     setDid({ ...difference(before, st()), wired: st().wires });
@@ -376,8 +378,6 @@ export function Do({ exp, circuit, cur, half, next }: { exp: ExperimentDef; circ
           <figure className="tile m-0 !bg-card p-3">
             <Schematic fig={circuit.draw} className="mx-auto max-h-44 w-full" title={circuit.title[lang]} />
           </figure>
-          <Tip key={cur} text={step.text[lang]} />
-          <Help exp={exp} circuit={circuit} cur={cur} />
         </>
       ) : (
         <>
@@ -397,10 +397,11 @@ export function Do({ exp, circuit, cur, half, next }: { exp: ExperimentDef; circ
             <On size={18} />
           </button>
           <Records exp={exp} circuit={circuit} cur={cur} />
-          <Tip key={cur} text={step.text[lang]} />
-          <Help exp={exp} circuit={circuit} cur={cur} />
         </>
       )}
+      {/* the same one in both halves: what it says after wiring a step stays when the readings come up */}
+      <Tip key={cur} text={step.text[lang]} />
+      <Help exp={exp} circuit={circuit} cur={cur} />
       <div className="mt-1 flex flex-wrap justify-between gap-2">
         {pos < circuit.idx.length - 1 || next ? (
           <button className="btn min-h-11" data-go-on onClick={goOn}>

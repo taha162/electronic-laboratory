@@ -3,6 +3,7 @@ import { useEffect, useLayoutEffect, useRef, type ReactNode } from "react";
 import { Icon } from "./icons";
 import { useT } from "./i18n";
 import { Duo } from "./kit";
+import { useRootMark } from "./rootMark";
 import { useTextSize } from "./textSize";
 import { usePhone } from "./usePhone";
 
@@ -32,16 +33,26 @@ export function Grip({ up, down, className = "" }: { up?: () => void; down?: () 
   );
 }
 
-/** on a phone what stands over the bench is placed above the sheet, however high that is */
-export function useSheetHeight(ref: React.RefObject<HTMLElement | null>, on: boolean) {
+/**
+ * On a phone what stands over the bench is placed above the sheet, however high that is.
+ * The height belongs to the root, and every change of it costs a look at the whole page: so it stays while
+ * a sheet covers everything (nothing is seen above it then), and goes with the last sheet.
+ */
+export function useSheetHeight(ref: React.RefObject<HTMLElement | null>, on: boolean, covers = false) {
   useLayoutEffect(() => {
     const el = ref.current;
-    if (!on || !el) return;
+    if (!(on || covers) || !el) return;
     const root = document.documentElement.style;
-    const ro = new ResizeObserver(() => root.setProperty("--strip-h", `${el.offsetHeight}px`));
-    ro.observe(el);
-    return () => (ro.disconnect(), void root.removeProperty("--strip-h"));
-  }, [on, ref]);
+    const ro = new ResizeObserver(() => {
+      const h = `${el.offsetHeight}px`;
+      if (root.getPropertyValue("--strip-h") !== h) root.setProperty("--strip-h", h);
+    });
+    if (on) ro.observe(el);
+    return () => {
+      ro.disconnect();
+      queueMicrotask(() => document.querySelector("[data-strip], [data-sheet-on]") || root.removeProperty("--strip-h"));
+    };
+  }, [on, covers, ref]);
 }
 
 export interface PanelProps {
@@ -79,7 +90,9 @@ export function Panel({ children, onClose, title, sub, scrollKey, bar, lead, act
     root.setProperty("--side-w", slim ? `calc(${SLIM} + 1.25rem)` : `min(calc(${WIDE} + 1.25rem), 100vw)`);
     return () => void root.removeProperty("--side-w");
   }, [phone, slim]);
-  useSheetHeight(box, phone && !!low);
+  // which side is taken, for the tools and the readouts
+  useRootMark("beside", phone ? (landscape ? "end" : low ? null : "over") : "start", phone && !landscape);
+  useSheetHeight(box, phone && !!low, phone && !landscape && !low);
   // a new page of the panel (another experiment or circuit) opens at its top
   useEffect(() => {
     body.current?.scrollTo({ top: 0 });
@@ -90,9 +103,10 @@ export function Panel({ children, onClose, title, sub, scrollKey, bar, lead, act
       ref={box}
       data-low={low || undefined}
       data-tall={(upright && !low) || undefined}
-      data-side
+      data-sheet-on={upright || (phone && low) || undefined}
+      data-side={phone && landscape ? "end" : ""}
       className={`pointer-events-auto absolute z-20 flex flex-col ${upright ? `sheet dip sheet-up inset-x-0 bottom-0 ${low ? "h-[54%]" : "top-[calc(var(--top-h)+0.35rem)]"}` : phone ? "glass sheet sheet-in end-2 bottom-2 top-[calc(var(--top-h)+0.2rem)] rounded-[1.6rem]" : `sheet-side bottom-3 start-5 top-[calc(var(--top-h)+0.25rem)] ${open ? "side-open" : "glass sheet rounded-[2.2rem]"}`}`}
-      style={upright ? undefined : { width: slim && !phone ? SLIM : `min(${WIDE}, calc(100vw - 1.5rem))` }}
+      style={upright ? undefined : { width: slim && !phone ? SLIM : phone ? `min(${WIDE}, 56vw)` : `min(${WIDE}, calc(100vw - 1.5rem))` }}
     >
       {upright && <Grip up={grip?.up} down={grip ? grip.down : onClose} />}
       <header className={`flex items-start justify-between gap-1.5 pe-3 ps-5 ${upright ? "pb-1 pt-7" : phone ? "py-1" : open ? "pb-1 pt-0.5" : "pb-2 pt-4"}`}>

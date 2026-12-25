@@ -306,7 +306,7 @@ async function look(kind: string, lang: string) {
     if (name && !(await d.page.evaluate(() => !!document.getElementById("still")))) await d.page.addStyleTag({ content: "*,*::before,*::after{transition:none!important;animation-duration:0s!important;animation-delay:0s!important}" }).then((h: any) => h.evaluate((e: any) => (e.id = "still")));
     for (const theme of ["light", "dark"]) {
       await d.page.evaluate((x: string) => ((document.documentElement.dataset.theme = x), new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))), theme);
-      const x = await d.page.evaluate(audit);
+      const { found: x } = await d.page.evaluate(audit);
       n++;
       const typed = `Pupil Other Prof Electronics A1 ${words.title} ${words.text}`;
       x.latin = x.latin?.filter((y: string) => !typed.includes(y) && !PRINTED.has(y));

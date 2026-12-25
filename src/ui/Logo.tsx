@@ -78,7 +78,7 @@ export function Wordmark({ ar, size = 40, play, sub, compact }: { ar: boolean; s
     <span className="flex min-w-0 items-center gap-2.5">
       <LabMark size={size} play={play} />
       <span className="min-w-0 text-start leading-[1.15]">
-        <span className={`block truncate ${compact ? "text-[.8125rem]" : "text-[.9375rem]"}`}>
+        <span className={compact ? "line-clamp-2 text-[.8125rem]" : "block truncate text-[.9375rem]"}>
           <span className="thin">{ar ? "مختبر" : "Electronic"}</span> <b className="font-bold">{ar ? "الدوائر الإلكترونية" : "Circuits Lab"}</b>
         </span>
         {sub && <span className="mt-0.5 block truncate text-[.6875rem] text-[var(--color-mute)]">{sub}</span>}

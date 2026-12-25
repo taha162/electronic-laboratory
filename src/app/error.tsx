@@ -22,15 +22,17 @@ export default function LabError({ error, reset }: { error: Error; reset: () => 
     location.reload();
   };
   return (
-    <main role="alert" className="fixed inset-0 overflow-auto p-6">
-      <div className="glass mx-auto mt-[12vh] flex max-w-md flex-col gap-4 rounded-2xl p-5 text-sm leading-relaxed">
-        <h1 className="text-lg font-semibold">تعذر تشغيل المختبر</h1>
+    <main role="alert" className="alone">
+      <div>
+        {/* the lab's jar, unlit: a picture only, the page works without it */}
+        <img src="/art/jar.webp" alt="" width={92} height={92} className="alone-jar" />
+        <h1>تعذر تشغيل المختبر</h1>
         <p>حدث خطأ أثناء تحميل المختبر أو تشغيله. أعد المحاولة، وإذا تكرر الخطأ أفرغ الطاولة؛ أعمالك المحفوظة ونتائج الجداول تبقى كما هي.</p>
         <p dir="ltr" lang="en">
           The lab could not start or stopped working. Try again; if it keeps happening, clear the bench. Your saved work and table results are kept.
         </p>
         <div className="flex flex-wrap gap-2">
-          <button className="btn min-h-11" onClick={reset}>
+          <button className="cta w-full" onClick={reset}>
             إعادة المحاولة · Try again
           </button>
           <button className="btn min-h-11" onClick={() => location.reload()}>

@@ -6,7 +6,7 @@ import { t } from "./i18n";
 
 /** set once the tour was offered, taken or finished: it never opens by itself again */
 const SEEN = "mosul-elab-welcomed";
-export const useTour = create<{ on: boolean; offer: boolean }>(() => ({ on: false, offer: false }));
+export const useTour = create<{ on: boolean; offer: boolean; /** the present step points at one of the places */ places: boolean }>(() => ({ on: false, offer: false, places: false }));
 
 function welcomed(): boolean {
   try {

@@ -16,11 +16,12 @@ self.addEventListener("install", (e) =>
       // a deployment may be changing right now: keep only a page that belongs to these files
       const asked = [...html.matchAll(/\/_next\/static\/[^"'\\ )]+/g)].map((m) => m[0]);
       if (!page.ok || page.redirected || asked.some((f) => !FILES.includes(f) && !/polyfills/.test(f))) throw new Error("the page does not belong to this build");
-      // files are named after their content: what an earlier build has stored needs no download
+      // files are named after their content: what an earlier build has stored needs no download;
+      // pictures are not, so the server is asked whether they are still the same
       await Promise.all(
         FILES.map(async (f) => {
           const old = f.startsWith("/_next/") && (await caches.match(f));
-          const r = old || (await fetch(f, { cache: f.startsWith("/_next/") ? "default" : "reload" }));
+          const r = old || (await fetch(f, { cache: f.startsWith("/_next/") ? "default" : "no-cache" }));
           if (!r.ok) throw new Error(`${f}: ${r.status}`);
           await cache.put(f, r);
         }),

@@ -89,7 +89,7 @@ function Phone({ all }: { all: Standing[] }) {
   return (
     <Page id="experiments" label={t("experiments")} className="px-4">
       <h1 className="rise px-1 text-[2.1rem] font-bold leading-tight">{t("experiments")}</h1>
-      <div role="group" className="rise mb-4 mt-3 flex gap-2">
+      <div role="group" className="rise mb-4 mt-3 flex flex-wrap gap-2">
         {(Object.keys(FILTERS) as (keyof typeof FILTERS)[]).map((f) => (
           <button key={f} className="btn min-h-11 !px-5 !text-[.9375rem]" data-filter={f} data-on={pick === f} aria-pressed={pick === f} onClick={() => setPick(f)}>
             {w(`f_${f}`)}

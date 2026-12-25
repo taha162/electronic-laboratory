@@ -64,14 +64,16 @@ function insets(card = true) {
     else i.top = Math.max(i.top, g.bottom + 6);
   }
   // the experiment while wiring on a phone: a strip under the bench, or beside it when the phone lies
-  const strip = document.querySelector("[data-strip]")?.getBoundingClientRect();
+  // both slide in: where they will stand is read from the layout, not from the screen
+  const sheet = document.querySelector<HTMLElement>("[data-strip]");
+  const strip = sheet && { left: sheet.offsetLeft, right: sheet.offsetLeft + sheet.offsetWidth, top: sheet.offsetTop };
   if (strip && w > h) {
     if ((strip.left + strip.right) / 2 < w / 2) i.left = Math.max(i.left, strip.right + 6);
     else i.right = Math.max(i.right, w - strip.left + 6);
   } else if (strip) i.bottom = Math.max(i.bottom, h - strip.top + 6);
   // a page that leaves the board above it in view on an upright phone
-  const low = document.querySelector("aside[data-low]")?.getBoundingClientRect();
-  if (low) i.bottom = Math.max(i.bottom, h - low.top + 6);
+  const low = document.querySelector<HTMLElement>("aside[data-low]");
+  if (low) i.bottom = Math.max(i.bottom, h - low.offsetTop + 6);
   if (!useUi.getState().schematic) return i;
   // the schematic is docked over one side (or the lower part) of the bench
   const d = document.querySelector("[data-analysis-dock]")?.getBoundingClientRect();
@@ -93,7 +95,9 @@ function bars() {
   const line = document.querySelector("[data-readings]")?.getBoundingClientRect();
   const top = Math.max(px("--top-h") + 8, line?.height ? line.bottom + 6 : 0);
   const dock = document.querySelector("[data-dock]")?.getBoundingClientRect();
-  if (phone) return { top, bottom: dock ? h - dock.top + 6 : (w > h ? 60 : 68) * k, left: 6, right: 6 };
+  // a phone's tools glide to their new height; the room they will have there is known at once
+  const room = document.querySelector<HTMLElement>("[data-dock-room]")?.offsetHeight;
+  if (phone) return { top, bottom: room ? room + 2 : (w > h ? 60 : 68) * k, left: 6, right: 6 };
   // the tools: a column at the end side (the left one in Arabic), or a bar below on an upright tablet
   const column = !!dock && dock.height > dock.width;
   const end = column ? dock.width + 32 : 14,
@@ -666,18 +670,35 @@ class ViewCtl {
       .map((j) => ({ id: j.id, d: Math.hypot(j.p[0] - p[0], j.p[1] - p[1]) * this.v.s }))
       .sort((a, b) => a.d - b.d);
     if (!list.length || list[0].d > this.snapR() * this.v.s) return false;
+    const { x, y } = this.touch,
+      t0 = performance.now();
     // sockets that the board itself joins are one and the same point
     const ids: string[] = [];
     for (const { id, d } of list) if (d - list[0].d < DOUBT && id !== s.pending && !s.placing?.pins.includes(id) && !ids.some((x) => boardJoins(x, id))) ids.push(id);
     if (!ids.length) return false;
-    const { x, y } = this.touch,
-      t0 = performance.now();
     if (ids.length > 1) useUi.setState({ choose: { x, y, ids: ids.slice(0, 8), again: () => performance.now() - t0 < 2 * DOUBLE_MS && this.doubleTap(x, y) } });
     else {
       s.clickJack(ids[0]);
       sfx("plug");
     }
     return true;
+  }
+  /** the last tap of a finger, and whether a cord was in hand before it */
+  tapped: { t: number; x: number; y: number; free: boolean } | null = null;
+  /**
+   * The same place twice in a row is a double tap, also where the first tap took a cord from a socket:
+   * the browser may give a tap beside a socket to the socket itself.
+   */
+  tapTwice(e: { detail: number }) {
+    const last = this.tapped;
+    this.tapped = null;
+    if (!this.touch || !e.detail) return false;
+    const s = useBench.getState();
+    const { x, y } = this.touch,
+      t = performance.now();
+    if (last?.free && s.pending && t - last.t < DOUBLE_MS && Math.hypot(x - last.x, y - last.y) < 12) return s.cancel(), this.doubleTap(x, y), true;
+    this.tapped = { t, x, y, free: !(s.pending || s.heldLead || s.placing) };
+    return false;
   }
   /** a tap near a socket (or on a plug / cord end already in it) lands in that socket */
   tapSnap(e: { target: EventTarget | null; clientX: number; clientY: number }) {
@@ -924,7 +945,7 @@ export function Viewport({ world, home, core, children, overlay }: { world: { W:
         onPointerCancel={(e) => ctl.up(e, true)}
         onPointerLeave={() => usePointer.getState().set(null)}
         onClickCapture={(e) => {
-          if (ctl.swallow || ctl.tapInspect(e) || ctl.tapChoose(e) || ctl.tapSnap(e)) {
+          if (ctl.swallow || ctl.tapTwice(e) || ctl.tapInspect(e) || ctl.tapChoose(e) || ctl.tapSnap(e)) {
             e.stopPropagation();
             e.preventDefault();
           }

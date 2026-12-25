@@ -1,6 +1,6 @@
 # Progress
 
-Current work: [the interface audit](#interface-audit-december-2026). Before it: **V2 Stage 6 – Integration and quality.** All six stages are implemented and tested against a real Supabase on this computer; **not yet connected to a hosted project**, which only the owner can create ([docs/BACKEND.md](docs/BACKEND.md)). Until then the live site has no account button and no shared bench, and works as before. The owner allowed merging and going on from stage to stage on 2026-12-23.
+Current work: [the redesign](#redesign-december-2026). Before it: [the interface audit](#interface-audit-december-2026), merged as PR #34, and **V2 Stage 6 – Integration and quality.** All six stages are implemented and tested against a real Supabase on this computer; **not yet connected to a hosted project**, which only the owner can create ([docs/BACKEND.md](docs/BACKEND.md)). Until then the live site has no account button and no shared bench, and works as before. The owner allowed merging and going on from stage to stage on 2026-12-23.
 
 The first mission (P1 to P6) is finished, merged and on the live site. Its history follows below the V2 part.
 
@@ -23,6 +23,49 @@ The first mission (P1 to P6) is finished, merged and on the live site. Its histo
 | P6 offline, visual pass, final accessibility | done, merged (PR #27, 2026-12-23), checked on the live site |
 
 The conditions of section 33 of the first mission are reviewed one by one under [Acceptance criteria](#acceptance-criteria-section-33).
+
+# Redesign (December 2026)
+
+The whole interface was drawn anew after 16 reference screens of the owner, on the branch `claude/redesign`. **Only the design changed.** The solver, the circuits, the boards, every table, every text of an experiment and the accepted readings of the 58 steps are the same; no dependency was added.
+
+**What a student meets**
+
+| Place | Now |
+| --- | --- |
+| First page | the bench in a lit room, the robot, the lab's mark; a slide (phone) or a button (wide) leads in, and *Tour in two minutes* starts the tour at once |
+| Home | the card that goes on where one stopped, the progress, the experiments, Fault Hunt, designing a circuit |
+| Experiments | a list of cards on a phone, a fan of cards on a wide screen: one at the side comes forward first, the one in front opens |
+| A circuit | four tabs: Predict, Wire, Measure, Analyze. Wire shows one connection at a time and the bench comes close to it; a small map shows where. When the last cord is in, Measure opens by itself |
+| Where the current goes, inside a part | pages of their own, from the same solution as before |
+| Design a circuit | a sentence or a form under a night sky, the ready circuits below |
+| The end | a page with the seal of the day |
+
+**Places and tools.** The rule of the audit stays: *a new feature goes into one of the places, never onto a bar of its own.* The places are Home, Experiments, Bench and My work (at the foot of a phone, in the top bar elsewhere), then Help and More. The tools of the bench are a column at the side of a wide screen, a bar under an upright tablet, and six round keys on a phone. `bars` in `tests/browser/clarity.mjs` counts them.
+
+**The report is gone**, as the owner asked: the page, its print view, the discussion and the conclusion. Questions, tables, comparison with theory, calculations, plots, the list of what is still open and the CSV are in *Analyze*. Texts of a discussion or a conclusion written earlier stay in the saved work and in exported files, unread. An old link `#/ex1/report` leads to *Analyze*.
+
+**Mark and seal.** The mark is the clay jar of the Baghdad battery with a bolt. When something is powered or finished the rod goes in, the jar glows, then the bolt. The seal carries the lab's name and **the date on which it was stamped**: for an experiment the moment it was finished, for a circuit the moment of its last reading. The university is no longer named anywhere, because it has not approved the lab yet. Only the internal names `mosul-elab-*` of the browser's storage and the tag of exported files keep the word: with other names all saved work would be lost.
+
+**Motion.** One curve and three durations for everything (`--ease`, `--quick`, `--std`, `--slow` in `globals.css`). Motion belongs to the paper around the bench: pages, cards, keys, the robot, the mark. The board, the sockets and the readings never move for an effect, no value waits for an animation, and with *reduced motion* all of it stands still.
+
+**Pictures.** The robot, the jar, one part per experiment and the room were modelled and rendered for this project (`public/art`, 654 kB). They are part of the offline copy, which grew to 1.5 MB.
+
+### Tests that were changed on purpose
+
+No check was dropped to get a green result. These describe something else now:
+
+| Test | Change |
+| --- | --- |
+| report, discussion, conclusion (unit and browser) | removed with the feature; in their place: nothing asks for them, old saves and files still open with these texts in them, the CSV, the end page with the seal of the day |
+| `path`, `walk`, `workspace`, `hands`, `instruments` | four tabs; after the last cord the readings open by themselves, the list is one press back |
+| `bars`, `views`, `tour`, `address`, `first` | the new places and tools, counted anew |
+| `room` | while wiring the bench is close to the present connection: its first socket must be in sight and free, for all 58 steps; then, with the whole bench in view, everything a step needs must be free, as before. The whole bench beside the page may be 70 % of its size alone (was 80 %), because the tools now stand beside it |
+| `text` | a card that lies askew is measured by its own width; sheets are compared with the bar they could really touch |
+| `touch`, `wide`, `desk` | **stricter:** text over a gradient or a picture is measured by the pixels behind it, not by the colour named in the style |
+
+### Checks at the end of the redesign
+
+RESULTS
 
 # Interface audit (December 2026)
 
@@ -82,7 +125,7 @@ An independent usability audit of commit `14f7bfc` listed 26 faults of the inter
 
 ### Phase 4: fewer, clearer controls
 
-**Rule for later stages: a new feature goes into one of the six places of the top bar (Experiments, Inside View, Saved work, Help, More, or the panel of the step), never onto a bar of its own. The top bar stays at 6 buttons and the bottom bar at 8; `bars` in `tests/browser/clarity.mjs` counts them.**
+**Rule for later stages: a new feature goes into one of the six places of the top bar (Experiments, Inside View, Saved work, Help, More, or the panel of the step), never onto a bar of its own. The top bar stays at 6 buttons and the bottom bar at 8; `bars` in `tests/browser/clarity.mjs` counts them.** (The redesign renamed the places and tools; the rule stays.)
 
 - **Top bar.** Experiments, Inside View, Saved work, Help, More, language; each has a word at every size. Fault Hunt, the design page and the free bench with its board list stand at the end of the list of experiments. More holds the lab mode, the instruments, the account, the shared bench, the appearance and the sound.
 - **Inside View.** Schematic, X-ray and current were three buttons and could disagree. It is one view with one switch, voltage or current, for the drawing and the bench. A tapped part of the board shows its values, and from there the Physics Microscope opens; sockets still take cords. *Inspect* stays for reading sockets and cords.

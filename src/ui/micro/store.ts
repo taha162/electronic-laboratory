@@ -23,8 +23,13 @@ interface MicroState {
   /** the panel to go back to */
   back: PanelId;
 }
+/** this file may arrive after a part was chosen: that one counts too */
+const chosen = () => {
+  const { sel } = useLive.getState();
+  return sel?.kind === "part" ? sel.id : null;
+};
 export const useMicro = create<MicroState>(() => ({
-  id: null,
+  id: chosen(),
   level: "edu",
   phase: null,
   changes: {},

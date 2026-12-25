@@ -11,6 +11,7 @@ export function places({ open, ready, settled, lab, soon, check, URL_ }) {
     await speak(page, lang);
     const is = (to) => soon(async () => (await hash(page)) === to);
     const at = () => lab(page, () => { const s = window.__lab.bench.getState(); return [s.panel, s.experimentId, s.step, s.work[s.experimentId]?.stage, window.__lab.ui.getState().expList].join(); });
+    // what follows starts from the bench: a phone has the places at its foot
     await page.locator('[data-tour="experiments"]').click();
     check(await is("#/experiments"), `${say}: the list has one`, await hash(page));
     await page.locator('aside [data-experiment="ex1"]').first().click();
@@ -20,12 +21,6 @@ export function places({ open, ready, settled, lab, soon, check, URL_ }) {
     if (await page.locator("[data-expand]").count()) await page.locator("[data-expand]").click();
     await page.locator('[data-stage="analyze"]').click();
     check(await is("#/ex1/test/analyze"), `${say}: the comparison with theory`, await hash(page));
-    // the open report is part of its page: Back leaves both
-    await page.locator('[data-stage="report"]').click();
-    await page.locator("[data-open-report]").click();
-    await page.locator("#lab-report").waitFor();
-    await page.goBack();
-    check((await is("#/ex1/test/analyze")) && (await soon(async () => !(await page.locator("#lab-report").count()))), `${say}: Back closes an open report`, await hash(page));
     const wires = await lab(page, () => (window.__lab.bench.getState().addWire("tr:ps.p5", "tr:vr1.a"), window.__lab.bench.getState().wires.length));
     await page.goBack();
     check((await is("#/ex1/test/1")) && (await at()) === "experiment,ex1,0,do,false", `${say}: Back returns to the step`, [await hash(page), await at()]);
@@ -75,6 +70,9 @@ export function places({ open, ready, settled, lab, soon, check, URL_ }) {
       });
       check(!wrong.bad.length && wrong.n === wrong.steps, `${say}: each of the ${wrong.steps} steps has its own, and it leads back there`, wrong);
     }
+    // a link to the report that the lab once had leads to the page that took its place
+    await other.page.evaluate(() => (location.hash = "#/ex2/report"));
+    check(await soon(async () => (await lab(other.page, () => { const s = window.__lab.bench.getState(); return [s.panel, s.experimentId, s.work.ex2?.stage].join(); })) === "experiment,ex2,analyze"), `${say}: an old link to a report opens the analysis`);
     for (const [to, panel] of [["#/help", "help"], ["#/saved", "saves"], ["#/instruments", "dmm"], ["#/fault-hunt", "hunt"], ["#/design", "design"]]) {
       await other.page.evaluate((h) => (location.hash = h), to);
       check(await soon(async () => (await lab(other.page, () => window.__lab.bench.getState().panel)) === panel), `${say}: ${to}`);
@@ -112,28 +110,33 @@ export function places({ open, ready, settled, lab, soon, check, URL_ }) {
     await ready(page);
     await speak(page, lang);
     const px = (sel) => page.locator(sel).first().evaluate((e) => parseFloat(getComputedStyle(e).fontSize));
-    const was = await px("[data-more] span");
-    const rows = () => page.locator("[data-topbar] button").evaluateAll((l) => new Set(l.map((b) => Math.round(b.getBoundingClientRect().top))).size);
-    check((await rows()) === 1, `${say}: at 100% the bar is one row, as before`);
+    // a word of the bars: the places on a wide screen, the readouts on a phone, whose bars are signs
+    const WORD = kind === "phone" || kind === "side" ? "[data-readings]" : "[data-tour=experiments]";
+    const was = await px(WORD);
+    // by their middles: a sign is a little higher than a word beside it. An upright tablet has the places in a row of their own
+    const rows = () => page.locator("[data-topbar] button").evaluateAll((l) => l.map((b) => { const r = b.getBoundingClientRect(); return r.top + r.height / 2; }).sort((a, b) => a - b).filter((y, i, all) => !i || y - all[i - 1] > 8).length);
+    check((await rows()) === (kind === "tablet" ? 2 : 1), `${say}: at 100% the bar is ${kind === "tablet" ? "two rows" : "one row"}`, await rows());
     // a desktop's bars put the words under the icons when they are that large, in the size of such words
     const larger = (now) => (kind === "desktop" ? now > was * 1.25 : Math.abs(now / was - 1.5) < 0.02);
     await page.locator("[data-more]").click();
     check((await page.locator("[data-text-size]").count()) === 4 && (await page.locator('[data-text-size="100"]').getAttribute("aria-checked")) === "true", `${say}: four sizes under More`);
     await page.locator('[data-text-size="150"]').click();
-    check(larger(await px("[data-more] span")), `${say}: the words of the bars are half as large again`, [was, await px("[data-more] span")]);
+    check(larger(await px(WORD)), `${say}: the words of the bars are half as large again`, [was, await px(WORD)]);
     await page.reload();
     await ready(page);
-    check(larger(await px("[data-more] span")), `${say}: remembered on the device`);
+    check(larger(await px(WORD)), `${say}: remembered on the device`);
     const out = async (where) => {
       await page.waitForTimeout(450);
       const bad = await page.evaluate(() => {
         const inScroller = (e) => { for (let p = e.parentElement; p; p = p.parentElement) if (/auto|scroll/.test(getComputedStyle(p).overflowX) && p.scrollWidth > p.clientWidth + 1) return true; return false; };
         const shown = [...document.querySelectorAll("main button, main select, main input, main a")].filter((e) => !e.closest("[data-bench]") && e.offsetParent && e.getBoundingClientRect().width);
-        const off = shown.filter((e) => { const r = e.getBoundingClientRect(); return (r.left < -1 || r.right > innerWidth + 1) && !inScroller(e); });
-        const boxes = ["[data-topbar]", "[data-dock]", "aside[data-side]", "[data-strip]", "[data-analysis-dock]"].map((s) => [s, document.querySelector(s)?.getBoundingClientRect()]).filter(([, r]) => r?.width);
-        const [bar, dock] = [boxes[0]?.[1], boxes[1]?.[1]];
+        // a card that lies askew is measured by its own width; the fan of experiments is turned by the numbers under it
+        const off = shown.filter((e) => { const r = e.getBoundingClientRect(), mid = r.left + r.width / 2, half = Math.min(r.width, e.offsetWidth || r.width) / 2; return (mid - half < -1 || mid + half > innerWidth + 1) && !inScroller(e) && !e.closest(".fan"); });
+        // the tools stand below, or beside the page: what is open meets neither them nor the bar at the top. Under a sheet over the whole height they are put away
+        const box = (s) => { const e = document.querySelector(s); return e && getComputedStyle(e).visibility !== "hidden" && e.getBoundingClientRect().width ? e.getBoundingClientRect() : null; };
+        const [bar, dock] = [box("[data-topbar]"), box("[data-dock]")];
         const phoneOnSide = innerHeight < 520;
-        const over = boxes.slice(2).filter(([, r]) => !phoneOnSide && (r.top < bar.bottom - 2 || r.bottom > dock.top + 2)).map(([s]) => s);
+        const over = ["aside[data-side]", "[data-strip]", "[data-analysis-dock]"].filter((s) => { const r = box(s); return r && !phoneOnSide && (r.top < bar.bottom - 2 || (dock && r.left < dock.right - 2 && r.right > dock.left + 2 && r.top < dock.bottom - 2 && r.bottom > dock.top + 2)); });
         return { off: off.map((e) => (e.getAttribute("aria-label") || e.textContent).trim().slice(0, 24)), over, wide: document.documentElement.scrollWidth > innerWidth };
       });
       check(!bad.off.length && !bad.over.length && !bad.wide, `${say} 150%, ${where}: nothing off the screen or over the bars`, bad);
@@ -142,23 +145,11 @@ export function places({ open, ready, settled, lab, soon, check, URL_ }) {
     await page.locator("[data-more]").click();
     await out("More");
     await page.keyboard.press("Escape");
-    for (const [name, h] of [["experiments", "#/experiments"], ["predictions", "#/ex1/fwd/prepare"], ["a step", "#/ex1/fwd/1"], ["analysis", "#/ex1/fwd/analyze"], ["report", "#/ex1/report"], ["saved work", "#/saved"], ["help", "#/help"], ["instruments", "#/instruments"], ["oscilloscope", "#/oscilloscope"], ["Fault Hunt", "#/fault-hunt"], ["design", "#/design"], ["microscope", "#/microscope"]]) {
+    for (const [name, h] of [["experiments", "#/experiments"], ["predictions", "#/ex1/fwd/prepare"], ["a step", "#/ex1/fwd/1"], ["analysis", "#/ex1/fwd/analyze"], ["home", "#/home"], ["saved work", "#/saved"], ["help", "#/help"], ["instruments", "#/instruments"], ["oscilloscope", "#/oscilloscope"], ["Fault Hunt", "#/fault-hunt"], ["design", "#/design"], ["microscope", "#/microscope"]]) {
       await page.evaluate((x) => (location.hash = x), h);
       await page.locator("aside, [data-strip]").first().waitFor();
       await out(name);
     }
-    // the report grows on the screen and keeps its own size on paper
-    await page.evaluate(() => (location.hash = "#/ex1/report"));
-    await page.locator("[data-open-report]").click();
-    await page.locator("#lab-report").waitFor();
-    const h2 = () => page.locator("#lab-report h2").first().evaluate((e) => parseFloat(getComputedStyle(e).fontSize));
-    const screen = await h2();
-    await page.emulateMedia({ media: "print" });
-    const paper = await h2();
-    await page.emulateMedia({ media: null });
-    check(Math.abs(screen / paper - 1.5) < 0.02, `${say} 150%: the report grows on the screen, not on paper`, [screen, paper]);
-    await page.keyboard.press("Escape");
-    await page.locator("#lab-report").waitFor({ state: "detached" });
     // the bench stays clear of the larger bars, and a needed socket is still in sight
     await page.evaluate(() => (location.hash = "#/ex1/fwd/1"));
     await page.waitForTimeout(900);
@@ -173,7 +164,7 @@ export function places({ open, ready, settled, lab, soon, check, URL_ }) {
     await lab(page, () => window.__lab.ui.getState().setInside(false));
     await page.locator("[data-more]").click();
     await page.locator('[data-text-size="100"]').click();
-    check(Math.abs((await px("[data-more] span")) - was) < 0.05 && !(await page.evaluate(() => localStorage.getItem("mosul-elab-text"))), `${say}: and back to 100%`);
+    check(Math.abs((await px(WORD)) - was) < 0.05 && !(await page.evaluate(() => localStorage.getItem("mosul-elab-text"))), `${say}: and back to 100%`);
     check(!problems.length, `${say}: no console errors`, problems.slice(0, 5));
     await ctx.close();
   }

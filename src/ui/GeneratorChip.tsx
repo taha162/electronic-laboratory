@@ -20,8 +20,8 @@ export function GeneratorChip() {
   const fg = fgSettings(knobs);
   // stands in the line of readouts (Hud.tsx); what it opens hangs below it
   return (
-    <div className="pointer-events-auto relative" dir="ltr">
-      <button className="lcd pill flex min-h-full items-center gap-2 whitespace-nowrap rounded-full px-3.5 py-1.5 font-mono text-[.6875rem] transition-colors hover:bg-card" aria-expanded={open} onClick={() => setOpen(!open)}>
+    <div className="pointer-events-auto relative max-w-full" dir="ltr">
+      <button className="lcd pill flex min-h-full max-w-full flex-wrap items-center gap-x-2 whitespace-nowrap rounded-full px-3.5 py-1.5 font-mono text-[.6875rem] transition-colors hover:bg-card" aria-expanded={open} onClick={() => setOpen(!open)}>
         <span className="font-sans text-[.6875rem] text-[var(--color-mute)]">FG</span>
         <Icon name={WAVES[Math.round(knobs["fg.func"] ?? 0)]} size={16} />
         <span>{fmtEng(fg.freq, "Hz")}</span>
