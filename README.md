@@ -1,6 +1,6 @@
 # مختبر الدوائر الإلكترونية الافتراضي · Virtual Electronic Circuits Laboratory
 
-An interactive, photo-referenced 2D replica of the **University of Mosul – College of Engineering electronic circuits laboratory** bench: the KL-21001 Linear Circuit Lab trainer with its KL-23001/23002/23003/23004 experiment modules, the FNIRSI-1013D tablet oscilloscope and two Pro'sKit MT-1232 multimeters, seen from the front as one flat, zoomable drawing. The bench holds only what an experiment uses: the trainer with its module, the oscilloscope, the multimeters and the cords and probes.
+An interactive, photo-referenced 2D replica of an **electronic circuits laboratory** bench: the KL-21001 Linear Circuit Lab trainer with its KL-23001/23002/23003/23004 experiment modules, the FNIRSI-1013D tablet oscilloscope and two Pro'sKit MT-1232 multimeters, seen from the front as one flat, zoomable drawing. The bench holds only what an experiment uses: the trainer with its module, the oscilloscope, the multimeters and the cords and probes.
 
 The three instruments are modelled from the lab's own photographs:
 

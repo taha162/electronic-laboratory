@@ -2,7 +2,7 @@
  * KL-21001 LINEAR CIRCUIT LAB main unit — panel layout in millimetres.
  *
  * Measured from perspective-rectified photographs of the bench in the
- * University of Mosul lab (homography of the panel's black border; the
+ * lab (homography of the panel's black border; the
  * recovered panel axes come out orthogonal for the phone camera's focal
  * length, which validates the rectification). Border aspect = 1.31.
  *

@@ -8,7 +8,7 @@ import type { Ref } from "@/lab/theory";
 
 const NONE: Record<string, never> = {};
 export const useWork = (exp: string) => useBench((s) => s.work[exp] ?? EMPTY_WORK);
-/** the student's results of one experiment, as theory, charts and report read them */
+/** the student's results of one experiment, as theory and charts read them */
 export function useCtx(exp: string) {
   const results = useBench((s) => s.results[exp] ?? (NONE as SavedExperiment["results"]));
   const sources = useBench((s) => s.resultSources[exp]);

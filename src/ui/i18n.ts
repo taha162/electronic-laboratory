@@ -400,7 +400,7 @@ const D = {
       "Overloads follow the calculated current and power: a supply limits its current, a part above its rating heats up, smokes and finally burns out, and 400 mA is all the multimeter's fuse can carry",
       "Tap a reading at the top: the Instruments panel opens, with why the meter shows this, what each supply really gives, and how hot each part is",
       "Lab mode, under More: Teaching gives clear readings with explanations; Real Lab adds tolerances, meter errors and oscilloscope noise. Your wiring and recorded results stay as they are",
-      "Experiments: four stages, Prepare, Do, Analyze and Report. The list of a step ticks itself as you connect; tap a line to see its sockets. A reading that belongs in one empty cell is saved with one button; for any other, tap the cell and choose it. Every experiment keeps its own wiring, and so does the free bench. ✎ means typed by you, ƒ calculated, T from theory, R taken in Real Lab. Your work stays in this browser; Saved work keeps separate copies and files",
+      "Experiments: Predict, Wire, Measure, Analyze. The list of a step ticks itself as you connect; tap a line to see its sockets. A reading that belongs in one empty cell is saved with one button; for any other, tap the cell and choose it. Every experiment keeps its own wiring, and so does the free bench. ✎ means typed by you, ƒ calculated, T from theory, R taken in Real Lab. Your work stays in this browser; Saved work keeps separate copies and files",
       "Wire a signal to the SPEAKER sockets to hear the simulated waveform",
     ],
     ar: [
@@ -421,7 +421,7 @@ const D = {
       "الأحمال الزائدة تتبع التيار والقدرة المحسوبين: المصدر يحدّ تياره، والقطعة التي تتجاوز قدرتها تسخن وتُدخّن ثم تحترق، وفيوز الملتيميتر لا يتحمل أكثر من 400 mA",
       "انقر أي قراءة في الأعلى: تفتح لوحة الأجهزة، وفيها لماذا يعرض الجهاز هذا الرقم، وما يعطيه كل مصدر فعلًا، ومدى سخونة كل قطعة",
       "وضع المختبر، تحت «المزيد»: «تعليم» يعطي قراءات واضحة مع شرحها، و«مختبر حقيقي» يضيف تفاوت القطع وأخطاء الأجهزة وضجيج الراسم. توصيلاتك ونتائجك المسجلة تبقى كما هي",
-      "التجارب: أربع مراحل، حضّر ونفّذ وحلّل والتقرير. قائمة الخطوة تُعلَّم وحدها كلما وصّلت شيئاً، وانقر سطراً فيها لترى مقابسه. القراءة التي مكانها خانة فارغة واحدة تُحفظ بزر واحد، ولغيرها انقر الخانة ثم اختر القراءة. لكل تجربة توصيلها، وللطاولة الحرة توصيلها. ✎ كتبتها بيدك، ƒ محسوبة، T من النظرية، R أُخذت في المختبر الحقيقي. يبقى عملك في هذا المتصفح، و«الأعمال المحفوظة» تحفظ نسخاً مستقلة وملفات",
+      "التجارب: توقّع، ثم وصّل، ثم قِس، ثم حلّل. قائمة الخطوة تُعلَّم وحدها كلما وصّلت شيئاً، وانقر سطراً فيها لترى مقابسه. القراءة التي مكانها خانة فارغة واحدة تُحفظ بزر واحد، ولغيرها انقر الخانة ثم اختر القراءة. لكل تجربة توصيلها، وللطاولة الحرة توصيلها. ✎ كتبتها بيدك، ƒ محسوبة، T من النظرية، R أُخذت في المختبر الحقيقي. يبقى عملك في هذا المتصفح، و«الأعمال المحفوظة» تحفظ نسخاً مستقلة وملفات",
       "وصّل إشارة إلى مقابس SPEAKER لتسمع الموجة المحاكاة",
     ],
   },

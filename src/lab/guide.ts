@@ -552,7 +552,7 @@ export function guideNow(live: Live, skipped: ReadonlySet<string> = new Set()): 
       return {
         key: `wave/${exp.id}/${circuit.id}`,
         kind: "next",
-        say: [T("The circuit works. Look at the waveform on the oscilloscope and record it for the report.", "الدائرة تعمل. انظر إلى الموجة على الراسم وسجّلها للتقرير.")],
+        say: [T("The circuit works. Look at the waveform on the oscilloscope and record it.", "الدائرة تعمل. انظر إلى الموجة على الراسم وسجّلها.")],
         marks: ["[data-scope]"],
         act: { do: "wave" },
         free: true,

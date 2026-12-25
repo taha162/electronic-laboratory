@@ -14,6 +14,7 @@ import { ctxOf, plainEq, REASONS, unitOf } from "@/lab/theory";
 import type { Stage, Work } from "@/lab/work";
 import { Icon } from "../icons";
 import { Schematic } from "../Schematic";
+import { Taken } from "./Taken";
 import { useT } from "../i18n";
 import { Chart } from "./Chart";
 import { Eq, Law, Rich, Used } from "./Eq";
@@ -332,7 +333,7 @@ function Calculation({ d, theory }: { d: Derived; theory: boolean }) {
   );
 }
 const FEW = 6;
-export function Analyze({ exp, circuit, next }: { exp: ExperimentDef; circuit: Circuit; next?: () => void }) {
+export function Analyze({ exp, circuit, next, go, csv }: { exp: ExperimentDef; circuit: Circuit; next?: () => void; go: (stage: Stage, circuit?: string) => void; csv: () => void }) {
   const { lang, ar, w } = useW();
   const work = useWork(exp.id);
   const x = useDeferredValue(useCtx(exp.id));
@@ -448,7 +449,9 @@ export function Analyze({ exp, circuit, next }: { exp: ExperimentDef; circuit: C
           </button>
         )}
       </div>
+      <Taken circuit={circuit} work={work} />
       <Explain exp={exp} />
+      <Finish exp={exp} go={go} csv={csv} />
     </div>
   );
 }
@@ -489,34 +492,18 @@ function Explain({ exp }: { exp: ExperimentDef }) {
       <p className="mt-1 text-[.75rem] text-[var(--color-mute)]">{w("explainIntro")}</p>
       {group(true)}
       {group(false)}
-      <div className="mt-5 space-y-3">
-        <Writing id="discussion" label={w("discussion")} hint={w("discussionHint")} value={work.discussion} set={(discussion) => set(() => ({ discussion }))} />
-        <Writing id="conclusion" label={w("conclusion")} hint={w("conclusionHint")} value={work.conclusion} set={(conclusion) => set(() => ({ conclusion }))} />
-      </div>
-      <div className="mt-4 flex justify-end">
-        <button className="btn btn-primary" onClick={() => goStage(exp.id, "report")}>
-          {w("s_report")}
-        </button>
-      </div>
     </section>
   );
 }
 
-/* ---------- report ---------- */
-export function Finish({ exp, open, go, csv }: { exp: ExperimentDef; open: () => void; go: (stage: Stage, circuit?: string) => void; csv: () => void }) {
+/* ---------- finish ---------- */
+export function Finish({ exp, go, csv }: { exp: ExperimentDef; go: (stage: Stage, circuit?: string) => void; csv: () => void }) {
   const { lang, w } = useW();
   const x = useCtx(exp.id);
   const work = useWork(exp.id);
-  const student = useBench((s) => s.student);
   const [ask, setAsk] = useState(false);
   const left = useMemo(() => openItems(exp, x), [exp, x]);
   const any = started(exp, x);
-  const field = (k: "name" | "group" | "partners" | "date") => (
-    <label className="block text-[.78125rem]">
-      <span className="mb-0.5 block">{w(k)}</span>
-      <input type="text" dir="auto" className="w-full" data-student={k} value={student[k]} autoComplete="off" onChange={(e) => st().setStudent({ [k]: e.target.value })} />
-    </label>
-  );
   return (
     <div>
       {work.finishedAt && (
@@ -541,10 +528,7 @@ export function Finish({ exp, open, go, csv }: { exp: ExperimentDef; open: () =>
         <p className="text-[.8125rem] text-ok-ink">{w("allDone")}</p>
       )}
       <div className="mt-4 flex flex-wrap gap-2">
-        <button className="btn btn-primary" onClick={open} data-open-report>
-          {w("openReport")}
-        </button>
-        <button className="btn" onClick={csv} disabled={!any}>
+        <button className="btn" data-csv onClick={csv} disabled={!any}>
           <Icon name="download" size={16} /> {w("dataCsv")}
         </button>
         {work.finishedAt ? (
@@ -558,14 +542,6 @@ export function Finish({ exp, open, go, csv }: { exp: ExperimentDef; open: () =>
         )}
       </div>
       {!any && <p className="mt-1.5 text-[.71875rem] text-[var(--color-mute)]">{w("finishNone")}</p>}
-      <h3 className="sec">{w("student")}</h3>
-      <p className="mb-2 text-[.71875rem] text-[var(--color-mute)]">{w("studentNote")}</p>
-      <div className="grid grid-cols-2 gap-2">
-        {field("name")}
-        {field("group")}
-        {field("partners")}
-        {field("date")}
-      </div>
       <div className="mt-6 border-t border-[var(--color-edge)] pt-3">
         {!ask ? (
           <button className="btn" onClick={() => setAsk(true)} disabled={!any && !work.finishedAt && left.length === openItems(exp, NO_CTX).length}>

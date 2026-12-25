@@ -1,6 +1,5 @@
 "use client";
-import dynamic from "next/dynamic";
-import { memo, useCallback, useDeferredValue, useEffect, useMemo, useState } from "react";
+import { memo, useDeferredValue, useEffect, useMemo, useState } from "react";
 import { aidOff, boardFixed } from "@/assign/rules";
 import { FREE, useBench } from "@/store/bench";
 import { checkStep } from "@/lab/experimentActions";
@@ -29,11 +28,10 @@ import { Analyze, Finish, Prepare, type Circuit } from "./lab/stages";
 import { Strip } from "./lab/Strip";
 import { useW, type WKey } from "./lab/words";
 
-const ReportView = dynamic(() => import("./lab/ReportView").then((m) => m.ReportView), { ssr: false });
 const st = () => useBench.getState();
 
-/** the report of an experiment as it stands now */
-export function reportOf(id: string) {
+/** everything recorded for an experiment as it stands now */
+function recordOf(id: string) {
   const s = st();
   return buildReport(EXPERIMENT_BY_ID[id], { results: s.results[id], modes: s.resultModes[id], sources: s.resultSources[id], work: s.work[id] });
 }
@@ -174,12 +172,12 @@ function openCircuit(id: string, c: Circuit, to: Stage = firstStage(id, c.id)) {
   st().setWork(id, () => ({ circuit: c.id, stage: to }));
   if (!c.idx.includes(st().step) && c.idx.length) st().setStep(c.idx[0]);
 }
-/** both hold the theoretical values beside the student's */
+/** the file holds the theoretical values beside the student's */
 const theoryToo = () => st().may({ k: "theory" }) && (st().using("theory"), true);
-const dataCsv = (id: string) => theoryToo() && saveFile(new Blob([resultsCsv(reportOf(id), st().lang === "ar")], { type: "text/csv;charset=utf-8" }), `experiment-${EXPERIMENT_BY_ID[id].no}-data.csv`);
+const dataCsv = (id: string) => theoryToo() && saveFile(new Blob([resultsCsv(recordOf(id), st().lang === "ar")], { type: "text/csv;charset=utf-8" }), `experiment-${EXPERIMENT_BY_ID[id].no}-data.csv`);
 
 /** the page of one stage */
-const Page = memo(function Page({ id, stage, circuit, picked, cur, report }: { id: string; stage: Stage; circuit: Circuit; picked: boolean; cur: number; report: () => void }) {
+const Page = memo(function Page({ id, stage, circuit, picked, cur }: { id: string; stage: Stage; circuit: Circuit; picked: boolean; cur: number }) {
   const exp = EXPERIMENT_BY_ID[id];
   const circuits = useMemo(() => circuitsOf(exp), [exp]);
   const next = circuits[circuits.findIndex((c) => c.id === circuit.id) + 1];
@@ -194,10 +192,8 @@ const Page = memo(function Page({ id, stage, circuit, picked, cur, report }: { i
       return <Prepare exp={exp} circuits={circuits} circuit={picked ? circuit : null} open={(c) => openCircuit(id, c)} />;
     case "do":
       return <Do key={circuit.id} exp={exp} circuit={circuit} cur={cur} next={follow} />;
-    case "analyze":
-      return <Analyze key={circuit.id} exp={exp} circuit={circuit} next={follow} />;
     default:
-      return <Finish exp={exp} open={report} go={go} csv={() => dataCsv(id)} />;
+      return <Analyze key={circuit.id} exp={exp} circuit={circuit} next={follow} go={go} csv={() => dataCsv(id)} />;
   }
 });
 
@@ -257,12 +253,11 @@ function Workspace({ id }: { id: string }) {
   const sheet = useUi((s) => s.sheet);
   const low = sheet === "half";
   const guide = useUi((s) => s.guide);
-  const [report, setReport] = useState(false);
   const stage = work.stage;
   const at = Math.max(0, circuits.findIndex((c) => c.id === work.circuit));
   const circuit = circuits[at];
   const picked = circuits.some((c) => c.id === work.circuit);
-  const own = stage === "do" || stage === "analyze" || (stage === "prepare" && picked);
+  const own = stage !== "prepare" || picked;
   const cur = circuit.idx.includes(step) ? step : circuit.idx[0];
 
   // keep the bench's step inside the open circuit (the wiring guide follows it)
@@ -270,11 +265,6 @@ function Workspace({ id }: { id: string }) {
     if (own && circuit.idx.length && !circuit.idx.includes(step)) st().setStep(circuit.idx[0]);
   }, [own, circuit, step]);
 
-  // Back, or a link, leads away from it
-  useEffect(() => {
-    if (stage !== "report") setReport(false);
-  }, [stage]);
-  const showReport = useCallback(() => void (theoryToo() && setReport(true)), []);
   // the pressed stage is marked at once; its page follows, however much there is to calculate
   const page = useDeferredValue(stage);
   // on a phone the bench must stay in view: while something is to be wired the page is one strip, then the lower half
@@ -287,7 +277,6 @@ function Workspace({ id }: { id: string }) {
   const complete: Partial<Record<Stage, boolean>> = {
     do: !left.some((o) => o.stage === "do"),
     analyze: !left.some((o) => o.stage === "analyze"),
-    report: !!work.finishedAt && !left.length,
   };
   const bar = (
     <nav aria-label={w("stages")} className="flex shrink-0 border-b border-[var(--color-edge)] px-1">
@@ -301,7 +290,7 @@ function Workspace({ id }: { id: string }) {
   );
   const upright = phone && !landscape;
   // with the guide's card open its remark takes the place of the strip
-  if (phone && sheet === "strip" && stage === "do" && !report) return guide ? null : <Strip id={id} step={cur} />;
+  if (phone && sheet === "strip" && stage === "do") return guide ? null : <Strip id={id} step={cur} />;
   /** one size up or down; on its side a phone has room for the strip or the whole page only */
   const sizes = stage === "do" ? (["strip", "half", "full"] as const) : (["half", "full"] as const);
   const size = (to: (typeof sizes)[number], icon: "up" | "down") => (
@@ -337,10 +326,9 @@ function Workspace({ id }: { id: string }) {
       >
         {own && <Where id={id} circuits={circuits} at={at} cur={cur} stage={stage} x={x} />}
         <div data-page={page}>
-          <Page id={id} stage={page} circuit={circuit} picked={picked} cur={cur} report={showReport} />
+          <Page id={id} stage={page} circuit={circuit} picked={picked} cur={cur} />
         </div>
       </Panel>
-      {report && stage === "report" && <ReportView id={id} close={() => setReport(false)} csv={() => dataCsv(id)} />}
     </>
   );
 }

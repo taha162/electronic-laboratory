@@ -2,7 +2,7 @@
   "name": "electronic-laboratory",
   "version": "0.1.0",
   "private": true,
-  "description": "Interactive 2D replica of the University of Mosul electronic circuits laboratory bench with a real circuit simulator",
+  "description": "Interactive 2D replica of an electronic circuits laboratory bench with a real circuit simulator",
   "scripts": {
     "dev": "next dev",
     "build": "next build && node scripts/offline.mjs",

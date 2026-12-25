@@ -1,5 +1,5 @@
 /**
- * University of Mosul — Electronic Circuits Laboratory experiments (2026-2027).
+ * Electronic Circuits Laboratory experiments (2026-2027).
  * Each step carries reference wiring so the bench can be auto-wired or checked.
  */
 import type { LeadId, PartKind, WireColor } from "./types";

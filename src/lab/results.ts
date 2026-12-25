@@ -1,6 +1,6 @@
 /**
  * What a result cell holds: a number in the column's unit, where it came from, and how instrument
- * readings are turned into it. Everything else (comparison, charts, report, CSV) reads cells
+ * readings are turned into it. Everything else (comparison, charts, CSV) reads cells
  * through here, so they cannot disagree about a value.
  */
 import type { L10n } from "./experiments";

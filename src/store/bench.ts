@@ -11,7 +11,7 @@ import type { TaskRecord, Used } from "@/assign/record";
 import { refusal, type Tried } from "@/assign/rules";
 import { legsShorted, reversePins, rotatePins } from "@/lab/partGeometry";
 import type { CellSource } from "@/lab/results";
-import { EMPTY_WORK, NO_STUDENT, hasWork, isObj, readStudent, readTables, readWork, type Student, type Work } from "@/lab/work";
+import { EMPTY_WORK, hasWork, isObj, readTables, readWork, type Work } from "@/lab/work";
 import {
   currentSave, DEFAULT_LEADS, DEFAULT_SCOPE, defaultKnobs, newId, PIN_COUNT, readFuses, readModes, readSave, readSnapshot, readSources, readTask, sanitizeSnapshot, snapshotOf,
   type CellModes, type CellSources, type DmmMode, type SavedExperiment, type ScopeSettings, type Snapshot,
@@ -112,7 +112,6 @@ export interface BenchState extends Snapshot {
   resultSources: Record<string, CellSources>;
   /** predictions, waveforms, answers and place in each experiment */
   work: Record<string, Work>;
-  student: Student;
   saves: SavedExperiment[];
   panel: PanelId;
   placing: Placing | null;
@@ -165,7 +164,6 @@ export interface BenchState extends Snapshot {
   setWork(exp: string, fn: (w: Work) => Partial<Work>): void;
   /** empty the tables and the written work of an experiment, keeping a copy among the saves */
   clearWork(exp: string, backupName: string): void;
-  setStudent(p: Partial<Student>): void;
   startPlacing(p: Omit<Placing, "pins">): void;
   removeCustomPart(id: string): void;
   /** while placing: start with the next leg instead (turns the part round before it goes in) */
@@ -398,7 +396,6 @@ export const useBench = create<BenchState>()(
       resultModes: {},
       resultSources: {},
       work: {},
-      student: NO_STUDENT,
       saves: [],
       panel: "none",
       placing: null,
@@ -567,7 +564,6 @@ export const useBench = create<BenchState>()(
         const drop = <T,>(o: Record<string, T>) => Object.fromEntries(Object.entries(o).filter(([k]) => k !== exp));
         set((s) => ({ results: drop(s.results), resultModes: drop(s.resultModes), resultSources: drop(s.resultSources), work: drop(s.work), step: s.experimentId === exp ? 0 : s.step }));
       },
-      setStudent: (p) => set((s) => ({ student: { ...s.student, ...p } })),
       setCell: (exp, table, r, c, v, source = "h") =>
         set((s) => {
           const e = { ...(s.results[exp] ?? {}) };
@@ -860,7 +856,6 @@ export const useBench = create<BenchState>()(
         resultModes: s.resultModes,
         resultSources: s.resultSources,
         work: s.work,
-        student: s.student,
         saves: s.saves,
         quality: s.quality,
         showHints: s.showHints,
@@ -889,7 +884,6 @@ export const useBench = create<BenchState>()(
           resultModes: isObj(p.resultModes) ? Object.fromEntries(Object.entries(p.resultModes).map(([k, t]) => [k, readModes(t)])) : {},
           resultSources: isObj(p.resultSources) ? Object.fromEntries(Object.entries(p.resultSources).map(([k, t]) => [k, readSources(t)])) : {},
           work: isObj(p.work) ? Object.fromEntries(Object.entries(p.work).filter(([k]) => EXPERIMENT_BY_ID[k]).map(([k, w]) => [k, readWork(w, readSnapshot)])) : {},
-          student: readStudent(p.student),
         };
       },
     },

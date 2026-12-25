@@ -151,7 +151,7 @@ const STEPS: Step[] = [
   {
     id: "experiments",
     title: { en: "Experiments and tables", ar: "التجارب والجداول" },
-    say: { en: "Open Experiments. Each one goes from the goal to the report. At the bench a list ticks off what you have connected, and a reading that belongs in the table is saved with one button.", ar: "افتح «التجارب». كل تجربة تمضي من الهدف إلى التقرير. وأثناء العمل تُعلَّم في قائمة كل وصلة أنجزتها، وتُحفظ القراءة التي مكانها في الجدول بزر واحد." },
+    say: { en: "Open Experiments. Each one goes from the goal to the comparison with theory. At the bench a list ticks off what you have connected, and a reading that belongs in the table is saved with one button.", ar: "افتح «التجارب». كل تجربة تمضي من الهدف إلى المقارنة بالنظرية. وأثناء العمل تُعلَّم في قائمة كل وصلة أنجزتها، وتُحفظ القراءة التي مكانها في الجدول بزر واحد." },
     marks: ['[data-tour="experiments"]'],
     view: "seat",
     done: (s) => s.panel === "experiment",

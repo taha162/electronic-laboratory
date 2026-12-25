@@ -6,10 +6,10 @@
 import type { Snapshot } from "@/store/saved";
 import type { LabMode } from "./realism";
 
-export const STAGES = ["prepare", "do", "analyze", "report"] as const;
+export const STAGES = ["prepare", "do", "analyze"] as const;
 export type Stage = (typeof STAGES)[number];
-/** work kept before there were four stages names one of seven */
-const WAS: Record<string, Stage> = { goal: "prepare", predict: "prepare", build: "do", measure: "do", explain: "analyze" };
+/** older work names one of seven stages, or the report that used to be the last one */
+const WAS: Record<string, Stage> = { goal: "prepare", predict: "prepare", build: "do", measure: "do", explain: "analyze", report: "analyze" };
 
 export interface Prediction {
   v: string;
@@ -49,6 +49,7 @@ export interface Work {
   /** circuits whose prediction page was closed: theory may be shown from then on */
   closed: Record<string, "kept" | "skipped">;
   answers: Record<string, string>;
+  /** written for the report the lab once had. Nothing writes them now; what a student wrote then stays in the work and its files */
   discussion: string;
   conclusion: string;
   setups: Record<string, Setup>;
@@ -56,15 +57,6 @@ export interface Work {
   waves: Record<string, Wave>;
   finishedAt: number | null;
 }
-
-/** optional details for the report's title page; printed only when written here */
-export interface Student {
-  name: string;
-  group: string;
-  partners: string;
-  date: string;
-}
-export const NO_STUDENT: Student = { name: "", group: "", partners: "", date: "" };
 
 export const EMPTY_WORK: Work = {
   stage: "prepare",
@@ -121,10 +113,6 @@ export function readWork(x: unknown, readSnap: (s: unknown) => Snapshot | null):
     waves: entries(x.waves, readWave),
     finishedAt: time(x.finishedAt) || null,
   };
-}
-export function readStudent(x: unknown): Student {
-  const o = isObj(x) ? x : {};
-  return { name: text(o.name, 120), group: text(o.group, 120), partners: text(o.partners, 300), date: text(o.date, 40) };
 }
 
 /** anything the student put in (being on a page is not work) */

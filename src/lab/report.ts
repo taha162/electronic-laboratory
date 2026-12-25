@@ -1,6 +1,6 @@
 /**
- * The laboratory report as data. Everything in it is taken from what the student recorded or wrote;
- * what is missing stays missing and is listed as such.
+ * An experiment with everything the student recorded or wrote for it, for the page that analyses it and
+ * for the CSV file. What is missing stays missing and is listed as such.
  */
 import type { CellModes, Snapshot } from "@/store/bench";
 import type { ExperimentDef, L10n, TableDef } from "./experiments";
@@ -96,11 +96,9 @@ export interface Report {
   modes: Record<string, string[][]>;
   started: boolean;
   circuits: CircuitReport[];
-  /** plots that belong to more than one circuit are printed once, after the last of them */
+  /** plots that belong to more than one circuit stand once, after the last of them */
   shared: ChartModel[];
   questions: { key: string; q: L10n; sheet: boolean; answer: string }[];
-  discussion: string;
-  conclusion: string;
   open: OpenItem[];
   finishedAt: number | null;
   /** lab modes the values were taken in */
@@ -147,8 +145,6 @@ export function buildReport(exp: ExperimentDef, s: { results: Record<string, str
     }),
     shared,
     questions: questionsOf(exp).map((q) => ({ ...q, answer: w?.answers[q.key]?.trim() ?? "" })),
-    discussion: w?.discussion.trim() ?? "",
-    conclusion: w?.conclusion.trim() ?? "",
     open: openItems(exp, x),
     finishedAt: w?.finishedAt ?? null,
     taken,
