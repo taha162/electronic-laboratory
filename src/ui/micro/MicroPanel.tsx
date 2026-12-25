@@ -25,7 +25,9 @@ import { Curve } from "./Curve";
 import { Explore, HypoBar, useHypo } from "./Explore";
 import { Inside, Key, pictureKey } from "./Inside";
 import { Block } from "./Tags";
-import { PICTURE, W } from "./words";
+import { canStage, Glass, isGlass, Stage } from "./Stage";
+import { PICTURE, THE, W } from "./words";
+import { usePhone } from "../usePhone";
 
 const LEVELS: MicroLevel[] = ["edu", "eng", "phy"];
 const NO_DIALS: Dial[] = [];
@@ -230,6 +232,65 @@ function Model({ v }: { v: View }) {
   );
 }
 
+/** what matters at a glance: which half of the cycle, the curve with the working point, the current and the power */
+function Glance({ v, p, an, alt }: { v: View; p: PartInfo; an: Analysis; alt?: View | null }) {
+  const { lang } = useT();
+  const wave = v.waves.find((x) => x.sym === "V_{AK}")?.w;
+  const across = v.rows.find((r) => r.sym === "V_{AK}")?.value ?? 0;
+  const live = v.known && (v.state === "active" || v.state === "idle");
+  const i = an.current(p.pins[0].into).mean,
+    power = an.power(p);
+  const ac = v.ac;
+  return (
+    <div className="mb-4 flex flex-col gap-3" data-glance>
+      {ac && wave && (
+        <div role="group" aria-label={W.half[lang]} className="glass pills pills-two">
+          <button aria-pressed={across >= 0} data-half-cycle="+" onClick={() => useMicro.setState({ phase: null })}>
+            {W.pos[lang]}
+          </button>
+          <button
+            aria-pressed={across < 0}
+            data-half-cycle="-"
+            onClick={() => {
+              let at = 0;
+              wave.forEach((y, k) => y < wave[at] && (at = k));
+              useMicro.setState({ phase: at / wave.length });
+            }}
+          >
+            {W.neg[lang]}
+          </button>
+        </div>
+      )}
+      {v.curve && (
+        <section className="tile p-4" data-kind="derived">
+          <h3 className="mb-1 text-[1.0625rem] font-medium">{W.curve[lang]}</h3>
+          <Curve c={v.curve} alt={alt?.curve} />
+        </section>
+      )}
+      {live && (
+        <dl className="grid grid-cols-2 gap-3">
+          <div className="fig lit" style={{ backgroundColor: "var(--c-yellow)" }}>
+            <dt>
+              {(ac ? W.meanI : W.nowI)[lang]} {v.kind !== "D" && v.kind !== "Z" && v.kind !== "LED" && <Eq s={v.kind === "NPN" || v.kind === "PNP" ? "I_C" : "I_D"} />}
+            </dt>
+            <dd>
+              <bdi dir="ltr">{show(i, "A")}</bdi>
+            </dd>
+          </div>
+          {power !== null && (
+            <div className="fig lit" style={{ backgroundColor: "var(--c-blue)" }}>
+              <dt>{(ac ? W.meanP : W.nowP)[lang]}</dt>
+              <dd>
+                <bdi dir="ltr">{show(power, "W")}</bdi>
+              </dd>
+            </div>
+          )}
+        </dl>
+      )}
+    </div>
+  );
+}
+
 function Educational({ v }: { v: View }) {
   const { lang } = useT();
   const w = WORDS[v.kind]!;
@@ -407,9 +468,15 @@ export function MicroPanel() {
     (tabs.current?.children[k] as HTMLElement).focus();
   };
   const open = p && real && real.level !== "none";
+  const { phone, narrow } = usePhone();
+  const stage = useMicro((s) => s.stage);
+  const large = !veil && !phone && !narrow && !!an && !!p && canStage(real);
+  const head = open && real.level === "full" ? W.part[lang].replace("{p}", `${THE[p.kind][lang]} \u2066${p.label}\u2069`) : null;
+  const when = open && real.ac && real.known ? (phase === null ? W.atPeak : W.atTime)[lang].replace("{t}", `\u2066${show(real.phase * real.period, "s")}\u2069`) : undefined;
   const showIt = () => {
     if (!p) return;
     lookAt(p.id);
+    useMicro.setState({ stage: false });
     const U = useUi.getState();
     // beside the page there is room for the drawing only on a wide screen
     if (U.schematic && window.innerWidth < 1180) useBench.getState().setPanel("none");
@@ -417,8 +484,12 @@ export function MicroPanel() {
     useUi.setState({ schematicView: "drawing" });
   };
   return (
+    <>
+    {large && stage && <Stage v={hypo.view?.region ? hypo.view : real!} model={p!.def?.model} />}
     <Panel
-      title={W.title[lang]}
+      open={!phone && !narrow}
+      title={head ?? W.title[lang]}
+      sub={when}
       onClose={closeMicro}
       scrollKey={`${id}|${level}`}
       bar={
@@ -431,6 +502,11 @@ export function MicroPanel() {
                 {rest.length > 0 && <optgroup label={W.others[lang]}>{rest.map(option)}</optgroup>}
                 {p && !mine.includes(p) && !rest.includes(p) && option(p)}
               </select>
+              {large && !stage && (
+                <button className="btn icon-btn min-h-11 shrink-0" aria-label={W.seePart[lang]} title={W.seePart[lang]} data-stage-on onClick={() => useMicro.setState({ stage: true })}>
+                  <Icon name="micro" size={18} />
+                </button>
+              )}
               <button className="btn min-h-11 shrink-0" onClick={showIt} data-show-in-circuit>
                 <Icon name="schematic" size={17} /> {W.show[lang]}
               </button>
@@ -470,12 +546,22 @@ export function MicroPanel() {
             </p>
           )}
           <div style={fresh ? undefined : { opacity: 0.55 }}>
+            {level === "edu" && real.level === "full" && (
+              <>
+                {!(large && stage) && isGlass(real) && real.state !== "burnt" && <Glass v={real} />}
+                <Glance v={real} p={p} an={an} alt={hypo.view} />
+                <button className="cta mb-4 w-full" data-to-bench-back onClick={closeMicro}>
+                  {W.toBench[lang]}
+                </button>
+              </>
+            )}
             {level === "edu" ? <Educational v={real} /> : level === "eng" ? <Engineering v={real} hypo={hypo.view} /> : <Internal v={real} hypo={hypo.view} model={p.def?.model} />}
           </div>
           {real.known && <Explore an={an} p={p} real={real} hypo={hypo} dials={dials} />}
         </div>
       )}
     </Panel>
+    </>
   );
 }
 function Veiled() {

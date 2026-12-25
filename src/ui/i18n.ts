@@ -300,6 +300,7 @@ const D = {
   emptyBoard: { en: "Place parts on the breadboard and the circuit is drawn here.", ar: "ضع القطع على لوحة التجارب لتُرسم الدائرة هنا." },
   drawing: { en: "Drawing", ar: "الرسم" },
   table: { en: "Table", ar: "الجدول" },
+  flowPage: { en: "Where does the current go?", ar: "إلى أين يذهب التيار؟" },
   allBlocks: { en: "Whole board", ar: "اللوحة كاملة" },
   allBlocksTip: { en: "Also draw the blocks you are not using", ar: "ارسم أيضاً الأقسام غير المستخدمة" },
   fit: { en: "Fit", ar: "ملاءمة" },

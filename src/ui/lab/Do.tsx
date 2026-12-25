@@ -20,7 +20,7 @@ import { Icon } from "../icons";
 import { iso } from "../iso";
 import { Mascot, On, Slide } from "../kit";
 import { Schematic } from "../Schematic";
-import { useUi } from "../uiState";
+import { openFlow, useUi } from "../uiState";
 import { usePhone } from "../usePhone";
 import { Chart } from "./Chart";
 import { useCtx, useWork, withU } from "./hooks";
@@ -389,6 +389,13 @@ export function Do({ exp, circuit, cur, half, next }: { exp: ExperimentDef; circ
           <Gauges list={readings} />
           <SaveOffer id={exp.id} offer={offer} className="offer" />
           <Predicted exp={exp} circuit={circuit} />
+          <button className="tile rise flex min-h-14 items-center gap-3 px-4 py-2.5 text-start font-medium" data-open-flow onClick={openFlow}>
+            <span aria-hidden className="chip-icon">
+              <Icon name="flow" size={20} />
+            </span>
+            <span className="flex-1">{t("flowPage")}</span>
+            <On size={18} />
+          </button>
           <Records exp={exp} circuit={circuit} cur={cur} />
           <Tip key={cur} text={step.text[lang]} />
           <Help exp={exp} circuit={circuit} cur={cur} />

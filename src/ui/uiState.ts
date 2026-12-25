@@ -20,8 +20,8 @@ interface UiState {
   flow: boolean;
   /** the live schematic is open beside the bench */
   schematic: boolean;
-  /** its contents: the drawing, or the same values as tables */
-  schematicView: "drawing" | "table";
+  /** its contents: the drawing, the same values as tables, or the whole circuit on one page */
+  schematicView: "drawing" | "table" | "flow";
   /** a tap on the bench reads the socket or component instead of wiring */
   inspect: boolean;
   /** the guide's card is open */
@@ -42,6 +42,8 @@ interface UiState {
   choose: { x: number; y: number; ids: string[]; /** a second tap at once was meant to zoom in */ again?: () => void } | null;
   /** the free breadboard's parts drawer is open; it stands where the analysis dock does, so opening a view closes it */
   partsOpen: boolean;
+  /** the first page of the design lab covers the bench */
+  sky: boolean;
   /** a Fault Hunt is on: no view, alert or explanation may name what is wrong */
   veil: boolean;
   /** page of the instruments panel */
@@ -79,6 +81,7 @@ export const useUi = create<UiState>((set) => ({
   choose: null,
   partsOpen: true,
   instTab: "meters",
+  sky: false,
   veil: useBench.getState().stash?.by === "hunt",
   setHover: (hover) => set({ hover }),
   setCtrl: (ctrl) => set({ ctrl }),
@@ -98,6 +101,15 @@ useBench.subscribe((s, p) => p.panel === "experiment" && s.panel !== "experiment
 
 /** pages that stand beside the bench (the scope's floats over it, the parts drawer is on the other side) */
 export const besideBench = (p: PanelId) => p !== "none" && p !== "scope" && p !== "parts";
+
+/** "where does the current go": the whole circuit on one page, coloured by its currents on the bench */
+export function openFlow() {
+  const ui = useUi.getState();
+  if (ui.veil) return;
+  useUi.setState({ schematicView: "flow" });
+  ui.setFlow(true);
+  ui.setInside(true);
+}
 
 /** open the instruments panel at one of its pages */
 export function openInstruments(instTab: InstTab) {

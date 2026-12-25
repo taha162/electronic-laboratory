@@ -528,7 +528,7 @@ body {
 .pills > button:active {
   transform: scale(0.96);
 }
-.pills > :is([data-on="true"], [aria-current]) {
+.pills > :is([data-on="true"], [aria-current], [aria-pressed="true"]) {
   background-color: var(--inv);
   color: var(--on-inv);
   font-weight: 600;

@@ -14,10 +14,11 @@ export function useInExperiment() {
   return useBench((s) => inExperiment(s, list));
 }
 /** a page that takes the whole screen: the bench and its tools rest behind it */
-export type Full = "home" | "experiments" | null;
+export type Full = "home" | "experiments" | "design" | null;
 export function useFull(): Full {
   const list = useUi((s) => s.expList);
-  return useBench((s) => (hunting(s) ? null : s.panel === "home" ? "home" : s.panel === "experiment" && !inExperiment(s, list) ? "experiments" : null));
+  const sky = useUi((s) => s.sky);
+  return useBench((s) => (hunting(s) ? null : s.panel === "design" && sky ? "design" : s.panel === "home" ? "home" : s.panel === "experiment" && !inExperiment(s, list) ? "experiments" : null));
 }
 
 export const goHome = () => st().panel !== "home" && st().setPanel("home");

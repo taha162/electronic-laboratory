@@ -5,9 +5,12 @@ const l = (en: string, ar: string): L10n => ({ en, ar });
 export const W = {
   title: l("Design a circuit", "صمّم دائرة"),
   // choosing
+  head: l("Describe what you need, and find it on the bench", "صف ما تحتاجه، فتجده على الطاولة"),
+  ready: l("Or start from a ready circuit", "أو ابدأ من دائرة جاهزة"),
+  try: l("Examples", "أمثلة"),
   intro: l("Choose a circuit and say what you want of it. The lab calculates it from parts of the drawer, simulates it, and shows you the result before anything goes on the bench.", "اختر دائرة وحدد ما تريده منها. يحسبها المختبر من قطع الدرج ويحاكيها، ويعرض عليك النتيجة قبل أن يوضع شيء على الطاولة."),
   scope: l("These nine circuits can be designed here, no others.", "يمكن هنا تصميم هذه الدوائر التسع فقط."),
-  say: l("Or describe it in a sentence", "أو صِفها بجملة"),
+  say: l("Describe it in a sentence", "صِفها بجملة"),
   sayEx: l("e.g. red LED on 9 V at 15 mA", "مثال: ليد أحمر من 9 فولت بتيار 15 ملي أمبير"),
   fill: l("Fill in the form", "املأ الاستمارة"),
   sayNote: l("Known words and numbers are read on this device; nothing is sent. You check the form before anything is calculated.", "تُقرأ الكلمات والأرقام المعروفة على هذا الجهاز ولا يُرسل شيء. وتراجع الاستمارة قبل أي حساب."),

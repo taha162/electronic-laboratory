@@ -109,6 +109,13 @@ function More({ close, start }: { close: () => void; start: boolean }) {
 function back() {
   const s = useBench.getState(),
     ui = useUi.getState();
+  // the page of the currents covers a phone: back from it is where it was opened from
+  if (ui.schematic && ui.schematicView === "flow") {
+    ui.setInside(false);
+    useUi.setState({ schematicView: "drawing" });
+    if (s.panel === "none" && s.experimentId) useBench.getState().setPanel("experiment");
+    return;
+  }
   if (s.panel === "none" || (s.panel === "experiment" && (ui.expList || !s.experimentId))) return goHome();
   if (s.panel === "experiment") return void useUi.setState({ expList: true });
   // a page that was opened over the bench gives it back

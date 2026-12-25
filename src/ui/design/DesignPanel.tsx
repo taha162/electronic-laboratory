@@ -462,22 +462,28 @@ export function DesignPanel() {
         <p className="text-[.84375rem] leading-relaxed">{t("tourSaves")}</p>
       </Panel>
     );
+  if (at === "choose")
+    return (
+      <div data-design-page="choose" className="contents">
+        <Choose />
+      </div>
+    );
   const about = at === "bench" ? own! : kind;
   return (
     <Panel
-      title={at === "choose" ? w("title") : l(ABOUT[about].name)}
+      title={l(ABOUT[about].name)}
       onClose={closeDesign}
       scrollKey={`${at}|${about}`}
       low={at === "bench" && narrow}
       actions={
-        at !== "choose" && !by && (
+        !by && (
           <button ref={head} className="btn slim shrink-0" data-other onClick={() => (stop(), useDesign.setState({ page: "choose", reading: null }))}>
             {w(at === "bench" ? "newOne" : "other")}
           </button>
         )
       }
     >
-      <div data-design-page={at}>{at === "choose" ? <Choose /> : at === "form" ? <Form /> : at === "review" ? <Review /> : <OnBench />}</div>
+      <div data-design-page={at}>{at === "form" ? <Form /> : at === "review" ? <Review /> : <OnBench />}</div>
     </Panel>
   );
 }

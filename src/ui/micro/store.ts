@@ -18,6 +18,8 @@ interface MicroState {
   changes: Changes;
   /** the drawings move */
   moving: boolean;
+  /** the part stands large beside its page and covers the bench (a wide screen) */
+  stage: boolean;
   /** the panel to go back to */
   back: PanelId;
 }
@@ -27,6 +29,7 @@ export const useMicro = create<MicroState>(() => ({
   phase: null,
   changes: {},
   moving: typeof matchMedia === "undefined" || !matchMedia("(prefers-reduced-motion: reduce)").matches,
+  stage: true,
   back: "none",
 }));
 
@@ -53,7 +56,7 @@ export function openMicro(id?: string) {
   st.using("micro");
   if (id) lookAt(id);
   if (st.panel === "micro") return;
-  useMicro.setState({ back: st.panel === "experiment" ? "experiment" : "none" });
+  useMicro.setState({ back: st.panel === "experiment" ? "experiment" : "none", stage: true });
   st.setPanel("micro");
 }
 /** closing goes back to the experiment's page if it was opened over it */
