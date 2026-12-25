@@ -1,80 +1,108 @@
 "use client";
 /** The first two pages: which circuit, and what is wanted of it. */
-import { useId } from "react";
+import { useEffect, useId, type CSSProperties } from "react";
+import type { L10n } from "@/lab/experiments";
+import type { DesignKind } from "@/design/record";
 import { ABOUT, bestUnit, DESIGNS, fieldsOf, fieldText, type Fault, type Field } from "@/design/spec";
 import { useBench } from "@/store/bench";
-import { Icon } from "../icons";
+import { On } from "../kit";
+import { Page } from "../Page";
+import { useUi } from "../uiState";
 import { Schematic } from "../Schematic";
 import { FIGURES } from "./figures";
 import { choose, formFaults, readSentence, send, typed, useDesign } from "./store";
 import { useW } from "./Sheet";
 
+/** sentences the reader understands, for a start */
+const EXAMPLES: L10n[] = [
+  { en: "red LED on 9 V at 15 mA", ar: "ليد أحمر من 9 فولت بتيار 15 ملي أمبير" },
+  { en: "divider from 12 V to 5 V for a 10 kohm load", ar: "مقسم جهد من 12 إلى 5 فولت لحمل 10 كيلو أوم" },
+  { en: "bridge rectifier 12 V at 5 mA", ar: "مقوم جسري 12 فولت بتيار 5 ملي أمبير" },
+];
 function Sentence() {
-  const { w } = useW();
+  const { w, l } = useW();
   const text = useDesign((s) => s.text),
     reading = useDesign((s) => s.reading);
   const id = useId();
   return (
     <form
-      className="mt-4 rounded-xl bg-[var(--color-wash)] p-3"
+      className="wish rise"
+      style={{ "--i": 1 } as CSSProperties}
       onSubmit={(e) => {
         e.preventDefault();
         readSentence();
       }}
     >
-      <label htmlFor={id} className="text-[.8125rem] font-semibold">
+      <label htmlFor={id} className="sr-only">
         {w("say")}
       </label>
-      <div className="mt-1.5 flex flex-wrap gap-2">
-        <input id={id} type="text" maxLength={300} className="min-w-0 flex-[1_1_14rem] !bg-card" placeholder={w("sayEx")} value={text} onChange={(e) => useDesign.setState({ text: e.target.value, reading: null })} />
-        <button className="btn min-h-11 border border-[var(--color-edge)] !bg-card" disabled={!text.trim()}>
-          {w("fill")}
-        </button>
-      </div>
-      <p className="mt-1.5 text-[.75rem] leading-relaxed text-[var(--color-mute)]">{w("sayNote")}</p>
+      <input id={id} type="text" maxLength={300} className="wish-line" placeholder={w("sayEx")} value={text} onChange={(e) => useDesign.setState({ text: e.target.value, reading: null })} />
       {reading && !reading.kind && (
-        <p role="alert" className="mt-1.5 text-[.8125rem] text-bad-ink">
+        <p role="alert" className="text-[.875rem] font-medium text-bad-ink">
           {w("sayNone")}
         </p>
       )}
+      <div className="flex flex-wrap items-center gap-2">
+        <div role="group" aria-label={w("try")} className="no-bar flex min-w-0 flex-[1_1_16rem] gap-2 overflow-x-auto">
+          {EXAMPLES.map((x) => (
+            <button key={x.en} type="button" className="wish-chip" data-example onClick={() => useDesign.setState({ text: l(x), reading: null })}>
+              {l(x)}
+            </button>
+          ))}
+        </div>
+        <button className="cta wish-go" disabled={!text.trim()}>
+          {w("fill")} <On />
+        </button>
+      </div>
+      <p className="text-[.8125rem] leading-relaxed text-ink2">{w("sayNote")}</p>
     </form>
   );
 }
 
+/** the part that stands for each circuit */
+const PICTURE: Record<DesignKind, string> = { divider: "res", led: "led", lowpass: "film", highpass: "disc", zener: "zener", half: "ex1", bridge: "ex3", switch: "ex4", ce: "ex5" };
 export function Choose() {
   const { w, l } = useW();
   const own = useBench((s) => s.design);
+  useEffect(() => {
+    useUi.setState({ sky: true });
+    return () => useUi.setState({ sky: false });
+  }, []);
+  const [bold, thin] = w("head").split(/(?<=[،,]) /);
   return (
-    <>
-      <p className="text-[.84375rem] leading-relaxed">{w("intro")}</p>
-      {own && (
-        <button className="btn mt-3 min-h-12 w-full justify-between" data-open-own onClick={() => useDesign.setState({ page: "bench" })}>
-          <span className="truncate">
-            {w("onBench")}: <b>{l(ABOUT[own.kind].name)}</b>
-          </span>
-          <span className="flex items-center gap-1 text-[var(--accent-ink)]">
-            {w("open")} <Icon name="next" size={16} className="rtl:-scale-x-100" />
-          </span>
-        </button>
-      )}
-      <ul className="mt-3 grid grid-cols-2 gap-2">
-        {DESIGNS.map((d) => (
-          <li key={d.kind} className="min-w-0 last:col-span-2">
-            <button data-choose={d.kind} className="group flex h-full w-full flex-col rounded-xl border border-[var(--color-edge)] bg-card text-start hover:border-[var(--color-accent)]" onClick={() => choose(d.kind)}>
-              <span aria-hidden className="grid h-20 w-full place-items-center rounded-t-xl bg-[var(--paper)] text-[var(--draw)]">
-                <Schematic fig={FIGURES[d.kind]} className="h-[4.4rem] max-w-[90%]" />
-              </span>
-              <span className="block border-t border-[var(--color-edge)] px-2.5 py-2">
-                <span className="block text-[.8125rem] font-semibold leading-snug">{l(d.name)}</span>
-                <span className="mt-0.5 block text-[.75rem] leading-snug text-[var(--color-mute)]">{l(d.does)}</span>
-              </span>
-            </button>
-          </li>
-        ))}
-      </ul>
-      <p className="mt-2 text-[.75rem] text-[var(--color-mute)]">{w("scope")}</p>
+    <Page id="design" label={w("title")} className="sky-page">
+      <h1 className="sky-head rise">
+        <b>{bold}</b> <span>{thin}</span>
+      </h1>
       <Sentence />
-    </>
+      <div className="sky-list">
+        {own && (
+          <button className="tile lit mb-5 flex min-h-14 w-full items-center justify-between gap-3 px-5 text-start" data-open-own onClick={() => useDesign.setState({ page: "bench" })}>
+            <span className="truncate">
+              {w("onBench")}: <b>{l(ABOUT[own.kind].name)}</b>
+            </span>
+            <span className="flex items-center gap-1 font-semibold text-[var(--accent-ink)]">
+              {w("open")} <On size={16} />
+            </span>
+          </button>
+        )}
+        <h2 className="mb-3 text-[1.15rem]">{w("ready")}</h2>
+        <ul className="ready">
+          {DESIGNS.map((d, i) => (
+            <li key={d.kind} className="rise" style={{ "--i": Math.min(i, 6) } as CSSProperties}>
+              <button data-choose={d.kind} className="ready-card lit" onClick={() => choose(d.kind)}>
+                <img aria-hidden src={`/art/part-${PICTURE[d.kind]}.webp`} alt="" draggable={false} loading="lazy" />
+                <span className="ready-name">{l(d.name)}</span>
+                <span className="text-[.8125rem] leading-snug text-[var(--color-mute)]">{l(d.does)}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+        <p className="mt-6 max-w-[62ch] text-[.875rem] leading-relaxed text-[var(--color-mute)]">
+          {w("intro")} {w("scope")}
+        </p>
+      </div>
+    </Page>
   );
 }
 
@@ -185,7 +213,10 @@ export function Form() {
         if (!send()) requestAnimationFrame(() => form.querySelector<HTMLElement>("[aria-invalid=true]")?.focus());
       }}
     >
-      <p className="text-[.8125rem] text-[var(--color-mute)]">{l(ABOUT[kind].does)}</p>
+      <p className="text-[.875rem] text-[var(--color-mute)]">{l(ABOUT[kind].does)}</p>
+      <div className="tile mt-3 grid place-items-center p-4 text-[var(--draw)]">
+        <Schematic fig={FIGURES[kind]} className="h-28 max-w-full" />
+      </div>
       {reading?.kind === kind && (
         <p role="status" data-read className="mt-2 rounded-lg bg-[var(--color-wash)] px-3 py-2 text-[.8125rem] leading-relaxed">
           <b>{w("sayRead")}: </b>
@@ -198,16 +229,16 @@ export function Form() {
         </p>
       )}
       <h3 className="sec">{w("asked")}</h3>
-      <div className="divide-y divide-[var(--color-edge)] rounded-xl bg-card px-3">{list(fields.filter((f) => f.def === undefined))}</div>
+      <div className="divide-y divide-[var(--color-edge)] rounded-[1.5rem] bg-card px-4">{list(fields.filter((f) => f.def === undefined))}</div>
       <h3 className="sec">{w("assumed")}</h3>
       <p className="mb-1.5 text-[.75rem] text-[var(--color-mute)]">{w("assumedNote")}</p>
-      <div className="divide-y divide-[var(--color-edge)] rounded-xl bg-card px-3">{list(fields.filter((f) => f.def !== undefined))}</div>
+      <div className="divide-y divide-[var(--color-edge)] rounded-[1.5rem] bg-card px-4">{list(fields.filter((f) => f.def !== undefined))}</div>
       {faults.length > 0 && (
         <p role="alert" className="mt-3 text-[.8125rem] font-medium text-bad-ink">
           {w("fix", { n: faults.length })}
         </p>
       )}
-      <button className="btn btn-primary mt-3 min-h-12 w-full justify-center !text-[.875rem]" data-go>
+      <button className="cta mt-4 w-full" data-go>
         {w("go")}
       </button>
     </form>

@@ -1,17 +1,21 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import { useBench } from "@/store/bench";
+import { useBench, type PanelId } from "@/store/bench";
 import { EXPERIMENTS } from "@/lab/experiments";
-import { useLoad } from "./loadProgress";
-import { useUi } from "./uiState";
 import { sfx } from "@/audio/audio";
-import { LabMark } from "./TopBar";
+import { Duo, Mascot, On, Slide } from "./kit";
+import { useLoad } from "./loadProgress";
+import { LabJar, LabMark } from "./Logo";
+import { part } from "./part";
+import { startTour } from "./tourStore";
+import { useUi } from "./uiState";
 
 /** once entered, reloads in the same tab go straight to the bench */
 export const ENTERED_KEY = "mosul-elab-entered";
+// what a wide screen shows further down is fetched for wide screens only
+const Landing = part(() => import("./Landing").then((m) => m.Landing));
 
 const TXT = {
-  uni: { ar: "جامعة الموصل · كلية الهندسة", en: "University of Mosul · College of Engineering" },
   title: { ar: "مختبر الدوائر الإلكترونية", en: "Electronic Circuits Laboratory" },
   purpose: {
     ar: "منضدة المختبر نفسها على شاشتك: لوحات KL ومصادر التغذية وراسم الإشارة والمقاييس. توصّل دوائر التجارب بالأسلاك وتقيسها وتملأ جداولها كما تفعل في المختبر.",
@@ -30,10 +34,18 @@ const TXT = {
     en: "Engineer and developer; built this lab so students can practise their experiments before and after the session.",
   },
   enter: { ar: "ادخل المختبر", en: "Enter the lab" },
+  tour: { ar: "جولة في دقيقتين", en: "A two-minute tour" },
   loading: { ar: "يجري تجهيز المختبر", en: "Preparing the bench" },
   failed: { ar: "تعذر تنزيل طاولة المختبر. تحقق من الاتصال بالإنترنت ثم أعد المحاولة.", en: "The bench could not be downloaded. Check the internet connection, then try again." },
   again: { ar: "إعادة المحاولة", en: "Try again" },
+  places: { ar: "أقسام المختبر", en: "The lab" },
 };
+const DOORS: { to: PanelId; ar: string; en: string }[] = [
+  { to: "experiment", ar: "التجارب", en: "Experiments" },
+  { to: "dmm", ar: "الأجهزة", en: "Instruments" },
+  { to: "design", ar: "صمّم دائرة", en: "Design a circuit" },
+  { to: "help", ar: "المساعدة", en: "Help" },
+];
 
 function InstagramGlyph() {
   return (
@@ -45,11 +57,6 @@ function InstagramGlyph() {
   );
 }
 
-/**
- * The first page: what the lab is, who made it, and the key into the bench.
- * It doubles as the loading curtain: the scope window traces the real load progress
- * and the key unlocks once the bench is drawn.
- */
 const entered = () => {
   try {
     return sessionStorage.getItem(ENTERED_KEY) === "1";
@@ -58,6 +65,10 @@ const entered = () => {
   }
 };
 
+/**
+ * The first page: what the lab is, who made it, and the key into the bench. It doubles as the loading
+ * curtain: the rod goes into the jar as far as the loading has got, and lights it once the bench is drawn.
+ */
 export function IntroScreen({ onLeave, onGone }: { /** the bench behind it may be used again */ onLeave: (again: boolean) => void; onGone: (again: boolean) => void }) {
   const lang = useBench((s) => s.lang);
   const ready = useUi((s) => s.ready);
@@ -65,11 +76,13 @@ export function IntroScreen({ onLeave, onGone }: { /** the bench behind it may b
   const [shown, setShown] = useState(0);
   const [leaving, setLeaving] = useState(false);
   const [gone, setGone] = useState(false);
-  const key = useRef<HTMLButtonElement>(null);
+  const [wide, setWide] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
   // a dialog: the keyboard starts at the one thing to press, and everything behind it is inert (AppShell)
   // Entered before in this tab, it leaves by itself and asks for nothing
   useEffect(() => {
-    if (!entered()) key.current?.focus({ preventScroll: true });
+    if (!entered()) box.current?.querySelector<HTMLElement>("[data-enter]")?.focus({ preventScroll: true });
+    setWide(!entered() && matchMedia("(min-width: 768px) and (min-height: 520px)").matches);
   }, []);
   const t0 = useRef(typeof performance !== "undefined" ? performance.now() : 0);
   const L = lang === "ar" ? "ar" : "en";
@@ -93,12 +106,13 @@ export function IntroScreen({ onLeave, onGone }: { /** the bench behind it may b
     if (ready) useLoad.getState().reach("done", 100);
   }, [ready]);
 
-  const enter = () => {
+  const enter = (then?: () => void) => {
     if (!ready || leaving) return;
     try {
       sessionStorage.setItem(ENTERED_KEY, "1");
     } catch {}
     sfx("tick");
+    then?.();
     setLeaving(true);
     onLeave(false);
     setTimeout(() => (setGone(true), onGone(false)), 600);
@@ -117,131 +131,92 @@ export function IntroScreen({ onLeave, onGone }: { /** the bench behind it may b
 
   if (gone) return null;
   const pct = ready ? 100 : Math.min(99, Math.round(shown));
-
-  // the scope window: one sine that is drawn as far as the loading has got
-  const W = 300,
-    H = 64;
-  let d = "";
-  const span = ready ? 1 : shown / 100;
-  const n = Math.max(2, Math.round(span * 150));
-  for (let i = 0; i <= n; i++) {
-    const x = (i / 150) * W;
-    const y = H / 2 - Math.sin((i / 150) * Math.PI * 5) * (H * 0.3);
-    d += `${i ? "L" : "M"}${x.toFixed(1)} ${y.toFixed(1)} `;
-  }
+  const door = (to: PanelId) =>
+    enter(() => {
+      if (to === "experiment") useUi.setState({ expList: true });
+      useBench.setState({ panel: to });
+    });
 
   return (
-    <div
-      role="dialog"
-      inert={leaving}
-      aria-modal="true"
-      aria-labelledby="intro-title"
-      className="absolute inset-0 z-50 grid place-items-center overflow-hidden p-3 transition-opacity duration-500"
-      style={{
-        opacity: leaving ? 0 : 1,
-        pointerEvents: leaving ? "none" : "auto",
-        background: "radial-gradient(ellipse at 50% 30%, var(--table-a) 0%, var(--table-b) 60%, var(--table-c) 100%)",
-      }}
-      dir={L === "ar" ? "rtl" : "ltr"}
-    >
-      {/* graph-paper bench */}
-      <div
-        className="pointer-events-none absolute inset-0 opacity-[0.35]"
-        style={{ backgroundImage: "linear-gradient(var(--color-edge) 1px, transparent 1px), linear-gradient(90deg, var(--color-edge) 1px, transparent 1px)", backgroundSize: "24px 24px" }}
-      />
-
-      <section className="glass relative w-[min(100%,31rem)] rounded-[1.5rem] px-5 pb-5 pt-5 sm:px-7 sm:pt-6">
-        <div className="flex items-center justify-between gap-3">
-          <span className="flex items-center gap-2 text-[.6875rem] font-medium text-[var(--color-mute)]">
-            <LabMark size={24} />
-            {TXT.uni[L]}
+    <div ref={box} role="dialog" inert={leaving} aria-modal="true" aria-labelledby="intro-title" data-leaving={leaving || undefined} className="intro ground scroll-thin" dir={L === "ar" ? "rtl" : "ltr"}>
+      <section className="intro-hero">
+        <div aria-hidden className="intro-room" />
+        <header className="intro-bar">
+          <span className="flex min-w-0 items-center gap-3">
+            <LabMark size={46} charge={pct / 100} />
+            <Duo className="min-w-0 text-[.9375rem] leading-tight sm:text-[1.0625rem]">{TXT.title[L]}</Duo>
           </span>
-          <button
-            lang={L === "ar" ? "en" : "ar"}
-            aria-label={L === "ar" ? "English" : "العربية"}
-            className="tap rounded-full bg-[var(--color-wash)] px-2.5 py-1 text-[.6875rem] font-semibold text-[var(--color-ink)] hover:bg-wash2"
-            onClick={() => useBench.getState().setLang(L === "ar" ? "en" : "ar")}
-          >
-            {L === "ar" ? "EN" : "عربي"}
+          <nav aria-label={TXT.places[L]} className="intro-nav">
+            {DOORS.map((d) => (
+              <button key={d.to} aria-disabled={!ready} onClick={() => door(d.to)}>
+                {d[L]}
+              </button>
+            ))}
+          </nav>
+          <button lang={L === "ar" ? "en" : "ar"} aria-label={L === "ar" ? "English" : "العربية"} className="round pill-key" onClick={() => useBench.getState().setLang(L === "ar" ? "en" : "ar")}>
+            {L === "ar" ? "English" : "عربي"}
           </button>
-        </div>
+        </header>
 
-        <h1 id="intro-title" className="mt-3 text-[1.55rem] font-bold leading-[1.2] tracking-tight sm:text-[1.8rem]">{TXT.title[L]}</h1>
-        <p className="mt-2 text-[.8125rem] leading-relaxed text-ink2">{TXT.purpose[L]}</p>
-
-        {/* scope window: also the progress meter */}
-        <div className="lcd mt-4 overflow-hidden rounded-xl p-1" dir="ltr">
-          <svg viewBox={`0 0 ${W} ${H}`} className="block h-auto w-full" role="img" aria-label={`${pct}%`}>
-            {Array.from({ length: 11 }).map((_, i) => (
-              <line key={`v${i}`} x1={(i * W) / 10} x2={(i * W) / 10} y1={0} y2={H} stroke="rgba(160,175,170,0.16)" strokeDasharray="1 3" />
-            ))}
-            {Array.from({ length: 5 }).map((_, i) => (
-              <line key={`h${i}`} x1={0} x2={W} y1={(i * H) / 4} y2={(i * H) / 4} stroke="rgba(160,175,170,0.16)" strokeDasharray="1 3" />
-            ))}
-            <path d={d} fill="none" stroke="#f7e521" strokeWidth="1.8" strokeLinejoin="round" style={{ filter: "drop-shadow(0 0 3px rgba(247,229,33,0.6))" }} />
-            <text x={6} y={12} fill="#f7e521" fontSize="9" fontFamily="var(--font-mono)">
-              CH1
-            </text>
-            <text x={W - 6} y={12} textAnchor="end" fill="#58e08e" fontSize="9" fontFamily="var(--font-mono)">
-              {ready ? (L === "ar" ? "جاهز" : "READY") : `${pct}%`}
-            </text>
-          </svg>
-        </div>
-
-        {/* what it holds, silkscreened like the trainer's sections */}
-        <div className="mt-4 grid grid-cols-3 gap-2 text-center">
-          {(
-            [
-              [TXT.f1, TXT.f1s],
-              [TXT.f2, TXT.f2s],
-              [TXT.f3, TXT.f3s],
-            ] as const
-          ).map(([a, b]) => (
-            <div key={a.en} className="rounded-xl bg-[var(--color-wash)] px-1 py-2.5">
-              <div className="text-[.78125rem] font-bold leading-tight">{a[L]}</div>
-              <div className="mt-0.5 text-[.6875rem] leading-tight text-[var(--color-mute)]">
-                {b[L]}
-              </div>
-            </div>
-          ))}
-        </div>
-
-        {/* developer */}
-        <div className="mt-4 flex items-center gap-3 border-t border-[var(--color-edge)] pt-3.5">
-          <div className="min-w-0 flex-1">
-            <div className="text-[.6875rem] font-medium text-[var(--color-mute)]">{TXT.dev[L]}</div>
-            <div className="text-[.9375rem] font-bold leading-tight">{TXT.name[L]}</div>
-            <p className="mt-0.5 text-[.71875rem] leading-snug text-[var(--color-mute)]">{TXT.bio[L]}</p>
+        <div aria-hidden className="intro-stage">
+          {/* the jar stands on the trainer, and the rod goes in as the loading gets on */}
+          <div className="intro-bench">
+            <img src="/art/bench.webp" alt="" draggable={false} />
+            <LabJar className="intro-jar" charge={pct / 100} size="var(--jar)" />
           </div>
-          <a
-            href="https://instagram.com/tjd_162"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="flex shrink-0 items-center gap-1.5 rounded-full bg-[var(--color-wash)] px-3 py-1.5 tap font-mono text-[.75rem] font-medium text-[var(--color-ink)] hover:bg-wash2"
-            dir="ltr"
-          >
-            <InstagramGlyph />
-            @tjd_162
-          </a>
+          <Mascot pose="hello" alive className="intro-bot" />
         </div>
 
-        {/* the key into the lab: fills while the bench loads */}
-        {retry && (
-          <p role="alert" data-load-failed className="mt-4 rounded-xl bg-[var(--color-bad)]/10 px-3 py-2 text-[.78125rem] leading-relaxed text-bad-ink">
-            {TXT.failed[L]}
-          </p>
-        )}
-        <button
-          ref={key}
-          data-enter
-          onClick={retry ?? enter}
-          aria-disabled={!ready && !retry}
-          className={`relative mt-4 block h-12 w-full overflow-hidden rounded-xl text-[.9375rem] font-semibold transition-transform active:scale-[0.98] aria-disabled:cursor-wait ${ready || retry ? "bg-[var(--color-accent)] text-white shadow-[0_6px_16px_rgba(28,95,212,0.3)]" : "bg-[var(--color-wash)] text-[var(--color-ink)]"}`}
-        >
-          {!ready && !retry && <span className="absolute inset-y-0 start-0 bg-[var(--color-accent)]/15 transition-[width] duration-300" style={{ width: `${pct}%` }} />}
-          <span className="relative">{retry ? TXT.again[L] : ready ? TXT.enter[L] : `${TXT.loading[L]} · ${pct}%`}</span>
-        </button>
+        <div className="intro-words">
+          <span aria-hidden className="handle intro-handle" />
+          <Duo as="h1" id="intro-title" className="intro-title">
+            {TXT.title[L]}
+          </Duo>
+          <p className="intro-purpose">{TXT.purpose[L]}</p>
+          <dl className="intro-facts">
+            {(
+              [
+                [TXT.f1, TXT.f1s],
+                [TXT.f2, TXT.f2s],
+                [TXT.f3, TXT.f3s],
+              ] as const
+            ).map(([a, b]) => (
+              <div key={a.en}>
+                <dt>{a[L]}</dt>
+                <dd>{b[L]}</dd>
+              </div>
+            ))}
+          </dl>
+          {retry && (
+            <p role="alert" data-load-failed className="mb-3 rounded-2xl bg-[var(--color-bad)]/10 px-4 py-2.5 text-[.8125rem] leading-relaxed text-bad-ink">
+              {TXT.failed[L]}
+            </p>
+          )}
+          <div className="intro-dev">
+            <span className="min-w-0">
+              <span className="block">
+                {TXT.dev[L]}: <b>{TXT.name[L]}</b>
+              </span>
+              <span className="mt-0.5 block text-[.71875rem] leading-snug text-[var(--color-mute)]">{TXT.bio[L]}</span>
+            </span>
+            <a href="https://instagram.com/tjd_162" target="_blank" rel="noopener noreferrer" className="tap flex shrink-0 items-center gap-1.5 rounded-full px-2 font-mono text-[.8125rem] text-ink2 hover:text-ink" dir="ltr">
+              <InstagramGlyph />
+              @tjd_162
+            </a>
+          </div>
+          <div className="intro-keys">
+            {/* the tour enters the lab too; the key itself stays the last one */}
+            <button className="intro-tour round pill-key" aria-disabled={!ready} onClick={() => enter(startTour)}>
+              {TXT.tour[L]}
+            </button>
+            <Slide data-enter="" className="enter" aria-disabled={!ready && !retry} go={retry ?? (() => enter())}>
+              {retry ? TXT.again[L] : ready ? TXT.enter[L] : `${TXT.loading[L]} · ${pct}%`}
+              {ready && <On />}
+            </Slide>
+          </div>
+        </div>
       </section>
+      {wide && <Landing ready={ready} enter={() => enter()} />}
     </div>
   );
 }

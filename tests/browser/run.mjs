@@ -7,7 +7,7 @@
 import { createRequire } from "node:module";
 import { execSync, spawn } from "node:child_process";
 import { readFileSync, mkdirSync } from "node:fs";
-import { audit, tour as everywhere, PRINTED } from "./surfaces.mjs";
+import { audit, overPaint, tour as everywhere, PRINTED } from "./surfaces.mjs";
 import { clarity } from "./clarity.mjs";
 import { places } from "./places.mjs";
 
@@ -42,6 +42,12 @@ const check = (ok, what, info) => {
 // a deployed site may only be reachable through the proxy of the environment
 const browser = await chromium.launch(process.env.LAB_URL && process.env.HTTPS_PROXY ? { proxy: { server: process.env.HTTPS_PROXY } } : {});
 
+/** an experiment from its list: on a wide screen the cards stand in a fan, and one at the side comes forward first */
+const choose = async (page, id) => {
+  const at = page.locator(`[data-pick="${id}"]`);
+  if (await at.count()) await at.click();
+  await page.locator(`[data-experiment="${id}"]`).first().click();
+};
 /** the condition holds now or within two seconds (pages of the workspace follow the pressed button) */
 const soon = async (f, tries = 40) => {
   for (let k = 0; k < tries; k++) {
@@ -102,7 +108,10 @@ async function walk(kind, ids) {
       await wireIt(page);
       await page.waitForFunction((v) => window.__lab.sim.getState().version > v, v, { timeout: 5000 }).catch(() => {});
       await settled(page);
-      const ok = await soon(async () => (await page.locator("[data-checklist]").getAttribute("data-left")) === "0");
+      // the last cord leads on to the readings; the list is one press back
+      const on = await soon(async () => (await page.locator('[data-half="measure"]').count()) === 1);
+      await page.locator('[data-stage="do"]').click();
+      const ok = on && (await soon(async () => (await page.locator("[data-checklist]").getAttribute("data-left")) === "0"));
       const s = await lab(page, () => {
         const x = window.__lab.sim.getState();
         return { error: x.error, unsettled: x.unsettled, overload: x.readings.overload, stress: x.readings.stress.map((q) => q.id), ms: x.result?.stats.ms, wide: document.documentElement.scrollWidth > innerWidth };
@@ -122,6 +131,12 @@ const unfold = async (page) => {
   await page.locator("[data-strip], aside").first().waitFor();
   if (await page.locator("[data-strip]").count()) await page.locator("[data-strip] [data-expand]").click();
   await page.locator("aside").first().waitFor();
+};
+/** the half of the page at the bench where readings are written down */
+const toTables = async (page) => {
+  if (await page.locator("[data-strip]").count()) await unfold(page);
+  await page.locator('[data-stage="measure"]').click();
+  await page.locator('[data-half="measure"]').waitFor();
 };
 /** the page at the bench, from whichever page a circuit opened at */
 const toDo = async (page) => {
@@ -240,6 +255,8 @@ async function guide(kind, lang) {
   const tag = `${kind}/${lang} guide`;
   await ready(page);
   await lab(page, (l) => { const b = window.__lab.bench.getState(); b.setLang(l); }, lang);
+  // Help stands beside More, or in it on a phone
+  if (kind === "phone") await page.locator("[data-more]").tap();
   await page.locator('[data-tour="help"]')[LAST[kind]]();
   await page.locator("[data-guide]")[LAST[kind]]();
   await lab(page, () => window.__lab.bench.getState().setPanel("none"));
@@ -319,9 +336,9 @@ async function tour(kind, lang) {
   await lab(page, (l) => { const b = window.__lab.bench.getState(); b.setLang(l); b.addWire("tr:ps.p5", "tr:vr2.a"); }, lang);
   const go = (sel) => page.locator(sel).first()[LAST[kind]]();
   await page.getByRole("button", { name: /ادخل|Enter/ }).first()[LAST[kind]]();
-  await page.waitForSelector("aside [data-tour-start]");
+  await page.waitForSelector("[data-page-full=home] [data-tour-start]");
   await page.waitForTimeout(900); // the first page has gone
-  check((await fits(page, "[data-tour-start]")) && (await page.locator("aside [data-experiment]").count()) === (await lab(page, () => window.__lab.EXPERIMENTS.length)), `${tag}: entering opens the experiments, with the tour offered there`);
+  check((await fits(page, "[data-tour-start]")) && (await page.locator("[data-progress]").first().getAttribute("data-progress")) === `0/${await lab(page, () => window.__lab.EXPERIMENTS.reduce((n, e) => n + window.__lab.circuitsOf(e).length, 0))}`, `${tag}: entering opens the first page, with the tour offered there`);
   await go("[data-tour-start]");
   const done = [];
   const step = async (id, act) => {
@@ -466,6 +483,7 @@ async function hands(kind) {
   await page.waitForTimeout(300);
   await page.locator("[data-card]").first().click();
   await toDo(page);
+  await toTables(page);
   const cells = page.locator("table input");
   for (const [k, v] of [[0, "0.5"], [1, "0.6"], [2, "0.7"]]) await cells.nth(k).fill(v);
   await cells.nth(0).focus();
@@ -475,7 +493,7 @@ async function hands(kind) {
   // values typed into the forward table are plotted
   await page.locator("[data-circuit]").selectOption("fwd");
   await page.locator("[data-skip]").click(); // it opens at its prediction
-  await unfold(page);
+  await toTables(page);
   for (const [k, v] of [["0,0", "0.1"], ["0,1", "0.001"], ["1,0", "0.2"], ["1,1", "0.002"], ["2,0", "0.3"], ["2,1", "0.004"]]) await page.locator(`[data-cell="${k}"]`).first().fill(v);
   await page.locator('[data-stage="analyze"]').click();
   check(await soon(async () => (await page.locator("aside [data-chart] circle[data-point]").count()) > 0), `${kind}: the chart plots the typed values`);
@@ -499,11 +517,12 @@ async function hands(kind) {
         b.setPanel("none");
         b.setPanel(p);
       }, [lang, p]);
-      await page.waitForTimeout(400);
-      const box = await page.locator(".sheet-in").first().boundingBox();
+      await page.locator("aside").first().waitFor();
+      await lab(page, () => Promise.all(document.querySelector("aside").getAnimations().map((x) => x.finished.catch(() => {})))); // it has slid in
+      const box = await page.locator("aside").first().boundingBox();
       const v = page.viewportSize();
       check(box && box.x >= 0 && box.y >= 0 && box.x + box.width <= v.width + 1 && box.y + box.height <= v.height + 1, `${kind} ${lang}: the ${p} panel fits the screen`, box);
-      await page.locator(".sheet-in").first().getByRole("button", { name: /^(إغلاق|Close)$/ }).first().click({ timeout: 3000 }).catch(() => {});
+      await page.locator("aside").first().getByRole("button", { name: /^(إغلاق|Close)$/ }).first().click({ timeout: 3000 }).catch(() => {});
       check((await lab(page, () => window.__lab.bench.getState().panel)) === "none", `${kind} ${lang}: and closes`);
     }
 
@@ -805,6 +824,7 @@ async function instruments(kind, lang) {
   });
   await page.locator("[data-card]").first().click();
   await toDo(page);
+  await toTables(page);
   check(await soon(async () => (await page.locator('[data-taken="real"]').count()) === 1), `${say}: of two results only the one taken in Real Lab mode is marked`, await page.locator('[data-taken="real"]').count());
 
   // the oscilloscope with nothing to measure, and with a level that is never reached
@@ -865,7 +885,7 @@ async function instruments(kind, lang) {
   await ctx.close();
 }
 
-/** one experiment from its goal to its report, as a student does it, with a reload and the saves on the way */
+/** one experiment from its goal to its end, as a student does it, with a reload and the saves on the way */
 async function workspace(kind, lang) {
   const ar = lang === "ar", say = `${kind} ${lang}`;
   const T = (en, a) => (ar ? a : en);
@@ -883,9 +903,10 @@ async function workspace(kind, lang) {
     await lab(page, () => Promise.all(document.querySelector("aside").getAnimations().map((x) => x.finished.catch(() => {}))));
     const s = await lab(page, () => {
       const a = document.querySelector("aside"), r = a.getBoundingClientRect(), body = a.querySelector(".overflow-y-auto");
-      const c = [...a.querySelectorAll("button, input:not([type=file]), select, textarea, summary")].filter((e) => e.getClientRects().length);
+      const stages = [...document.querySelectorAll("[data-stages] button")];
+      const c = [...new Set([...a.querySelectorAll("button, input:not([type=file]), select, textarea, summary"), ...stages])].filter((e) => e.getClientRects().length);
       const name = (e) => (e.getAttribute("aria-label") || e.labels?.[0]?.textContent || e.textContent || "").trim();
-      const tabs = [...a.querySelectorAll(".stage")].map((e) => { const q = document.createRange(); q.selectNodeContents(e); return q.getBoundingClientRect(); }).sort((x, y) => x.left - y.left);
+      const tabs = stages.map((e) => { const q = document.createRange(); q.selectNodeContents(e); return q.getBoundingClientRect(); }).sort((x, y) => x.left - y.left);
       return {
         out: r.left < -1 || r.right > innerWidth + 1 || r.bottom > innerHeight + 1 || body.scrollWidth > body.clientWidth + 1,
         nan: /NaN|undefined|Infinity|\[object/.test(a.textContent),
@@ -901,10 +922,11 @@ async function workspace(kind, lang) {
 
   // goal
   await lab(page, () => window.__lab.bench.getState().panel !== "experiment" && window.__lab.bench.getState().setPanel("experiment"));
-  await page.locator("aside button").filter({ hasText: "KL-23001" }).nth(1).click();
+  await choose(page, "ex2");
+  await page.locator('[data-page="prepare"]').waitFor();
   await sound("prepare");
   check((await page.locator("[data-card]").count()) === 19 && (await page.locator('[data-progress="none"]').count()) === 19, `${say}: 19 circuits, none begun`);
-  await stage("report");
+  await stage("analyze");
   check((await page.locator("[data-finish]").isDisabled()) && (await page.locator("[data-open-items] button").count()) > 19, `${say}: an experiment that was only opened cannot be finished`);
 
   // predict
@@ -967,11 +989,12 @@ async function workspace(kind, lang) {
   await page.locator('aside [data-chart="wave1"]').getByRole("button", { name: "CSV" }).click();
   check((await dl).suggestedFilename() === "chart-wave1.csv", `${say}: chart data are exported`);
   // a value that is wrong is said to differ, and the cell keeps it
-  await stage("do");
+  const measure = async () => (await page.locator('[data-stage="measure"]').click(), page.locator('[data-half="measure"]').waitFor());
+  await measure();
   await cell(1).fill("9");
   await stage("analyze");
   check((await soon(async () => (await page.locator('aside [data-verdict="differs"]').count()) >= 1)) && (await lab(page, () => window.__lab.bench.getState().results.ex2.t2[0][1])) === "9", `${say}: a wrong value is shown as different and is not replaced`);
-  await stage("do");
+  await measure();
   await drop(1, T("CH2 max", "CH2 أعلى"));
 
   // another circuit: its theory waits
@@ -979,31 +1002,35 @@ async function workspace(kind, lang) {
   await stage("analyze");
   check((await page.locator("[data-hidden-theory]").count()) === 1 && (await page.locator("aside [data-verdict]").count()) === 0, `${say}: the next circuit's theory is hidden until predicted or skipped`);
 
-  // explain and report
+  // explain and finish, on the same page
   await page.locator("[data-explain]").scrollIntoViewIfNeeded();
-  await page.locator("[data-write]").first().fill("<b>x</b> & VD = 0.7V");
-  await page.locator('[data-write="conclusion"]').fill(T("The clipper removes the bottom.", "القاطع يزيل الأسفل."));
-  await stage("report");
-  await sound("report");
-  await page.locator('[data-student="name"]').fill(T("Test student", "طالب تجريبي"));
+  const words = "<b>x</b> & VD = 0.7V";
+  await page.locator("[data-write]").first().fill(words);
+  check(!(await page.locator('[data-write="discussion"], [data-write="conclusion"], [data-open-report], [data-stage="report"], [data-student]').count()), `${say}: no report, discussion or conclusion is asked for`);
+  const file1 = page.waitForEvent("download");
+  await page.locator("[data-csv]").click();
+  const csv = readFileSync(await (await file1).path(), "utf8");
+  // a line for every recorded value, under the title and the names of the columns
+  const entered = await lab(page, () => Object.values(window.__lab.bench.getState().results.ex2).flat(2).filter((v) => v && v.trim()));
+  check((await page.locator("[data-write]").first().inputValue()) === words && entered.length > 3 && entered.every((v) => csv.includes(v)) && csv.trim().split("\n").length >= entered.length + 2 && !/NaN|undefined|Infinity|\[object/.test(csv), `${say}: what is written stays as it was typed, and the readings are exported`, { entered, csv: csv.slice(0, 200) });
   await page.locator("[data-finish]").click();
-  check((await page.locator('[data-finished="open"]').count()) === 1, `${say}: finishing says that items are open`);
-  await page.locator("[data-open-report]").click();
-  await page.locator("#lab-report").waitFor();
-  const rep = await lab(page, () => {
-    const r = document.querySelector("#lab-report"), t = r.innerText;
-    const q = [...r.querySelectorAll(".r-page *")].filter((e) => !e.closest(".r-scroll") && !e.closest("svg") && e.getBoundingClientRect().right > innerWidth + 1);
-    return { dir: r.dir, text: t.length, nan: /NaN|undefined|Infinity|\[object/.test(t), raw: (t.match(/.{0,20}[A-Za-z]_\{?[A-Za-z].{0,10}/) ?? [""])[0], literal: t.includes("<b>x</b>"), circuits: r.querySelectorAll("[data-report-circuit]").length, charts: r.querySelectorAll("[data-chart]").length, wired: r.querySelectorAll(".r-setup svg").length, open: +r.querySelector("[data-report-open]").dataset.reportOpen, wide: q.length || r.scrollWidth > r.clientWidth, who: r.querySelector("[data-who]").innerText };
+  // the page of the end: its seal carries the day on which it was stamped
+  await page.locator("[data-done-page]").waitFor();
+  await page.waitForTimeout(kind === "phone" ? 900 : 600);
+  const end = await lab(page, () => {
+    const d = document.querySelector("[data-done-page]"), day = new Date(window.__lab.bench.getState().work.ex2.finishedAt), two = (n) => String(n).padStart(2, "0");
+    return { modal: d.getAttribute("aria-modal"), name: document.getElementById(d.getAttribute("aria-labelledby"))?.textContent.trim(), seal: d.querySelector("[data-seal]")?.getAttribute("data-seal"), day: `${two(day.getDate())}.${two(day.getMonth() + 1)}.${day.getFullYear()}`, rows: d.querySelectorAll(".done-rows li").length, bad: /NaN|undefined|\[object/.test(d.textContent), wide: d.scrollWidth > d.clientWidth, keys: [...d.querySelectorAll("button")].filter((e) => e.getBoundingClientRect().height < 43.5).length };
   });
-  check(rep.dir === (ar ? "rtl" : "ltr") && !rep.nan && !rep.raw && rep.literal && rep.circuits === 19 && rep.charts >= 2 && rep.wired === 1 && rep.open > 18 && !rep.wide && /Test|تجريبي/.test(rep.who), `${say}: the report holds the work, marks what is open and fits the screen`, rep);
-  if (SHOTS) await page.screenshot({ path: `${SHOTS}/work-page-${kind}-${lang}.png` });
-  {
-    const pdf = await page.pdf({ preferCSSPageSize: true, printBackground: true, ...(SHOTS ? { path: `${SHOTS}/report-${kind}-${lang}.pdf` } : {}) });
-    const pages = pdf.toString("latin1").match(/\/Type\s*\/Page[^s]/g)?.length ?? 0;
-    check(pages >= 3 && pages < 40, `${say}: it prints on A4 pages`, pages);
-  }
+  check(end.modal === "true" && end.name && end.seal === end.day && end.rows === 19 && !end.bad && !end.wide && !end.keys, `${say}: finishing leads to a page with the seal of that day and the 19 circuits`, end);
+  if (SHOTS) await page.screenshot({ path: `${SHOTS}/work-end-${kind}-${lang}.png` });
   await page.keyboard.press("Escape");
-  check((await page.locator("#lab-report").count()) === 0, `${say}: Escape closes the report`);
+  check(await soon(async () => !(await page.locator("[data-done-page]").count())), `${say}: Escape closes it`);
+  check((await page.locator('[data-finished="open"]').count()) === 1 && (await page.locator("[data-open-items] button").count()) > 18, `${say}: finishing says that items are open, and which`);
+  // back to the first circuit: how its readings were taken is still there
+  await page.locator("[data-circuit]").selectOption("s-a");
+  await stage("analyze");
+  await page.locator('[data-page="analyze"] [data-taken] summary').first().click();
+  check(await soon(async () => (await page.locator("[data-taken] svg").count()) >= 1), `${say}: the wiring of its readings is drawn beside them`);
 
   // everything survives a reload
   const kept = () => lab(page, () => { const s = window.__lab.bench.getState(); return JSON.stringify([s.results, s.resultSources, s.resultModes, s.work, s.student]); });
@@ -1022,7 +1049,7 @@ async function workspace(kind, lang) {
   check((await page.locator('[data-note="ok"]').count()) === 1 && (await page.locator('[data-current="saved"]').count()) === 1, `${say}: a save is confirmed`);
   const saved = await lab(page, () => { const s = window.__lab.bench.getState(); return JSON.stringify([s.results.ex2, s.work.ex2.answers, s.wires.length]); });
   await lab(page, () => (window.__lab.bench.getState().setPanel("none"), window.__lab.bench.getState().setPanel("experiment")));
-  await stage("report");
+  await stage("analyze");
   await press("Start this experiment again", "ابدأ هذه التجربة من جديد");
   await press("Clear", "امسح");
   check(!(await lab(page, () => window.__lab.bench.getState().results.ex2)), `${say}: starting again clears the experiment after asking`);
@@ -1088,7 +1115,9 @@ async function visit() {
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/intro.png` });
   await go.click();
   await ready(page);
-  check(await page.locator("aside [data-experiment]").first().waitFor().then(() => true, () => false), "first visit: the intro leads to the experiments");
+  check(await page.locator("[data-page-full=home] [data-begin]").first().waitFor().then(() => true, () => false), "first visit: the intro leads to the first page, with the experiment to begin with");
+  await page.locator("[data-page-full=home] [data-begin]").first().click();
+  check(await soon(() => lab(page, () => window.__lab.bench.getState().panel === "experiment" && window.__lab.bench.getState().experimentId === "ex1")), "first visit: and one more touch opens it");
   await lab(page, () => window.__lab.bench.getState().setPanel("none"));
   const cdp = await ctx.newCDPSession(page);
   await cdp.send("Emulation.setCPUThrottlingRate", { rate: 4 });
@@ -1169,6 +1198,7 @@ async function visit() {
     window.__lab.applyStep(e.steps[i].module ?? e.module, window.__lab.effectiveStep(e, i));
     window.__lab.bench.setState({ panel: "experiment" });
   });
+  await toTables(page);
   await page.locator('[data-table="t42"]').waitFor();
   await page.waitForTimeout(1500);
   const slow = await page.evaluate(async () => {
@@ -1178,7 +1208,7 @@ async function visit() {
     for (let k = 0; k < 20; k++) {
       const t = performance.now();
       if (k < 10) b.setCell("ex4", "t42", 2, 4, String(3 + k / 10));
-      else document.querySelector(`[data-stage="${k % 2 ? "do" : "analyze"}"]`).click();
+      else document.querySelector(`[data-stage="${k % 2 ? "measure" : "analyze"}"]`).click();
       (k < 10 ? cell : stage).push((await painted()) - t);
       await new Promise((r) => setTimeout(r, k < 10 ? 150 : 400));
     }
@@ -1232,7 +1262,9 @@ async function surfaces(kind, lang) {
     n++;
     for (const theme of ["light", "dark"]) {
       await lab(page, (t) => (document.documentElement.dataset.theme = t), theme);
-      const r = await page.evaluate(audit);
+      const { painted, found: r } = await page.evaluate(audit);
+      const pale = await overPaint(page, painted);
+      if (pale.length) r.contrast = [...(r.contrast ?? []), ...pale];
       if (SHOTS) await page.screenshot({ path: `${SHOTS}/${kind}-${lang}-${theme}-${String(n).padStart(2, "0")}-${name.replace(/\W+/g, "_")}.png` });
       for (const [what, list] of Object.entries(r)) for (const x of list) if (!(what === "latin" || what === "attrs") || !PRINTED.has(x)) (found[what] ??= new Map()).set(x.replace(/@[-\d,]+/, ""), `${name}/${theme}`);
     }
@@ -1483,13 +1515,20 @@ async function appearance() {
   await page.reload();
   await ready(page);
   check((await now()) === "dark" && (await work()) === before, "appearance: the choice and the work outlast a reload");
-  await lab(page, () => window.__lab.bench.getState().setExperiment("ex3"));
-  await lab(page, () => (window.__lab.bench.getState().setWork("ex3", () => ({ stage: "report" })), window.__lab.bench.getState().setPanel("experiment")));
-  await page.locator("[data-open-report]").first().click();
-  await page.locator("#lab-report").waitFor();
-  check(lum(await paper("#lab-report .r-page")) > 250, "appearance: the report is white paper in the dark too", await paper("#lab-report .r-page"));
-  await page.emulateMedia({ media: "print", colorScheme: "dark" });
-  check(lum(await lab(page, () => getComputedStyle(document.querySelector("#lab-report .r-page")).color)) < 80, "appearance: and prints black on white");
+  // the finger that chose a tab still "hovers" over it on a phone: the chosen one must stay readable under it
+  await lab(page, () => window.__lab.bench.setState({ panel: "experiment" }));
+  const pale = [];
+  for (const theme of ["dark", "light"]) {
+    await lab(page, (t) => (document.documentElement.dataset.theme = t), theme);
+    if (await page.locator("[data-strip]").count()) await page.locator("[data-strip] [data-expand]").click();
+    await page.locator('[data-stage="analyze"]').click();
+    await page.waitForTimeout(600); // the page has grown to its full height
+    await page.locator("[data-stages] [aria-current]").hover();
+    await page.waitForTimeout(300);
+    const [ink, ground, over] = await lab(page, () => { const e = document.querySelector("[data-stages] [aria-current]"), c = getComputedStyle(e); return [c.color, c.backgroundColor, e.matches(":hover")]; });
+    if (!over || Math.abs(lum(ink) - lum(ground)) < 150) pale.push([theme, ink, ground, over]);
+  }
+  check(!pale.length, "appearance: the chosen tab keeps its colours under the pointer", pale);
   await ctx.close();
 }
 
@@ -1712,7 +1751,8 @@ async function microKeys(lang) {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.reload();
   await ready(page);
-  await lab(page, () => (window.__lab.live.getState().select({ kind: "part", id: "m.CR1" }), window.__lab.bench.getState().setPanel("micro")));
+  // the address may have opened it already; pressed again it would close
+  await lab(page, () => { window.__lab.live.getState().select({ kind: "part", id: "m.CR1" }); const b = window.__lab.bench.getState(); if (b.panel !== "micro") b.setPanel("micro"); });
   await page.locator("#micro-phy").click();
   await page.locator("[data-picture]").waitFor();
   check((await page.locator("[data-carriers=run], .photons").count()) === 0 && (await page.locator("[data-carriers=still]").count()) > 0, `keyboard ${lang}: with reduced motion the drawing stands still`);
@@ -1855,7 +1895,7 @@ async function design(kind, lang) {
   await page.locator("[data-sheet]").click();
   await page.locator("[data-review]").waitFor();
   check((await page.locator("[data-role=R2] select").inputValue()) === was && (await bench(() => window.__lab.bench.getState().design.kind)) === "divider", `${say} its design sheet can be read again; the bench stays`);
-  check(!asked.filter((u) => !u.startsWith("blob:") && !/_next\/static|\.js/.test(u)).length, `${say} nothing was sent anywhere`, asked);
+  check(!asked.filter((u) => !u.startsWith("blob:") && !/_next\/static|\.js|\/art\/[\w-]+\.webp$/.test(u)).length, `${say} nothing was sent anywhere`, asked);
 
   // closed: nothing is simulated for it
   await page.getByRole("button", { name: /^(Close|إغلاق)$/ }).last().click();
@@ -1988,7 +2028,7 @@ const PARTS = {
   wide: () => Promise.all([surfaces("side", "ar"), surfaces("side", "en"), surfaces("tablet", "ar"), surfaces("tablet", "en")]),
   keys: () => Promise.all([keys("ar"), keys("en"), still()]),
   offline: () => Promise.all([offline("desktop"), offline("phone"), missing(), appearance()]),
-  ...clarity({ open, ready, settled, lab, soon, check }),
+  ...clarity({ open, ready, settled, lab, soon, check, choose }),
   ...places({ open, ready, settled, lab, soon, check, URL_ }),
   visit,
 };

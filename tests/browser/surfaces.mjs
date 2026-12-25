@@ -8,6 +8,9 @@ export const audit = () => {
   const lum = (c) => { const [r, g, b] = c.map((x) => ((x /= 255), x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4)); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
   const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
   const ground = (e) => { const stack = []; for (; e; e = e.parentElement) { const s = getComputedStyle(e); const q = getComputedStyle(e, "::before"); if (q.content !== "none" && q.position === "absolute") { const k = rgb(q.backgroundColor); if (k[3] > 0) stack.push(k); if (k[3] > 0.98) break; } const c = rgb(s.backgroundColor); if (c[3] > 0) stack.push(c); if (c[3] > 0.98) break; } let b = rgb(getComputedStyle(document.body).backgroundColor); for (const c of stack.reverse()) b = over(c, b); return b; };
+  // over a painted ground (a gradient, a sky, a picture) no one colour can be named: `overPaint` measures these by their pixels
+  const PAINTED = ".go-on,.sky-page,.fan-card,.exp-card,.hunt-card,.done-page,.intro-hero,main:has(.sky-page) .top-bar";
+  const painted = [];
   const out = { contrast: new Map(), small: new Set(), names: new Set(), targets: new Set(), tiny: new Map(), cut: new Set(), latin: new Set(), arabic: new Set() };
   const coarse = matchMedia("(pointer: coarse)").matches;
   const where = (e) => { const r = e.getBoundingClientRect(); return `${(e.closest("[data-coach],aside,[data-analysis-dock],#lab-report,section,button") ?? e).className?.toString().slice(0, 24)}@${Math.round(r.x)},${Math.round(r.y)}`; };
@@ -25,7 +28,10 @@ export const audit = () => {
     if (e.closest(":disabled,[aria-disabled=true]")) continue;
     const bg = ground(svg ? svg.parentElement : e); const c = rgb(svg ? cs.fill : cs.color); const fg = over([c[0], c[1], c[2], c[3] * op], bg);
     const size = parseFloat(cs.fontSize), big = size >= 24 || (size >= 18.6 && +cs.fontWeight >= 700); const q = ratio(fg, bg);
-    if (q < (big ? 3 : 4.5)) out.contrast.set(`${txt.slice(0, 26)}|${where(e)}`, +q.toFixed(2));
+    // what is half under a bar, or runs out of its row, is judged when it has been brought into view
+    const whole = [[r.left + 2, r.top + 2], [r.right - 2, r.top + 2], [r.left + 2, r.bottom - 2], [r.right - 2, r.bottom - 2]].every(([x, y]) => { const t = document.elementFromPoint(x, y); return !!t && (e.contains(t) || t.contains(e)); });
+    if (!svg && e.closest(PAINTED)) whole && painted.push({ name: `${txt.slice(0, 26)}|${where(e)}`, fg: [c[0], c[1], c[2], c[3] * op], need: big ? 3 : 4.5, box: [Math.max(0, r.left), Math.max(0, r.top), Math.min(innerWidth, r.right), Math.min(innerHeight, r.bottom)] });
+    else if (q < (big ? 3 : 4.5)) out.contrast.set(`${txt.slice(0, 26)}|${where(e)}`, +q.toFixed(2));
     if (!svg && size < 10.9 && !e.closest("sub,sup,[aria-hidden=true],.r-page")) out.tiny.set(`${txt.slice(0, 20)}`, size);
     if (document.documentElement.lang === "ar") { if (!e.closest("[lang=en],.r-page [dir=ltr]")) (txt.match(/[A-Za-z][A-Za-z'-]{2,}/g) ?? []).forEach((x) => out.latin.add(x)); }
     else if (/[\u0600-\u06ff]/.test(txt) && !e.closest("[lang=ar]")) out.arabic.add(txt.slice(0, 30));
@@ -39,8 +45,36 @@ export const audit = () => {
   }
   if (document.documentElement.lang === "ar") for (const e of document.querySelectorAll("[aria-label],[title],[placeholder]")) for (const a of ["aria-label", "title", "placeholder"]) { const v = e.getAttribute(a); if (v && !e.closest("[lang=en]") && !/[\u0600-\u06ff]/.test(v)) (v.match(/[A-Za-z][A-Za-z'-]{2,}/g) ?? []).forEach((x) => (out.attrs ??= new Set()).add(x)); }
   if (document.documentElement.scrollWidth > innerWidth) out.cut.add("PAGE WIDER THAN SCREEN");
-  return Object.fromEntries(Object.entries(out).map(([k, v]) => [k, v instanceof Map ? [...v].map(([a, b]) => `${a}=${b}`) : [...v]]).filter(([, v]) => v.length));
+  return { painted, found: Object.fromEntries(Object.entries(out).map(([k, v]) => [k, v instanceof Map ? [...v].map(([a, b]) => `${a}=${b}`) : [...v]]).filter(([, v]) => v.length)) };
 };
+
+/** the same limits for text over a painted ground: the page is pictured without its letters, and the hardest places behind each text count (all but 3 % of its pixels) */
+export async function overPaint(p, painted) {
+  if (!painted.length) return [];
+  await p.evaluate(() => {
+    if (!document.getElementById("no-letters")) document.head.append(Object.assign(document.createElement("style"), { id: "no-letters", textContent: "html[data-no-letters] *{color:transparent!important;-webkit-text-fill-color:transparent!important;text-shadow:none!important}" }));
+    document.documentElement.dataset.noLetters = "";
+  });
+  const png = (await p.screenshot({ scale: "css" })).toString("base64");
+  return p.evaluate(async ({ png, painted }) => {
+    delete document.documentElement.dataset.noLetters;
+    const img = await createImageBitmap(new Blob([Uint8Array.from(atob(png), (c) => c.charCodeAt(0))], { type: "image/png" }));
+    const cx = Object.assign(document.createElement("canvas"), { width: img.width, height: img.height }).getContext("2d", { willReadFrequently: true });
+    cx.drawImage(img, 0, 0);
+    const lum = (c) => { const [r, g, b] = c.map((x) => ((x /= 255), x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4)); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+    return painted.flatMap(({ name, fg, need, box: [x0, y0, x1, y1] }) => {
+      const [w, h] = [Math.floor(x1 - x0), Math.floor(y1 - y0)];
+      if (w < 1 || h < 1) return [];
+      const d = cx.getImageData(Math.round(x0), Math.round(y0), w, h).data, all = [];
+      for (let i = 0; i < d.length; i += 12) {
+        const b = [d[i], d[i + 1], d[i + 2]], [m, n] = [lum(b), lum(b.map((v, k) => fg[k] * fg[3] + v * (1 - fg[3])))];
+        all.push((Math.max(m, n) + 0.05) / (Math.min(m, n) + 0.05));
+      }
+      const q = all.sort((a, b) => a - b)[Math.floor(all.length * 0.03)];
+      return q < need ? [`${name}=${q.toFixed(2)}`] : [];
+    });
+  }, { png, painted });
+}
 
 const calm = "*,*::before,*::after{transition:none!important;animation-duration:0s!important;animation-delay:0s!important}";
 
@@ -52,8 +86,11 @@ export async function tour(p, lang, at) {
   await lab((l) => window.__lab.bench.getState().setLang(l), lang);
   await wait(200);
   await at("intro");
-  await p.locator("section button").last().click();
+  await p.locator("[data-enter]").click();
   await wait(700);
+  await at("home");
+  await lab(() => (window.__lab.ui.setState({ expList: true }), window.__lab.bench.setState({ panel: "experiment" })));
+  await wait(200);
   await at("the first list");
   await lab(() => window.__lab.bench.getState().setPanel("none"));
   await lab(() => {
@@ -85,6 +122,9 @@ export async function tour(p, lang, at) {
   await at("inspector");
   await lab(() => (window.__lab.live.getState().select(null), window.__lab.ui.setState({ schematicView: "table" })));
   await at("table");
+  await lab(() => window.__lab.ui.setState({ schematicView: "flow" }));
+  await wait(200);
+  await at("where the current goes");
   await lab(() => {
     const u = window.__lab.ui.getState();
     window.__lab.ui.setState({ schematicView: "drawing" });
@@ -108,19 +148,23 @@ export async function tour(p, lang, at) {
     b.setWork("ex4", () => ({ stage: "prepare", circuit: null }));
   });
   await at("prepare");
-  for (const st of ["prepare", "do", "analyze", "report"]) {
+  for (const st of ["prepare", "do", "analyze"]) {
     await lab((st) => window.__lab.bench.getState().setWork("ex4", () => ({ stage: st, circuit: "out", closed: { out: "skipped" } })), st);
     await wait(120);
     await at(st);
     if (st === "analyze") {
       await lab(() => document.querySelector(".chart")?.scrollIntoView());
       await at("chart");
+      await lab(() => document.querySelector("[data-finish]")?.scrollIntoView());
+      await at("the end of an experiment");
     }
   }
-  await p.locator("[data-open-report]").first().click();
-  await p.locator("#lab-report").waitFor();
-  await at("printed report");
-  await p.locator("#lab-report button").first().click();
+  // the page of a finished circuit, with its seal
+  await lab(() => window.__lab.ui.setState({ done: { exp: "ex4", circuit: "out" } }));
+  await p.locator("[data-done-page]").waitFor();
+  await wait(200);
+  await at("a finished circuit");
+  await p.locator("[data-done-stay]").click();
   for (const x of ["scope", "saves", "help", "hunt"]) {
     await panel(x);
     await at(x);

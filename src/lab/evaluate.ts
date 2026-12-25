@@ -357,7 +357,7 @@ export interface OpenItem {
   stage: "do" | "analyze";
   circuit?: string;
 }
-/** everything the report would show as not done */
+/** everything of the experiment that is not done yet */
 export function openItems(exp: ExperimentDef, x: Ctx): OpenItem[] {
   const out: OpenItem[] = [];
   for (const c of circuitsOf(exp)) {
@@ -375,8 +375,6 @@ export function openItems(exp: ExperimentDef, x: Ctx): OpenItem[] {
   const qs = questionsOf(exp),
     empty = qs.filter((q) => !w?.answers[q.key]?.trim()).length;
   if (empty) out.push({ stage: "analyze", text: l(`${empty} of ${qs.length} questions unanswered`, `${empty} من ${qs.length} سؤالاً بلا إجابة`) });
-  if (!w?.discussion.trim()) out.push({ stage: "analyze", text: l("No discussion of the results", "لا توجد مناقشة للنتائج") });
-  if (!w?.conclusion.trim()) out.push({ stage: "analyze", text: l("No conclusion", "لا يوجد استنتاج") });
   return out;
 }
 /** any result, waveform or written word: opening the experiment alone is not enough to finish it */

@@ -1,7 +1,8 @@
 "use client";
-import { memo } from "react";
+import { memo, useMemo } from "react";
 import { useBench } from "@/store/bench";
 import type { LeadId, ModuleDef, Wire, WireColor } from "@/lab/types";
+import { TRAINER_JACKS } from "@/lab/trainer";
 import { PLASTIC_COLORS } from "@/draw/colors";
 import { useUi } from "@/ui/uiState";
 import { sfx } from "@/audio/audio";
@@ -46,7 +47,7 @@ const WireView = memo(function WireView({ w, a, b, selected }: { w: Wire; a: P; 
     return (
       <g data-hit data-wire={w.id} className="cursor-pointer" onClick={select} transform={`rotate(${ang} ${a[0]} ${a[1]})`}>
         <rect x={a[0] - 3.4 + 0.5} y={a[1] - 2.6 + 1} width={L + 6.8} height={5.2} rx={2.2} fill="rgba(0,0,0,0.35)" />
-        <rect x={a[0] - 3.4} y={a[1] - 2.6} width={L + 6.8} height={5.2} rx={2.2} fill={col} stroke={selected ? "#ffb000" : "rgba(0,0,0,0.55)"} strokeWidth={selected ? 1 : 0.4} />
+        <rect x={a[0] - 3.4} y={a[1] - 2.6} width={L + 6.8} height={5.2} rx={2.2} fill={col} stroke={selected ? "#ff6b1e" : "rgba(0,0,0,0.55)"} strokeWidth={selected ? 1 : 0.4} />
         <rect x={a[0] - 2.6} y={a[1] - 2} width={L + 5.2} height={1.6} rx={0.8} fill="#fff" opacity={0.25} />
         {w.by && <path data-by-app d={`M${a[0] + 1.8} ${a[1] + 1.1}h${Math.max(L - 3.6, 0.5)}`} stroke={dashOf(w.color)} strokeWidth={0.8} strokeDasharray="1.4 1.4" />}
         <circle cx={a[0]} cy={a[1]} r={1.2} fill="rgba(0,0,0,0.45)" />
@@ -63,7 +64,7 @@ const WireView = memo(function WireView({ w, a, b, selected }: { w: Wire; a: P; 
   return (
     <g>
       <path d={d} stroke="rgba(0,0,0,0.25)" strokeWidth={3.6} fill="none" transform="translate(1 2)" pointerEvents="none" />
-      <path d={d} stroke={selected ? "#ffb000" : "rgba(0,0,0,0.6)"} strokeWidth={selected ? 4.6 : 3.4} fill="none" strokeLinecap="round" pointerEvents="none" />
+      <path d={d} stroke={selected ? "#ff6b1e" : "rgba(0,0,0,0.6)"} strokeWidth={selected ? 4.6 : 3.4} fill="none" strokeLinecap="round" pointerEvents="none" />
       <path d={d} stroke={col} strokeWidth={2.6} fill="none" strokeLinecap="round" pointerEvents="none" />
       {w.by ? (
         <path data-by-app d={d} stroke={dashOf(w.color)} strokeWidth={1} strokeDasharray="3 5" fill="none" pointerEvents="none" />
@@ -102,7 +103,7 @@ function WireTools({ p, w, rot = 0 }: { p: P; w: Wire; rot?: number }) {
           }}
         >
           <circle cx={x0 + i * gap} cy={y} r={3.1} fill="transparent" />
-          <circle cx={x0 + i * gap} cy={y} r={2.3} fill={PLASTIC_COLORS[c]} stroke={w.color === c ? "#ffb000" : "rgba(255,255,255,0.55)"} strokeWidth={w.color === c ? 0.9 : 0.35} />
+          <circle cx={x0 + i * gap} cy={y} r={2.3} fill={PLASTIC_COLORS[c]} stroke={w.color === c ? "#ff6b1e" : "rgba(255,255,255,0.55)"} strokeWidth={w.color === c ? 0.9 : 0.35} />
         </g>
       ))}
       <g
@@ -170,7 +171,7 @@ function Tip({ p, dir, l, held, onTap }: { p: P; dir: P; l: LeadId; held: boolea
           <rect x={p[0] + 5} y={p[1] - 1.7} width={16} height={1.1} rx={0.5} fill="#fff" opacity={0.18} />
         </g>
       )}
-      {held && <circle cx={p[0]} cy={p[1]} r={4.5} fill="none" stroke="#ffb000" strokeWidth={0.9} />}
+      {held && <circle cx={p[0]} cy={p[1]} r={4.5} fill="none" stroke="#ff6b1e" strokeWidth={0.9} />}
     </g>
   );
 }
@@ -259,24 +260,53 @@ function Leads({ L, mod }: { L: Layout; mod: ModuleDef }) {
 /* ---------------------------------------------------------------- */
 /* guide, carried cord                                                 */
 /* ---------------------------------------------------------------- */
-function Ring({ p }: { p: P }) {
+/** the free side of a place: the letter beside it covers no other socket and not the way to the other end */
+function beside(p: P, other: P | null, all: P[]): P {
+  let best: P = [p[0] + BESIDE, p[1]],
+    most = -1;
+  for (let k = 0; k < 8; k++) {
+    const q: P = [p[0] + BESIDE * Math.cos((k * Math.PI) / 4), p[1] + BESIDE * Math.sin((k * Math.PI) / 4)];
+    let d = 40;
+    for (const j of all) if (j !== p && (j[0] !== p[0] || j[1] !== p[1])) d = Math.min(d, Math.hypot(j[0] - q[0], j[1] - q[1]));
+    if (other) {
+      // the cord to the other end leaves on its side
+      const l = Math.hypot(other[0] - p[0], other[1] - p[1]) || 1;
+      d = Math.min(d, 12 - 9 * (((q[0] - p[0]) * (other[0] - p[0]) + (q[1] - p[1]) * (other[1] - p[1])) / (BESIDE * l)));
+    }
+    if (d > most + 0.01) (most = d), (best = q);
+  }
+  return best;
+}
+const BESIDE = 10.5;
+/** a place that is meant now: its ring, and the letter by which the page beside the bench names it */
+function Marked({ p, other, all, end, letter }: { p: P; other: P | null; all: P[]; end: "a" | "b"; letter: string }) {
+  const q = useMemo(() => beside(p, other, all), [p[0], p[1], other?.[0], other?.[1], all]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
-    <g pointerEvents="none">
-      <circle cx={p[0]} cy={p[1]} r={5} fill="none" stroke="#ffb000" strokeWidth={1.2}>
-        <animate attributeName="r" values="4.5;11" dur="1.1s" repeatCount="indefinite" />
-        <animate attributeName="opacity" values="1;0" dur="1.1s" repeatCount="indefinite" />
-      </circle>
-      <circle cx={p[0]} cy={p[1]} r={5.2} fill="none" stroke="#ffb000" strokeWidth={1.1} />
-      <path d={`M${p[0]} ${p[1] - 7}l-2.6 -5h5.2z`} fill="#ffb000">
-        <animateTransform attributeName="transform" type="translate" values="0 0;0 -3;0 0" dur="0.9s" repeatCount="indefinite" />
-      </path>
+    <g data-end={end} className="mark">
+      <circle className="mark-call" cx={p[0]} cy={p[1]} r={5} />
+      <circle className="mark-ring" cx={p[0]} cy={p[1]} r={5.2} />
+      <circle className="mark-letter" cx={q[0]} cy={q[1]} r={4.9} />
+      <text x={q[0]} y={q[1]} dy=".33em" textAnchor="middle" fontSize={5.6}>
+        {letter}
+      </text>
     </g>
   );
+}
+/** four corners around what is meant */
+function Corners({ pts }: { pts: P[] }) {
+  const xs = pts.map((p) => p[0]),
+    ys = pts.map((p) => p[1]);
+  const [x0, x1, y0, y1] = [Math.min(...xs) - 17, Math.max(...xs) + 17, Math.min(...ys) - 15, Math.max(...ys) + 15];
+  const c = 6,
+    l = 7;
+  return <path className="mark-corners" d={`M${x0} ${y0 + c + l}v${-l}a${c} ${c} 0 0 1 ${c} ${-c}h${l}M${x1 - c - l} ${y0}h${l}a${c} ${c} 0 0 1 ${c} ${c}v${l}M${x1} ${y1 - c - l}v${l}a${c} ${c} 0 0 1 ${-c} ${c}h${-l}M${x0 + c + l} ${y1}h${-l}a${c} ${c} 0 0 1 ${-c} ${-c}v${-l}`} />;
 }
 
 function Guide({ L, mod }: { L: Layout; mod: ModuleDef }) {
   const mark = useUi((s) => s.mark);
   const leads = useBench((s) => s.leads);
+  const ar = useBench((s) => s.lang === "ar");
+  const all = useMemo(() => [...TRAINER_JACKS.map((j) => `tr:${j.id}`), ...mod.jacks.map((j) => `m:${j.id}`)].map((id) => jackWorld(id, mod, L)!), [mod, L]);
   if (!mark?.pair) return null;
   const pos = (id: string): P | null => {
     if (id.includes(":")) return jackWorld(id, mod, L);
@@ -287,11 +317,14 @@ function Guide({ L, mod }: { L: Layout; mod: ModuleDef }) {
   const [a, b] = mark.pair;
   const pa = pos(a),
     pb = pos(b);
+  // two places close together are one frame, far apart each has its own
+  const near = !!pa && !!pb && Math.abs(pa[0] - pb[0]) < 90 && Math.abs(pa[1] - pb[1]) < 70;
   return (
-    <g pointerEvents="none" data-guide-pair={mark.pair.join()}>
-      {mark.ghost && pa && pb && <path data-ghost d={cordPath(pa, pb).d} stroke="#ffcf3a" strokeWidth={1.6} strokeDasharray="3 2.4" fill="none" opacity={0.85} />}
-      {pa && <Ring p={pa} />}
-      {pb && <Ring p={pb} />}
+    <g key={mark.pair.join()} pointerEvents="none" data-guide-pair={mark.pair.join()}>
+      {pa && pb && (mark.ghost || near) && <path data-ghost={mark.ghost || undefined} className="mark-way" d={near ? `M${pa}L${pb}` : cordPath(pa, pb).d} />}
+      {near ? <Corners pts={[pa, pb]} /> : [pa, pb].map((p, i) => p && <Corners key={i} pts={[p]} />)}
+      {pa && <Marked p={pa} other={pb} all={all} end="a" letter={ar ? "أ" : "A"} />}
+      {pb && <Marked p={pb} other={pa} all={all} end="b" letter={ar ? "ب" : "B"} />}
     </g>
   );
 }
@@ -308,7 +341,7 @@ function useHandEnd(on: boolean, mod: ModuleDef, L: Layout): { p: P | null; snap
 function SnapRing({ p }: { p: P }) {
   return (
     <g pointerEvents="none">
-      <circle cx={p[0]} cy={p[1]} r={6.5} fill="rgba(255,176,0,0.18)" stroke="#ffb000" strokeWidth={1.1} />
+      <circle cx={p[0]} cy={p[1]} r={6.5} fill="rgba(255,107,30,0.2)" stroke="#ff6b1e" strokeWidth={1.1} />
     </g>
   );
 }

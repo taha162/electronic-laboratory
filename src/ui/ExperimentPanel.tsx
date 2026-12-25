@@ -1,39 +1,36 @@
 "use client";
-import dynamic from "next/dynamic";
-import { memo, useCallback, useDeferredValue, useEffect, useMemo, useState } from "react";
-import { aidOff, boardFixed } from "@/assign/rules";
-import { FREE, useBench } from "@/store/bench";
+import { startTransition, memo, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
+import { useBench } from "@/store/bench";
 import { checkStep } from "@/lab/experimentActions";
-import { effectiveStep, EXPERIMENTS, EXPERIMENT_BY_ID } from "@/lab/experiments";
-import { getModule, MODULES } from "@/lab/modules";
+import { effectiveStep, EXPERIMENT_BY_ID } from "@/lab/experiments";
 import { circuitsOf, grouped, GROUPS } from "@/lab/circuits";
 import { circuitProgress, done, openItems } from "@/lab/evaluate";
 import { buildReport, resultsCsv } from "@/lab/report";
-import { firstStage, goStage } from "@/lab/record";
-import { enterExperiment } from "./address";
-import { ctxOf, type Ctx } from "@/lab/theory";
+import { goStage } from "@/lab/record";
+import { type Ctx } from "@/lab/theory";
 import { STAGES, type Stage } from "@/lab/work";
-import { openDesign } from "./design/open";
 import { saveFile } from "./download";
-import { changeBoard } from "./board";
 import { Icon } from "./icons";
+import { Done } from "./Done";
+import { Experiments } from "./Experiments";
 import { HuntBusy } from "./HuntBusy";
+import { openCircuit } from "./openExperiment";
+import { Back, On } from "./kit";
 import { Panel } from "./Panel";
 import { useT } from "./i18n";
 import { useUi } from "./uiState";
 import { usePhone } from "./usePhone";
 import { useCtx, useWork } from "./lab/hooks";
-import { startTour, useTour } from "./tourStore";
 import { Do } from "./lab/Do";
 import { Analyze, Finish, Prepare, type Circuit } from "./lab/stages";
 import { Strip } from "./lab/Strip";
+import { useFollow } from "./lab/useChecklist";
 import { useW, type WKey } from "./lab/words";
 
-const ReportView = dynamic(() => import("./lab/ReportView").then((m) => m.ReportView), { ssr: false });
 const st = () => useBench.getState();
 
-/** the report of an experiment as it stands now */
-export function reportOf(id: string) {
+/** everything recorded for an experiment as it stands now */
+function recordOf(id: string) {
   const s = st();
   return buildReport(EXPERIMENT_BY_ID[id], { results: s.results[id], modes: s.resultModes[id], sources: s.resultSources[id], work: s.work[id] });
 }
@@ -42,144 +39,26 @@ export function ExperimentPanel() {
   const id = useBench((s) => s.experimentId);
   const list = useUi((s) => s.expList);
   const { t } = useT();
+  const done = useUi((s) => !!s.done);
   if (useBench((s) => s.stash?.by === "hunt")) return <HuntBusy title={t("experiments")} />;
-  return id && EXPERIMENT_BY_ID[id] && !list ? <Workspace key={id} id={id} /> : <Experiments />;
-}
-
-const CARD = "flex items-start gap-3 rounded-xl border border-[var(--color-edge)] p-3 text-start transition-colors hover:border-[var(--color-accent)]/40 focus-visible:outline-2 focus-visible:outline-accent-ink";
-function openExperiment(id: string) {
-  enterExperiment(id);
-  // taken up for the first time, it opens at its first circuit
-  if (!st().work[id]?.circuit) openCircuit(id, circuitsOf(EXPERIMENT_BY_ID[id])[0]);
-  useUi.setState({ expList: false });
-}
-function Experiments() {
-  const { t, lang } = useT();
-  const { w } = useW();
-  const results = useBench((s) => s.results);
-  const work = useBench((s) => s.work);
-  const last = useBench((s) => s.experimentId ?? (EXPERIMENT_BY_ID[s.owner] ? s.owner : null));
-  const lentOut = useBench((s) => !!s.stash || !!s.task);
-  const board = useBench((s) => (s.owner === FREE ? s.moduleId : s.benches[FREE]?.snap.moduleId ?? s.moduleId));
-  const noDesign = useBench((s) => aidOff(s, "design") || boardFixed(s));
-  const tour = useTour((s) => s.offer);
-  const free = (id?: string) => {
-    st().openFree();
-    if (id) changeBoard(id);
-    st().setPanel("none");
-  };
-  const stopped = last && EXPERIMENT_BY_ID[last];
-  const where = stopped && circuitsOf(stopped).find((c) => c.id === work[last]?.circuit);
+  if (!id || !EXPERIMENT_BY_ID[id] || list) return <Experiments />;
   return (
-    <Panel title={t("experiments")} onClose={() => st().setPanel("none")}>
-      <div className="flex flex-col gap-2">
-        {stopped && (
-          <button className={`${CARD} border-accent/50 bg-accent/10`} data-continue={last} onClick={() => openExperiment(last)}>
-            <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-inv text-on-inv">
-              <Icon name={lang === "ar" ? "prev" : "next"} size={18} />
-            </span>
-            <span className="min-w-0 flex-1">
-              <span className="block text-sm font-semibold">{w("cont")}</span>
-              <span className="mt-0.5 block text-[.75rem]">
-                {stopped.no} · {stopped.title[lang]}
-                {where && `: ${where.title[lang]}`}
-              </span>
-            </span>
-          </button>
-        )}
-        {tour && (
-          <div className={`${CARD} items-center bg-[var(--color-wash)]`} data-coach="offer">
-            <span className="min-w-0 flex-1">
-              <span className="block text-sm font-medium">{w("tour")}</span>
-              <span className="mt-0.5 block text-[.71875rem] text-[var(--color-mute)]">{w("tourSub")}</span>
-            </span>
-            <button className="btn" data-tour-start onClick={startTour}>
-              {w("tourGo")}
-            </button>
-          </div>
-        )}
-        {EXPERIMENTS.map((e) => {
-          const x = ctxOf(results[e.id], undefined, work[e.id]);
-          const cs = circuitsOf(e),
-            ps = cs.map((c) => circuitProgress(e, c.id, x));
-          const n = ps.filter(done).length,
-            any = ps.some((p) => p.have > 0 || p.wave);
-          return (
-            <button key={e.id} className={`${CARD} bg-card hover:bg-[var(--color-wash)]`} data-experiment={e.id} onClick={() => openExperiment(e.id)}>
-              <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-inv font-mono text-sm font-semibold text-on-inv">{e.no}</span>
-              <span className="min-w-0 flex-1">
-                <span className="block text-sm font-medium">{e.title[lang]}</span>
-                <span className="mt-0.5 block text-[.6875rem] text-[var(--color-mute)]">
-                  {getModule(e.module).code} · {e.objective[lang]}
-                </span>
-                {(any || work[e.id]?.finishedAt) && (
-                  <span className="mt-1.5 flex items-center gap-1.5 text-[.6875rem] font-medium text-accent-ink" data-exp-progress={e.id}>
-                    <span aria-hidden className="h-1.5 w-20 overflow-hidden rounded-full bg-[var(--color-wash)]">
-                      <span className="block h-full bg-[var(--color-accent)]" style={{ width: `${(100 * n) / cs.length}%` }} />
-                    </span>
-                    {work[e.id]?.finishedAt ? w(openItems(e, x).length ? "finishedOpen" : "finished") : <bdi>{`${n}/${cs.length} ${t("circuits")}`}</bdi>}
-                  </span>
-                )}
-              </span>
-            </button>
-          );
-        })}
-        <h3 className="sec">{w("beyond")}</h3>
-        {(
-          [
-            ["target", t("hunt"), t("huntSub"), false, { "data-open-hunt": "" }, () => st().setPanel("hunt")],
-            ["design", t("design"), w("designSub"), noDesign, { "data-design": "" }, openDesign],
-          ] as const
-        ).map(([icon, title, sub, off, mark, run]) => (
-          <button key={icon} className={`${CARD} bg-[var(--color-wash)]`} {...mark} aria-disabled={off || undefined} style={off ? { opacity: 0.45 } : undefined} onClick={run}>
-            <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-inv text-on-inv">
-              <Icon name={icon} size={18} />
-            </span>
-            <span className="min-w-0 flex-1">
-              <span className="block text-sm font-medium">{title}</span>
-              <span className="mt-0.5 block text-[.6875rem] text-[var(--color-mute)]">{sub}</span>
-            </span>
-          </button>
-        ))}
-        {!lentOut && (
-          <div className={`${CARD} flex-wrap bg-[var(--color-wash)]`}>
-            <button className="flex min-w-0 flex-1 basis-56 items-start gap-3 text-start focus-visible:outline-2 focus-visible:outline-accent-ink" data-free onClick={() => free()}>
-              <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-inv text-on-inv">
-                <Icon name="plug" size={18} />
-              </span>
-              <span className="min-w-0 flex-1">
-                <span className="block text-sm font-medium">{w("free")}</span>
-                <span className="mt-0.5 block text-[.6875rem] text-[var(--color-mute)]">{w("freeSub")}</span>
-              </span>
-            </button>
-            <select className="w-full" data-free-board aria-label={`${w("free")}: ${w("board")}`} value={board} onChange={(e) => free(e.target.value)}>
-              {MODULES.map((m) => (
-                <option key={m.id} value={m.id}>
-                  {m.name[lang]}
-                </option>
-              ))}
-            </select>
-          </div>
-        )}
-      </div>
-    </Panel>
+    <>
+      <Workspace key={id} id={id} />
+      {done && <Done />}
+    </>
   );
 }
 
 // for the tests: which steps belong together
 if (typeof window !== "undefined") Object.assign(((window as unknown as { __lab?: object }).__lab ??= {}), { circuitsOf });
 
-/** a circuit is taken up at its first unfinished stage */
-function openCircuit(id: string, c: Circuit, to: Stage = firstStage(id, c.id)) {
-  st().setWork(id, () => ({ circuit: c.id, stage: to }));
-  if (!c.idx.includes(st().step) && c.idx.length) st().setStep(c.idx[0]);
-}
-/** both hold the theoretical values beside the student's */
+/** the file holds the theoretical values beside the student's */
 const theoryToo = () => st().may({ k: "theory" }) && (st().using("theory"), true);
-const dataCsv = (id: string) => theoryToo() && saveFile(new Blob([resultsCsv(reportOf(id), st().lang === "ar")], { type: "text/csv;charset=utf-8" }), `experiment-${EXPERIMENT_BY_ID[id].no}-data.csv`);
+const dataCsv = (id: string) => theoryToo() && saveFile(new Blob([resultsCsv(recordOf(id), st().lang === "ar")], { type: "text/csv;charset=utf-8" }), `experiment-${EXPERIMENT_BY_ID[id].no}-data.csv`);
 
 /** the page of one stage */
-const Page = memo(function Page({ id, stage, circuit, picked, cur, report }: { id: string; stage: Stage; circuit: Circuit; picked: boolean; cur: number; report: () => void }) {
+const Page = memo(function Page({ id, stage, circuit, picked, cur, half }: { id: string; stage: Stage; circuit: Circuit; picked: boolean; cur: number; half: "wire" | "measure" }) {
   const exp = EXPERIMENT_BY_ID[id];
   const circuits = useMemo(() => circuitsOf(exp), [exp]);
   const next = circuits[circuits.findIndex((c) => c.id === circuit.id) + 1];
@@ -193,17 +72,15 @@ const Page = memo(function Page({ id, stage, circuit, picked, cur, report }: { i
     case "prepare":
       return <Prepare exp={exp} circuits={circuits} circuit={picked ? circuit : null} open={(c) => openCircuit(id, c)} />;
     case "do":
-      return <Do key={circuit.id} exp={exp} circuit={circuit} cur={cur} next={follow} />;
-    case "analyze":
-      return <Analyze key={circuit.id} exp={exp} circuit={circuit} next={follow} />;
+      return <Do key={circuit.id} exp={exp} circuit={circuit} cur={cur} half={half} next={follow} />;
     default:
-      return <Finish exp={exp} open={report} go={go} csv={() => dataCsv(id)} />;
+      return <Analyze key={circuit.id} exp={exp} circuit={circuit} next={follow} go={go} csv={() => dataCsv(id)} />;
   }
 });
 
-/** where the student is, in one line, with the way back and on; in the tables' stage it goes step by step */
+/** which circuit is open: a pill that opens the list of them, and the way to its neighbours; at the bench it goes step by step */
 function Where({ id, circuits, at, cur, stage, x }: { id: string; circuits: Circuit[]; at: number; cur: number; stage: Stage; x: Ctx }) {
-  const { lang, w, ar } = useW();
+  const { lang, w } = useW();
   const exp = EXPERIMENT_BY_ID[id];
   const circuit = circuits[at],
     pos = circuit.idx.indexOf(cur),
@@ -216,37 +93,54 @@ function Where({ id, circuits, at, cur, stage, x }: { id: string; circuits: Circ
     </option>
   );
   return (
-    <div className="mb-3">
-      <select className="w-full !text-[.8125rem] font-medium" aria-label={w("circuit")} value={circuit.id} data-circuit onChange={(e) => openCircuit(id, circuits.find((c) => c.id === e.target.value)!)}>
-        {grouped(circuits).map((g) =>
-          g.group ? (
-            <optgroup key={g.group} label={GROUPS[g.group][lang]}>
-              {g.list.map(option)}
-            </optgroup>
-          ) : (
-            g.list.map(option)
-          ),
-        )}
-      </select>
-      <div className="mt-1 flex items-center gap-1.5">
-        <button className="btn icon-btn" data-back aria-label={w(steps && pos > 0 ? "prevStep" : "prevCircuit")} disabled={!back} onClick={back}>
-          <Icon name={ar ? "next" : "prev"} size={16} />
-        </button>
-        <span className="min-w-0 flex-1 text-center text-[.78125rem] font-medium" data-where>
+    <div className="flex items-center gap-1.5">
+      <span className="where">
+        <span className="min-w-0 truncate" data-where>
+          {w("expNo", { n: exp.no })}
+          {lang === "ar" ? "، " : ", "}
           {w("circuitOf", { n: at + 1, m: circuits.length })}
-          {steps && ` · ${w("stepOf", { n: pos + 1, m: circuit.idx.length })}`}
+          {steps && circuit.idx.length > 1 && ` · ${w("stepOf", { n: pos + 1, m: circuit.idx.length })}`}
         </span>
-        <button className="btn icon-btn" data-on-next aria-label={w(steps && pos < circuit.idx.length - 1 ? "nextStep" : "nextCircuit")} disabled={!on} onClick={on}>
-          <Icon name={ar ? "prev" : "next"} size={16} />
-        </button>
-      </div>
+        <Icon name="down" size={16} className="shrink-0" />
+        <select aria-label={w("circuit")} value={circuit.id} data-circuit onChange={(e) => openCircuit(id, circuits.find((c) => c.id === e.target.value)!)}>
+          {grouped(circuits).map((g) =>
+            g.group ? (
+              <optgroup key={g.group} label={GROUPS[g.group][lang]}>
+                {g.list.map(option)}
+              </optgroup>
+            ) : (
+              g.list.map(option)
+            ),
+          )}
+        </select>
+      </span>
+      <button className="btn btn-ghost icon-btn shrink-0" data-back aria-label={w(steps && pos > 0 ? "prevStep" : "prevCircuit")} disabled={!back} onClick={back}>
+        <Back size={18} />
+      </button>
+      <button className="btn btn-ghost icon-btn shrink-0" data-on-next aria-label={w(steps && pos < circuit.idx.length - 1 ? "nextStep" : "nextCircuit")} disabled={!on} onClick={on}>
+        <On size={18} />
+      </button>
     </div>
   );
 }
 
+/** the stages as the student sees them: at the bench one first connects, then measures */
+const TABS = ["prepare", "do", "measure", "analyze"] as const;
+
+/** a value that reaches the page only once the frame before it is on the screen: a pressed tab answers at once */
+function useAfterPaint<T>(v: T): T {
+  const [seen, set] = useState(v);
+  useEffect(() => {
+    let h: ReturnType<typeof setTimeout> | undefined;
+    const f = requestAnimationFrame(() => (h = setTimeout(() => startTransition(() => set(v)))));
+    return () => (cancelAnimationFrame(f), clearTimeout(h));
+  }, [v]);
+  return seen;
+}
+
 function Workspace({ id }: { id: string }) {
   const { lang } = useT();
-  const { w, ar } = useW();
+  const { w } = useW();
   const { phone, landscape } = usePhone();
   const exp = EXPERIMENT_BY_ID[id];
   const circuits = useMemo(() => circuitsOf(exp), [exp]);
@@ -257,12 +151,11 @@ function Workspace({ id }: { id: string }) {
   const sheet = useUi((s) => s.sheet);
   const low = sheet === "half";
   const guide = useUi((s) => s.guide);
-  const [report, setReport] = useState(false);
   const stage = work.stage;
   const at = Math.max(0, circuits.findIndex((c) => c.id === work.circuit));
   const circuit = circuits[at];
   const picked = circuits.some((c) => c.id === work.circuit);
-  const own = stage === "do" || stage === "analyze" || (stage === "prepare" && picked);
+  const own = stage !== "prepare" || picked;
   const cur = circuit.idx.includes(step) ? step : circuit.idx[0];
 
   // keep the bench's step inside the open circuit (the wiring guide follows it)
@@ -270,77 +163,105 @@ function Workspace({ id }: { id: string }) {
     if (own && circuit.idx.length && !circuit.idx.includes(step)) st().setStep(circuit.idx[0]);
   }, [own, circuit, step]);
 
-  // Back, or a link, leads away from it
-  useEffect(() => {
-    if (stage !== "report") setReport(false);
-  }, [stage]);
-  const showReport = useCallback(() => void (theoryToo() && setReport(true)), []);
   // the pressed stage is marked at once; its page follows, however much there is to calculate
-  const page = useDeferredValue(stage);
-  // on a phone the bench must stay in view: while something is to be wired the page is one strip, then the lower half
+  const page = useAfterPaint(stage);
+  // on a phone the bench must stay in view: at the bench the page is one strip, a connection or a reading at a time
+  // unless the student asked for one of the two halves: then that one opens, with its tables
+  const asked = useRef<"wire" | "measure" | null>(null);
+  const was = useRef(false);
   useEffect(() => {
     const e = stage === "do" ? effectiveStep(exp, cur) : null;
-    useUi.setState({ sheet: !e ? "full" : checkStep(e.module ?? exp.module, e).ok ? "half" : "strip" });
+    const wired = !!e && checkStep(e.module ?? exp.module, e).ok;
+    const half = e ? asked.current : null;
+    asked.current = null;
+    was.current = wired;
+    const page = half === "measure" || (half === "wire" && wired);
+    useUi.setState({ sheet: !e ? "full" : page ? (window.innerWidth > window.innerHeight ? "full" : "half") : "strip", half });
+    useFollow.setState({ left: wired ? 0 : null });
   }, [stage, exp, cur]);
+  const wired = useFollow((s) => s.left === 0);
+  // what the student chose holds until the last connection is in, or one is taken away
+  useEffect(() => {
+    if (was.current === wired) return;
+    was.current = wired;
+    useUi.setState({ half: null });
+  }, [wired]);
+  const half = useUi((s) => s.half) ?? (wired ? "measure" : "wire");
   /** a stage is ticked when nothing of it is left */
   const left = useMemo(() => openItems(exp, x), [exp, x]);
-  const complete: Partial<Record<Stage, boolean>> = {
-    do: !left.some((o) => o.stage === "do"),
+  const measured = !left.some((o) => o.stage === "do");
+  const complete: Partial<Record<(typeof TABS)[number], boolean>> = {
+    do: measured || (stage === "do" && wired),
+    measure: measured,
     analyze: !left.some((o) => o.stage === "analyze"),
-    report: !!work.finishedAt && !left.length,
   };
-  const bar = (
-    <nav aria-label={w("stages")} className="flex shrink-0 border-b border-[var(--color-edge)] px-1">
-      {STAGES.map((s) => (
-        <button key={s} className="stage" data-stage={s} aria-current={s === stage ? "step" : undefined} aria-label={complete[s] ? `${w(`s_${s}` as WKey)}, ${w("stageDone")}` : undefined} onClick={() => goStage(id, s)}>
-          {complete[s] && <Icon name="check" size={12} className="absolute top-0.5" style={{ color: "var(--color-ok)" }} />}
+  const open = (s: (typeof TABS)[number]) => {
+    if (stage !== "do" && (s === "do" || s === "measure")) asked.current = s === "do" ? "wire" : "measure";
+    goStage(id, s === "measure" ? "do" : s);
+    if (s !== "do" && s !== "measure") return;
+    useUi.setState({ half: s === "do" ? "wire" : "measure" });
+    // on a phone connecting belongs to the strip, the tables to the page
+    if (phone && stage === "do") useUi.setState({ sheet: s === "do" && !wired ? "strip" : landscape ? "full" : "half" });
+  };
+  const now = stage === "do" ? (half === "wire" ? "do" : "measure") : stage;
+  const tabs = (
+    <nav aria-label={w("stages")} className={`pills ${phone ? "mx-4 mb-2 bg-[var(--color-wash)] !p-1" : "glass pointer-events-auto"}`} data-stages>
+      {TABS.map((s) => (
+        <button key={s} data-stage={s} aria-current={s === now ? "step" : undefined} aria-label={complete[s] ? `${w(`s_${s}` as WKey)}, ${w("stageDone")}` : undefined} className={phone ? "flex-1 !px-1 !text-[min(.9375rem,4vw)]" : ""} onClick={() => open(s)}>
           {w(`s_${s}` as WKey)}
+          {complete[s] && <Icon name="check" size={14} className="shrink-0 opacity-80" />}
         </button>
       ))}
     </nav>
   );
   const upright = phone && !landscape;
   // with the guide's card open its remark takes the place of the strip
-  if (phone && sheet === "strip" && stage === "do" && !report) return guide ? null : <Strip id={id} step={cur} />;
+  if (phone && sheet === "strip" && stage === "do") return guide ? null : <Strip id={id} step={cur} />;
   /** one size up or down; on its side a phone has room for the strip or the whole page only */
   const sizes = stage === "do" ? (["strip", "half", "full"] as const) : (["half", "full"] as const);
+  const set = (to: (typeof sizes)[number]) => useUi.setState({ sheet: to });
   const size = (to: (typeof sizes)[number], icon: "up" | "down") => (
-    <button key={to} className="btn btn-ghost icon-btn !rounded-full" data-size={to} aria-label={w(icon === "up" ? "expand" : "shrink")} onClick={() => useUi.setState({ sheet: to })}>
-      <Icon name={icon} />
+    <button key={to} className="btn btn-ghost icon-btn" data-size={to} aria-label={w(icon === "up" ? "expand" : "shrink")} onClick={() => set(to)}>
+      <Icon name={icon} size={20} />
     </button>
   );
-  const nth = sizes.indexOf(sheet as "half");
+  const nth = sizes.indexOf(sheet as "half"),
+    down = sizes[nth - 1],
+    up = sizes[nth + 1];
   return (
     <>
+      {!phone && <div className="stages-top">{tabs}</div>}
       <Panel
-        title={`${exp.no} · ${exp.title[lang]}`}
+        title={own ? circuit.title[lang] : exp.title[lang]}
         onClose={() => st().setPanel("none")}
-        scrollKey={`${id}/${page}/${own ? circuit.id : ""}/${stage === "do" ? cur : ""}`}
-        bar={bar}
+        scrollKey={`${id}/${page}/${own ? circuit.id : ""}/${stage === "do" ? cur : ""}/${half}`}
+        bar={
+          <>
+            <div className="px-5 pb-2">{own ? <Where id={id} circuits={circuits} at={at} cur={cur} stage={stage} x={x} /> : <p className="text-[.875rem] text-[var(--color-mute)]">{w("expNo", { n: exp.no })}</p>}</div>
+            {phone && tabs}
+          </>
+        }
+        open
         low={upright && low}
         slim={stage === "do"}
-        lead={
-          <button className="btn -ms-2 shrink-0 !gap-1 !px-2 !text-[.75rem]" data-all onClick={() => useUi.setState({ expList: true })}>
-            <Icon name={ar ? "next" : "prev"} size={15} /> {w("back")}
-          </button>
-        }
+        grip={{ up: up && (() => set(up)), down: down && (() => set(down)) }}
         actions={
-          upright ? (
-            <>
-              {sizes[nth - 1] && size(sizes[nth - 1], "down")}
-              {sizes[nth + 1] && size(sizes[nth + 1], "up")}
-            </>
-          ) : (
-            phone && stage === "do" && size("strip", "down")
-          )
+          <>
+            {!phone && (
+              <button className="btn btn-ghost icon-btn" data-all aria-label={w("d_list")} title={w("d_list")} onClick={() => useUi.setState({ expList: true })}>
+                <Icon name="list" size={20} />
+              </button>
+            )}
+            {upright && down && size(down, "down")}
+            {upright && up && size(up, "up")}
+            {!upright && phone && stage === "do" && size("strip", "down")}
+          </>
         }
       >
-        {own && <Where id={id} circuits={circuits} at={at} cur={cur} stage={stage} x={x} />}
-        <div data-page={page}>
-          <Page id={id} stage={page} circuit={circuit} picked={picked} cur={cur} report={showReport} />
+        <div data-page={page} className="page-in" key={page}>
+          <Page id={id} stage={page} circuit={circuit} picked={picked} cur={cur} half={half} />
         </div>
       </Panel>
-      {report && stage === "report" && <ReportView id={id} close={() => setReport(false)} csv={() => dataCsv(id)} />}
     </>
   );
 }

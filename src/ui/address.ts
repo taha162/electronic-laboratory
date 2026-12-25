@@ -1,7 +1,7 @@
 "use client";
 /**
  * Every place in the lab has an address after the #, so that Back returns to the place before and a copied link
- * opens the same step: #/experiments, #/ex1/fwd/2 (second step of a circuit), #/ex1/fwd/analyze, #/ex1/report, #/help.
+ * opens the same step: #/home, #/experiments, #/ex1/fwd/2 (second step of a circuit), #/ex1/fwd/analyze, #/help.
  * The links of the backend (#join=…, #bench=…) are read by the pages they belong to and never written here.
  */
 import { CLOUD } from "@/cloud/config";
@@ -11,7 +11,7 @@ import { useBench, type PanelId } from "@/store/bench";
 import { useTour } from "./tourStore";
 import { useUi } from "./uiState";
 
-const PAGES: Partial<Record<PanelId, string>> = { saves: "saved", help: "help", hunt: "fault-hunt", micro: "microscope", design: "design", dmm: "instruments", scope: "oscilloscope", account: "account", task: "assignment", share: "shared" };
+const PAGES: Partial<Record<PanelId, string>> = { home: "home", saves: "saved", help: "help", hunt: "fault-hunt", micro: "microscope", design: "design", dmm: "instruments", scope: "oscilloscope", account: "account", task: "assignment", share: "shared" };
 const st = useBench.getState;
 
 /** an experiment with the bench that belongs to it; a new one starts on its own board */
@@ -30,7 +30,6 @@ export function here(): string {
   const e = s.experimentId ? EXPERIMENT_BY_ID[s.experimentId] : undefined;
   if (!e || useUi.getState().expList) return "#/experiments";
   const { stage = "prepare", circuit } = s.work[e.id] ?? {};
-  if (stage === "report") return `#/${e.id}/report`;
   const all = circuitsOf(e),
     c = all.find((x) => x.id === circuit);
   if (stage === "prepare") return c ? `#/${e.id}/${c.id}/prepare` : `#/${e.id}`;
@@ -55,10 +54,12 @@ export function openAddress(hash: string): boolean {
   if (first === "experiments") return (useUi.setState({ expList: true }), show("experiment"));
   const e = Object.hasOwn(EXPERIMENT_BY_ID, first) ? EXPERIMENT_BY_ID[first] : undefined;
   const c = e && circuitsOf(e).find((x) => x.id === second);
-  const stage = second === "report" || !second ? (second ? "report" : "prepare") : third === "prepare" || third === "analyze" ? third : "do";
-  if (!e || (second && second !== "report" && !c)) return false;
+  // links to the report the lab once had lead to the page that took its place
+  const was = second === "report";
+  const stage = was ? "analyze" : !second || third === "prepare" ? "prepare" : third === "analyze" ? third : "do";
+  if (!e || (second && !was && !c)) return false;
   enterExperiment(e.id);
-  st().setWork(e.id, (w) => ({ stage, circuit: c?.id ?? (stage === "report" ? w.circuit : null) }));
+  st().setWork(e.id, (w) => ({ stage, circuit: c?.id ?? (was ? w.circuit : null) }));
   if (c) st().setStep(c.idx[Math.min(Math.max(1, parseInt(third) || 1), c.idx.length) - 1] ?? st().step);
   useUi.setState({ expList: false });
   return show("experiment");

@@ -15,6 +15,37 @@ const P: Record<string, ReactNode> = {
       <circle cx="14" cy="17" r="0.7" fill="currentColor" stroke="none" />
     </>
   ),
+  // the four places at the foot of a phone
+  list: (
+    <>
+      <rect x="4" y="4" width="6.8" height="6.8" rx="2" />
+      <rect x="13.2" y="4" width="6.8" height="6.8" rx="2" />
+      <rect x="4" y="13.2" width="6.8" height="6.8" rx="2" />
+      <rect x="13.2" y="13.2" width="6.8" height="6.8" rx="2" />
+    </>
+  ),
+  home: <path d="M4 11.2l8-7 8 7V19a1.6 1.6 0 0 1-1.6 1.6H5.6A1.6 1.6 0 0 1 4 19zM9.6 20.4v-5.6h4.8v5.6" />,
+  bench: (
+    <>
+      <rect x="3" y="4.5" width="18" height="12.5" rx="3" />
+      <path d="M6.3 11h2.4l1.7-3 2.6 5.6 1.7-2.6h3M8 17v2.6M16 17v2.6" />
+    </>
+  ),
+  // a patch cord between two plugs
+  cord: (
+    <>
+      <path d="M6.5 17.5c6.5 1 3-9.6 11-11" />
+      <circle cx="5.4" cy="17.4" r="1.9" fill="currentColor" stroke="none" />
+      <circle cx="18.6" cy="6.4" r="1.9" fill="currentColor" stroke="none" />
+    </>
+  ),
+  // a board with its sockets
+  board: (
+    <>
+      <rect x="3.5" y="5" width="17" height="14" rx="2.6" />
+      {[8, 12, 16].flatMap((x) => [10, 14].map((y) => <circle key={`${x}${y}`} cx={x} cy={y} r="1.05" fill="currentColor" stroke="none" />))}
+    </>
+  ),
   // saved work: drawer with an arrow into it
   saves: (
     <>

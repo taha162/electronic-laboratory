@@ -1,0 +1,241 @@
+/*
+ * The mark's one movement: the rod goes in, the jar lights, the spark flares. 1.5 s, once.
+ * Only transforms and opacity move, so it costs nothing while a circuit is being simulated.
+ */
+.mark {
+  --lift: -15px;
+}
+.jar {
+  --lift: -13%;
+  position: relative;
+  display: inline-block;
+  aspect-ratio: 480 / 697;
+}
+.jar > img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.jar > .m-halo {
+  position: absolute;
+  inset: -4% -42% -14%;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgb(255 214 102 / 0.95), rgb(255 160 46 / 0.42) 46%, transparent);
+}
+.jar > b {
+  position: absolute;
+  left: 50%;
+  top: 62%;
+  width: 3.4%;
+  height: 11%;
+  margin: -5.5% -1.7%;
+  border-radius: 99px;
+  background: #ffb52e;
+  opacity: 0;
+  transform: rotate(calc(var(--a) + 90deg)) translateY(-420%);
+}
+.jar > .m-hot {
+  filter: brightness(1.45);
+}
+.m-halo,
+.m-warm,
+.m-hot {
+  opacity: 0;
+}
+.m-jar {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+}
+.jar .m-jar,
+.jar .m-warm {
+  transform-origin: 50% 98%;
+}
+
+/* once */
+[data-play] .m-rod {
+  animation: rod-in 0.72s 0.15s both;
+}
+[data-play] .m-jar {
+  animation: jar-take 0.42s 0.8s both;
+}
+[data-play] .m-halo,
+[data-play] .m-warm {
+  animation: jar-lit 1.5s 0.82s both;
+}
+[data-play] .m-hot {
+  animation: spark-lit 1.5s 0.82s both;
+}
+[data-play] b {
+  animation: ray 0.55s 0.86s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+/* held part of the way in by the loading, lit when it is home */
+[data-charge] .m-rod {
+  transform: translateY(calc((1 - var(--in)) * var(--lift)));
+  transition: transform 0.25s cubic-bezier(0.2, 0, 0, 1);
+}
+[data-charge="full"] .m-jar {
+  animation: jar-take 0.42s both;
+}
+[data-charge="full"] .m-warm {
+  animation: jar-on 0.5s both;
+}
+[data-charge="full"] .m-halo {
+  animation:
+    jar-on 0.5s both,
+    jar-breathe 3.2s 0.5s ease-in-out infinite;
+}
+[data-charge="full"] .m-hot {
+  animation: jar-on 0.5s both;
+}
+[data-charge="full"] b {
+  animation: ray 0.55s 0.05s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+@keyframes rod-in {
+  0% {
+    transform: none;
+    animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+  }
+  46%,
+  56% {
+    transform: translateY(var(--lift));
+    animation-timing-function: cubic-bezier(0.5, 0, 0.9, 0.6);
+  }
+  90% {
+    transform: translateY(1.5px);
+  }
+  100% {
+    transform: none;
+  }
+}
+@keyframes jar-take {
+  0%,
+  100% {
+    transform: none;
+  }
+  28% {
+    transform: scale(1.045, 0.955);
+  }
+  62% {
+    transform: scale(0.985, 1.015);
+  }
+}
+@keyframes jar-lit {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  8% {
+    opacity: 1;
+  }
+  14% {
+    opacity: 0.45;
+  }
+  22%,
+  55% {
+    opacity: 1;
+  }
+}
+@keyframes spark-lit {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  8%,
+  60% {
+    opacity: 1;
+  }
+}
+@keyframes jar-on {
+  0% {
+    opacity: 0;
+  }
+  20% {
+    opacity: 1;
+  }
+  38% {
+    opacity: 0.4;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+@keyframes jar-breathe {
+  50% {
+    opacity: 0.72;
+  }
+}
+@keyframes ray {
+  0% {
+    opacity: 0;
+    transform: rotate(calc(var(--a) + 90deg)) translateY(-330%) scaleY(0.3);
+  }
+  35% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: rotate(calc(var(--a) + 90deg)) translateY(-520%) scaleY(0.7);
+  }
+}
+/* a pointer that rests on the mark, or a press, runs it again */
+@media (hover: hover) {
+  .mark-again:hover .m-rod {
+    animation: rod-in 0.72s both;
+  }
+  .mark-again:hover .m-jar {
+    animation: jar-take 0.42s 0.65s both;
+  }
+  .mark-again:hover :is(.m-halo, .m-warm) {
+    animation: jar-lit 1.5s 0.67s both;
+  }
+  .mark-again:hover .m-hot {
+    animation: spark-lit 1.5s 0.67s both;
+  }
+}
+
+/* the seal: comes down, presses, then the rod goes in */
+.seal {
+  display: inline-block;
+}
+.seal[data-stamp] {
+  animation: seal-down 0.52s both;
+}
+.seal[data-stamp] .m-rod {
+  animation: rod-in 0.72s 0.5s both;
+}
+.seal[data-stamp] .m-jar {
+  animation: jar-take 0.42s 1.15s both;
+}
+.seal[data-stamp] :is(.m-halo, .m-warm) {
+  animation: jar-lit 1.5s 1.17s both;
+}
+.seal[data-stamp] .m-hot {
+  animation: spark-lit 1.5s 1.17s both;
+}
+@keyframes seal-down {
+  0% {
+    opacity: 0;
+    transform: scale(1.7) rotate(9deg);
+    animation-timing-function: cubic-bezier(0.5, 0, 0.9, 0.5);
+  }
+  62% {
+    opacity: 1;
+    transform: scale(0.95) rotate(0deg);
+    animation-timing-function: cubic-bezier(0.2, 0, 0, 1);
+  }
+  100% {
+    transform: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-play] *,
+  .seal,
+  .seal * {
+    animation: none !important;
+  }
+  [data-charge="full"] :is(.m-halo, .m-warm, .m-hot) {
+    animation: none !important;
+    opacity: 1;
+  }
+}

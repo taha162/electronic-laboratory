@@ -1,6 +1,6 @@
 # مختبر الدوائر الإلكترونية الافتراضي · Virtual Electronic Circuits Laboratory
 
-An interactive, photo-referenced 2D replica of the **University of Mosul – College of Engineering electronic circuits laboratory** bench: the KL-21001 Linear Circuit Lab trainer with its KL-23001/23002/23003/23004 experiment modules, the FNIRSI-1013D tablet oscilloscope and two Pro'sKit MT-1232 multimeters, seen from the front as one flat, zoomable drawing. The bench holds only what an experiment uses: the trainer with its module, the oscilloscope, the multimeters and the cords and probes.
+An interactive, photo-referenced 2D replica of an **electronic circuits laboratory** bench: the KL-21001 Linear Circuit Lab trainer with its KL-23001/23002/23003/23004 experiment modules, the FNIRSI-1013D tablet oscilloscope and two Pro'sKit MT-1232 multimeters, seen from the front as one flat, zoomable drawing. The bench holds only what an experiment uses: the trainer with its module, the oscilloscope, the multimeters and the cords and probes.
 
 The three instruments are modelled from the lab's own photographs:
 
@@ -34,8 +34,8 @@ Accounts and courses need a backend, which is optional: [docs/BACKEND.md](docs/B
 ## The 2D bench
 
 * Every printed face — the KL-21001 panel, the module boards, the meter scales, the instrument fronts — is drawn once with the canvas API and replayed into **SVG** (`src/draw/svgctx.ts`), so the print stays sharp at any zoom and costs no GPU. There is no 3D engine to download: the page loads in about a second.
-* Drag to move around (a flick keeps it gliding), pinch or wheel to zoom, **double-tap** the bench to zoom to that spot (again to zoom out), or double-tap and drag down / up to zoom with one finger. On a trackpad two fingers move the bench and a pinch zooms. A pinch works anywhere, even when a finger lands on a knob. The view chips (Whole bench, Meters, Board, Generator, Supplies, VR1–VR4, Scope, Multimeters) frame a part of the bench in portrait or landscape; the page itself never zooms.
-* On phones, wiring an experiment shows a strip with the connection of the moment: the bench goes to its socket, and Expand opens the whole page. The interface shrinks to one bar at the top (rarely used buttons under ⋯), a line of live readings, and the view chips with the bench controls at the bottom.
+* Drag to move around (a flick keeps it gliding), pinch or wheel to zoom, **double-tap** the bench to zoom to that spot (again to zoom out), or double-tap and drag down / up to zoom with one finger. On a trackpad two fingers move the bench and a pinch zooms. A pinch works anywhere, even when a finger lands on a knob. *Instruments* among the tools frames a part of the bench (meters, board, generator, supplies, VR1–VR4, oscilloscope, multimeters) in portrait or landscape; the page itself never zooms. On a wide screen a small map shows where one is while the bench is close.
+* On phones, wiring an experiment shows a strip with the connection of the moment: the bench goes to its socket, and Expand opens the whole page. The interface shrinks to the name at the top (the rest under ⋯), a line of live readings, six round tools, and the four places (Home, Experiments, Bench, My work) in one floating bar at the foot.
 
 ## Variable resistors
 
@@ -43,13 +43,13 @@ The KL-23001, KL-23002 and KL-23003 boards are laid out from photographs of the 
 
 ## What you can do
 
-* **Move around the bench** – drag to pan (flick to glide), wheel / pinch to zoom, double-tap a spot to zoom to it, double-tap and drag for one-finger zoom. *Whole bench* and *Instruments* on the bottom bar lead back to all of it or to one instrument.
+* **Move around the bench** – drag to pan (flick to glide), wheel / pinch to zoom, double-tap a spot to zoom to it, double-tap and drag for one-finger zoom. *Whole* and *Instruments* among the tools lead back to all of it or to one instrument.
 * **Wire circuits** – drag from a socket to another (the cord follows your finger, snaps into the nearest socket and the bench scrolls when you reach the edge), or tap a socket, then another socket. Sockets are magnetic: a tap near one, or on a plug already in it, lands in it, so several cords stack on one socket (e.g. three on a GND) like stackable banana plugs. When a finger lands between two sockets, a short list asks which one is meant. Neighbouring sockets on a module get a short-circuit clip, everything else a banana-plug patch cord in the selected colour. Tap a cord to select it; its red ✕ (or Delete) removes it.
 * **Use the instruments** – tap a scope probe, ground clip or multimeter pen to pick it up, then tap a socket to clip it on (a scope's ground clip hangs from its probe). Turn knobs by dragging up/down or with the wheel, or tap one for a large control with the exact value. Each multimeter has its own function dial. Power switch on the right side of the KL-21001. Tap a reading to open *Instruments*: what each meter is connected to and why it reads what it reads, the state of every source, the heat of every part.
 * **Teaching and Real Lab modes** – Teaching uses printed values and explains the readings. Real Lab adds tolerances, meter errors and the oscilloscope's limits, so you see why a measurement differs from theory. Wiring and recorded results stay when you switch; each result keeps the mode it was taken in. The full table is in [docs/SIMULATOR.md](docs/SIMULATOR.md).
 * **FNIRSI oscilloscope** – the screen is a touch screen: RUN/STOP, AUTO SET, T/V cursors, MEASURE, SAVE PIC (PNG), SAVE WAVE (CSV); CTRL (or clicking the screen) opens the full control panel (V/div, coupling AC/DC/GND, position, time/div, trigger source/edge/level/mode auto-normal-single). Measurements: Vpp, Vmax, Vmin, Vavg, Vrms, frequency, period.
-* **Experiments** – Exp. 1–7 of the 2026-2027 manual (diode test & characteristics, clippers & clampers, rectifiers, BJT characteristics, CE amplifiers, CB / switch / cascade, FET characteristics; 54 steps) plus 4 steps of RC / RL integrator and differentiator circuits on block d of the KL-23002. Four stages lead from the goal to the report: **prepare** (goal and prediction), **do** (a checklist that ticks itself as you wire, and the tables; a reading that belongs in exactly one empty cell is saved with one button), **analyze** (theory beside measurement, calculations, plots, your explanation), **report**. Every experiment keeps its own bench, and free work has one too.
-* **Report** – a formal laboratory report in Arabic or English with the wiring, settings, tables, comparisons, plots and your own words. It prints or saves as PDF; data export as CSV. What is not done is marked as not done.
+* **Experiments** – Exp. 1–7 of the 2026-2027 manual (diode test & characteristics, clippers & clampers, rectifiers, BJT characteristics, CE amplifiers, CB / switch / cascade, FET characteristics; 54 steps) plus 4 steps of RC / RL integrator and differentiator circuits on block d of the KL-23002. Four tabs lead through each circuit: **Predict** (goal and prediction), **Wire** (one connection at a time beside a list that ticks itself; the bench comes close to it), **Measure** (the instruments' readings large, where the current goes, and the tables; a reading that belongs in exactly one empty cell is saved with one button; it opens by itself when the last cord is in), **Analyze** (theory beside measurement, calculations, plots, your explanation). Every experiment keeps its own bench, and free work has one too.
+* **Finish** – *Analyze* shows what is still open and hands out the data as CSV. A finished circuit or experiment ends with its own page and a seal that carries the date on which it was stamped.
 * **Custom circuits** – insert the universal breadboard module and place resistors, capacitors, inductors, diodes, Zeners, LEDs and transistors from the parts tray.
 * **Save** – the bench, settings, results, predictions, waveforms and writing persist in the browser. Named saves say what they restore and can be exported and imported; files of older versions are migrated.
 * **Real consequences** – an overloaded supply goes into constant current and its voltage collapses; an ammeter across a supply blows its 400 mA fuse; a part heats up with the power calculated for it, cools when the power goes, and far above its rating burns out (open circuit, scorch mark) until you press *Replace*. Thermal time runs 5 times faster in Teaching mode, and the screen says so. When the simulator has no valid solution it says so and every instrument goes blank.
@@ -62,14 +62,14 @@ The KL-23001, KL-23002 and KL-23003 boards are laid out from photographs of the 
 * **Fault Hunt** (under *Experiments*, as is the design page) – 11 benches with one hidden fault each: 8 in the circuit, 3 in the way it is measured. Measure freely, record evidence, name the cause, repair it. The marks count the whole way, not only the answer. Your own bench waits aside.
 * **Help with this step** – one button: a hint, what you should see, why the instrument shows this, and *Wire it for me*, which lays a whole step, asks before it touches your own cords, and marks the ones it laid with dashes. Ctrl+Z / Ctrl+Y undo / redo the wiring.
 * **Guide me** (hint, or under *Help* at any time) – looks at the circuit that is really wired, says what is wrong, missing or worth reading, and shows more each time you ask: a thought, the place, then the way of the cord.
-* **Tour** – about two minutes on a practice circuit, offered in the list of experiments on the first visit and always there under Help.
+* **Tour** – about two minutes on a practice circuit, offered on the first page and in the list of experiments on the first visit and always there under Help.
 * **Without a connection** – after the first visit the lab is stored on the device and opens offline, with your work. Nothing is uploaded by itself; to move work to another device, export it as a file or keep it in an account. Help shows the state and offers to install the app.
 * **Account and courses** (if the lab has a backend) – never needed for the bench. Sign up with the code from an e-mail, join a course with your instructor's code, keep chosen experiments in the account and open them on another device, download your data or have the account deleted. Instructors create courses, see who has joined and in which group; administrators name instructors, and every change is logged.
 * **Assignments** (if the lab has a backend) – an instructor writes one from the circuit on the bench, from an experiment of the manual or from nothing: aims, instructions, a prepared circuit, what may be changed, which aids are allowed, tasks with points, a deadline and a number of attempts. The student works on it at the bench, also without a connection, and hands it in. Values, readings and wiring are calculated again on the server and marked by rules; explanations are always judged by the instructor, who can change any mark, with a record of it. The overview shows who handed in, what is late, results by task, and who may need help, each with the rule it follows.
 * **Shared bench** (if the lab has a backend) – up to six people work on one circuit, each on their own device. Send an invitation link, give each person the right to edit or only to watch, see who is there and what they changed, comment on a part, and read the history. Changes to different things are merged; when two people change the same thing, both values are shown and one chooses. Without a connection the work goes on and is sent later. A designed circuit brings its goal along, so everybody checks against the same one. An assignment may be worked on by a group at such a bench: the circuit is common, readings, answers and marks are each student's own.
 * **Every place has an address** – Back returns to the page before, and a copied link (`#/ex1/fwd/2`) opens the same step.
 * **Text size** – 100 to 150 % for panels and bars, under *More*; the device remembers it.
-* **Light or dark** – or as the device, under *More*. The equipment keeps its real colours, the report stays white.
+* **Light or dark** – or as the device, under *More*. The equipment keeps its real colours.
 * **Keyboard** – Tab to the bench, arrows from socket to socket, Enter to plug in or turn, Delete to remove a cord, + − 0 to zoom, Esc to leave.
 
 ## Architecture
@@ -104,7 +104,7 @@ src/lab/
   theory.ts, evaluate.ts   formula, tolerance and verdict for every cell; derived quantities; progress
   hunts.ts, hunt.ts, huntStore.ts   the challenges, how they are judged, the one in progress
   guide.ts, adviseScope.ts, guideStore.ts   the next useful remark about the bench
-  charts.ts, report.ts     plot data and the report as data; CSV
+  charts.ts, report.ts     plot data; an experiment with everything recorded for it, for Analyze and the CSV
   results.ts, work.ts      units and origin of a value; predictions, wirings, waveforms, answers
 src/design/         designs a circuit from a specification, without any interface:
   understand.ts     a sentence → the form (rules, no model); it fills in fields and nothing else
@@ -132,8 +132,9 @@ src/draw/           printed faces as canvas-API drawings (panel, boards, meter s
 src/bench2d/        the 2D bench: layout in mm, pan / pinch / double-tap viewport, trainer
                     sockets / knobs / meters, module board, scope, two multimeters, cords, guide, overlay of voltages and currents
 scripts/offline.mjs, sw.template.js   write public/sw.js after each build: the list of files kept on the device
+public/art/         the pictures of the pages: the robot, the jar of the mark, one part per experiment, the room
 src/audio/          Web Audio foley, ambience and the simulated loudspeaker
-src/ui/             floating UI (Arabic RTL / English); lab/ holds the stages, charts and report,
+src/ui/             floating UI (Arabic RTL / English); lab/ holds the stages and charts,
                     micro/ the Physics Microscope, design/ the design page
 ```
 

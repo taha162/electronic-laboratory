@@ -241,7 +241,7 @@ async function look(kind: string, lang: string) {
   const at = async (name: string) => {
     for (const theme of ["light", "dark"]) {
       await d.page.evaluate((t: string) => ((document.documentElement.dataset.theme = t), new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))), theme);
-      const x = await d.page.evaluate(audit);
+      const { found: x } = await d.page.evaluate(audit);
       n++;
       // what people typed: names, titles, addresses, codes
       const typed = `nobody example Electronics Student Admin Person Boss Prof Ali Sara Route ${p.email} ${m.email} ${code} ${code.slice(0, 4)}-${code.slice(4)}`;

@@ -14,6 +14,7 @@ import { Module2D } from "./Module2D";
 import { Dmm2D, Scope2D, ScopeScreen } from "./Instruments2D";
 import { Cords2D } from "./Cords2D";
 import { Keys2D } from "./Keys2D";
+import { MiniMap } from "./MiniMap";
 import { Live2D } from "./Live2D";
 import { part } from "@/ui/part";
 
@@ -67,11 +68,11 @@ function Surroundings() {
     const sizes = new ResizeObserver(later);
     const watch = () => {
       sizes.disconnect();
-      main.querySelectorAll("aside[data-side], [data-strip], [data-readings]").forEach((e) => sizes.observe(e));
+      main.querySelectorAll("aside[data-side], [data-strip], [data-readings], [data-dock]").forEach((e) => sizes.observe(e));
       later();
     };
     const seen = new MutationObserver(watch);
-    seen.observe(main, { childList: true });
+    seen.observe(main.querySelector(":scope > .contents") ?? main, { childList: true });
     // the bars say how high they stand in the root's style (--top-h, --dock-h, --read-h)
     const bars = new MutationObserver(later);
     bars.observe(document.documentElement, { attributes: true, attributeFilter: ["style", "dir"] });
@@ -160,7 +161,7 @@ export default function Bench2D() {
   const home = useMemo(() => viewRect("seat", mod, L), [mod, L]);
   if (!prints) return null;
   return (
-    <Viewport world={{ W: L.W, H: L.H }} home={home} core={L.trainer} overlay={<Keys2D />}>
+    <Viewport world={{ W: L.W, H: L.H }} home={home} core={L.trainer} overlay={<><Keys2D /><MiniMap L={L} mod={mod} /></>}>
       <svg width={L.W} height={L.H} viewBox={`0 0 ${L.W} ${L.H}`} className="absolute left-0 top-0" style={{ overflow: "visible" }}>
         <Defs />
         <Trainer2D L={L} />

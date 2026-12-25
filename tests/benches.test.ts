@@ -87,14 +87,14 @@ test("storage of the present release: its one bench belongs to the experiment th
   storage.mem.set(KEY, text);
   await useBench.persist.rehydrate();
   assert.deepEqual([st().owner, st().wires.length, st().benches], [was.experimentId ?? FREE, was.wires.length, {}]);
-  for (const [old, now] of Object.entries({ goal: "prepare", predict: "prepare", build: "do", measure: "do", analyze: "analyze", explain: "analyze", report: "report", nonsense: "prepare" })) {
+  for (const [old, now] of Object.entries({ goal: "prepare", predict: "prepare", build: "do", measure: "do", analyze: "analyze", explain: "analyze", report: "analyze", nonsense: "prepare" })) {
     const f = JSON.parse(readFileSync(new URL("./fixtures/ui-export.json", import.meta.url), "utf8"));
     f.saves[0].work.stage = old;
     const r = readSaveFile(JSON.stringify(f));
     assert.ok(r.ok);
     assert.equal(r.saves[0].work!.stage, now, old);
   }
-  assert.deepEqual(STAGES, ["prepare", "do", "analyze", "report"]);
+  assert.deepEqual(STAGES, ["prepare", "do", "analyze"]);
 });
 
 test("a circuit opens at its first unfinished stage", () => {

@@ -77,7 +77,7 @@ function Slider({ d, value }: { d: Dial; value: number }) {
               <Eq s={text(d, d.now)} />
             </s>
           )}
-          <b className={changed ? "text-[var(--hot)]" : ""}>
+          <b className={changed ? "text-[var(--accent-ink)]" : ""}>
             <Eq s={text(d, value)} />
           </b>
         </span>

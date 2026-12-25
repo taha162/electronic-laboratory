@@ -147,16 +147,16 @@ test("a prediction is kept apart from the results, and one made after a result i
 
 test("opening, predicting or writing alone does not begin an experiment; every open item is listed", () => {
   for (const e of EXPERIMENTS) {
-    const only: Work = { ...EMPTY_WORK, stage: "report", answers: { g0: "text" }, closed: Object.fromEntries(circuitsOf(e).map((c) => [c.id, "kept" as const])) };
+    const only: Work = { ...EMPTY_WORK, stage: "analyze", answers: { g0: "text" }, closed: Object.fromEntries(circuitsOf(e).map((c) => [c.id, "kept" as const])) };
     const x = ctxOf(undefined, undefined, only);
     assert.equal(started(e, x), false, e.id);
     const items = openItems(e, x);
     assert.equal(items.filter((o) => o.circuit).length, circuitsOf(e).length, e.id);
-    assert.equal(items.filter((o) => o.stage === "analyze").length, 3);
+    assert.equal(items.filter((o) => o.stage === "analyze").length, 1, "the unanswered questions");
     // everything filled in: nothing is left open
     const full = Object.fromEntries(e.tables.map((t) => [t.id, t.rows.map(() => t.cols.map(() => "1"))]));
     const wave = { at: 1, mode: "teach" as const, dt: 1e-5, t0: 0, ch: [[0, 1], null] as [number[], null], tdiv: 1e-3, vdiv: [1, 1] as [number, number], coupling: ["DC", "DC"] as [string, string], meas: [null, null] as [null, null] };
-    const all: Work = { ...only, answers: Object.fromEntries(questionsOf(e).map((q) => [q.key, "x"])), discussion: "x", conclusion: "x", waves: Object.fromEntries(e.steps.map((_, i) => [String(i), wave])) };
+    const all: Work = { ...only, answers: Object.fromEntries(questionsOf(e).map((q) => [q.key, "x"])), waves: Object.fromEntries(e.steps.map((_, i) => [String(i), wave])) };
     const y = ctxOf(full, undefined, all);
     assert.deepEqual(openItems(e, y), [], e.id);
     assert.ok(circuitsOf(e).every((c) => done(circuitProgress(e, c.id, y))));
@@ -168,7 +168,7 @@ test("the report never fills in what the student did not do", () => {
     const r = buildReport(e, { results: undefined, modes: undefined, sources: undefined, work: undefined });
     assert.equal(r.started, false);
     assert.equal(r.finishedAt ?? null, null);
-    assert.ok(!r.discussion && !r.conclusion && r.questions.every((q) => !q.answer));
+    assert.ok(r.questions.every((q) => !q.answer));
     assert.ok(r.circuits.every((c) => !c.done && !c.rows.length && !c.derived.length && !c.charts.length && !c.setups.length && c.guesses.every((g) => !g.given)));
     assert.equal(r.shared.length, 0);
     assert.ok(r.open.length > circuitsOf(e).length);

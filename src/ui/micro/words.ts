@@ -2,8 +2,31 @@
 import type { L10n } from "@/lab/experiments";
 const l = (en: string, ar: string): L10n => ({ en, ar });
 
+/** the part as its page is headed */
+export const THE: Record<string, L10n> = {
+  D: l("the diode", "الدايود"),
+  Z: l("the Zener diode", "دايود الزينر"),
+  LED: l("the LED", "الثنائي الضوئي"),
+  NPN: l("the transistor", "الترانزستور"),
+  PNP: l("the transistor", "الترانزستور"),
+  NJF: l("the JFET", "ترانزستور JFET"),
+  NMOS: l("the MOSFET", "ترانزستور MOSFET"),
+};
 export const W = {
   title: l("Physics Microscope", "المجهر الفيزيائي"),
+  part: l("Inside {p}", "داخل {p}"),
+  atPeak: l("The instant {t}, with the current at its peak", "اللحظة {t}، والتيار في ذروته"),
+  atTime: l("The instant {t} of the period", "اللحظة {t} من الدورة"),
+  half: l("Which half of the cycle", "أي نصف من الدورة"),
+  pos: l("Positive half", "نصف موجب"),
+  neg: l("Negative half", "نصف سالب"),
+  meanI: l("Mean current", "متوسط التيار"),
+  meanP: l("Mean power", "متوسط القدرة"),
+  nowI: l("Current", "التيار"),
+  nowP: l("Power", "القدرة"),
+  toBench: l("Back to the bench", "عُد إلى الطاولة"),
+  seeBench: l("Show the bench", "أظهر الطاولة"),
+  seePart: l("Show the part large", "أظهر القطعة كبيرة"),
   choose: l("Component", "القطعة"),
   pick: l("Choose a component", "اختر قطعة"),
   pickNote: l("The microscope explains what happens inside a component of your circuit, from the values the simulator has just calculated.", "يشرح المجهر ما يحدث داخل قطعة من دائرتك، انطلاقًا من القيم التي حسبها المحاكي الآن."),

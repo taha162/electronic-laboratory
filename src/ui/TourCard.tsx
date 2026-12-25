@@ -87,7 +87,7 @@ const STEPS: Step[] = [
     say: { en: "Drag the bench to move it and turn the mouse wheel to zoom. A double-click goes in, and another comes back out. Try it.", ar: "اسحب الطاولة لتحريكها، وأدر عجلة الفأرة للتكبير. النقر المزدوج يقرّبك، ومرة أخرى يبعدك. جرّب." },
     touch: { en: "Drag the bench with one finger and zoom with two. A double-tap goes in, and another comes back out. Try it.", ar: "اسحب الطاولة بإصبع وكبّر بإصبعين. النقر المزدوج يقرّبك، ومرة أخرى يبعدك. جرّب." },
     view: "seat",
-    seen: { en: "In the bar below, Instruments goes to the meters, the board or the oscilloscope, and Whole bench brings everything back.", ar: "في الشريط السفلي ينقلك «الأجهزة» إلى العدادات أو اللوحة أو الراسم، ويعيد «الطاولة كاملة» كل شيء إلى العرض." },
+    seen: { en: "Among the tools, Instruments (the dial) goes to the meters, the board or the oscilloscope, and Whole (the frame) brings all of the bench back.", ar: "بين الأدوات: «الأجهزة» (رمز القرص) تنقلك إلى العدادات أو اللوحة أو الراسم، و«الكل» (رمز الإطار) يعيد الطاولة كاملة إلى العرض." },
   },
   {
     id: "cord",
@@ -97,7 +97,7 @@ const STEPS: Step[] = [
     pair: ["tr:ps.p5", "tr:vr1.a"],
     done: (s) => joined(s, "tr:ps.p5", "tr:vr1.a"),
     wrong: slipOfCord("tr:ps.p5", "tr:vr1.a"),
-    seen: { en: "Several cords may share one socket. Their colour is chosen in the bar below.", ar: "يمكن لعدة أسلاك أن تشترك في مقبس واحد. ولونها يُختار من الشريط السفلي." },
+    seen: { en: "Several cords may share one socket. Their colour is chosen among the tools, under Wire (the cord).", ar: "يمكن لعدة أسلاك أن تشترك في مقبس واحد. ولونها يُختار من بين الأدوات، من «اللون» (رمز السلك)." },
   },
   {
     id: "remove",
@@ -151,7 +151,7 @@ const STEPS: Step[] = [
   {
     id: "experiments",
     title: { en: "Experiments and tables", ar: "التجارب والجداول" },
-    say: { en: "Open Experiments. Each one goes from the goal to the report. At the bench a list ticks off what you have connected, and a reading that belongs in the table is saved with one button.", ar: "افتح «التجارب». كل تجربة تمضي من الهدف إلى التقرير. وأثناء العمل تُعلَّم في قائمة كل وصلة أنجزتها، وتُحفظ القراءة التي مكانها في الجدول بزر واحد." },
+    say: { en: "Open Experiments. Each one goes from the goal to the comparison with theory. At the bench a list ticks off what you have connected, and a reading that belongs in the table is saved with one button.", ar: "افتح «التجارب». كل تجربة تمضي من الهدف إلى المقارنة بالنظرية. وأثناء العمل تُعلَّم في قائمة كل وصلة أنجزتها، وتُحفظ القراءة التي مكانها في الجدول بزر واحد." },
     marks: ['[data-tour="experiments"]'],
     view: "seat",
     done: (s) => s.panel === "experiment",
@@ -161,8 +161,8 @@ const STEPS: Step[] = [
   {
     id: "views",
     title: { en: "Look inside the circuit", ar: "النظر داخل الدائرة" },
-    say: { en: "Press Inside View. It draws the circuit that you have really wired, and gives every point a colour by its voltage, on the drawing and on the bench. One switch changes the colours to current. Tap a part to read its values.", ar: "اضغط «داخل الدائرة». يرسم لك الدائرة التي وصّلتها فعلًا، ويعطي كل نقطة لونًا بحسب جهدها على الرسم وعلى الطاولة. ومفتاح واحد يحوّل الألوان إلى التيار. اضغط أي قطعة لترى قيمها." },
-    touch: { en: "Press Inside. It draws the circuit that you have really wired, and gives every point a colour by its voltage, on the drawing and on the bench. One switch changes the colours to current. Tap a part to read its values.", ar: "اضغط «الداخل». يرسم لك الدائرة التي وصّلتها فعلًا، ويعطي كل نقطة لونًا بحسب جهدها على الرسم وعلى الطاولة. ومفتاح واحد يحوّل الألوان إلى التيار. اضغط أي قطعة لترى قيمها." },
+    say: { en: "Press Inside among the tools. It draws the circuit that you have really wired, and gives every point a colour by its voltage, on the drawing and on the bench. One switch changes the colours to current. Tap a part to read its values.", ar: "اضغط «الداخل» بين الأدوات. يرسم لك الدائرة التي وصّلتها فعلًا، ويعطي كل نقطة لونًا بحسب جهدها على الرسم وعلى الطاولة. ومفتاح واحد يحوّل الألوان إلى التيار. اضغط أي قطعة لترى قيمها." },
+    touch: { en: "Press Inside among the tools (the screen with a wave). It draws the circuit that you have really wired, and gives every point a colour by its voltage, on the drawing and on the bench. One switch changes the colours to current. Tap a part to read its values.", ar: "اضغط «الداخل» بين الأدوات (شاشة فيها موجة). يرسم لك الدائرة التي وصّلتها فعلًا، ويعطي كل نقطة لونًا بحسب جهدها على الرسم وعلى الطاولة. ومفتاح واحد يحوّل الألوان إلى التيار. اضغط أي قطعة لترى قيمها." },
     marks: ['[data-tour="inside"]'],
     done: () => useUi.getState().insight || useUi.getState().schematic,
     leave: () => useUi.getState().setInside(false),
@@ -170,8 +170,8 @@ const STEPS: Step[] = [
   {
     id: "saves",
     title: { en: "Keep your work", ar: "حفظ عملك" },
-    say: { en: "What you do stays in this browser by itself. Open Saved work to keep separate copies, or a file to carry to another device.", ar: "ما تفعله يبقى في هذا المتصفح من تلقاء نفسه. افتح «الأعمال المحفوظة» لحفظ نسخ مستقلة، أو ملف تنقله إلى جهاز آخر." },
-    touch: { en: "What you do stays in this browser by itself. Open Saved to keep separate copies, or a file to carry to another device.", ar: "ما تفعله يبقى في هذا المتصفح من تلقاء نفسه. افتح «المحفوظ» لحفظ نسخ مستقلة، أو ملف تنقله إلى جهاز آخر." },
+    say: { en: "What you do stays in this browser by itself. Open My work to keep separate copies, or a file to carry to another device.", ar: "ما تفعله يبقى في هذا المتصفح من تلقاء نفسه. افتح «أعمالي» لحفظ نسخ مستقلة، أو ملف تنقله إلى جهاز آخر." },
+    touch: { en: "What you do stays in this browser by itself. Open My work to keep separate copies, or a file to carry to another device.", ar: "ما تفعله يبقى في هذا المتصفح من تلقاء نفسه. افتح «أعمالي» لحفظ نسخ مستقلة، أو ملف تنقله إلى جهاز آخر." },
     marks: ['[data-tour="saves"]'],
     done: (s) => s.panel === "saves",
     leave: closePanel,
@@ -244,6 +244,7 @@ export function TourCard() {
     const was = useBench.getState();
     setDone(!!step.done?.(was, was));
     setSlip(null);
+    useTour.setState({ places: !!step.marks?.some((m) => /experiments|saves/.test(m)) });
     let from: ReturnType<typeof place> = null;
     const show = requestAnimationFrame(() => {
       const v = step.view ?? (step.pair ? `@${step.pair.join()}` : null);

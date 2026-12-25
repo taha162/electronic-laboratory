@@ -12,12 +12,14 @@ import { SLOW_PERIOD, scaleMax, sameTarget, useAnalysis, useLive, usePath } from
 import { CURRENT_COLOR, FLOAT_COLOR, GROUND_COLOR, netColor, voltColor } from "@/lab/scale";
 import { useSim } from "@/lab/simController";
 import { reading } from "@/lab/units";
+import { useRootMark } from "./rootMark";
 import { useUi } from "./uiState";
 import { usePhone } from "./usePhone";
 import { useT } from "./i18n";
 import { Icon } from "./icons";
 import { Inspector, ltr } from "./Inspector";
 import { SchematicView } from "./SchematicView";
+import { Flow } from "./Flow";
 
 /** "about 1500×": the slow-down factor in round figures */
 export function slowDown(period: number): string {
@@ -203,6 +205,8 @@ function Tables({ an }: { an: Analysis | null }) {
   );
 }
 
+/** the hint is not given again when the dock is opened once more */
+let hintUsed = false;
 export function AnalysisDock() {
   const { t, dir } = useT();
   const { phone, landscape, narrow } = usePhone();
@@ -224,7 +228,10 @@ export function AnalysisDock() {
   const [notes, setNotes] = useState(false);
   const wide = open && !phone;
   /** the hint goes away once something has been read */
-  const [used, setUsed] = useState(false);
+  const [used, setUsed] = useState(hintUsed);
+  useEffect(() => {
+    if (used) hintUsed = true;
+  }, [used]);
   useEffect(() => {
     if (sel) setUsed(true);
     if (!open || nothing) return;
@@ -232,15 +239,8 @@ export function AnalysisDock() {
     return () => clearTimeout(h);
   }, [sel, open, nothing]);
   const on = xray || flow || open;
-  // on a small screen one sheet at a time
-  useEffect(
-    () =>
-      useUi.subscribe((s, p) => {
-        const st = useBench.getState();
-        if (s.schematic && !p.schematic && st.panel !== "none" && window.innerWidth < 1180) st.setPanel(st.panel);
-      }),
-    [],
-  );
+  useRootMark("otherCard", on ? "" : null);
+  useRootMark("flowFull", open && view === "flow" && phone && !landscape ? "" : null);
   if (!on) return null;
   const U = useUi.getState();
   const upright = phone && !landscape;
@@ -299,30 +299,40 @@ export function AnalysisDock() {
       {!an && <span className="px-1 text-[.71875rem] text-[var(--color-mute)]">{t(error ? "noValues" : "stale")}</span>}
     </>
   );
-  const place = upright
-    ? `inset-x-2 bottom-[calc(7.3rem+var(--dock-x,0px)+env(safe-area-inset-bottom))] ${open ? (sel ? "h-[54dvh]" : "h-[46dvh]") : "max-h-[46dvh]"}`
+  const page = view === "flow" && open;
+  const place = upright && page
+    ? "flow-full inset-0"
+    : upright
+    ? `inset-x-2 bottom-[calc(var(--dock-h)+0.4rem)] ${open ? (sel ? "h-[54dvh]" : "h-[46dvh]") : "max-h-[46dvh]"}`
     : phone
       ? open
         ? "start-2 top-2 bottom-2 w-[52vw]"
-        : "start-2 top-[3.2rem] max-w-[60vw] max-h-[calc(100dvh-7.6rem)]"
-      : `start-3 top-[var(--top-h,4.4rem)] ${open ? "bottom-[calc(var(--dock-h,4rem)+0.8rem)] w-[min(44rem,46vw)] min-w-[21rem]" : `max-h-[calc(100dvh-10rem)] ${sel ? "w-[26rem]" : "max-w-[min(48rem,calc(100vw-13.5rem))]"}`}`;
-  const tab = "btn shrink-0 border border-[var(--color-edge)] !px-2.5 !text-[.75rem]";
+        : "start-2 top-[var(--top-h)] max-w-[60vw] max-h-[calc(100dvh-7.6rem)]"
+      : `end-[var(--tools-w,0.75rem)] top-[calc(var(--top-h)+0.25rem)] ${open ? "bottom-[calc(var(--dock-h)+0.1rem)] w-[min(42rem,44vw)] min-w-[21rem]" : `max-h-[calc(100dvh-10rem)] ${sel ? "w-[26rem]" : "max-w-[min(48rem,calc(100vw-13.5rem))]"}`}`;
+  const tab = "btn shrink-0 justify-center border border-[var(--color-edge)] !px-2.5 !text-[.75rem]";
+  /** a word, or its sign alone where the drawing is narrow: beside an open card on a phone that lies */
+  const brief = phone && landscape && !!sel && !page;
+  const face = (icon: string, word: string) => (brief ? <Icon name={icon} size={18} /> : word);
   const tabs = (
     <>
-      <button className={tab} style={{ background: "color-mix(in srgb, var(--raised) 94%, transparent)" }} onClick={() => useUi.setState({ schematicView: view === "table" ? "drawing" : "table" })}>
-        {t(view === "table" ? "drawing" : "table")}
-      </button>
+      {(["drawing", "table", "flow"] as const)
+        .filter((k) => k !== view)
+        .map((k) => (
+          <button key={k} className={`${tab} ${brief ? "icon-btn min-w-11" : ""}`} data-view-of={k} aria-label={brief ? t(k === "flow" ? "flowPage" : k) : undefined} style={{ background: "color-mix(in srgb, var(--raised) 94%, transparent)" }} onClick={() => useUi.setState({ schematicView: k })}>
+            {face(k === "flow" ? "flow" : k === "table" ? "list" : "schematic", t(k === "flow" ? "flowPage" : k))}
+          </button>
+        ))}
       {!breadboard && view === "drawing" && (
-        <button className={tab} style={all ? undefined : { background: "color-mix(in srgb, var(--raised) 94%, transparent)" }} aria-pressed={all} data-on={all} title={t("allBlocksTip")} onClick={() => setAll(!all)}>
-          {t("allBlocks")}
+        <button className={`${tab} ${brief ? "icon-btn min-w-11" : ""}`} aria-label={brief ? t("allBlocks") : undefined} style={all ? undefined : { background: "color-mix(in srgb, var(--raised) 94%, transparent)" }} aria-pressed={all} data-on={all} title={t("allBlocksTip")} onClick={() => setAll(!all)}>
+          {face("board", t("allBlocks"))}
         </button>
       )}
     </>
   );
-  const inspector = sel && <Inspector an={an} path={path} />;
+  const inspector = sel && !page && <Inspector an={an} path={path} />;
   return (
-    <section data-analysis-dock data-circuit={an ? circuitVersion(an.built.snap) : ""} aria-label={t("inside")} dir={dir} className={`glass pointer-events-auto absolute z-10 flex flex-col overflow-hidden rounded-[1.1rem] ${place}`}>
-      {upright || (open && !phone) ? (
+    <section data-analysis-dock data-circuit={an ? circuitVersion(an.built.snap) : ""} aria-label={t("inside")} dir={dir} className={`pointer-events-auto absolute flex flex-col overflow-hidden ${upright && page ? "z-[21]" : "glass sheet sheet-in z-[13] rounded-[2rem]"} ${place}`} data-page={page || undefined}>
+      {upright && page ? null : upright || (open && !phone) ? (
         <>
           <div className="flex shrink-0 items-center p-1.5">
             <div className="no-bar flex min-w-0 flex-1 items-center gap-1 overflow-x-auto">
@@ -332,7 +342,7 @@ export function AnalysisDock() {
             </div>
             {end}
           </div>
-          <div className="flex shrink-0 flex-wrap items-center gap-1.5 px-2 pb-1.5">{values}</div>
+          {!page && <div className="flex shrink-0 flex-wrap items-center gap-1.5 px-2 pb-1.5">{values}</div>}
         </>
       ) : (
         <div className={`flex shrink-0 items-center gap-1 p-1.5 ${phone ? "no-bar overflow-x-auto" : "flex-wrap"}`}>
@@ -344,14 +354,14 @@ export function AnalysisDock() {
         </div>
       )}
       {inspect && <p className="shrink-0 bg-inv px-3 py-1.5 text-[.71875rem] text-on-inv">{t("inspectOn")}</p>}
-      <Legends an={an} notes={notes || wide} />
-      {open && (nothing || !power) && <p className="shrink-0 border-t border-[var(--color-edge)] px-3 py-1.5 text-[.71875rem] text-[var(--color-mute)]">{nothing ? t(breadboard ? "emptyBoard" : "nothingWired") : t("powerOff")}</p>}
+      {!page && <Legends an={an} notes={notes || wide} />}
+      {open && !page && (nothing || !power) && <p className="shrink-0 border-t border-[var(--color-edge)] px-3 py-1.5 text-[.71875rem] text-[var(--color-mute)]">{nothing ? t(breadboard ? "emptyBoard" : "nothingWired") : t("powerOff")}</p>}
       {open ? (
         <div className={`flex min-h-0 flex-1 ${phone && landscape ? "flex-row" : "flex-col"}`}>
           <div className="flex min-h-0 min-w-0 flex-1 flex-col">
             <div className="@container relative flex min-h-0 flex-1 flex-col">
-              {view === "drawing" ? <SchematicView an={an} path={path} all={all} /> : <Tables an={an} />}
-              <div className="absolute bottom-1.5 start-1.5 flex gap-1">{tabs}</div>
+              {view === "drawing" ? <SchematicView an={an} path={path} all={all} /> : view === "flow" ? <Flow an={an} /> : <Tables an={an} />}
+              <div className={page ? "flow-tabs" : `absolute bottom-1.5 start-1.5 flex flex-wrap gap-1 ${brief ? "end-[3.4rem]" : ""}`}>{tabs}</div>
               {view === "drawing" && !used && !nothing && (
                 <p className="pointer-events-none absolute inset-x-0 bottom-[3.4rem] mx-auto w-fit max-w-[90%] rounded-full bg-inv px-3 py-1 text-center text-[.6875rem] text-on-inv">{t("tapToInspect")}</p>
               )}

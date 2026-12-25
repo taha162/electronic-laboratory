@@ -24,6 +24,13 @@ export function KnobSheet() {
   useEffect(() => {
     if (id && document.activeElement?.matches("[data-bench]:focus-visible")) box.current?.querySelector<HTMLElement>("input,[data-on]")?.focus();
   }, [id]);
+  // a message stands above it
+  useEffect(() => {
+    if (!id) return;
+    const root = document.documentElement.style;
+    root.setProperty("--knob-h", `${(box.current?.offsetHeight ?? 0) + 6}px`);
+    return () => void root.removeProperty("--knob-h");
+  }, [id]);
   if (!id) return null;
   const v = knobs[id] ?? 0;
   const def = TRAINER_KNOBS.find((k) => k.id === id);
@@ -49,10 +56,10 @@ export function KnobSheet() {
   }
 
   const detents = def?.detents ?? 0;
-  const pos = phone ? (landscape ? "bottom-[calc(4.4rem+var(--dock-x,0px))] end-2 w-[22rem]" : "inset-x-2 bottom-[calc(7.6rem+var(--dock-x,0px))]") : "inset-x-0 mx-auto bottom-24 w-[26rem]";
+  const pos = phone ? (landscape ? "bottom-[calc(var(--dock-h)+0.4rem)] end-2 w-[22rem]" : "inset-x-2 bottom-[calc(var(--dock-h)+0.4rem)]") : "inset-x-0 mx-auto bottom-[calc(var(--dock-h)+0.6rem)] w-[26rem]";
 
   return (
-    <div ref={box} role="group" aria-label={title} onKeyDown={(e) => e.key === "Escape" && close()} className={`glass sheet-in pointer-events-auto absolute z-30 rounded-2xl p-3 ${pos}`} dir="ltr">
+    <div ref={box} role="group" aria-label={title} onKeyDown={(e) => e.key === "Escape" && close()} className={`glass sheet-in pointer-events-auto absolute z-30 rounded-[1.8rem] p-3.5 ${pos}`} dir="ltr">
       <div className="mb-2 flex items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <Icon name="knob" size={18} className="text-accent-ink" />

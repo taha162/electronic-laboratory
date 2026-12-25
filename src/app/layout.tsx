@@ -2,20 +2,21 @@ import type { Metadata, Viewport } from "next";
 import { IBM_Plex_Mono, Readex_Pro } from "next/font/google";
 import { THEME_SCRIPT } from "@/ui/themeScript";
 import "./globals.css";
+import "./pages.css";
 
 const readex = Readex_Pro({ subsets: ["arabic", "latin"], variable: "--font-readex", display: "swap" });
 const mono = IBM_Plex_Mono({ subsets: ["latin"], weight: ["400", "600"], variable: "--font-plex-mono" });
 
 export const metadata: Metadata = {
   title: "مختبر الدوائر الإلكترونية | Electronic Circuits Lab",
-  description: "Interactive 2D replica of the University of Mosul electronic circuits laboratory with KL-21001 trainer, FNIRSI oscilloscope and a real circuit simulator.",
+  description: "Interactive 2D replica of an electronic circuits laboratory bench with KL-21001 trainer, FNIRSI oscilloscope and a real circuit simulator.",
   applicationName: "ElecLab",
   appleWebApp: { capable: true, title: "ElecLab", statusBarStyle: "default" },
   formatDetection: { telephone: false },
 };
 
 // the bench has its own pan / zoom; the page itself stays put (no browser zoom on the bars)
-export const viewport: Viewport = { width: "device-width", initialScale: 1, maximumScale: 1, userScalable: false, themeColor: "#dedcd6" };
+export const viewport: Viewport = { width: "device-width", initialScale: 1, maximumScale: 1, userScalable: false, themeColor: "#efeeec" };
 
 /**
  * The page is drawn before its program arrives. If a file of it cannot be fetched, or nothing has

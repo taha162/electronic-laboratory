@@ -29,9 +29,13 @@ async function enter(d: Dev, p: Person) {
   await near(d, "[data-open-course]").click();
 }
 async function top(d: Dev, k: string) {
-  // the design page stands under the first place, the others under More
+  // the design page stands among the experiments, the others under More; on a phone the places come back once the panel is closed
   const at = k === "design" ? '[data-tour="experiments"]' : "[data-more]";
-  if (!(await d.page.locator(`[data-${k}]`).count())) await d.page.locator(at).click();
+  if (!(await d.page.locator(`[data-${k}]`).count())) {
+    if (!(await d.page.locator(at).count())) await d.page.getByRole("button", { name: /^(Back|رجوع)$/ }).first().click();
+    await d.page.locator(at).click();
+    await d.page.waitForTimeout(600); // the page has come in
+  }
   await d.page.locator(`[data-${k}]`).first().click({ force: true });
 }
 const partOf = async (d: Dev, id: string) => {
@@ -59,7 +63,7 @@ async function look(d: Dev, name: string, own: string) {
   const bad: unknown[] = [];
   for (const theme of ["light", "dark"]) {
     await d.page.evaluate((x: string) => ((document.documentElement.dataset.theme = x), new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))), theme);
-    const x = await d.page.evaluate(audit);
+    const { found: x } = await d.page.evaluate(audit);
     for (const k of ["latin", "attrs"]) x[k] = x[k]?.filter((y: string) => !`Prof Ali Hasan Sara Omar Electronics ${own}`.includes(y) && !PRINTED.has(y));
     for (const [k, v] of Object.entries(x)) if ((v as string[])?.length) bad.push([theme, k, v]);
     if (SHOTS) await d.page.screenshot({ path: `${SHOTS}/${name.replace(/[^\w+]+/g, "-")}-${theme}.png` });

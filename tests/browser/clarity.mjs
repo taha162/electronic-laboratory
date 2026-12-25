@@ -1,5 +1,5 @@
 /** What the interface audit of December 2026 asked for, in the browser. Called from run.mjs with its helpers. */
-export function clarity({ open, ready, settled, lab, soon, check }) {
+export function clarity({ open, ready, settled, lab, soon, check, choose }) {
   /** a step wired by the app, with its page open */
   const at = async (page, ex, i, stage = "do") => {
     await lab(page, ([ex, i]) => {
@@ -73,7 +73,8 @@ export function clarity({ open, ready, settled, lab, soon, check }) {
   /** what a step needs: its sockets, and the leads and dials it uses; which of them lie under something, or off the screen */
   const hidden = (page, stage) =>
     page.evaluate(async (stage) => {
-      const { bench, EXPERIMENTS, circuitsOf, effectiveStep } = window.__lab;
+      const led = [];
+      const { bench, ui, EXPERIMENTS, circuitsOf, effectiveStep } = window.__lab;
       const over = () => [...document.querySelectorAll("aside, .glass, .lcd, [data-coach], [data-analysis-dock], [data-strip]")].filter((e) => !e.closest("[data-bench]") && getComputedStyle(e).visibility !== "hidden").map((e) => [e, e.getBoundingClientRect()]).filter(([, r]) => r.width > 0 && r.height > 0);
       const bad = [];
       let steps = 0;
@@ -91,10 +92,8 @@ export function clarity({ open, ready, settled, lab, soon, check }) {
           bench.setState({ experimentId: e.id, step: i });
           bench.getState().setWork(e.id, () => ({ stage, circuit: circuitsOf(e).find((c) => c.idx.includes(i)).id }));
           await drawn();
-          const leads = Object.entries(f.leads ?? {}).filter(([, j]) => j);
-          const ids = [...new Set([...(f.wires ?? []).flatMap(([a, b]) => [a, b]), ...leads.map(([, j]) => j)])].map((id) => `[data-jack="${id}"]`).concat(leads.map(([l]) => `[data-lead="${l}"]`));
           const lids = over();
-          const miss = ids.flatMap((q) => {
+          const under = (q) => {
             const el = document.querySelector(q);
             if (!el) return [`${q} is not drawn`];
             const r = el.getBoundingClientRect();
@@ -102,10 +101,20 @@ export function clarity({ open, ready, settled, lab, soon, check }) {
             if (x < 0 || y < 0 || x > innerWidth || y > innerHeight) return [`${q} is off the screen`];
             const lid = lids.find(([, o]) => x > o.left && x < o.right && y > o.top && y < o.bottom);
             return lid ? [`${q} under ${lid[0].dataset.readings !== undefined ? "the readouts" : lid[0].textContent.slice(0, 30)}`] : [];
-          });
+          };
+          // the bench has come close to the connection that is to be made now: where the hand goes first is free
+          const [kind, a] = (document.querySelector("aside [data-current]")?.dataset.current ?? "").split("/");
+          const first = kind === "wire" ? `[data-jack="${a}"]` : kind === "lead" ? `[data-lead="${a}"]` : null;
+          if (first) led.push([`${e.id}/${i}`, ...under(first)]);
+          // and with the whole of it in view, everything that the step needs
+          ui.getState().view("seat");
+          await drawn();
+          const leads = Object.entries(f.leads ?? {}).filter(([, j]) => j);
+          const ids = [...new Set([...(f.wires ?? []).flatMap(([a, b]) => [a, b]), ...leads.map(([, j]) => j)])].map((id) => `[data-jack="${id}"]`).concat(leads.map(([l]) => `[data-lead="${l}"]`));
+          const miss = ids.flatMap(under);
           if (miss.length) bad.push(`${e.id}/${i}: ${miss.slice(0, 3).join(" ")}${miss.length > 3 ? ` and ${miss.length - 3} more` : ""}`);
         }
-      return { steps, bad };
+      return { steps, bad, led: led.length, lost: led.filter((x) => x.length > 1) };
     }, stage);
   const still = async (page) => {
     // the bench has come to rest in the room that the page leaves
@@ -115,7 +124,8 @@ export function clarity({ open, ready, settled, lab, soon, check }) {
 
   /** no page or readout lies over what a step needs, on any size of screen */
   async function clear(lang) {
-    const { ctx, page, problems } = await open("desktop");
+    // without glides: the bench stands at once where it is going
+    const { ctx, page, problems } = await open("desktop", { prepare: (p) => p.emulateMedia({ reducedMotion: "reduce" }) });
     await ready(page);
     await lab(page, (l) => window.__lab.bench.getState().setLang(l), lang);
     await page.waitForTimeout(600); // the bars have found their rows
@@ -127,12 +137,16 @@ export function clarity({ open, ready, settled, lab, soon, check }) {
       await still(page);
       const free = await lab(page, () => new DOMMatrix(getComputedStyle(document.querySelector("[data-bench] > .lit")).transform).a);
       await lab(page, () => (window.__lab.bench.getState().setWork("ex1", () => ({ stage: "do", circuit: null })), window.__lab.bench.setState({ experimentId: "ex1", panel: "experiment" })));
-      await page.locator("aside [data-stage=do]").waitFor();
+      await page.locator("[data-stage=do]").waitFor();
       await still(page);
       const x = await hidden(page, "do");
       check(x.steps === 58 && !x.bad.length, `${say} while wiring: nothing that one of the 58 steps needs lies under a page or a readout`, x.bad.slice(0, 4));
+      check(x.led > 50 && !x.lost.length, `${say}: the connection that is to be made now is in sight and free`, { led: x.led, lost: x.lost.slice(0, 4) });
+      await lab(page, () => window.__lab.ui.getState().view("seat"));
+      await still(page);
       const w = await lab(page, () => ({ panel: document.querySelector("aside").offsetWidth, s: new DOMMatrix(getComputedStyle(document.querySelector("[data-bench] > .lit")).transform).a, cover: [...document.querySelectorAll("[data-readings] > *")].filter((e) => { const r = e.getBoundingClientRect(), p = document.querySelector("aside").getBoundingClientRect(); return r.left < p.right && r.right > p.left && r.top < p.bottom && r.bottom > p.top; }).length, pills: document.querySelectorAll("[data-readings] > *").length }));
-      check(Math.abs(w.panel - 360) < 2 && w.s > free * 0.8, `${say}: the page is 360 px wide and the sockets keep their size`, { ...w, free });
+      // the tools stand in a column of their own now, so the whole bench has less room than under a bar; the present connection above is three times as large
+      check(Math.abs(w.panel - 368) < 2 && w.s > free * 0.7, `${say}: the page is 368 px wide and the whole bench keeps most of its size`, { ...w, free });
       check(w.pills >= 5 && !w.cover, `${say}: all readouts stand beside the page`, w);
       // the line that names a picked socket stands in the free room too
       await lab(page, () => window.__lab.bench.getState().clickJack("tr:ps.p12"));
@@ -173,6 +187,8 @@ export function clarity({ open, ready, settled, lab, soon, check }) {
           bench.getState().setWork(e.id, () => ({ stage: "do", circuit: circuitsOf(e).find((c) => c.idx.includes(i)).id }));
           for (let same = 0, was = ""; same < 5; same = lit.style.transform === was ? same + 1 : 0) (was = lit.style.transform), await frame();
           steps++;
+          // the strip of another experiment has slid in
+          await Promise.all((document.querySelector("[data-strip]")?.getAnimations() ?? []).map((x) => x.finished.catch(() => {})));
           const line = document.querySelector("[data-strip] [data-current]");
           const id = line?.dataset.current ?? "none";
           const [kind, a, b] = id.split("/");
@@ -275,10 +291,11 @@ export function clarity({ open, ready, settled, lab, soon, check }) {
       const at = [r.x + r.width / 2 + dx * r.width, r.y + r.height / 2 + dy * r.height];
       await (kind === "phone" ? page.touchscreen.tap(...at) : page.mouse.click(...at));
     };
-    await on(page.getByRole("button", { name: /ادخل|Enter/ }));
-    await on('[data-experiment="ex1"]');
+    await on("[data-enter]");
+    // the first page of a newcomer leads into the first experiment
+    await on(kind === "phone" ? "[data-begin]" : '[data-experiment="ex1"]');
     await page.locator("[data-predict-now]").waitFor();
-    check((await page.locator("[data-where]").innerText()).replace(/\s+/g, " ") === (lang === "ar" ? "الدائرة 1 من 5" : "Circuit 1 of 5"), `${say}: the experiment opens at its first circuit, with its prediction`);
+    check((await page.locator("[data-where]").innerText()).replace(/\s+/g, " ") === (lang === "ar" ? "التجربة 1، الدائرة 1 من 5" : "Experiment 1, Circuit 1 of 5"), `${say}: the experiment opens at its first circuit, with its prediction`);
     await on("[data-skip]");
     const left = () => page.locator("[data-checklist], [data-strip]").first().waitFor().then(() => lab(page, () => window.__lab.bench.getState().leads["dmm.com"]));
     await left();
@@ -314,7 +331,7 @@ export function clarity({ open, ready, settled, lab, soon, check }) {
     await page.locator("[data-circuit]").selectOption("fwd");
     await page.locator("[data-skip]").click();
     const where = async () => (await page.locator("[data-where]").innerText()).trim();
-    check((await where()) === (lang === "ar" ? "الدائرة 2 من 5 · الخطوة 1 من 2" : "Circuit 2 of 5 · Step 1 of 2"), `${say}: one line says where the student is`, await where());
+    check((await where()) === (lang === "ar" ? "التجربة 1، الدائرة 2 من 5 · الخطوة 1 من 2" : "Experiment 1, Circuit 2 of 5 · Step 1 of 2"), `${say}: one line says where the student is`, await where());
     // the list of the longest text: each cord ticks its own line
     const undone = () => page.locator("[data-task]:not([data-done])").count();
     const cord = page.locator('[data-task^="wire/"]:not([data-done])').first();
@@ -327,44 +344,57 @@ export function clarity({ open, ready, settled, lab, soon, check }) {
     check(await soon(async () => (await undone()) === n - 1 && (await page.locator(`[data-task="${id}"][data-done]`).count()) === 1), `${say}: the line ticks itself when the cord is in`, [n, await undone()]);
     await lab(page, () => window.__lab.bench.getState().undo());
     check(await soon(async () => (await undone()) === n), `${say}: and is open again when it is out`);
-    check(!(await page.locator("[data-step-text]").isVisible()), `${say}: the full text is folded away`);
-    await page.locator("details:has([data-step-text]) summary").click();
-    check(await page.locator("[data-step-text]").isVisible(), `${say}: and one press away`);
+    // two lines of the step's text are shown, all of it on request
+    const lines = () => page.locator("[data-step-text]").evaluate((e) => [Math.round(e.offsetHeight / parseFloat(getComputedStyle(e).lineHeight)), e.scrollHeight > e.offsetHeight + 1]);
+    const [short, cut] = await lines();
+    check(short <= 2, `${say}: the full text is folded away`, [short, cut]);
+    await page.locator("button:has([data-step-text])").click();
+    check(await soon(async () => !(await lines())[1] && (!cut || (await lines())[0] > 2)), `${say}: and one press away`, await lines());
     await page.locator("[data-help]").click();
     await page.locator("[data-autowire]").click();
+    check(await soon(() => page.locator('[data-half="measure"]').count()), `${say}: the last cord leads on to the readings`);
+    await page.locator('[data-stage="do"]').click();
     check(await soon(async () => (await page.locator("[data-checklist]").getAttribute("data-left")) === "0"), `${say}: everything is ticked once the step is wired`);
     // the other experiment and back, with a reload between them
     const cords = () => lab(page, () => window.__lab.bench.getState().wires.length);
     check((await cords()) === 9, `${say}: nine cords`);
-    for (const st of ["prepare", "do", "analyze", "report"]) {
+    for (const st of ["prepare", "do", "measure", "analyze"]) {
       await page.locator(`[data-stage="${st}"]`).click();
       check(await page.locator("aside [data-all]").isVisible(), `${say}: "${st}" leads back to all experiments`);
     }
     await page.locator("[data-all]").click();
-    await page.locator('[data-experiment="ex3"]').click();
+    await choose(page, "ex3");
     check((await cords()) === 0, `${say}: Experiment 3 has a bench of its own`);
     await page.waitForTimeout(700);
     await page.reload();
     await ready(page);
     // the page opens where it was left
     await page.locator("[data-all]").click();
-    await page.locator('[data-experiment="ex1"]').click();
+    await choose(page, "ex1");
     check((await cords()) === 9, `${say}: back in Experiment 1 all nine cords are there`, await cords());
     check(!problems.length, `${say}: no console errors`, problems.slice(0, 5));
     await ctx.close();
   }
 
-  /** the two bars: how many controls, each with a word, and where everything else went */
+  /** the two bars: how many controls, each with its word (or its name, where it is a sign alone), and where everything else went */
   async function bars(kind, lang) {
     const say = `${kind}/${lang} bars`;
     const { ctx, page, problems } = await open(kind);
     await ready(page);
     await lab(page, (l) => (window.__lab.bench.getState().setLang(l), window.__lab.bench.getState().addWire("tr:ps.p5", "tr:vr1.a")), lang);
     await page.waitForTimeout(200);
-    const controls = (sel) => page.evaluate((sel) => [...document.querySelectorAll(`${sel} button, ${sel} select`)].map((e) => { const r = e.getBoundingClientRect(); const w = e.querySelector("span:last-child"); return { word: e.tagName === "SELECT" ? e.selectedOptions[0].text : (w && w.getBoundingClientRect().width > 8 ? w.innerText.trim() : ""), in: r.left >= 0 && r.right <= innerWidth && r.width > 0, h: r.height, w: r.width }; }), sel);
+    const controls = (sel) => page.evaluate((sel) => [...document.querySelectorAll(`${sel} button, ${sel} select`)].map((e) => { const r = e.getBoundingClientRect(); const w = e.querySelector("span:last-child"); return { word: e.tagName === "SELECT" ? e.selectedOptions[0].text : (w && w.getBoundingClientRect().width > 8 ? w.innerText.trim() : e.querySelector("svg") ? "" : e.innerText.trim()), name: e.getAttribute("aria-label") || e.title || e.textContent.trim(), in: r.left >= 0 && r.right <= innerWidth && r.width > 0, h: r.height, w: r.width }; }), sel);
     const [top, dock] = [await controls("[data-topbar]"), await controls("[data-dock]")];
-    check(top.length === 6 && top.every((x) => x.word && x.in), `${say}: six buttons on top, each with a word`, top);
-    check(dock.length === 8 && dock.every((x) => x.word && x.in), `${say}: eight controls below, each with a word`, dock);
+    if (kind === "phone") {
+      // the lab's name between the way back and More; the tools are six signs, each with a name, and the places stand below
+      check(top.length === 3 && top.every((x) => x.name && x.in) && top.some((x) => x.word), `${say}: three buttons on top, the lab's name among them`, top);
+      check(dock.length === 6 && dock.every((x) => x.name && x.in), `${say}: six tools over the bench, each with a name`, dock);
+      const nav = await controls("[data-nav]");
+      check(nav.length === 4 && nav.every((x) => x.name && x.in && x.h >= 43.5 && x.w >= 43.5), `${say}: and the four places below them`, nav);
+    } else {
+      check(top.length === 8 && top.every((x) => x.name && x.in) && top.filter((x) => x.word).length === 6, `${say}: eight buttons on top; the name, the four places and the language in words`, top);
+      check(dock.length === 8 && dock.every((x) => x.word && x.in), `${say}: eight tools beside the bench, each with a word`, dock);
+    }
     if (kind === "phone") check([...top, ...dock].every((x) => x.h >= 43.5 && x.w >= 43.5), `${say}: all large enough for a finger`, [...top, ...dock].filter((x) => x.h < 43.5 || x.w < 43.5));
     const open_ = (sel) => page.locator(sel).first().click();
     const panel = () => lab(page, () => window.__lab.bench.getState().panel);
