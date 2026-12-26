@@ -863,7 +863,7 @@
   width: var(--tap);
   height: var(--tap);
   border-radius: 99px;
-  color: var(--color-mute);
+  color: var(--ink2);
   cursor: pointer;
   transition:
     background-color var(--std) var(--ease),
@@ -1088,6 +1088,7 @@
 }
 .intro-keys {
   display: flex;
+  flex-wrap: wrap;
   gap: 0.6rem;
   margin-top: 0.95rem;
 }

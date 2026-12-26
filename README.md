@@ -64,6 +64,7 @@ The KL-23001, KL-23002 and KL-23003 boards are laid out from photographs of the 
 * **Fault Hunt** (under *Experiments*, as is the design page) – 11 benches with one hidden fault each: 8 in the circuit, 3 in the way it is measured. Measure freely, record evidence, name the cause, repair it. The marks count the whole way, not only the answer. Your own bench waits aside.
 * **Help with this step** – one button: a hint, what you should see, why the instrument shows this, and *Wire it for me*, which lays a whole step, asks before it touches your own cords, and marks the ones it laid with dashes. Ctrl+Z / Ctrl+Y undo / redo the wiring.
 * **Guide me** (hint, or under *Help* at any time) – looks at the circuit that is really wired, says what is wrong, missing or worth reading, and shows more each time you ask: a thought, the place, then the way of the cord.
+* **The story of the mark** – on the first page: the jar found near Baghdad opens in three dimensions, works as a cell, is doubted, and becomes the mark of the lab. About forty seconds, in five scenes; told by itself once, and whenever its key is pressed.
 * **Tour** – about two minutes on a practice circuit, offered on the first page and in the list of experiments on the first visit and always there under Help.
 * **Without a connection** – after the first visit the lab is stored on the device and opens offline, with your work. Nothing is uploaded by itself; to move work to another device, export it as a file or keep it in an account. Help shows the state and offers to install the app.
 * **Account and courses** (if the lab has a backend) – never needed for the bench. Sign up with the code from an e-mail, join a course with your instructor's code, keep chosen experiments in the account and open them on another device, download your data or have the account deleted. Instructors create courses, see who has joined and in which group; administrators name instructors, and every change is logged.
@@ -135,7 +136,9 @@ src/bench2d/        the 2D bench: layout in mm, pan / pinch / double-tap viewpor
                     sockets / knobs / meters, module board, scope, two multimeters, cords, guide, overlay of voltages and currents
 scripts/offline.mjs, sw.template.js   write public/sw.js after each build: the list of files kept on the device
 public/art/         the pictures of the pages: the robot, the jar of the mark, one part per experiment, the bench of the first page
-src/parts3d/        the parts in three dimensions: shapes, models, viewer (three.js, fetched when a part is shown)
+src/parts3d/        the parts in three dimensions: shapes, models, viewer (three.js, fetched when a part is shown);
+                    jar.ts and story.ts: the jar of the mark and the scenes of its story
+src/app/glass.css   the glass of the cards; src/ui/glass.ts gives it its light and, where a browser can, its bent edge
 src/audio/          Web Audio foley, ambience and the simulated loudspeaker
 src/ui/             floating UI (Arabic RTL / English); lab/ holds the stages and charts,
                     micro/ the Physics Microscope, design/ the design page

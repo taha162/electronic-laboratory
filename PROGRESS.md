@@ -1,6 +1,6 @@
 # Progress
 
-Current work: [four points on the phone](#four-points-on-the-phone-december-2026). Before it: [ten points after the redesign](#ten-points-after-the-redesign-december-2026), merged as PR #36, [the redesign](#redesign-december-2026), merged as PR #35, and [the interface audit](#interface-audit-december-2026), merged as PR #34, and **V2 Stage 6 – Integration and quality.** All six stages are implemented and tested against a real Supabase on this computer; **not yet connected to a hosted project**, which only the owner can create ([docs/BACKEND.md](docs/BACKEND.md)). Until then the live site has no account button and no shared bench, and works as before. The owner allowed merging and going on from stage to stage on 2026-12-23.
+Current work: [the story of the mark and the glass](#the-story-of-the-mark-and-the-glass-december-2026). Before it: [four points on the phone](#four-points-on-the-phone-december-2026), merged as PR #37, [ten points after the redesign](#ten-points-after-the-redesign-december-2026), merged as PR #36, [the redesign](#redesign-december-2026), merged as PR #35, and [the interface audit](#interface-audit-december-2026), merged as PR #34, and **V2 Stage 6 – Integration and quality.** All six stages are implemented and tested against a real Supabase on this computer; **not yet connected to a hosted project**, which only the owner can create ([docs/BACKEND.md](docs/BACKEND.md)). Until then the live site has no account button and no shared bench, and works as before. The owner allowed merging and going on from stage to stage on 2026-12-23.
 
 The first mission (P1 to P6) is finished, merged and on the live site. Its history follows below the V2 part.
 
@@ -23,6 +23,44 @@ The first mission (P1 to P6) is finished, merged and on the live site. Its histo
 | P6 offline, visual pass, final accessibility | done, merged (PR #27, 2026-12-23), checked on the live site |
 
 The conditions of section 33 of the first mission are reviewed one by one under [Acceptance criteria](#acceptance-criteria-section-33).
+
+# The story of the mark and the glass (December 2026)
+
+The owner asked for two things: an explanation of the mark and of the Baghdad Battery with a fine animation in the hero, and cards made of Apple's liquid glass. The solver, the circuits, the tables and the accepted readings are untouched.
+
+**The story.** The tile that hangs in the picture of the first page has a key under it, *Our mark's story*. It grows into a clay jar in three dimensions and tells five scenes in about 42 seconds:
+
+| Scene | What is seen | What is said |
+| --- | --- | --- |
+| 1 | the jar, cracked, turning in dust | about 14 cm of clay, some 2,000 years old, found near Baghdad in 1936 |
+| 2 | its front breaks open; copper tube, bitumen and iron rod are named | what is inside, and that the two metals do not touch |
+| 3 | vinegar is poured in, cords are laid, electrons run, the bolt lights | the iron dissolves and its electrons cross to the copper; copies gave from half a volt to a little over one |
+| 4 | a scroll rises out of the tube | nothing proves it was a battery: it is König's hypothesis, and most archaeologists reject it |
+| 5 | jar, rod and spark become the mark | the jar is the bench, the rod the first cord, the spark the first reading |
+
+It can be held, moved on, ended (also with Escape) and turned by hand; *Enter the lab* stays where it is all the time. Once on a device it begins by itself, 2.6 s after the bench is ready and only if nothing has been touched. With less motion it neither begins nor goes on by itself. Without 3D the words come with the picture of the jar. It is fetched only when it is told, so the first load has not grown (242 kB, limit 286 kB). The jar has the outline of the mark itself (`src/parts3d/jar.ts`), and what it shows is an illustration, not a simulation: its numbers come from what has been written about the find, not from the solver.
+
+**The glass** (`src/app/glass.css`, `src/ui/glass.ts`). A card is a clear slab: it takes the colour of what lies behind it, carries light round its edge, lights up under the finger and swings back when it is let go. So that there is something to see through it, a cord of the lab runs behind the cards of Home, Experiments and the first page.
+
+| Decision | Why |
+| --- | --- |
+| nothing blurs over the bench; the cards there are clear but not blurred | a blur is drawn again with every picture of what lies behind it, and the bench moves |
+| the edge that really bends what passes under it only in Chromium with a mouse | Safari, and so every browser of an iPhone, takes the declaration and draws nothing (WebKit bug 245510) |
+| a card that leans has no bend | the bend is drawn upright and showed a second edge |
+| solid cards with *Reduce transparency* and *Increase contrast*, and nearly solid ones where a browser has no blur | nobody has to read through glass |
+| the light lies under the words | over them it made them paler than 4.5:1 |
+
+### Tests that were changed on purpose
+
+| Test | Change |
+| --- | --- |
+| `desk`, `touch`, `wide` (contrast) | every text on a page, on the cards of the first page, on a circuit and on a gauge is now measured by the pixels behind it, not by a colour in the style sheet, because something may lie behind it. Text that runs out of a sheet is judged when it is in view. Four more surfaces: three scenes of the story and the cards of the first page |
+| all | the story does not begin by itself in the other parts: they say that it has been told |
+| new: `story`, `glass` (`tests/browser/first.mjs`) | the five scenes by hand on a phone, a phone on its side and a wide screen; the names in the picture lie on the screen and on nothing else; hold, turn, Escape, the drawing place given back; by itself once and never again, not after a touch, not with less motion; without 3D. Cards seen through on both pages, no blur over the bench, no bend on a phone or on a leaning card, light under finger and pointer, solid when that is asked for |
+
+Found by them and mended: the thin words of the headings and the numbers under the fan were too pale over the cord; the name under the parts of the first page had been too pale in the dark since the redesign (2.6:1); a scene that was held at once never showed its names, so a held scene now comes to its end first and then rests.
+
+CHECKS_HERE
 
 # Four points on the phone (December 2026)
 

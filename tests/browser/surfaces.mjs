@@ -31,7 +31,8 @@ export const audit = () => {
     const bg = ground(svg ? svg.parentElement : e); const c = rgb(svg ? cs.fill : cs.color); const fg = over([c[0], c[1], c[2], c[3] * op], bg);
     const size = parseFloat(cs.fontSize), big = size >= 24 || (size >= 18.6 && +cs.fontWeight >= 700); const q = ratio(fg, bg);
     // what is half under a bar, or runs out of its row, is judged when it has been brought into view
-    const whole = [[r.left + 2, r.top + 2], [r.right - 2, r.top + 2], [r.left + 2, r.bottom - 2], [r.right - 2, r.bottom - 2]].every(([x, y]) => { const t = document.elementFromPoint(x, y); return !!t && (e.contains(t) || t.contains(e)); }) && !(foot && !e.closest("[data-nav]") && r.right > foot.left && r.left < foot.right && r.bottom > foot.top && r.top < foot.bottom);
+    const hold = e.closest("aside")?.getBoundingClientRect();
+    const whole = !(hold && (r.bottom > hold.bottom - 2 || r.top < hold.top + 2)) && [[r.left + 2, r.top + 2], [r.right - 2, r.top + 2], [r.left + 2, r.bottom - 2], [r.right - 2, r.bottom - 2]].every(([x, y]) => { const t = document.elementFromPoint(x, y); return !!t && (e.contains(t) || t.contains(e)); }) && !(foot && !e.closest("[data-nav]") && r.right > foot.left && r.left < foot.right && r.bottom > foot.top && r.top < foot.bottom);
     if (!svg && e.closest(PAINTED)) whole && painted.push({ name: `${txt.slice(0, 26)}|${where(e)}`, fg: [c[0], c[1], c[2], c[3] * op], need: big ? 3 : 4.5, box: [Math.max(0, r.left), Math.max(0, r.top), Math.min(innerWidth, r.right), Math.min(innerHeight, r.bottom)] });
     else if (q < (big ? 3 : 4.5)) out.contrast.set(`${txt.slice(0, 26)}|${where(e)}`, +q.toFixed(2));
     if (!svg && size < 10.9 && !e.closest("sub,sup,[aria-hidden=true],.r-page")) out.tiny.set(`${txt.slice(0, 20)}`, size);

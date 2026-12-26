@@ -1,6 +1,6 @@
 /**
- * The two things of the glass cards (src/app/glass.css) that a style sheet cannot do alone: the light that follows a
- * finger or a pointer, and, where the browser can, the edge that bends what lies behind it.
+ * What the glass cards (src/app/glass.css) cannot do in a style sheet alone: the light that follows a finger or a
+ * pointer; where the browser can, the edge that bends what lies behind it; and doing without where it is too slow.
  */
 const SLABS = ".exp-card,.column,.fan-card,.hunt-card,.go-on,.sky-card,.card,.land-card,.ready-card,.circuit";
 
@@ -83,7 +83,56 @@ function bend() {
   return () => (box.remove(), delete document.documentElement.dataset.lens);
 }
 
+/** a picture later than this, ms: slower than 25 a second */
+const SLOW = 40,
+  LOOK = 24;
+const PLAIN_KEY = "mosul-elab-plain";
+
+/**
+ * A device without a graphics card draws glass by its processor, and a page then sticks to the finger. So a page that
+ * opens or is scrolled is watched for a moment: if half of its pictures come late, twice, the cards of this visit are
+ * plain, with nothing blurred or bent.
+ */
+function watchPace() {
+  const root = document.documentElement;
+  const plain = () => (root.dataset.plain = "");
+  try {
+    if (sessionStorage.getItem(PLAIN_KEY)) return void plain();
+  } catch {}
+  let on = 0,
+    bad = 0;
+  const look = (e: Event) => {
+    if (on || !(e.type === "hashchange" || (e.target instanceof Element && e.target.matches(".page, .intro")))) return;
+    const gaps: number[] = [];
+    let last = 0;
+    const next = (t: number) => {
+      if (last) gaps.push(t - last);
+      last = t;
+      if (gaps.length < LOOK) return void (on = requestAnimationFrame(next));
+      on = 0;
+      // a page out of sight is not drawn at all: that is no measure
+      if (document.hidden || !document.querySelector(".page, .intro")) return;
+      bad = gaps.sort((a, b) => a - b)[LOOK >> 1] > SLOW ? bad + 1 : 0;
+      if (bad < 2) return;
+      stop();
+      plain();
+      try {
+        sessionStorage.setItem(PLAIN_KEY, "1");
+      } catch {}
+    };
+    on = requestAnimationFrame(next);
+  };
+  const stop = () => {
+    cancelAnimationFrame(on);
+    document.removeEventListener("scroll", look, true);
+    window.removeEventListener("hashchange", look);
+  };
+  document.addEventListener("scroll", look, { capture: true, passive: true });
+  window.addEventListener("hashchange", look);
+  return stop;
+}
+
 export function startGlass() {
-  const ends = [followLight(), bend()];
+  const ends = [followLight(), bend(), watchPace()];
   return () => ends.forEach((f) => f?.());
 }

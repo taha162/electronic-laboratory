@@ -71,7 +71,7 @@
   /* thin words beside the bold ones */
   --thin: #62636d;
   /* in the largest headings it may stand back further */
-  --thin-big: #7a7b84;
+  --thin-big: #6e6f78;
   /* the track of a slide, and the bar of places at the foot of a phone */
   --track: #8f9095;
   --foot: #55565e;
@@ -170,7 +170,7 @@
   --glow-sky: rgb(64 72 118 / 0.4);
   --glow-peach: rgb(112 66 40 / 0.36);
   --thin: #a19ea2;
-  --thin-big: #a19ea2;
+  --thin-big: #b0adb1;
   --track: #5c5a60;
   --foot: #3b393f;
   --table-a: #35333a;

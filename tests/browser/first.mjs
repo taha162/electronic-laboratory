@@ -87,6 +87,14 @@ export function first({ open, ready, lab, soon, check }) {
   }
   async function left() {
     const say = "phone the mark's story";
+    const large = await open("phone", { enter: false, prepare: async (p) => (await fresh(p), await p.addInitScript(() => localStorage.setItem("mosul-elab-text", "150"))) });
+    await ready(large.page);
+    await lab(large.page, () => window.__lab.bench.getState().setLang("ar"));
+    await large.page.locator("button[data-story]").tap();
+    await soon(async () => (await beat(large.page)) === 0, 200);
+    const wide = await large.page.evaluate(() => [...document.querySelectorAll(".intro-hero button, .story-card, .story-bars")].map((e) => [e.className.toString().slice(0, 20), e.getBoundingClientRect()]).filter(([, r]) => r.width && (r.left < -1 || r.right > innerWidth + 1)).map(([n]) => n));
+    check(!wide.length, `${say}: with the largest letters no key runs off the screen`, wide);
+    await large.ctx.close();
     const [a, b] = await Promise.all([
       open("phone", { enter: false, untold: true, prepare: fresh }),
       open("phone", { enter: false, untold: true, prepare: async (p) => (await fresh(p), await p.emulateMedia({ reducedMotion: "reduce" })) }),
@@ -170,6 +178,15 @@ export function first({ open, ready, lab, soon, check }) {
     }
     check(await soon(async () => !(await lit())[0]), `${say}: and goes out behind it`, await lit());
     check(!problems.length, `${say}: no console errors`, problems.slice(0, 5));
+    // where pictures come late, the glass is given up for this visit
+    const pace = async (ms) => {
+      await page.evaluate((ms) => { const at = performance.now(); let n = 0; window.requestAnimationFrame = (f) => setTimeout(() => f(at + ++n * ms), 4); }, ms);
+      for (let k = 0; k < 3; k++) await to(page, k % 2 ? "#/home" : "#/experiments");
+      return page.evaluate(() => document.documentElement.dataset.plain);
+    };
+    check((await pace(17)) === undefined && (await glass(page)).every((g) => /blur/.test(g.back)), `${say}: kept while the pictures come in time`);
+    check((await pace(60)) === "" && (await glass(page)).every((g) => g.back === "none" && g.clear >= 0.9), `${say}: given up where they come late`, await glass(page));
+    await page.evaluate(() => document.documentElement.removeAttribute("data-plain"));
     // asked for less of it, the cards are solid
     const cdp = await ctx.newCDPSession(page);
     for (const f of [{ name: "prefers-reduced-transparency", value: "reduce" }, { name: "prefers-contrast", value: "more" }]) {
