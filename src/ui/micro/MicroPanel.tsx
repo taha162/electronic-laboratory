@@ -451,7 +451,8 @@ export function MicroPanel() {
   const moduleId = useBench((s) => s.moduleId);
   const error = useSim((s) => s.error);
   // a page opened just after a change must not start from the solution before it
-  const now = seen ?? currentAnalysis();
+  // and `seen` follows a frame or more behind the bench: that of another board is never shown
+  const now = (seen?.built.snap.moduleId === moduleId ? seen : null) ?? currentAnalysis();
   // a cord moved: until the answer comes the page stays where it was, marked as old
   const held = useRef<Analysis | null>(null);
   if (now) held.current = now;
