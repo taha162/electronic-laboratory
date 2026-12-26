@@ -239,14 +239,14 @@ export function SaveOffer({ id, offer, big, className = "" }: { id: string; offe
   };
   return (
     <div role="group" aria-label={w("offer")} data-offer={offer.list.map((o) => `${o.table}/${o.r},${o.c}`).join(" ")} className={className}>
-      <div className={big ? "mb-3" : "mb-2.5 text-[.84375rem] leading-snug"}>
+      <div className={big ? "mb-2" : "mb-2.5 text-[.84375rem] leading-snug"}>
         {places.map((p) => (
           <div key={p.k}>
             {big && <span className="block text-[.78125rem] text-[var(--color-mute)]">{ar ? iso(p.where) : p.where}</span>}
             {p.values.map((q) => (
               <span key={q.name} className={big ? "flex items-baseline justify-between gap-3" : "me-3 inline-block"}>
-                <bdi className={big ? "text-[1.1rem] font-semibold" : "text-[var(--color-mute)]"}>{q.name}</bdi>{" "}
-                <bdi dir="ltr" className={big ? (p.values.length > 1 ? "text-[1.35rem] font-semibold" : "text-[2.2rem] font-semibold leading-tight") : "font-semibold"}>
+                <bdi className={big ? "text-[1rem] font-semibold" : "text-[var(--color-mute)]"}>{q.name}</bdi>{" "}
+                <bdi dir="ltr" className={big ? (p.values.length > 1 ? "text-[1.125rem] font-semibold" : "text-[1.55rem] font-semibold leading-tight") : "font-semibold"}>
                   {q.v}
                 </bdi>
               </span>
@@ -256,7 +256,7 @@ export function SaveOffer({ id, offer, big, className = "" }: { id: string; offe
         ))}
       </div>
       {big ? (
-        <Slide data-save disabled={!offer.ready} go={save}>
+        <Slide small data-save disabled={!offer.ready} go={save}>
           {w("saveReading")}
         </Slide>
       ) : (
@@ -292,7 +292,7 @@ const Records = memo(function Records({ exp, circuit, cur }: { exp: ExperimentDe
             rows={all ? t.rows.map((_, i) => i) : p.rows}
             wide={
               more && (
-                <button className="btn !text-[.6875rem]" aria-pressed={all} data-on={all} onClick={() => setAll(!all)}>
+                <button className="btn !text-[length:max(.6875rem,11px)]" aria-pressed={all} data-on={all} onClick={() => setAll(!all)}>
                   {w(all ? "itsRows" : "allRows")}
                 </button>
               )
@@ -308,7 +308,7 @@ const Records = memo(function Records({ exp, circuit, cur }: { exp: ExperimentDe
       {charts.map((c) => (
         <div key={c.id} className="mt-3">
           <Chart c={c} />
-          <button className="btn !text-[.6875rem]" onClick={() => dropWave(exp.id, Number(c.id.slice(4)))}>
+          <button className="btn !text-[length:max(.6875rem,11px)]" onClick={() => dropWave(exp.id, Number(c.id.slice(4)))}>
             <Icon name="trash" size={15} /> {w("remove")}
           </button>
         </div>

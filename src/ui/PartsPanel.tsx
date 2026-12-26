@@ -87,7 +87,7 @@ export function PartsPanel() {
   if (!open)
     return (
       <button
-        className={`glass pointer-events-auto absolute z-20 flex items-center gap-2 rounded-full py-2 pe-4 ps-3 text-[.8125rem] font-semibold sheet-in ${
+        className={`glass pointer-events-auto absolute z-20 flex min-h-11 items-center gap-2 rounded-full py-2 pe-4 ps-3 text-[.8125rem] font-semibold sheet-in ${
           phone ? "bottom-[calc(var(--dock-h)+0.5rem)] start-3" : "end-[calc(var(--tools-w,0px)+0.75rem)] top-[calc(var(--top-h)+var(--bar-h,0px)+0.4rem)]"
         }`}
         onClick={() => setOpen(true)}

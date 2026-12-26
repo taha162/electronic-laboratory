@@ -16,7 +16,8 @@ const read = (): TextSize => {
     return 100;
   }
 };
-const show = (size: TextSize) => (document.documentElement.style.fontSize = size === 100 ? "" : `${size}%`);
+/** the root's own size is made of it and of the kind of screen (globals.css) */
+const show = (size: TextSize) => (size === 100 ? document.documentElement.style.removeProperty("--text") : document.documentElement.style.setProperty("--text", String(size / 100)));
 
 export const useTextSize = create<{ size: TextSize; choose(s: TextSize): void }>((set) => ({
   size: 100,

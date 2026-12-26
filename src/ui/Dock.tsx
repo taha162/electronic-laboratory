@@ -1,7 +1,7 @@
 "use client";
 /**
- * The tools over the bench: a column with words beside it on a wide screen; on an upright tablet and on a phone a row
- * under the bar at the top. The views of the single places of the bench are in the menu of one of them.
+ * The tools over the bench: a column with words beside it on a wide screen; on an upright tablet a row under
+ * the bar at the top, on a phone a row in it. The views of the single places of the bench are in the menu of one of them.
  */
 import { useEffect, useRef, useState } from "react";
 import { canRedo, canUndo, lent, useBench } from "@/store/bench";
@@ -15,7 +15,7 @@ import { useT, type TKey } from "./i18n";
 import { Icon } from "./icons";
 import { useUi } from "./uiState";
 import { useMenu } from "./useMenu";
-import { usePhone } from "./usePhone";
+import { roomForSix, usePhone } from "./usePhone";
 
 const COLORS: WireColor[] = ["red", "black", "yellow", "blue", "green", "white", "greenyellow"];
 const VIEWS = ["module", "meters", "generator", "power", "pots", "scope", "dmm"] as const;
@@ -53,7 +53,8 @@ export function Dock() {
     if (kind === "round") root.setProperty("--dock-h", "max(var(--strip-h, 0px), var(--nav-h, 0px), env(safe-area-inset-bottom))");
     const ro = new ResizeObserver(() => {
       if (kind === "column") root.setProperty("--tools-w", `${el.offsetWidth + 20}px`);
-      else root.setProperty("--bar-h", `${el.offsetHeight + 6}px`);
+      // the row of a phone stands in the bar itself and takes no height of its own
+      else if (kind === "bar") root.setProperty("--bar-h", `${el.offsetHeight + 6}px`);
     });
     ro.observe(el);
     return () => (ro.disconnect(), ["--dock-h", "--tools-w", "--bar-h"].forEach((n) => root.removeProperty(n)));
@@ -61,7 +62,7 @@ export function Dock() {
 
   const plain = kind === "round";
   const key = plain ? "round" : "tool";
-  const size = plain ? 22 : 21;
+  const size = plain ? 20 : 21;
   /** a sign, with its word where there is room for it */
   const face = (icon: string, word: string) => (
     <>
@@ -81,7 +82,7 @@ export function Dock() {
   );
   const swatches = (
     <div role="group" aria-label={t("wire")} className={`popover menu-of-tool z-40 ${plain ? "" : "w-max"}`} data-place={kind}>
-      <div className="flex justify-center gap-4 p-1.5">
+      <div className={`flex justify-center p-1.5 ${plain ? "gap-[16px]" : "gap-4"}`}>
         {COLORS.map((c) => (
           <button
             key={c}
@@ -90,7 +91,7 @@ export function Dock() {
             aria-pressed={color === c}
             data-swatch={c}
             onClick={() => (st.setWireColor(c), menu.setOpen(null))}
-            className="hit-44 relative h-7 w-7 shrink-0 rounded-full transition-transform hover:scale-110"
+            className={`hit-44 relative shrink-0 ${plain ? "h-[28px] w-[28px]" : "h-7 w-7"} rounded-full transition-transform hover:scale-110`}
             style={{ background: PLASTIC_COLORS[c], boxShadow: color === c ? "0 0 0 2px var(--color-panel), 0 0 0 4px var(--accent-ink)" : "inset 0 0 0 1px var(--swatch-rim)" }}
           />
         ))}
@@ -130,7 +131,7 @@ export function Dock() {
         {face("closer", t("s_views"))}
       </button>
       {menu.open === "views" && (
-        <div role="group" aria-label={t("views")} className="popover menu-of-tool z-40 flex w-44 flex-col gap-0.5" data-place={kind}>
+        <div role="group" aria-label={t("views")} className={`popover menu-of-tool z-40 ${plain ? "grid w-[min(17rem,92vw)] grid-cols-2" : "flex w-44 flex-col gap-0.5"}`} data-place={kind}>
           {VIEWS.map((v) => (
             <button key={v} className="task" data-view={v} aria-current={view === v ? "true" : undefined} onClick={() => go(v)}>
               {t(`v_${v}`)}
@@ -175,14 +176,14 @@ export function Dock() {
     return (
       <>
         <i data-dock-room aria-hidden className="invisible absolute bottom-0 h-[var(--dock-h)] w-px" />
-        <div ref={menu.box} style={landscape && docked ? { insetInlineStart: "calc(52vw + 0.5rem)" } : undefined} className={`tools-at pointer-events-none absolute start-0 flex justify-center ${menu.open ? "z-[17]" : "z-[12]"}`}>
-          <div ref={bar} data-dock className="tools-row pointer-events-auto relative flex gap-[min(0.5rem,1.6vw)]">
+        <div ref={menu.box} data-side-on={landscape || undefined} data-drawing={(landscape && docked) || undefined} className={`tools-at pointer-events-none absolute flex ${menu.open ? "z-[35]" : "z-[12]"}`}>
+          <div ref={bar} data-dock className="tools-row relative">
             {whole}
             {onOff}
             {wire}
             {views}
             {look}
-            {undo}
+            {roomForSix(docked) && undo}
           </div>
         </div>
         <StatusHint />

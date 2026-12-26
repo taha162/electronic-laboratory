@@ -73,8 +73,8 @@ function Quantity({ an }: { an: Analysis | null }) {
   );
 }
 
-/** the colour scale and signs, one line; the notes below it when `notes` */
-function Legends({ an, notes }: { an: Analysis | null; notes: boolean }) {
+/** the colour scale and signs, one line; the notes below it when `notes`. `beside`: in what is left of the row of the quantities */
+function Legends({ an, notes, beside }: { an: Analysis | null; notes: boolean; beside?: boolean }) {
   const { t } = useT();
   const xray = useUi((s) => s.insight),
     flow = useUi((s) => s.flow);
@@ -89,7 +89,7 @@ function Legends({ an, notes }: { an: Analysis | null; notes: boolean }) {
     </span>
   );
   return (
-    <div className="shrink-0 space-y-1 px-3 pb-1.5 text-[.6875rem] leading-snug text-[var(--color-mute)]" data-legend>
+    <div className={`space-y-1 text-[.6875rem] leading-snug text-[var(--color-mute)] ${beside ? "min-w-[7rem] flex-1 ps-1" : "shrink-0 px-3 pb-1.5"}`} data-legend>
       <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5">
         {xray && (
           <>
@@ -253,7 +253,7 @@ export function AnalysisDock() {
       ["inspect", "inspect", inspect, () => U.setInspect(!inspect), "inspectTip"],
     ] as const
   ).map(([k, icon, active, run, tip]) => (
-    <button key={k} data-tool={k} className={caps ? `btn key-cap shrink-0 ${words ? "" : "!min-w-[2.75rem]"}` : `btn ${active ? "" : "btn-ghost"} shrink-0 !px-2.5`} data-on={active} aria-pressed={active} aria-label={t(k)} title={t(tip)} onClick={run}>
+    <button key={k} data-tool={k} className={caps ? `btn key-cap shrink-0 ${words ? "" : "!min-w-[var(--tap)]"}` : `btn ${active ? "" : "btn-ghost"} shrink-0 !px-2.5`} data-on={active} aria-pressed={active} aria-label={t(k)} title={t(tip)} onClick={run}>
       <Icon name={icon} size={17} />
       {words && <span>{t(k)}</span>}
     </button>
@@ -275,7 +275,7 @@ export function AnalysisDock() {
     </div>
   );
   const drawer = breadboard && (
-    <button className={caps ? `btn key-cap shrink-0 ${words ? "" : "!min-w-[2.75rem]"}` : "btn btn-ghost shrink-0 !px-2.5"} aria-label={t("parts")} title={t("parts")} onClick={() => U.setPartsOpen(true)}>
+    <button className={caps ? `btn key-cap shrink-0 ${words ? "" : "!min-w-[var(--tap)]"}` : "btn btn-ghost shrink-0 !px-2.5"} aria-label={t("parts")} title={t("parts")} onClick={() => U.setPartsOpen(true)}>
       <Icon name="part" size={17} />
       {words && <span>{t("parts")}</span>}
     </button>
@@ -306,32 +306,40 @@ export function AnalysisDock() {
   const place = upright && page
     ? "flow-full inset-0"
     : upright
-    ? `inset-x-2 bottom-[calc(var(--dock-h)+0.4rem)] ${open ? (sel ? "h-[54dvh]" : "h-[46dvh]") : "max-h-[46dvh]"}`
+    ? `inset-x-2 bottom-[calc(var(--dock-h)+0.4rem)] ${open ? (sel ? "h-[57dvh]" : "h-[46dvh]") : "max-h-[46dvh]"}`
     : phone
       ? open
         ? "start-2 top-2 bottom-2 w-[52vw]"
         : "start-2 top-[var(--top-h)] max-w-[60vw] max-h-[calc(100dvh-7.6rem)]"
       : `end-[var(--tools-w,0.75rem)] top-[calc(var(--top-h)+0.25rem)] ${open ? "bottom-[calc(var(--dock-h)+0.1rem)] w-[min(42rem,44vw)] min-w-[21rem]" : `max-h-[calc(100dvh-10rem)] ${sel ? "w-[26rem]" : "max-w-[min(48rem,calc(100vw-13.5rem))]"}`}`;
-  const tab = "btn shrink-0 justify-center border border-[var(--color-edge)] !px-2.5 !text-[.75rem]";
+  const tab = "btn shrink-0 justify-center border border-[var(--color-edge)] !px-2.5 !text-[length:max(.75rem,11px)]";
   /** a word, or its sign alone where the drawing is narrow: beside an open card on a phone that lies */
   const brief = phone && landscape && !!sel && !page;
-  const face = (icon: string, word: string) => (brief ? <Icon name={icon} size={18} /> : word);
+  /** a phone has the words for one of them, and the keys of the drawing beside */
+  const signs = phone && !page && view === "drawing";
+  const face = (icon: string, word: string, sign = brief || signs) => (sign ? <Icon name={icon} size={18} /> : word);
   const tabs = (
     <>
       {(["drawing", "table", "flow"] as const)
         .filter((k) => k !== view)
-        .map((k) => (
-          <button key={k} className={`${tab} ${brief ? "icon-btn min-w-11" : ""}`} data-view-of={k} aria-label={brief ? t(k === "flow" ? "flowPage" : k) : undefined} style={{ background: "color-mix(in srgb, var(--raised) 94%, transparent)" }} onClick={() => useUi.setState({ schematicView: k })}>
-            {face(k === "flow" ? "flow" : k === "table" ? "list" : "schematic", t(k === "flow" ? "flowPage" : k))}
-          </button>
-        ))}
+        .map((k) => {
+          const word = t(k === "flow" ? "flowPage" : k);
+          const sign = brief || (signs && (k !== "flow" || window.innerWidth < 360));
+          return (
+            <button key={k} className={`${tab} ${sign ? "icon-btn !min-w-[var(--tap)]" : ""}`} data-view-of={k} aria-label={sign ? word : undefined} title={word} style={{ background: "color-mix(in srgb, var(--raised) 94%, transparent)" }} onClick={() => useUi.setState({ schematicView: k })}>
+              {face(k === "flow" ? "flow" : k === "table" ? "list" : "schematic", signs ? t("flowTab") : word, sign)}
+            </button>
+          );
+        })}
       {!breadboard && view === "drawing" && (
-        <button className={`${tab} ${brief ? "icon-btn min-w-11" : ""}`} aria-label={brief ? t("allBlocks") : undefined} style={all ? undefined : { background: "color-mix(in srgb, var(--raised) 94%, transparent)" }} aria-pressed={all} data-on={all} title={t("allBlocksTip")} onClick={() => setAll(!all)}>
+        <button className={`${tab} ${brief || signs ? "icon-btn !min-w-[var(--tap)]" : ""}`} aria-label={brief || signs ? t("allBlocks") : undefined} style={all ? undefined : { background: "color-mix(in srgb, var(--raised) 94%, transparent)" }} aria-pressed={all} data-on={all} title={t("allBlocksTip")} onClick={() => setAll(!all)}>
           {face("board", t("allBlocks"))}
         </button>
       )}
     </>
   );
+  /** an upright phone gives the drawing the line that the scale would take */
+  const inRow = upright && !heat && !notes;
   const inspector = sel && !page && !heat && <Inspector an={an} path={path} />;
   return (
     <section data-analysis-dock data-circuit={an ? circuitVersion(an.built.snap) : ""} aria-label={t("inside")} dir={dir} className={`pointer-events-auto absolute flex flex-col overflow-hidden ${upright && page ? "z-[21]" : "glass sheet sheet-in z-[13] rounded-[2rem]"} ${place}`} data-page={page || undefined}>
@@ -345,7 +353,7 @@ export function AnalysisDock() {
             </div>
             {end}
           </div>
-          {!page && !heat && <div className="flex shrink-0 flex-wrap items-center gap-1.5 px-2 pb-1.5">{values}</div>}
+          {!page && !heat && <div className="flex shrink-0 flex-wrap items-center gap-1.5 px-2 pb-1.5">{values}{inRow && <Legends an={an} notes={false} beside />}</div>}
         </>
       ) : (
         <div className={`flex shrink-0 items-center gap-1 p-1.5 ${phone ? "no-bar overflow-x-auto" : "flex-wrap"}`}>
@@ -357,7 +365,7 @@ export function AnalysisDock() {
         </div>
       )}
       {inspect && <p className="shrink-0 bg-inv px-3 py-1.5 text-[.71875rem] text-on-inv">{t("inspectOn")}</p>}
-      {!page && <Legends an={an} notes={notes || wide} />}
+      {!page && !inRow && <Legends an={an} notes={notes || wide} />}
       {open && !page && !heat && (nothing || !power) && <p className="shrink-0 border-t border-[var(--color-edge)] px-3 py-1.5 text-[.71875rem] text-[var(--color-mute)]">{nothing ? t(breadboard ? "emptyBoard" : "nothingWired") : t("powerOff")}</p>}
       {heat ? (
         <Heat notes={notes || wide} />

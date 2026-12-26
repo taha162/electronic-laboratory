@@ -230,6 +230,20 @@
   /* what stands around the bench says here how much it takes (TopBar, Dock, Panel, Strip, Foot) */
   --top-h: 4.8rem;
   --dock-h: 0.75rem;
+  /* the least size of what a finger presses: rem follow the size of the text, and a phone's are smaller */
+  --tap: max(2.75rem, 44px);
+  /* the bar of a phone, from the edges of the screen */
+  --bar-x: 6px;
+  --bar-y: max(5px, env(safe-area-inset-top));
+}
+/* the student's own choice (textSize.ts); a phone writes everything at seven eighths of it */
+html {
+  font-size: calc(100% * var(--text, 1));
+}
+@media (max-width: 519px), (max-height: 519px) {
+  html {
+    font-size: calc(87.5% * var(--text, 1));
+  }
 }
 
 html,
@@ -516,7 +530,7 @@ h1.duo > i {
 }
 .pills > button {
   display: inline-flex;
-  min-height: 2.75rem;
+  min-height: var(--tap);
   align-items: center;
   justify-content: center;
   gap: 0.35rem;
@@ -625,14 +639,17 @@ h1.duo > i {
 .slide[data-small] {
   min-height: 3.4rem;
 }
+.slide[data-small] .slide-end {
+  width: 3.8rem;
+}
 .slide[data-small] :is(.slide-key, .slide-end) {
-  min-height: 2.75rem;
+  min-height: var(--tap);
 }
 
 /* a sheet that rises over the lower part of a phone's screen; its handle sits in a dip of the edge */
 .dip {
-  --dip: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 220 26' preserveAspectRatio='none'%3E%3Cpath d='M0 0C46 0 56 25 110 25S174 0 220 0Z'/%3E%3C/svg%3E") 50% 0 / 13.5rem 1.6rem no-repeat;
-  border-radius: 2rem 2rem 0 0;
+  --dip: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 220 26' preserveAspectRatio='none'%3E%3Cpath d='M0 0C46 0 56 25 110 25S174 0 220 0Z'/%3E%3C/svg%3E") 50% 0 / 11rem 1.15rem no-repeat;
+  border-radius: 1.7rem 1.7rem 0 0;
   -webkit-mask:
     var(--dip),
     linear-gradient(#000 0 0);
@@ -656,12 +673,17 @@ h1.duo > i {
   inset: 0 25% auto;
   z-index: 2;
   display: flex;
-  height: 2.75rem;
+  height: var(--tap);
   align-items: flex-start;
   justify-content: center;
-  padding-top: 0.55rem;
+  padding-top: 0.4rem;
   touch-action: none;
   cursor: grab;
+}
+/* the keys of a sheet stand over the strip it is pulled by */
+.sheet > header .btn {
+  position: relative;
+  z-index: 3;
 }
 
 /* the parts drawer: a tile per part, chips for its value */
@@ -698,7 +720,7 @@ h1.duo > i {
   padding: 0.38rem 0.8rem;
   border-radius: 999px;
   font-family: var(--font-mono);
-  font-size: 0.75rem;
+  font-size: max(0.75rem, 11px);
   background: var(--card);
   border: 1px solid var(--color-edge);
   color: var(--color-ink);
@@ -720,7 +742,7 @@ h1.duo > i {
   padding: 0 0.3rem;
   border-radius: 999px;
   font-family: var(--font-mono);
-  font-size: 0.6875rem;
+  font-size: max(0.6875rem, 11px);
   font-weight: 600;
   background: var(--color-wash);
   color: var(--color-mute);
@@ -777,10 +799,10 @@ input:focus-visible {
   flex-direction: column;
   justify-content: center;
   gap: 0.3rem;
-  min-height: 2.75rem;
-  min-width: min(3rem, 12.3vw);
+  min-height: var(--tap);
+  min-width: min(max(3rem, 44px), 12.3vw);
   padding: 0.35rem min(0.4rem, 1.7vw);
-  font-size: 0.6875rem;
+  font-size: max(0.6875rem, 11px);
   color: var(--color-ink);
   border-radius: 1.4rem;
 }
@@ -791,7 +813,7 @@ input:focus-visible {
 .btn.slim {
   min-height: 2rem;
   padding-inline: 0.8rem;
-  font-size: 0.75rem;
+  font-size: max(0.75rem, 11px);
 }
 .icon-btn {
   justify-content: center;
@@ -831,6 +853,45 @@ input:focus-visible {
     inset: -8px;
   }
 }
+/* what is measured in rem in the pages themselves never gets smaller than a finger either */
+.min-h-11 {
+  min-height: var(--tap);
+}
+.min-h-12 {
+  min-height: max(3rem, 44px);
+}
+.min-w-11 {
+  min-width: var(--tap);
+}
+/* the words on the orange key are smaller on a phone, and need a deeper orange to stand out as well (4.5:1) */
+@media (max-width: 519px), (max-height: 519px) {
+  :root,
+  [data-theme="dark"] {
+    --cta-a: #cb4a08;
+    --cta-b: #c04304;
+  }
+}
+/* and letters under 11 px are for nobody: on a phone the smallest sizes stop there */
+@media (max-width: 519px), (max-height: 519px) {
+  .text-\[\.625rem\] {
+    font-size: max(0.625rem, 11px);
+  }
+  .text-\[\.6875rem\] {
+    font-size: max(0.6875rem, 11px);
+  }
+  .text-\[\.71875rem\] {
+    font-size: max(0.71875rem, 11px);
+  }
+  .text-\[\.75rem\] {
+    font-size: max(0.75rem, 11px);
+  }
+  .text-xs {
+    font-size: max(0.75rem, 11px);
+  }
+  .text-\[\.78125rem\] {
+    font-size: max(0.78125rem, 11px);
+  }
+}
 .silk {
   font-size: 0.95rem;
   font-weight: 700;
@@ -844,7 +905,7 @@ input:focus-visible {
 }
 .chip {
   font-family: var(--font-mono);
-  font-size: 0.72rem;
+  font-size: max(0.72rem, 11px);
   padding: 0.25rem 0.6rem;
   border-radius: 999px;
   background: var(--color-wash);
@@ -852,7 +913,7 @@ input:focus-visible {
 }
 .eq sub,
 .eq sup {
-  font-size: 0.74em;
+  font-size: max(0.74em, 9px);
   line-height: 0;
 }
 .eq {
@@ -1049,6 +1110,10 @@ select option {
     transition-duration: 0.01ms !important;
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
+  }
+  /* the drawing is moved by an attribute: a transition of any length would show its old place for a frame */
+  [data-schematic] * {
+    transition-property: none !important;
   }
 }
 

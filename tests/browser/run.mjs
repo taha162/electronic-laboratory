@@ -9,6 +9,7 @@ import { execSync, spawn } from "node:child_process";
 import { readFileSync, mkdirSync } from "node:fs";
 import { audit, overPaint, tour as everywhere, PRINTED } from "./surfaces.mjs";
 import { clarity } from "./clarity.mjs";
+import { phoneBar } from "./phone.mjs";
 import { parts3d } from "./parts3d.mjs";
 import { places } from "./places.mjs";
 
@@ -45,6 +46,8 @@ const browser = await chromium.launch(process.env.LAB_URL && process.env.HTTPS_P
 
 /** an experiment from its list: on a wide screen the cards stand in a fan, and one at the side comes forward first */
 const choose = async (page, id) => {
+  // on a busy machine the list may still be on its way: whether it is the fan with its dots is asked once it is there
+  await page.locator(`[data-experiment="${id}"]`).first().waitFor();
   const at = page.locator(`[data-pick="${id}"]`);
   if (await at.count()) await at.click();
   await page.locator(`[data-experiment="${id}"]`).first().click();
@@ -2077,6 +2080,7 @@ const PARTS = {
   offline: () => Promise.all([offline("desktop"), offline("phone"), missing(), appearance()]),
   ...clarity({ open, ready, settled, lab, soon, check, choose, openFold, showCards }),
   ...parts3d({ open, ready, lab, soon, check }),
+  ...phoneBar({ browser, devices, URL_, ready, settled, lab, soon, check }),
   ...places({ open, ready, settled, lab, soon, check, URL_, openFold, showCards }),
   visit,
 };

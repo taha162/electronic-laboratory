@@ -386,7 +386,9 @@ class ViewCtl {
         const free = Math.max(0, al - len * s) / 2;
         return a0 + al / 2 - (from + len / 2) * s + clamp((from + len / 2 - p) * s * LEAN, -free, free);
       };
-      return { s, x: lean(f.x + f.w / 2, x0, w, a.x, a.w), y: lean(f.y + f.h / 2, y0, h, a.y, tall) };
+      // an upright phone has height to spare: the trainer stands under the bar, and what is free shows the instruments under it
+      const y = a.h > a.w && this.phone() ? a.y + clamp((tall - h * s) / 2, 0, 10) - y0 * s : lean(f.y + f.h / 2, y0, h, a.y, tall);
+      return { s, x: lean(f.x + f.w / 2, x0, w, a.x, a.w), y };
     };
     let to = at(a.h);
     // with an end in hand the line that names it stands over the lower edge: never over what is meant

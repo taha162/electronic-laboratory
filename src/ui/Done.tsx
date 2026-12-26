@@ -121,7 +121,7 @@ export function Done() {
               {w("d_list")} <On />
             </button>
           )}
-          <button className="btn btn-ghost mx-auto !min-h-11" data-done-stay onClick={close}>
+          <button className="btn btn-ghost mx-auto !min-h-[var(--tap)]" data-done-stay onClick={close}>
             {w("d_stay")}
           </button>
         </div>
