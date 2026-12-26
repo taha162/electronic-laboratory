@@ -178,7 +178,7 @@ export function Chart({ c, width }: { c: ChartModel; width?: number }) {
       <figcaption className="mb-1 flex min-h-[1.6rem] items-center gap-2 text-[.875rem] font-semibold">
         <span className="min-w-0 flex-1">{t(c.title)}</span>
         {!still && c.y.log === "may" && (
-          <button className="btn !text-[.78125rem]" aria-pressed={log} data-on={log} onClick={() => setLog(!log)}>
+          <button className="btn !text-[length:max(.78125rem,11px)]" aria-pressed={log} data-on={log} onClick={() => setLog(!log)}>
             {w("logScale")}
           </button>
         )}
@@ -341,7 +341,7 @@ export function Chart({ c, width }: { c: ChartModel; width?: number }) {
               </table>
             </div>
           </details>
-          <button className="btn !text-[.78125rem]" onClick={() => saveFile(new Blob([chartCsv(c, ar)], { type: "text/csv;charset=utf-8" }), `chart-${c.id}.csv`)}>
+          <button className="btn !text-[length:max(.78125rem,11px)]" onClick={() => saveFile(new Blob([chartCsv(c, ar)], { type: "text/csv;charset=utf-8" }), `chart-${c.id}.csv`)}>
             <Icon name="download" size={15} /> {w("csv")}
           </button>
         </div>

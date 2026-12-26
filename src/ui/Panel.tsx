@@ -103,36 +103,40 @@ export function Panel({ children, onClose, title, sub, scrollKey, bar, lead, act
   }, [scrollKey]);
   const upright = phone && !landscape;
   return (
-    <aside
-      ref={box}
-      data-low={low || undefined}
-      data-tall={(upright && !low) || undefined}
-      data-sheet-on={upright || (phone && low) || undefined}
-      data-side={phone && landscape ? "end" : ""}
-      className={`pointer-events-auto absolute z-20 flex flex-col ${upright ? `sheet dip sheet-up inset-x-0 bottom-0 ${low ? "h-[54%]" : "top-[calc(var(--top-h)+0.35rem)]"}` : phone ? "glass sheet sheet-in end-2 bottom-2 top-[calc(var(--top-h)+0.2rem)] rounded-[1.6rem]" : `sheet-side bottom-3 start-5 top-[calc(var(--top-h)+0.25rem)] ${open ? "side-open" : "glass sheet rounded-[2.2rem]"}`}`}
-      style={upright ? undefined : { width: slim && !phone ? SLIM : phone ? `min(${WIDE}, 56vw)` : `min(${WIDE}, calc(100vw - 1.5rem))` }}
-    >
-      {upright && <Grip up={grip?.up} down={grip ? grip.down : onClose} />}
-      <header className={`flex items-start justify-between gap-1.5 pe-3 ps-5 ${upright ? "pb-1 pt-7" : phone ? "py-1" : open ? "pb-1 pt-0.5" : "pb-2 pt-4"}`}>
-        {/* with larger text a phone has no room for the way back and the title side by side */}
-        <div className={`flex min-w-0 flex-1 ${lead || (phone && large) ? "flex-col items-start gap-0.5" : "min-h-11 items-center gap-2"}`}>
-          {lead}
-          <div className="min-w-0 max-w-full">
-            <Duo as="h2" className={`line-clamp-2 min-w-0 ${phone ? "text-[1.35rem]" : open ? "text-[1.9rem]" : "text-[1.45rem]"}`}>
-              {title}
-            </Duo>
-            {sub && <p className="mt-0.5 text-[.78125rem] text-[var(--color-mute)]">{sub}</p>}
+    <>
+      {/* over a sheet of the whole height the bar has a ground of its own, not a strip of the bench */}
+      {upright && !low && <i aria-hidden className="bar-ground" />}
+      <aside
+        ref={box}
+        data-low={low || undefined}
+        data-tall={(upright && !low) || undefined}
+        data-sheet-on={upright || (phone && low) || undefined}
+        data-side={phone && landscape ? "end" : ""}
+        className={`pointer-events-auto absolute z-20 flex flex-col ${upright ? `sheet dip sheet-up inset-x-0 bottom-0 ${low ? "h-1/2" : "top-[calc(var(--top-h)+0.35rem)]"}` : phone ? "glass sheet sheet-in end-2 bottom-2 top-[calc(var(--top-h)+0.2rem)] rounded-[1.6rem]" : `sheet-side bottom-3 start-5 top-[calc(var(--top-h)+0.25rem)] ${open ? "side-open" : "glass sheet rounded-[2.2rem]"}`}`}
+        style={upright ? undefined : { width: slim && !phone ? SLIM : phone ? `min(${WIDE}, 56vw)` : `min(${WIDE}, calc(100vw - 1.5rem))` }}
+      >
+        {upright && <Grip up={grip?.up} down={grip ? grip.down : onClose} />}
+        <header className={`flex items-start justify-between gap-1.5 pe-3 ps-5 ${upright ? "pb-1 pt-5" : phone ? "py-1" : open ? "pb-1 pt-0.5" : "pb-2 pt-4"}`}>
+          {/* with larger text a phone has no room for the way back and the title side by side */}
+          <div className={`flex min-w-0 flex-1 ${lead || (phone && large) ? "flex-col items-start gap-0.5" : "min-h-11 items-center gap-2"}`}>
+            {lead}
+            <div className="min-w-0 max-w-full">
+              <Duo as="h2" className={`line-clamp-2 min-w-0 ${phone ? "text-[1.25rem]" : open ? "text-[1.9rem]" : "text-[1.45rem]"}`}>
+                {title}
+              </Duo>
+              {sub && <p className="mt-0.5 text-[.78125rem] text-[var(--color-mute)]">{sub}</p>}
+            </div>
           </div>
+          {actions}
+          <button className="btn btn-ghost icon-btn" onClick={onClose} aria-label={t("close")}>
+            <Icon name="close" size={20} />
+          </button>
+        </header>
+        {bar}
+        <div ref={body} className="panel-body scroll-thin flex-1 overflow-y-auto px-5 pb-[calc(1rem+env(safe-area-inset-bottom))] pt-1">
+          {children}
         </div>
-        {actions}
-        <button className="btn btn-ghost icon-btn" onClick={onClose} aria-label={t("close")}>
-          <Icon name="close" size={20} />
-        </button>
-      </header>
-      {bar}
-      <div ref={body} className="panel-body scroll-thin flex-1 overflow-y-auto px-5 pb-[calc(1rem+env(safe-area-inset-bottom))] pt-1">
-        {children}
-      </div>
-    </aside>
+      </aside>
+    </>
   );
 }

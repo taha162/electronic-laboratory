@@ -13,16 +13,6 @@
 .name:active {
   transform: scale(0.97);
 }
-/* over the bench the name stands on a paper of its own, whatever instrument lies under it */
-:root:not([data-full], [data-beside="start"]) .top-bar .name {
-  width: fit-content;
-  max-width: 100%;
-  padding: 0.3rem 0.5rem;
-  border-radius: 1.4rem;
-  background-color: var(--color-panel);
-  border: 1.5px solid var(--rim);
-  box-shadow: 0 8px 22px -10px rgb(var(--shadow) / 0.42);
-}
 /* the rod goes in again when a pointer comes near */
 @media (hover: hover) {
   .name:hover .m-rod {
@@ -84,7 +74,7 @@
   background-color: color-mix(in srgb, var(--foot) 94%, transparent);
   color: #fff;
   box-shadow: 0 16px 34px -14px rgb(0 0 0 / 0.55);
-  --key: max(2.75rem, 44px);
+  --key: var(--tap);
 }
 .foot > button {
   position: relative;
@@ -117,34 +107,193 @@
   transition: inset-inline-start 0.42s var(--ease);
 }
 .top-bar .foot {
+  --key: 44px;
   width: auto;
   margin: 0;
-  gap: 0.3rem;
+  padding: 0;
 }
 .top-bar .foot > i {
-  inset-inline-start: calc(0.3rem + (var(--key) + 0.3rem) * var(--at));
+  top: 3px;
+  inset-inline-start: calc(3px + var(--key) * var(--at));
+  width: 38px;
+  height: 38px;
 }
-.top-bar .round:not(.pill-key) {
-  width: min(3.25rem, 62px);
-  height: min(3.25rem, 62px);
+
+/* ---------- the bar and the tools of a phone ---------- */
+/*
+ * One row at the top of the screen: the way back, the tools of the bench, the menu. A key is as large as a finger,
+ * the disc that is seen in it is smaller, so that eight of them fit beside each other on the narrowest phone.
+ */
+.top-bar[data-hand] {
+  min-height: calc(var(--bar-y) + 44px + 4px);
+  padding: var(--bar-y) var(--bar-x) 4px;
 }
-@media (max-height: 519px) {
-  .top-bar .round:not(.pill-key) {
-    width: min(2.75rem, 52px);
-    height: min(2.75rem, 52px);
+:is(.top-bar[data-hand], .tools-at) .round {
+  width: 44px;
+  height: 44px;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  isolation: isolate;
+}
+:is(.top-bar[data-hand], .tools-at) .round::before {
+  content: "";
+  position: absolute;
+  inset: 3px;
+  z-index: -1;
+  border-radius: 99px;
+  background-color: var(--color-panel);
+  border: 1.5px solid var(--rim);
+  box-shadow: 0 6px 16px -8px rgb(var(--shadow) / 0.45);
+  transition: background-color var(--quick) ease;
+}
+:is(.top-bar[data-hand], .tools-at) .round[data-on="true"] {
+  color: var(--on-inv);
+}
+:is(.top-bar[data-hand], .tools-at) .round[data-on="true"]::before {
+  background-color: var(--inv);
+}
+/* over a sheet of the whole height the bar has a ground of its own, not a strip of the bench */
+.bar-ground {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 19;
+  height: calc(var(--top-h) + 3rem);
+  background-color: var(--ground);
+  pointer-events: none;
+  animation: bar-ground var(--std) ease both;
+}
+@keyframes bar-ground {
+  from {
+    opacity: 0;
+  }
+}
+.tools-at {
+  top: var(--bar-y);
+  inset-inline: calc(var(--bar-x) + 44px);
+}
+.tools-row {
+  display: flex;
+  width: 100%;
+  justify-content: space-evenly;
+}
+.tools-row > * {
+  pointer-events: auto;
+}
+/* a phone that lies has the places in the same row: the tools begin beside the way back */
+.tools-at[data-side-on] .tools-row {
+  width: auto;
+  margin-inline-end: auto;
+  gap: 4px;
+}
+/* and with the drawing over its start half they begin beside that */
+.tools-at[data-drawing] {
+  inset-inline-start: calc(52vw + 0.5rem);
+}
+
+/* ---------- the menu ---------- */
+/* one line for each thing, up and down only: nothing in it is ever wider than the card */
+.more-menu {
+  display: flex;
+  width: min(16rem, calc(100vw - 1rem));
+  max-height: calc(100dvh - var(--top-h) - var(--nav-h, 0px) - 1rem);
+  flex-direction: column;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  scrollbar-width: thin;
+  padding: 0.35rem;
+  border-radius: 1.35rem;
+  transform-origin: 100% 0;
+}
+.more-menu > * {
+  flex-shrink: 0;
+}
+[dir="rtl"] .more-menu {
+  transform-origin: 0 0;
+}
+.more-menu > hr {
+  margin: 0.25rem 0.5rem;
+  border: 0;
+  border-top: 1px solid var(--color-edge);
+}
+.more-menu .task {
+  min-width: 0;
+  min-height: 2.6rem;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.3rem 0.55rem;
+  font-size: 0.875rem;
+  line-height: 1.2;
+}
+.more-menu .task:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+/* two short things on one line */
+.two {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+/* a sign and the choices beside it; the first word of each says what is set */
+.setting {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding-inline-start: 0.55rem;
+}
+.setting > div {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  align-items: center;
+}
+.setting > div > button {
+  --key: 2.5rem;
+  min-width: var(--key);
+  min-height: var(--key);
+  flex: 1 1 auto;
+  /* the key is as high as the row, the pill that is seen in it is not */
+  border: 5px solid transparent;
+  border-inline-width: 0;
+  border-radius: calc(var(--key) / 2 - 5px) / calc(var(--key) / 2);
+  background-clip: padding-box;
+  font-size: max(0.75rem, 11px);
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+  color: var(--color-ink);
+  cursor: pointer;
+  transition:
+    background-color var(--quick) ease,
+    color var(--quick) ease;
+}
+.setting > div > button:hover:not([data-on="true"]) {
+  background-color: var(--color-wash);
+}
+.setting > div > button[data-on="true"] {
+  background-color: var(--inv);
+  color: var(--on-inv);
+}
+.setting > select {
+  min-width: 0;
+  flex: 1;
+  margin-block: 0.15rem;
+  padding: 0.3rem 0.6rem;
+  border-radius: 99px;
+  font-size: max(0.8125rem, 11px);
+  text-overflow: ellipsis;
+}
+@media (pointer: coarse) {
+  .setting > div > button {
+    --key: 44px;
+  }
+  .more-menu .task {
+    min-height: 44px;
   }
 }
 
 /* ---------- the tools over the bench ---------- */
-/* on a phone one row with the bar at the top */
-.tools-at {
-  top: var(--top-h);
-  inset-inline-end: var(--strip-w, 0px);
-}
-.tools-at .round {
-  width: 44px;
-  height: 44px;
-}
 .tool {
   display: flex;
   min-width: 4.3rem;
@@ -155,7 +304,7 @@
   gap: 0.35rem;
   padding: 0.4rem 0.45rem;
   border-radius: 1.75rem;
-  font-size: 0.75rem;
+  font-size: max(0.75rem, 11px);
   line-height: 1;
   color: var(--color-ink);
   cursor: pointer;
@@ -195,7 +344,7 @@
 /* a low window keeps the signs and leaves the words out */
 @media (max-height: 700px) {
   .tool-column .tool {
-    min-height: 2.75rem;
+    min-height: var(--tap);
   }
   .tool-column .tool > span:last-of-type:not(:first-child),
   .tool-column .tool > svg + span {
@@ -232,6 +381,10 @@
   top: calc(100% + 0.6rem);
   left: 50%;
   translate: -50% 0;
+}
+.menu-of-tool .task {
+  align-items: center;
+  font-size: 0.9375rem;
 }
 /* what lies over the bench keeps between the open page and the tools */
 .between {
@@ -707,8 +860,8 @@
   filter: drop-shadow(0 26px 22px rgb(0 0 0 / 0.16));
 }
 .fan-dot {
-  width: 2.75rem;
-  height: 2.75rem;
+  width: var(--tap);
+  height: var(--tap);
   border-radius: 99px;
   color: var(--color-mute);
   cursor: pointer;
@@ -903,8 +1056,8 @@
   display: none;
 }
 .intro-lang {
-  min-width: 2.75rem;
-  min-height: 2.75rem;
+  min-width: var(--tap);
+  min-height: var(--tap);
   padding-inline: 0.6rem;
   border-radius: 99px;
   font-size: 0.9375rem;
@@ -1069,7 +1222,7 @@
     margin-inline-start: 2.2cqw;
   }
   .intro-nav > button {
-    min-height: 2.75rem;
+    min-height: var(--tap);
     padding-inline: clamp(0.6rem, 1.05cqw, 1.2rem);
     border-radius: 99px;
     font-size: clamp(0.875rem, 1.17cqw, 1.25rem);
@@ -1086,7 +1239,7 @@
   .intro-pill {
     display: flex;
     white-space: nowrap;
-    min-height: clamp(2.75rem, 3.6cqw, 4.2rem);
+    min-height: clamp(var(--tap), 3.6cqw, 4.2rem);
     align-items: center;
     gap: 0.7rem;
     padding-inline: clamp(1rem, 1.7cqw, 2rem);
@@ -1134,7 +1287,7 @@
   .intro-enter,
   .intro-tour {
     flex: none;
-    min-height: clamp(2.75rem, 4.15cqw, 5rem);
+    min-height: clamp(var(--tap), 4.15cqw, 5rem);
     padding-inline: clamp(1.1rem, 2.2cqw, 2.7rem);
     font-size: clamp(1.1875rem, 1.32cqw, 1.5rem);
   }
@@ -1648,7 +1801,7 @@
 .where {
   position: relative;
   display: inline-flex;
-  min-height: 2.75rem;
+  min-height: var(--tap);
   min-width: 0;
   max-width: 100%;
   flex: 1;
@@ -1727,7 +1880,7 @@
 .line {
   display: flex;
   width: 100%;
-  min-height: 2.9rem;
+  min-height: max(2.9rem, 44px);
   align-items: center;
   gap: 0.7rem;
   padding: 0.4rem 0.65rem;
@@ -1755,7 +1908,7 @@
   flex-shrink: 0;
   padding: 0.22rem 0.75rem;
   border-radius: 99px;
-  font-size: 0.78125rem;
+  font-size: max(0.78125rem, 11px);
   font-style: normal;
   font-weight: 500;
   color: var(--accent-ink);
@@ -1784,63 +1937,100 @@
 .tip-says > b {
   display: block;
   margin-top: 0.2rem;
-  font-size: 0.78125rem;
+  font-size: max(0.78125rem, 11px);
   font-weight: 600;
   color: var(--accent-ink);
 }
-/* the sheet of a phone at the bench */
+/* the sheet of a phone at the bench: what is to be done now, and no more of the screen than that needs */
 .strip.sheet {
   display: flex;
   flex-direction: column;
-  gap: 0.55rem;
+  gap: 0.45rem;
 }
 .strip.dip {
-  padding: 1.55rem 1.4rem calc(0.8rem + env(safe-area-inset-bottom));
+  padding: 1.05rem 1rem calc(0.7rem + env(safe-area-inset-bottom));
+}
+/* its handle leaves the ends of the first line to the keys */
+.strip .grip {
+  inset-inline: 38%;
+}
+.strip-keys {
+  display: flex;
+  align-items: center;
+}
+.strip-count {
+  min-width: 0;
+  flex: 1;
+  font-size: max(0.8125rem, 11px);
+  line-height: 1.35;
+  color: var(--color-mute);
 }
 .strip-title {
   display: block;
-  margin-bottom: 0.45rem;
-  font-size: 1.3rem;
+  font-size: 1.0625rem;
   font-weight: 700;
   line-height: 1.3;
 }
+/* upright its keys stand at the end of the first line, beside what is to be done and how far it has come */
+.strip.dip .strip-keys {
+  position: absolute;
+  /* over the line, which has a layer of its own while it comes in */
+  z-index: 1;
+  top: 0.9rem;
+  inset-inline-end: 0.5rem;
+}
+.strip.dip :is(.strip-title, .strip-count) {
+  display: block;
+  margin-inline-end: 8.6rem;
+}
+.strip-line {
+  min-height: 2.4rem;
+}
 .strip .pair {
   grid-template-columns: repeat(auto-fit, minmax(min(9.5rem, 100%), 1fr));
-  font-size: 0.9375rem;
+  gap: 0.35rem 0.6rem;
+  margin-top: 0.45rem;
+  font-size: 0.875rem;
 }
-@media (min-height: 800px) {
-  .strip .pair {
-    grid-template-columns: 1fr;
-  }
+.strip .pair i {
+  width: 1.7rem;
+  height: 1.7rem;
+  font-size: 0.875rem;
 }
-.petals {
+/* the readings of the step as they are kept, and the way to the table, on one line */
+.strip-foot {
   display: flex;
-  justify-content: center;
-  margin-block: 0.2rem 0.35rem;
-}
-.petals > span {
-  display: flex;
-  min-width: 6.4rem;
-  flex-direction: column;
+  flex-wrap: wrap;
   align-items: center;
-  margin-inline: -0.35rem;
-  padding: 0.7rem 0.9rem;
-  border-radius: 1.7rem;
-  font-size: 0.75rem;
+  gap: 0.4rem;
+}
+.strip-foot > .cta {
+  min-height: 44px;
+  flex: 1 1 9rem;
+  padding: 0.35rem 1.1rem;
+  font-size: 1rem;
+}
+.petal {
+  display: flex;
+  min-height: 2.2rem;
+  flex-direction: column;
+  justify-content: center;
+  padding: 0.2rem 0.75rem;
+  border-radius: 1.1rem;
+  font-size: max(0.6875rem, 11px);
+  line-height: 1.2;
   color: #16171d;
   background-color: var(--c-yellow);
-  border: 1.5px solid rgb(255 255 255 / 0.7);
-  rotate: calc((var(--i) - 1) * -9deg);
   animation: rise 0.42s calc(var(--i) * 70ms) var(--ease) both;
 }
-.petals > span:nth-child(2) {
+.petal:nth-child(2) {
   background-color: var(--c-mint);
 }
-.petals > span:nth-child(3) {
+.petal:nth-child(3) {
   background-color: var(--c-coral);
 }
-.petals b {
-  font-size: 1.05rem;
+.petal > b {
+  font-size: 0.875rem;
   font-weight: 600;
 }
 /* readings as gauges */
@@ -1887,6 +2077,32 @@
   height: 5.6rem;
   flex-shrink: 0;
   overflow: visible;
+}
+/* a phone has two of them side by side */
+@media (max-width: 519px) {
+  .gauges {
+    grid-template-columns: repeat(auto-fit, minmax(min(11rem, 100%), 1fr));
+    gap: 0.5rem;
+  }
+  .gauge {
+    align-items: flex-start;
+    gap: 0.4rem;
+    padding: 0.7rem 0.85rem;
+    border-radius: 1.4rem;
+  }
+  .gauge:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+  .gauge-value {
+    font-size: 1.45rem;
+  }
+  .gauge-value > small {
+    font-size: 0.875rem;
+  }
+  .dial {
+    width: 3.4rem;
+    height: 3.4rem;
+  }
 }
 [dir="ltr"] .dial {
   transform: scaleX(-1);
@@ -2066,7 +2282,7 @@
 }
 .choice {
   display: flex;
-  min-height: 3.1rem;
+  min-height: max(3.1rem, 44px);
   align-items: center;
   gap: 0.75rem;
   padding: 0.55rem 1.1rem;
@@ -2132,7 +2348,7 @@
   line-height: 1.35;
 }
 .half > span {
-  font-size: 0.78125rem;
+  font-size: max(0.78125rem, 11px);
   color: #3a3d47;
 }
 
@@ -2257,7 +2473,7 @@
 }
 .done-rows small {
   display: block;
-  font-size: 0.78125rem;
+  font-size: max(0.78125rem, 11px);
   color: var(--color-mute);
 }
 .done-keys {
@@ -2326,7 +2542,7 @@
     font-size: 1.02rem;
   }
   .halves[data-n="3"] .half-name {
-    font-size: 0.75rem;
+    font-size: max(0.75rem, 11px);
   }
 }
 
@@ -2354,23 +2570,27 @@
 }
 .flow-title {
   padding-inline: 0.3rem;
-  font-size: 1.9rem;
+  font-size: 1.6rem;
   line-height: 1.25;
 }
 [data-flow-full] :is([data-dock], [data-nav], [data-side]) {
   visibility: hidden;
 }
 .flow-full .flow-title {
-  max-width: 13ch;
-  font-size: 2.15rem;
+  font-size: 1.5rem;
+}
+.flow-sides {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.6rem;
 }
 .flow-side {
   --tone: 98 140 255;
   display: flex;
   min-width: 0;
   flex-direction: column;
-  padding: 1.15rem 1.1rem 1rem;
-  border-radius: 2.1rem;
+  padding: 0.85rem 0.9rem 0.8rem;
+  border-radius: 1.6rem;
   border: 1.5px solid var(--rim);
   background-color: var(--color-panel);
   background-image: radial-gradient(75% 62% at 50% 58%, rgb(var(--tone) / 0.5), rgb(var(--tone) / 0.16) 62%, transparent);
@@ -2381,8 +2601,8 @@
 }
 .flow-value {
   margin: auto;
-  padding-block: 0.7rem 0.4rem;
-  font-size: 1.75rem;
+  padding-block: 0.5rem 0.3rem;
+  font-size: 1.5rem;
   font-weight: 500;
   line-height: 1.1;
   white-space: nowrap;
@@ -2391,9 +2611,31 @@
   width: 100%;
   height: auto;
 }
+/* a circuit without a load has one side: it takes the whole row, its wave beside its value */
+.flow-side[data-alone] {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template: auto 1fr auto / minmax(0, 1fr) minmax(0, 1.15fr);
+  align-items: center;
+  column-gap: 1rem;
+  background-image: radial-gradient(60% 90% at 28% 60%, rgb(var(--tone) / 0.42), rgb(var(--tone) / 0.14) 66%, transparent);
+}
+[dir="rtl"] .flow-side[data-alone] {
+  background-image: radial-gradient(60% 90% at 72% 60%, rgb(var(--tone) / 0.42), rgb(var(--tone) / 0.14) 66%, transparent);
+}
+.flow-side[data-alone] > :not(.flow-wave) {
+  grid-column: 1;
+}
+.flow-side[data-alone] > .flow-value {
+  margin: 0;
+  justify-self: start;
+}
+.flow-side[data-alone] > .flow-wave {
+  grid-area: 1 / 2 / -1 / 3;
+}
 .flow-inside {
-  padding: 1.35rem 1.1rem 1.1rem;
-  border-radius: 2.2rem;
+  padding: 1rem 0.9rem 0.9rem;
+  border-radius: 1.7rem;
   border: 1.5px solid var(--rim);
   background-color: color-mix(in srgb, var(--color-panel) 72%, transparent);
   box-shadow: 0 18px 36px -28px rgb(var(--shadow) / 0.5);
@@ -2402,8 +2644,8 @@
   position: relative;
   display: grid;
   grid-template: auto auto / minmax(0, 1fr) minmax(0, 1fr);
-  gap: 1.1rem 3.6rem;
-  margin-top: 1.1rem;
+  gap: 0.9rem min(3.2rem, 13vw);
+  margin-top: 0.8rem;
 }
 .flow-lines {
   position: absolute;
@@ -2421,31 +2663,49 @@
   display: flex;
   min-width: 0;
   flex-direction: column;
-  padding: 0.95rem 0.85rem 1rem;
-  border-radius: 1.5rem;
+  padding: 0.7rem min(0.75rem, 3vw) 0.75rem;
+  border-radius: 1.3rem;
   background-color: var(--card);
   box-shadow: 0 14px 28px -22px rgb(var(--shadow) / 0.7);
+}
+.flow-node > span {
+  margin-top: 0.35rem;
+  font-size: max(0.8125rem, 11px);
+  line-height: 1.3;
+  color: var(--color-mute);
+}
+.flow-node > bdi {
+  align-self: flex-start;
+  font-size: min(1.15rem, 4.9vw);
+  font-weight: 500;
+  line-height: 1.25;
+  white-space: nowrap;
 }
 .flow-chip {
   position: absolute;
   inset: 0;
   display: grid;
   margin: auto;
-  width: 4.1rem;
-  height: 4.1rem;
-  padding: 0.45rem;
-  border-radius: 1.25rem;
+  width: min(3.7rem, 14.5vw);
+  height: min(3.7rem, 14.5vw);
+  padding: 0.4rem;
+  border-radius: 1.15rem;
   background-color: var(--card);
   box-shadow:
     0 0 0 0 rgb(255 107 30 / 0.4),
-    0 0 34px 6px rgb(255 107 30 / 0.4);
+    0 0 28px 5px rgb(255 107 30 / 0.36);
 }
 .flow-chip > i {
   display: grid;
   place-items: center;
-  border-radius: 0.95rem;
+  border-radius: 0.85rem;
   color: #fff;
   background: radial-gradient(circle at 50% 45%, #ff5a0a, #ff7a35);
+}
+/* two values and the part between them on one line */
+.flow-net[data-pair] {
+  grid-template-rows: auto;
+  column-gap: min(5.5rem, 20vw);
 }
 .flow-tabs {
   display: flex;
@@ -2595,7 +2855,7 @@
   gap: 0.45rem;
   padding: 0.2rem 0.7rem;
   border-radius: 99px;
-  font-size: 0.75rem;
+  font-size: max(0.75rem, 11px);
   white-space: nowrap;
   color: var(--ink2);
   /* it may come to lie over a name for the moment it is shown */
@@ -2618,7 +2878,7 @@
 }
 .p3-open,
 .shelf-way {
-  min-height: 2.75rem;
+  min-height: var(--tap);
   border-radius: 99px;
   font-size: 0.9375rem;
   background-color: var(--card);
@@ -2660,8 +2920,8 @@
 }
 .shelf-turns > button {
   display: grid;
-  width: 2.75rem;
-  height: 2.75rem;
+  width: var(--tap);
+  height: var(--tap);
   place-items: center;
   border-radius: 50%;
   background-color: var(--card);
@@ -2694,7 +2954,7 @@
 }
 .shelf-way > button {
   /* its colour a little smaller than the place one can touch */
-  min-height: 2.75rem;
+  min-height: var(--tap);
   border-block: 0.17rem solid transparent;
   background-clip: padding-box;
   padding-inline: 0.75rem;
@@ -2868,7 +3128,7 @@
   padding-inline: 0.6rem;
 }
 .wish-chip {
-  min-height: 2.75rem;
+  min-height: var(--tap);
   flex-shrink: 0;
   padding: 0.4rem 1.1rem;
   border-radius: 99px;
@@ -2984,11 +3244,3 @@
 [data-full="sky"] .top-bar::before {
   background: linear-gradient(#01030f 45%, transparent);
 }
-/* a phone on its side: the tools stand in what the open page leaves free */
-[data-beside="end"] .tools-at {
-  inset-inline-end: calc(min(30rem, 56vw) + 0.75rem);
-}
-[data-beside="end"] .tools-row {
-  gap: min(0.5rem, 0.65vw);
-}
-

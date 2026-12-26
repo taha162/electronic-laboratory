@@ -29,6 +29,7 @@ const W = {
   current: l("Current of", "تيار"),
   open: l("Open", "افتح"),
   load: l("The load here is the resistor that takes the most power.", "الحمل هنا هو المقاومة التي تأخذ أكبر قدرة."),
+  noLoad: l("There is no output here: no resistor in this circuit takes the current, so it comes back to its source.", "لا يوجد خرج هنا: ليس في هذه الدائرة مقاومة تأخذ التيار، فيعود إلى مصدره."),
   none: l("No current flows now", "لا تيار الآن"),
   off: l("The trainer is off. Switch it on and the values appear here.", "الجهاز مطفأ. شغّله فتظهر القيم هنا."),
   dry: l("Nothing on the bench drives a current: a circuit is still open, or its source is not connected.", "لا شيء على الطاولة يدفع تيارًا: الدائرة ما زالت مفتوحة، أو مصدرها غير موصول."),
@@ -96,9 +97,9 @@ export function Flow({ an }: { an: Analysis | null }) {
   const { source, through, load } = s;
   const ac = s.period > 0;
   const side = (x: Side, name: string, sub: string, tone: "blue" | "orange", i: number) => (
-    <div className="flow-side rise" data-tone={tone} data-flow-side={x.part.id} style={{ "--i": i } as CSSProperties}>
-      <span className="text-[1.0625rem] font-medium">{name}</span>
-      <span className="text-[.875rem] leading-snug text-ink2">{sub}</span>
+    <div className="flow-side rise" data-alone={!load || undefined} data-tone={tone} data-flow-side={x.part.id} style={{ "--i": i } as CSSProperties}>
+      <span className="text-[1rem] font-medium">{name}</span>
+      <span className="text-[.8125rem] leading-snug text-ink2">{sub}</span>
       <bdi dir="ltr" className="flow-value">
         {show(ac ? Math.abs(peakOf(x.v)) : x.v.mean, "V")}
       </bdi>
@@ -107,11 +108,9 @@ export function Flow({ an }: { an: Analysis | null }) {
   );
   const node = (icon: string, name: string, value: string, id: string) => (
     <span className="flow-node" data-flow={id}>
-      <Icon name={icon} size={20} />
-      <span className="mt-1.5 text-[.875rem] leading-snug text-[var(--color-mute)]">{name}</span>
-      <bdi dir="ltr" className="self-start text-[1.25rem] font-medium leading-tight">
-        {value}
-      </bdi>
+      <Icon name={icon} size={18} />
+      <span>{name}</span>
+      <bdi dir="ltr">{value}</bdi>
     </span>
   );
   const mid = through?.part ?? load?.part ?? source.part;
@@ -122,16 +121,17 @@ export function Flow({ an }: { an: Analysis | null }) {
       <Duo as="h2" first={2} className="flow-title rise">
         {W.title[lang]}
       </Duo>
-      <div className="grid grid-cols-2 gap-2.5">
+      <div className="flow-sides">
         {side(source, W.in[lang], `${nameOf(source.part, lang)}${lang === "ar" ? "، " : ", "}${(ac && source.wave ? W.peak : W.steady)[lang]}`, "blue", 0)}
         {load && side(load, `${W.out[lang]} ${W.across[lang]} ${nameOf(load.part, lang)}`, (ac ? W.peak : W.steady)[lang], "orange", 1)}
       </div>
       <section className="flow-inside rise" style={{ "--i": 2 } as CSSProperties}>
-        <h3 className="text-[1.3rem] font-bold leading-tight">{W.inside[lang]}</h3>
-        <p className="mt-0.5 text-[.9375rem] text-[var(--color-mute)]">{(ac ? W.cycle : W.dc)[lang]}</p>
-        <div className="flow-net">
+        <h3 className="text-[1.125rem] font-bold leading-tight">{W.inside[lang]}</h3>
+        <p className="mt-0.5 text-[.8125rem] text-[var(--color-mute)]">{(ac ? W.cycle : W.dc)[lang]}</p>
+        <div className="flow-net" data-pair={!load || undefined}>
           <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden className="flow-lines">
-            {["M30 25H44Q48 25 48 32V50", "M70 25H56Q52 25 52 32V50", "M30 75H44Q48 75 48 68V50", "M70 75H56Q52 75 52 68V50"].map((d) => (
+            {/* one for each value that is there: without a load there are two, and one line through the part between them */}
+            {(load ? ["M30 25H44Q48 25 48 32V50", "M70 25H56Q52 25 52 32V50", "M30 75H44Q48 75 48 68V50", "M70 75H56Q52 75 52 68V50"] : ["M20 50H80"]).map((d) => (
               <path key={d} d={d} vectorEffect="non-scaling-stroke" />
             ))}
           </svg>
@@ -141,13 +141,13 @@ export function Flow({ an }: { an: Analysis | null }) {
           {load && node("gauge", `${W.current[lang]} ${nameOf(load.part, lang)}${both ? " RMS" : ""}`, show(both ? load.i.rms : Math.abs(load.i.mean), "A"), "load-current")}
           <span aria-hidden className="flow-chip">
             <i>
-              <svg viewBox="0 0 24 24" width="40" height="40" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+              <svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
                 {DRAW[mid.kind] ?? <path d="M1 12h4l1.6-5l3 10l3-10l3 10l1.7-5H23" />}
               </svg>
             </i>
           </span>
         </div>
-        {load && <p className="mt-3 text-[.8125rem] text-[var(--color-mute)]">{W.load[lang]}</p>}
+        <p className="mt-2.5 text-[.8125rem] text-[var(--color-mute)]" data-no-load={!load || undefined}>{(load ? W.load : W.noLoad)[lang]}</p>
       </section>
       {through && (
         <button

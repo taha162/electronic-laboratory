@@ -531,7 +531,7 @@ export function MicroPanel() {
             {open && (
               <div ref={tabs} role="tablist" aria-label={W.levels[lang]} className="mx-4 my-2 grid shrink-0 grid-cols-3 gap-1 rounded-xl bg-[var(--color-wash)] p-1" onKeyDown={arrows}>
                 {LEVELS.map((x) => (
-                  <button key={x} role="tab" id={`micro-${x}`} aria-controls="micro-page" aria-selected={level === x} tabIndex={level === x ? 0 : -1} className="btn min-h-11 justify-center !px-1 !text-[.78125rem]" data-on={level === x} onClick={() => useMicro.setState({ level: x })}>
+                  <button key={x} role="tab" id={`micro-${x}`} aria-controls="micro-page" aria-selected={level === x} tabIndex={level === x ? 0 : -1} className="btn min-h-11 justify-center !px-1 !text-[length:max(.78125rem,11px)]" data-on={level === x} onClick={() => useMicro.setState({ level: x })}>
                     {W[x][lang]}
                   </button>
                 ))}
