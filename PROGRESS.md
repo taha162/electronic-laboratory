@@ -44,13 +44,29 @@ On the way: while led on an upright phone the trainer stands right under the bar
 | `bars` | expected the name between the way back and More; now it asks that there is none, with the same six tools |
 | `text` | measured the letters of the name on a phone; now those of a line of the menu |
 | `touch`, `wide` (contrast) | a word half under a bar is judged when it is brought into view. That rule looked at the four corners only and judged a number whose edge was under the round end of the bar at the foot; the whole bar counts now, and the end of the list of experiments is one more page to look at, so every card is judged (55 pages on a phone instead of 54) |
+| `workspace` and others that choose an experiment | wait until the list is there before they ask whether it is the fan of a wide screen; on a busy machine they pressed the wrong thing |
 | new: `pocket`, `menu`, `current` (`tests/browser/phone.mjs`) | on 393 × 663, iPhone 13, 320 × 560 and a phone on its side: one row, every key 44 px, none over another, no socket or knob covered, no name, no letter under 11 px; the menu whole and never sideways; both ends of every line of the current page at something that is there |
 
-Found by the suites before anything was sent: the line of text in the strip lay over its three keys, so they did not answer; the handle of a sheet did the same; five answers of a prediction, the parts key and the face on Home had fallen under 44 px; some words in the schematic were 10.5 px.
+Found by the suites before anything was sent: the line of text in the strip lay over its three keys, so they did not answer; the handle of a sheet did the same; five answers of a prediction, the parts key and the face on Home had fallen under 44 px; some words in the schematic were 10.5 px; the bar of a phone carried the same mark (`data-hand`) as the list of what students handed in.
+
+Two older faults came to light and are mended: after another board was laid in, the Physics Microscope went on listing the parts of the board before for about two seconds (now under a quarter of a second, and never the old parts); and the drawing stood one frame at its old size, under its own keys, when the card of a part opened beside it.
 
 ### Checks at the end of the four points
 
-@@CHECKS@@
+Run on 2026-12-26 on the last state of the program; the helper that chooses an experiment was mended after it, and the parts that use it were run again.
+
+| Suite | Result |
+| --- | --- |
+| `npx tsc --noEmit` | clean |
+| `npm test` | 765 of 765 |
+| `npm run test:sim`, `test:boards` | all pass, four boards |
+| `npm run test:browser`, its 28 parts | 1328 checks, all pass. `workspace` stopped once for the reason in the table above and passed twice after it |
+| `visit`: another stage of a circuit, processor slowed four times, 90th percentile | 62 and 68 ms in two runs, limit 100 ms (up to 131 ms was seen on `main` at busier moments) |
+| `npm run test:cloud` (local database) | 43 of 43 |
+| `test:cloud:browser`: accounts, assignments, whole path, shared bench | 82, 112, 87, 153; none failed |
+| `test:cloud:restore` | all pass |
+
+First load 240 kB as before. `tests/baseline/accepted.json`, `src/sim` and the wiring of the 58 steps are the same files as on `main`. **Not tested on a real iPhone**; the phone was Chromium with the measures of one.
 
 # Ten points after the redesign (December 2026)
 
