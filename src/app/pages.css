@@ -451,7 +451,8 @@
   opacity: 0.9;
 }
 .card {
-  border-radius: 2.1rem;
+  --round: 2.1rem;
+  border-radius: var(--round);
   background-color: var(--color-panel);
   border: 1.5px solid var(--rim);
   box-shadow: 0 24px 50px -30px rgb(var(--shadow) / 0.45);
@@ -566,7 +567,8 @@
   display: flex;
   overflow: hidden;
   padding: 2rem 2.3rem;
-  border-radius: 2.3rem;
+  --round: 2.3rem;
+  border-radius: var(--round);
   color: #fff;
   background-color: #c84206;
   background-image: linear-gradient(255deg, #c84206, #cb4506 62%, #ea5f10 82%, #ffb52e 112%);
@@ -613,7 +615,8 @@
   flex-direction: column;
   overflow: hidden;
   padding: 1.6rem 1.7rem;
-  border-radius: 2.3rem;
+  --round: 2.3rem;
+  border-radius: var(--round);
   color: var(--color-ink);
   background-color: var(--c-lavender);
   cursor: pointer;
@@ -643,7 +646,8 @@
   flex-direction: column;
   align-items: flex-start;
   padding: 1.1rem 1.15rem 1.25rem;
-  border-radius: 2rem;
+  --round: 2rem;
+  border-radius: var(--round);
   text-align: start;
   color: var(--color-ink);
   background-color: var(--hue);
@@ -703,7 +707,8 @@
   align-items: flex-start;
   gap: 0.75rem;
   padding: 1.6rem 1.7rem;
-  border-radius: 2.3rem;
+  --round: 2.3rem;
+  border-radius: var(--round);
   color: #fff;
   background-color: #1549b8;
   background-image:
@@ -726,7 +731,8 @@
   .go-on {
     min-height: 18.4rem;
     padding: 1.6rem 1.5rem 5.4rem;
-    border-radius: 2.4rem;
+    --round: 2.4rem;
+    border-radius: var(--round);
   }
   .go-title {
     font-size: 1.95rem;
@@ -773,7 +779,8 @@
   min-height: 11.6rem;
   overflow: hidden;
   padding: 1.4rem 1.5rem 1.2rem;
-  border-radius: 2.4rem;
+  --round: 2.4rem;
+  border-radius: var(--round);
   color: var(--color-ink);
   background-color: var(--hue);
   cursor: pointer;
@@ -815,7 +822,8 @@
   align-items: flex-start;
   overflow: hidden;
   padding: 1.8rem 1.9rem;
-  border-radius: 2.6rem;
+  --round: 2.6rem;
+  border-radius: var(--round);
   text-align: start;
   color: var(--color-ink);
   background-color: var(--hue);
@@ -1377,7 +1385,8 @@
   height: 24rem;
   overflow: hidden;
   padding: 1.5rem 1.5rem;
-  border-radius: 2rem;
+  --round: 2rem;
+  border-radius: var(--round);
   background-color: color-mix(in srgb, var(--color-panel) 62%, var(--ground));
   background-image: linear-gradient(180deg, transparent 24%, color-mix(in srgb, var(--hue) 72%, transparent));
 }
@@ -1428,7 +1437,8 @@
   top: 8.6rem;
   inset-inline-end: 1.5rem;
   padding: 0.8rem 1.3rem;
-  border-radius: 1.4rem;
+  --round: 1.4rem;
+  border-radius: var(--round);
   background-color: var(--color-panel);
   border: 1.5px solid var(--rim);
   box-shadow: 0 18px 34px -20px rgb(var(--shadow) / 0.5);
@@ -1609,7 +1619,8 @@
   .land-card {
     height: max(25rem, 29.9cqw);
     padding: clamp(1.3rem, 2cqw, 2.4rem);
-    border-radius: 2.6rem;
+    --round: 2.6rem;
+    border-radius: var(--round);
   }
   .land-card h2 {
     font-size: clamp(1.35rem, 2.1cqw, 2.4rem);
@@ -1788,7 +1799,8 @@
 }
 /* one thing on a page: a white card */
 .tile {
-  border-radius: 1.8rem;
+  --round: 1.8rem;
+  border-radius: var(--round);
   background-color: var(--color-panel);
   border: 1.5px solid var(--rim);
   box-shadow: 0 14px 34px -24px rgb(var(--shadow) / 0.5);
@@ -2046,7 +2058,8 @@
   gap: 0.75rem;
   overflow: hidden;
   padding: 0.95rem 1.2rem;
-  border-radius: 1.8rem;
+  --round: 1.8rem;
+  border-radius: var(--round);
   background-color: var(--color-panel);
   border: 2.5px solid var(--rim);
   box-shadow: 0 14px 34px -24px rgb(var(--shadow) / 0.5);
@@ -2090,7 +2103,8 @@
     align-items: flex-start;
     gap: 0.4rem;
     padding: 0.7rem 0.85rem;
-    border-radius: 1.4rem;
+    --round: 1.4rem;
+    border-radius: var(--round);
   }
   .gauge:last-child:nth-child(odd) {
     grid-column: 1 / -1;
@@ -2258,7 +2272,8 @@
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  border-radius: 1.6rem;
+  --round: 1.6rem;
+  border-radius: var(--round);
   text-align: start;
   background-color: var(--color-panel);
   border: 1.5px solid var(--rim);
@@ -2592,7 +2607,8 @@
   min-width: 0;
   flex-direction: column;
   padding: 0.85rem 0.9rem 0.8rem;
-  border-radius: 1.6rem;
+  --round: 1.6rem;
+  border-radius: var(--round);
   border: 1.5px solid var(--rim);
   background-color: var(--color-panel);
   background-image: radial-gradient(75% 62% at 50% 58%, rgb(var(--tone) / 0.5), rgb(var(--tone) / 0.16) 62%, transparent);
@@ -3170,7 +3186,8 @@
   align-items: center;
   gap: 0.2rem;
   padding: 1.5rem 1rem 1.4rem;
-  border-radius: 2rem;
+  --round: 2rem;
+  border-radius: var(--round);
   text-align: center;
   color: var(--color-ink);
   background-color: #fff;

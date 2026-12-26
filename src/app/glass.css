@@ -23,7 +23,19 @@
 }
 
 /* ---------- the slab ---------- */
-:is(.exp-card, .column, .fan-card, .hunt-card, .card, .land-card, .land-value, .ready-card, .circuit, .tile, .gauge, .flow-side, .lens) {
+.exp-card,
+.column,
+.fan-card,
+.hunt-card,
+.card,
+.land-card,
+.land-value,
+.ready-card,
+.circuit,
+.tile,
+.gauge,
+.flow-side,
+.lens {
   --body: var(--color-panel);
   --full: var(--clear);
   border-color: transparent;
@@ -36,16 +48,34 @@
     0 24px 40px -26px color-mix(in srgb, var(--body) 45%, rgb(var(--shadow) / 0.9));
 }
 /* the light at the edge is measured from the card */
-:is(.card, .circuit, .tile, .gauge, .flow-side, .ready-card, .go-on, .sky-card) {
+.card,
+.circuit,
+.tile,
+.gauge,
+.flow-side,
+.ready-card,
+.go-on,
+.sky-card {
   position: relative;
 }
-:is(.exp-card, .column, .fan-card, .hunt-card, .card, .ready-card, .go-on, .sky-card, .circuit) {
+.exp-card,
+.column,
+.fan-card,
+.hunt-card,
+.card,
+.ready-card,
+.go-on,
+.sky-card,
+.circuit {
   transition:
     transform 0.7s var(--spring),
     box-shadow 0.4s var(--ease);
 }
 /* tinted by the colour of the experiment; it keeps its light and its dark letters in the evening too */
-:is(.exp-card, .column, .fan-card, .hunt-card) {
+.exp-card,
+.column,
+.fan-card,
+.hunt-card {
   --body: var(--hue, var(--c-lavender));
   --full: var(--tint);
   --sheen: 0.62;
@@ -57,7 +87,10 @@
     linear-gradient(172deg, rgb(255 255 255 / 0.5), rgb(255 255 255 / 0.1) 24%, transparent 44%),
     radial-gradient(85% 46% at 50% 116%, rgb(255 255 255 / 0.55), transparent);
 }
-[data-theme="dark"] :is(.exp-card, .column, .fan-card, .hunt-card) {
+[data-theme="dark"] .exp-card,
+[data-theme="dark"] .column,
+[data-theme="dark"] .fan-card,
+[data-theme="dark"] .hunt-card {
   --full: 80%;
 }
 .home .hunt-card {
@@ -74,14 +107,32 @@
 .ready-card {
   --full: 90%;
 }
-/* the light runs round the edge: brightest where it comes in and where it leaves */
-:is(.exp-card, .column, .fan-card, .hunt-card, .go-on, .sky-card, .card, .land-card, .land-value, .ready-card, .circuit, .tile, .gauge, .flow-side, .lens)::after {
+/*
+ * The light runs round the edge: brightest where it comes in and where it leaves.
+ * No "inherit" in here: with it every picture of a card that moves had all that lies in the card worked out again,
+ * and a page took half as long again to open. So a card says its corner in --round.
+ */
+.exp-card::after,
+.column::after,
+.fan-card::after,
+.hunt-card::after,
+.go-on::after,
+.sky-card::after,
+.card::after,
+.land-card::after,
+.land-value::after,
+.ready-card::after,
+.circuit::after,
+.tile::after,
+.gauge::after,
+.flow-side::after,
+.lens::after {
   content: "";
   position: absolute;
   z-index: 2;
   inset: 0;
   padding: 1.6px;
-  border-radius: inherit;
+  border-radius: var(--round);
   background: conic-gradient(from 300deg, var(--edge-a), var(--edge-b) 21%, var(--edge-b) 34%, var(--edge-a) 50%, var(--edge-b) 66%, var(--edge-b) 82%, var(--edge-a));
   -webkit-mask:
     linear-gradient(#000 0 0) content-box exclude,
@@ -92,10 +143,14 @@
   pointer-events: none;
 }
 /* these have a border, now clear: the light lies on it */
-:is(.card, .tile, .flow-side, .lens)::after {
+.card::after,
+.tile::after,
+.flow-side::after,
+.lens::after {
   inset: -1.5px;
 }
-:is(.go-on, .sky-card) {
+.go-on,
+.sky-card {
   --edge-a: rgb(255 255 255 / 0.75);
   --edge-b: rgb(255 255 255 / 0.1);
 }
@@ -152,35 +207,72 @@
     background-image: url("/art/cord-wide-dark.svg");
   }
 }
-:is(.page, .intro) :is(.exp-card, .column, .fan-card, .hunt-card, .card, .land-card, .ready-card, .tile, .flow-side, .lens) {
+:is(.page, .intro) .exp-card,
+:is(.page, .intro) .column,
+:is(.page, .intro) .fan-card,
+:is(.page, .intro) .hunt-card,
+:is(.page, .intro) .card,
+:is(.page, .intro) .land-card,
+:is(.page, .intro) .ready-card,
+:is(.page, .intro) .tile,
+:is(.page, .intro) .flow-side,
+:is(.page, .intro) .lens {
   -webkit-backdrop-filter: blur(9px) saturate(1.6);
   backdrop-filter: blur(9px) saturate(1.6);
 }
 /* a slab that bends what passes under its edge: Chromium with a mouse. The bend is drawn upright, so a card that leans has none */
-[data-lens] :is(.page, .intro) :is(.exp-card, .column, .fan-card[data-at], .hunt-card, .card, .land-card, .ready-card) {
+[data-lens] :is(.page, .intro) .exp-card,
+[data-lens] :is(.page, .intro) .column,
+[data-lens] :is(.page, .intro) .fan-card[data-at],
+[data-lens] :is(.page, .intro) .hunt-card,
+[data-lens] :is(.page, .intro) .card,
+[data-lens] :is(.page, .intro) .land-card,
+[data-lens] :is(.page, .intro) .ready-card {
   backdrop-filter: blur(3px) url("#slab") saturate(1.6);
 }
 
 /* ---------- the light under a finger or a pointer (src/ui/glass.ts) ---------- */
 /* inside the slab, under the words: they stay as dark as they were */
-:is(.exp-card, .column, .fan-card, .hunt-card, .go-on, .sky-card, .card, .land-card, .ready-card, .circuit) {
+.exp-card,
+.column,
+.fan-card,
+.hunt-card,
+.go-on,
+.sky-card,
+.card,
+.land-card,
+.ready-card,
+.circuit {
   isolation: isolate;
 }
-:is(.exp-card, .column, .fan-card, .hunt-card, .go-on, .sky-card, .card, .land-card, .ready-card, .circuit)::before {
+.exp-card::before,
+.column::before,
+.fan-card::before,
+.hunt-card::before,
+.go-on::before,
+.sky-card::before,
+.card::before,
+.land-card::before,
+.ready-card::before,
+.circuit::before {
   content: "";
   position: absolute;
   z-index: -1;
   inset: 0;
-  border-radius: inherit;
+  border-radius: var(--round);
   background: radial-gradient(circle 12rem at var(--mx, 50%) var(--my, 0%), rgb(var(--gleam) / var(--glow, 0.85)), rgb(var(--gleam) / calc(var(--glow, 0.85) * 0.3)) 55%, transparent);
   opacity: 0;
   transition: opacity 0.7s ease;
   pointer-events: none;
 }
-:is(.go-on, .sky-card) {
+.go-on,
+.sky-card {
   --glow: 0.24;
 }
-[data-theme="dark"] :is(.card, .land-card, .ready-card, .circuit) {
+[data-theme="dark"] .card,
+[data-theme="dark"] .land-card,
+[data-theme="dark"] .ready-card,
+[data-theme="dark"] .circuit {
   --gleam: 255 236 214;
   --glow: 0.2;
 }
@@ -196,10 +288,22 @@
   --clear: 90%;
   --tint: 90%;
 }
-[data-plain][data-theme="dark"] :is(.exp-card, .column, .fan-card, .hunt-card) {
+[data-plain][data-theme="dark"] .exp-card,
+[data-plain][data-theme="dark"] .column,
+[data-plain][data-theme="dark"] .fan-card,
+[data-plain][data-theme="dark"] .hunt-card {
   --full: 92%;
 }
-[data-plain] :is(.page, .intro) :is(.exp-card, .column, .fan-card, .hunt-card, .card, .land-card, .ready-card, .tile, .flow-side, .lens) {
+[data-plain] :is(.page, .intro) .exp-card,
+[data-plain] :is(.page, .intro) .column,
+[data-plain] :is(.page, .intro) .fan-card,
+[data-plain] :is(.page, .intro) .hunt-card,
+[data-plain] :is(.page, .intro) .card,
+[data-plain] :is(.page, .intro) .land-card,
+[data-plain] :is(.page, .intro) .ready-card,
+[data-plain] :is(.page, .intro) .tile,
+[data-plain] :is(.page, .intro) .flow-side,
+[data-plain] :is(.page, .intro) .lens {
   -webkit-backdrop-filter: none !important;
   backdrop-filter: none !important;
 }
@@ -209,7 +313,11 @@
     --clear: 100%;
     --tint: 100%;
   }
-  [data-theme="dark"] :is(.exp-card, .column, .fan-card, .hunt-card, .home .hunt-card) {
+  [data-theme="dark"] .exp-card,
+  [data-theme="dark"] .column,
+  [data-theme="dark"] .fan-card,
+  [data-theme="dark"] .hunt-card,
+  [data-theme="dark"] .home .hunt-card {
     --full: 100%;
   }
   .page.ground:not(.sky-page) {

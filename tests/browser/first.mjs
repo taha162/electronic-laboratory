@@ -147,6 +147,8 @@ export function first({ open, ready, lab, soon, check }) {
     check(!bench.length, `${say}: nothing blurs over the bench`, bench);
     await to(page, "#/home");
     const home = await glass(page);
+    const corners = () => page.evaluate((q) => [...document.querySelectorAll(q)].filter((e) => e.getClientRects().length).map((e) => [e.className.split(" ")[0], getComputedStyle(e).borderTopLeftRadius, getComputedStyle(e, "::after").borderTopLeftRadius]).filter(([, a, b]) => a !== b), slabs);
+    check(!(await corners()).length, `${say}: the light of the edge has the corners of its card`, await corners());
     check(home.length >= 1 && home.every((g) => g.clear < 0.9 && /blur/.test(g.back)), `${say}: what lies behind the cards of Home is seen through them`, home);
     await to(page, "#/experiments");
     const list = await glass(page);

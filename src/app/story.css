@@ -13,7 +13,8 @@
   align-items: center;
   gap: 0.5rem;
   padding: 0 1.05rem;
-  border-radius: 99px;
+  --round: 99px;
+  border-radius: var(--round);
   font-size: max(0.8125rem, 12px);
   font-weight: 500;
   line-height: 1;
@@ -184,7 +185,8 @@
   align-self: end;
   margin-inline: -0.5rem;
   padding: 0.95rem 1.15rem 1.05rem;
-  border-radius: 1.75rem;
+  --round: 1.75rem;
+  border-radius: var(--round);
   color: var(--color-ink);
   transition:
     opacity 0.5s 0.25s ease,
