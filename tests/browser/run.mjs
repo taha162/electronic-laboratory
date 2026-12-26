@@ -662,6 +662,12 @@ async function views(kind, lang) {
   await page.locator("[data-inside]").click();
   await page.locator("[data-schematic] svg").waitFor();
   await page.waitForTimeout(500);
+  // the bench has made room for it, once: a change of the bars afterwards does not move it for the same sheet again
+  const stood = await page.locator('[data-jack="m:b.tp1"]').boundingBox();
+  await page.evaluate(() => document.documentElement.style.setProperty("--nudge", "1px"));
+  await page.waitForTimeout(500);
+  const stands = await page.locator('[data-jack="m:b.tp1"]').boundingBox();
+  check(stood.y > 0 && Math.abs(stands.y - stood.y) < 2 && Math.abs(stands.x - stood.x) < 2, `${say}: the board stays in view above or beside the schematic`, { stood, stands });
 
   // a component chosen in the schematic is chosen everywhere
   const r3 = await label("R3");

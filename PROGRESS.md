@@ -58,7 +58,11 @@ It can be held, moved on, ended (also with Escape) and turned by hand; *Enter th
 | all | the story does not begin by itself in the other parts: they say that it has been told |
 | new: `story`, `glass` (`tests/browser/first.mjs`) | the five scenes by hand on a phone, a phone on its side and a wide screen; the names in the picture lie on the screen and on nothing else; hold, turn, Escape, the drawing place given back; by itself once and never again, not after a touch, not with less motion; without 3D. Cards seen through on both pages, no blur over the bench, no bend on a phone or on a leaning card, light under finger and pointer, solid when that is asked for |
 
-Found by them and mended: the thin words of the headings and the numbers under the fan were too pale over the cord; the name under the parts of the first page had been too pale in the dark since the redesign (2.6:1); a scene that was held at once never showed its names, so a held scene now comes to its end first and then rests.
+Found by them and mended: the thin words of the headings and the numbers under the fan were too pale over the cord; the name under the parts of the first page had been too pale in the dark since the redesign (2.6:1); a scene that was held at once never showed its names, so a held scene now comes to its end first and then rests; with the largest letters the key of the tour ran off a phone's first page, so the two keys now wrap.
+
+**One older fault of the bench, on the live site too.** On a phone, opening the schematic could push the board out of the screen: the bench made room for the sheet but remembered the room it had before, so the next change of a bar moved it for the same sheet once more. It showed when the schematic was opened within half a second of choosing a circuit, and `views` found it on this computer in every run of that day, on `main` as well. The bench now remembers the room a view was made for, and reads the place of the schematic from the layout, not from the screen where it is still easing in (`src/bench2d/Viewport.tsx`). `views` has a new check for it.
+
+**Where it is too slow.** A device without a graphics card draws glass by its processor. If more than half of the pictures of a page come later than 40 ms, twice, the cards are plain for the rest of the visit (`watchPace` in `src/ui/glass.ts`).
 
 CHECKS_HERE
 
