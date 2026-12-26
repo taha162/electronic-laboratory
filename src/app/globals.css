@@ -1111,6 +1111,10 @@ select option {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
   }
+  /* the drawing is moved by an attribute: a transition of any length would show its old place for a frame */
+  [data-schematic] * {
+    transition-property: none !important;
+  }
 }
 
 /* the Physics Microscope */

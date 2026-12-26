@@ -33,7 +33,7 @@ The owner used the merged version on an iPhone (page area 393 × 663) and sent t
 | 1 *Where does the current go?* without a load | the input takes the whole width with its wave beside the value, lines are drawn to values that exist and to nothing else, and a line of text says why there is no output |
 | 2 the name over the bench | gone from the bench, the sheets and the current page of a phone. The tools stand in its place, in one row with the way back and the menu, so nothing lies over the trainer. The name stays on the first page and, small, on Home, Experiments and the design page. The notes that stood under it (Fault Hunt, shared bench, assignment) are the first line of the menu |
 | 3 smaller | a phone writes at 87.5 % of a wide screen (14 px to the rem): letters, cards, sheets, the strip while wiring, the gauges, the menus. Two floors stay: 44 px for whatever is pressed and 11 px for letters. *Text size* counts from there: 115 % is about the size it was |
-| 4 the menu | a card of 14 rem with one line for each setting, seen whole without scrolling, never sideways |
+| 4 the menu | a card of 16 rem (224 px) with one line for each setting, seen whole without scrolling, never sideways |
 
 On the way: while led on an upright phone the trainer stands right under the bar and the instruments show below it; with a part chosen, the schematic of a phone is drawn half as large again (the scale stands beside the quantities), and its keys no longer lie on one another; the orange keys are a little deeper on a phone, because smaller words need more contrast (4.5:1).
 

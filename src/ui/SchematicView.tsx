@@ -78,12 +78,16 @@ export function SchematicView({ an, path, all }: { an: Analysis | null; path: Pa
   useLayoutEffect(() => {
     if (!own.current) fitRef.current();
   }, [g]);
+  // the card of a part takes room beside the drawing: fitted with it, not a frame later under its own keys
+  const card = useLive((s) => !!s.sel);
+  const measure = () => {
+    size.current = { width: box.current!.clientWidth, height: box.current!.clientHeight };
+    if (!own.current) fitRef.current();
+  };
+  useLayoutEffect(measure, [card]);
   useEffect(() => {
     const el = box.current!;
-    const ro = new ResizeObserver(() => {
-      size.current = { width: el.clientWidth, height: el.clientHeight };
-      if (!own.current) fitRef.current();
-    });
+    const ro = new ResizeObserver(measure);
     ro.observe(el);
     const wheel = (e: WheelEvent) => {
       e.preventDefault();
