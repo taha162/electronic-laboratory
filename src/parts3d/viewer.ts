@@ -7,7 +7,7 @@ import { drop, type Model } from "./models";
 import { vec } from "./shapes";
 
 /** soft boxes around the part: what its surfaces mirror */
-function studio(r: WebGLRenderer) {
+export function studio(r: WebGLRenderer) {
   const s = new Scene();
   s.background = new Color(0.62, 0.62, 0.64);
   const card = (w: number, h: number, p: [number, number, number], k: number, c = 0xffffff) => {
