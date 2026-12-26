@@ -124,11 +124,11 @@
  * One row at the top of the screen: the way back, the tools of the bench, the menu. A key is as large as a finger,
  * the disc that is seen in it is smaller, so that eight of them fit beside each other on the narrowest phone.
  */
-.top-bar[data-hand] {
+.top-bar[data-of-phone] {
   min-height: calc(var(--bar-y) + 44px + 4px);
   padding: var(--bar-y) var(--bar-x) 4px;
 }
-:is(.top-bar[data-hand], .tools-at) .round {
+:is(.top-bar[data-of-phone], .tools-at) .round {
   width: 44px;
   height: 44px;
   border: 0;
@@ -136,7 +136,7 @@
   box-shadow: none;
   isolation: isolate;
 }
-:is(.top-bar[data-hand], .tools-at) .round::before {
+:is(.top-bar[data-of-phone], .tools-at) .round::before {
   content: "";
   position: absolute;
   inset: 3px;
@@ -147,10 +147,10 @@
   box-shadow: 0 6px 16px -8px rgb(var(--shadow) / 0.45);
   transition: background-color var(--quick) ease;
 }
-:is(.top-bar[data-hand], .tools-at) .round[data-on="true"] {
+:is(.top-bar[data-of-phone], .tools-at) .round[data-on="true"] {
   color: var(--on-inv);
 }
-:is(.top-bar[data-hand], .tools-at) .round[data-on="true"]::before {
+:is(.top-bar[data-of-phone], .tools-at) .round[data-on="true"]::before {
   background-color: var(--inv);
 }
 /* over a sheet of the whole height the bar has a ground of its own, not a strip of the bench */

@@ -198,7 +198,7 @@ export function TopBar() {
     // over the bench the tools stand between the two keys (Dock); the name has its place on the pages that take the whole screen.
     // On its side with the schematic open, the drawing has the start half of the screen
     return (
-      <header ref={bar} data-topbar data-hand className="top-bar pointer-events-none absolute inset-x-0 top-0 z-[34] flex items-center justify-between gap-1">
+      <header ref={bar} data-topbar data-of-phone className="top-bar pointer-events-none absolute inset-x-0 top-0 z-[34] flex items-center justify-between gap-1">
         {full === "home" ? (
           more(true, true)
         ) : (
