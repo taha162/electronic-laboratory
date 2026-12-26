@@ -1,0 +1,337 @@
+/*
+ * Liquid glass. A card is a thick clear slab: it takes the colour of what lies behind it, gathers light at its
+ * edge, bends what passes under the edge (only where the browser can, see src/ui/glass.ts) and lights up under a
+ * finger. On the pages a cord of the lab lies behind the cards, so there is something to see through them.
+ * Over the bench the glass is nearly full and never blurs: there every picture counts.
+ */
+:root {
+  /* light on the edge of the slab: it comes in at one corner and leaves at the other */
+  --edge-a: rgb(255 255 255 / 0.98);
+  --edge-b: rgb(255 255 255 / 0.22);
+  --gleam: 255 255 255;
+  --sheen: 0.6;
+  --clear: 56%;
+  --tint: 66%;
+  /* let go, a slab swings back past its size once */
+  --spring: linear(0, 0.13 6%, 0.52 16%, 0.87 26%, 1.05 36%, 1.08 44%, 1.05 54%, 1.005 68%, 0.994 80%, 1);
+}
+[data-theme="dark"] {
+  --edge-a: rgb(255 246 236 / 0.5);
+  --edge-b: rgb(255 246 236 / 0.07);
+  --sheen: 0.09;
+  --clear: 60%;
+}
+
+/* ---------- the slab ---------- */
+.exp-card,
+.column,
+.fan-card,
+.hunt-card,
+.card,
+.land-card,
+.land-value,
+.ready-card,
+.circuit,
+.tile,
+.gauge,
+.flow-side,
+.lens {
+  --body: var(--color-panel);
+  --full: var(--clear);
+  border-color: transparent;
+  background-color: color-mix(in srgb, var(--body) var(--full), transparent);
+  box-shadow:
+    inset 0 2px 3px -1px rgb(var(--gleam) / var(--sheen)),
+    inset 0 0 20px 0 rgb(var(--gleam) / calc(var(--sheen) * 0.62)),
+    inset 0 -16px 22px -20px color-mix(in srgb, var(--body) 40%, rgb(var(--shadow) / 0.7)),
+    0 1px 2px rgb(var(--shadow) / 0.07),
+    0 24px 40px -26px color-mix(in srgb, var(--body) 45%, rgb(var(--shadow) / 0.9));
+}
+/* the light at the edge is measured from the card */
+.card,
+.circuit,
+.tile,
+.gauge,
+.flow-side,
+.ready-card,
+.go-on,
+.sky-card {
+  position: relative;
+}
+.exp-card,
+.column,
+.fan-card,
+.hunt-card,
+.card,
+.ready-card,
+.go-on,
+.sky-card,
+.circuit {
+  transition:
+    transform 0.7s var(--spring),
+    box-shadow 0.4s var(--ease);
+}
+/* tinted by the colour of the experiment; it keeps its light and its dark letters in the evening too */
+.exp-card,
+.column,
+.fan-card,
+.hunt-card {
+  --body: var(--hue, var(--c-lavender));
+  --full: var(--tint);
+  --sheen: 0.62;
+  --edge-a: rgb(255 255 255 / 0.98);
+  --edge-b: rgb(255 255 255 / 0.26);
+  border: 0;
+  background-color: color-mix(in srgb, var(--body) var(--full), transparent);
+  background-image:
+    linear-gradient(172deg, rgb(255 255 255 / 0.5), rgb(255 255 255 / 0.1) 24%, transparent 44%),
+    radial-gradient(85% 46% at 50% 116%, rgb(255 255 255 / 0.55), transparent);
+}
+[data-theme="dark"] .exp-card,
+[data-theme="dark"] .column,
+[data-theme="dark"] .fan-card,
+[data-theme="dark"] .hunt-card {
+  --full: 80%;
+}
+.home .hunt-card {
+  border: 0;
+  background-color: color-mix(in srgb, var(--body) var(--full), transparent);
+  background-image: linear-gradient(172deg, rgb(255 255 255 / 0.42), rgb(255 255 255 / 0.08) 26%, transparent 46%), radial-gradient(85% 46% at 50% 116%, rgb(255 255 255 / 0.55), transparent);
+}
+/* the one in the middle is amber: of itself the colour of the light at its middle, under three clear layers of it */
+.fan-card[data-at] {
+  --body: #ffd98a;
+  background-image: linear-gradient(180deg, rgb(255 236 194 / 0.72), rgb(255 200 92 / 0.6) 48%, rgb(255 154 60 / 0.8));
+}
+/* over the night of the design page a white card stays white */
+.ready-card {
+  --full: 90%;
+}
+/*
+ * The light runs round the edge: brightest where it comes in and where it leaves.
+ * No "inherit" in here: with it every picture of a card that moves had all that lies in the card worked out again,
+ * and a page took half as long again to open. So a card says its corner in --round.
+ */
+.exp-card::after,
+.column::after,
+.fan-card::after,
+.hunt-card::after,
+.go-on::after,
+.sky-card::after,
+.card::after,
+.land-card::after,
+.land-value::after,
+.ready-card::after,
+.circuit::after,
+.tile::after,
+.gauge::after,
+.flow-side::after,
+.lens::after {
+  content: "";
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  padding: 1.6px;
+  border-radius: var(--round);
+  background: conic-gradient(from 300deg, var(--edge-a), var(--edge-b) 21%, var(--edge-b) 34%, var(--edge-a) 50%, var(--edge-b) 66%, var(--edge-b) 82%, var(--edge-a));
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box exclude,
+    linear-gradient(#000 0 0);
+  mask:
+    linear-gradient(#000 0 0) content-box exclude,
+    linear-gradient(#000 0 0);
+  pointer-events: none;
+}
+/* these have a border, now clear: the light lies on it */
+.card::after,
+.tile::after,
+.flow-side::after,
+.lens::after {
+  inset: -1.5px;
+}
+.go-on,
+.sky-card {
+  --edge-a: rgb(255 255 255 / 0.75);
+  --edge-b: rgb(255 255 255 / 0.1);
+}
+
+/* ---------- what is behind it ---------- */
+.page.ground:not(.sky-page) {
+  --behind: url("/art/cord-tall.svg");
+  background-image:
+    var(--behind), radial-gradient(60% 42% at 0% 0%, var(--glow-mint), transparent), radial-gradient(62% 46% at 100% 0%, var(--glow-sky), transparent),
+    radial-gradient(70% 40% at 82% 104%, var(--glow-peach), transparent);
+  background-size:
+    cover,
+    auto,
+    auto,
+    auto;
+  background-position: 50% 0;
+}
+[data-theme="dark"] .page.ground:not(.sky-page) {
+  --behind: url("/art/cord-tall-dark.svg");
+}
+@media (min-aspect-ratio: 1 / 1) {
+  .page.ground:not(.sky-page) {
+    --behind: url("/art/cord-wide.svg");
+  }
+  [data-theme="dark"] .page.ground:not(.sky-page) {
+    --behind: url("/art/cord-wide-dark.svg");
+  }
+}
+/* on the first page it runs behind the three cards, out at the side, and comes back below into the robot */
+.land-three {
+  position: relative;
+}
+[data-theme="dark"] .land-card {
+  background-image: linear-gradient(180deg, transparent 24%, color-mix(in srgb, var(--hue) 30%, transparent));
+}
+.land-three::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: -2rem calc(50% - 50cqw) -4rem;
+  background: url("/art/cord-tall.svg") 50% 0 / cover no-repeat;
+  -webkit-mask: linear-gradient(#000 80%, transparent 92%);
+  mask: linear-gradient(#000 80%, transparent 92%);
+  pointer-events: none;
+}
+[data-theme="dark"] .land-three::before {
+  background-image: url("/art/cord-tall-dark.svg");
+}
+@media (min-width: 900px) {
+  .land-three::before {
+    background: url("/art/cord-wide.svg") 50% 34% / cover no-repeat;
+  }
+  [data-theme="dark"] .land-three::before {
+    background-image: url("/art/cord-wide-dark.svg");
+  }
+}
+:is(.page, .intro) .exp-card,
+:is(.page, .intro) .column,
+:is(.page, .intro) .fan-card,
+:is(.page, .intro) .hunt-card,
+:is(.page, .intro) .card,
+:is(.page, .intro) .land-card,
+:is(.page, .intro) .ready-card,
+:is(.page, .intro) .tile,
+:is(.page, .intro) .flow-side,
+:is(.page, .intro) .lens {
+  -webkit-backdrop-filter: blur(9px) saturate(1.6);
+  backdrop-filter: blur(9px) saturate(1.6);
+}
+/* a slab that bends what passes under its edge: Chromium with a mouse. The bend is drawn upright, so a card that leans has none */
+[data-lens] :is(.page, .intro) .exp-card,
+[data-lens] :is(.page, .intro) .column,
+[data-lens] :is(.page, .intro) .fan-card[data-at],
+[data-lens] :is(.page, .intro) .hunt-card,
+[data-lens] :is(.page, .intro) .card,
+[data-lens] :is(.page, .intro) .land-card,
+[data-lens] :is(.page, .intro) .ready-card {
+  backdrop-filter: blur(3px) url("#slab") saturate(1.6);
+}
+
+/* ---------- the light under a finger or a pointer (src/ui/glass.ts) ---------- */
+/* inside the slab, under the words: they stay as dark as they were */
+.exp-card,
+.column,
+.fan-card,
+.hunt-card,
+.go-on,
+.sky-card,
+.card,
+.land-card,
+.ready-card,
+.circuit {
+  isolation: isolate;
+}
+.exp-card::before,
+.column::before,
+.fan-card::before,
+.hunt-card::before,
+.go-on::before,
+.sky-card::before,
+.card::before,
+.land-card::before,
+.ready-card::before,
+.circuit::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  border-radius: var(--round);
+  background: radial-gradient(circle 12rem at var(--mx, 50%) var(--my, 0%), rgb(var(--gleam) / var(--glow, 0.85)), rgb(var(--gleam) / calc(var(--glow, 0.85) * 0.3)) 55%, transparent);
+  opacity: 0;
+  transition: opacity 0.7s ease;
+  pointer-events: none;
+}
+.go-on,
+.sky-card {
+  --glow: 0.24;
+}
+[data-theme="dark"] .card,
+[data-theme="dark"] .land-card,
+[data-theme="dark"] .ready-card,
+[data-theme="dark"] .circuit {
+  --gleam: 255 236 214;
+  --glow: 0.2;
+}
+[data-shine]::before {
+  opacity: 1;
+  transition-duration: 0.15s;
+}
+
+/* ---------- where glass is unwelcome, or cannot be made ---------- */
+/* too slow here (src/ui/glass.ts): what lies behind is still there, but neither blurred nor bent, so less of it is let through */
+[data-plain],
+[data-plain][data-theme] {
+  --clear: 90%;
+  --tint: 90%;
+}
+[data-plain][data-theme="dark"] .exp-card,
+[data-plain][data-theme="dark"] .column,
+[data-plain][data-theme="dark"] .fan-card,
+[data-plain][data-theme="dark"] .hunt-card {
+  --full: 92%;
+}
+[data-plain] :is(.page, .intro) .exp-card,
+[data-plain] :is(.page, .intro) .column,
+[data-plain] :is(.page, .intro) .fan-card,
+[data-plain] :is(.page, .intro) .hunt-card,
+[data-plain] :is(.page, .intro) .card,
+[data-plain] :is(.page, .intro) .land-card,
+[data-plain] :is(.page, .intro) .ready-card,
+[data-plain] :is(.page, .intro) .tile,
+[data-plain] :is(.page, .intro) .flow-side,
+[data-plain] :is(.page, .intro) .lens {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  :root,
+  [data-theme] {
+    --clear: 100%;
+    --tint: 100%;
+  }
+  [data-theme="dark"] .exp-card,
+  [data-theme="dark"] .column,
+  [data-theme="dark"] .fan-card,
+  [data-theme="dark"] .hunt-card,
+  [data-theme="dark"] .home .hunt-card {
+    --full: 100%;
+  }
+  .page.ground:not(.sky-page) {
+    --behind: linear-gradient(transparent, transparent) !important;
+  }
+  :is(.page, .intro) * {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  :root,
+  [data-theme] {
+    --clear: 94%;
+    --tint: 92%;
+  }
+}

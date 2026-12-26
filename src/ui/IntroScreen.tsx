@@ -13,6 +13,11 @@ import { useUi } from "./uiState";
 /** once entered, reloads in the same tab go straight to the bench */
 export const ENTERED_KEY = "mosul-elab-entered";
 const Landing = part(() => import("./Landing").then((m) => m.Landing));
+const Story = part(() => import("./Story").then((m) => m.Story));
+/** the story has been shown on this device: it does not begin by itself again */
+const TOLD_KEY = "mosul-elab-story";
+/** this long after the bench is ready, if nothing has been touched, ms */
+const TELL_AFTER = 2600;
 
 /** the circuits of all the experiments; tests/content.test.ts counts them */
 export const CIRCUITS = 48;
@@ -28,6 +33,7 @@ const TXT = {
   failed: { ar: "تعذر تنزيل طاولة المختبر. تحقق من الاتصال بالإنترنت ثم أعد المحاولة.", en: "The bench could not be downloaded. Check the internet connection, then try again." },
   again: { ar: "إعادة المحاولة", en: "Try again" },
   places: { ar: "أقسام المختبر", en: "The lab" },
+  story: { ar: "قصة الشعار", en: "Our mark's story" },
 };
 const FACTS = [
   [EXPERIMENTS.length, "تجارب", "experiments"],
@@ -43,7 +49,7 @@ const DOORS: { to: PanelId; ar: string; en: string }[] = [
 /** the lab's key as a thing that hangs in the room: the rod goes in as far as the loading has got, and lights it */
 function Tile({ charge }: { charge: number }) {
   return (
-    <span className="hero-tile" data-lit={charge >= 1 || undefined} style={{ "--in": charge } as CSSProperties}>
+    <span aria-hidden className="hero-tile" data-lit={charge >= 1 || undefined} style={{ "--in": charge } as CSSProperties}>
       <i />
       {["tile", "rod", "jar", "spark"].map((n) => (
         <img key={n} src={`/art/tile-${n}.webp`} alt="" draggable={false} className={`t-${n}`} />
@@ -51,6 +57,12 @@ function Tile({ charge }: { charge: number }) {
     </span>
   );
 }
+
+const Play = () => (
+  <svg aria-hidden viewBox="0 0 12 14" width="11" height="13" fill="currentColor">
+    <path d="M1.2.6 11 6.1a1 1 0 0 1 0 1.8L1.2 13.4A.8.8 0 0 1 0 12.7V1.3A.8.8 0 0 1 1.2.6Z" />
+  </svg>
+);
 
 const entered = () => {
   try {
@@ -73,6 +85,11 @@ export function IntroScreen({ onLeave, onGone }: { /** the bench behind it may b
   const [gone, setGone] = useState(false);
   const [more, setMore] = useState(false);
   const box = useRef<HTMLDivElement>(null);
+  /** the story of the mark: asked for, or begun by itself */
+  const [story, setStory] = useState<"own" | "auto" | null>(null);
+  const hero = useRef<HTMLElement>(null),
+    under = useRef<HTMLDivElement>(null),
+    teller = useRef<HTMLButtonElement>(null);
   // a dialog: the keyboard starts at the one thing to press, and everything behind it is inert (AppShell)
   // Entered before in this tab, it leaves by itself and asks for nothing
   useEffect(() => {
@@ -124,6 +141,39 @@ export function IntroScreen({ onLeave, onGone }: { /** the bench behind it may b
     }
   }, [ready]);
 
+  // The first time on a device the story begins by itself, once the bench is ready and nothing is touched.
+  // Its files come before that, while the page rests
+  useEffect(() => {
+    if (!ready || entered()) return;
+    const el = box.current!;
+    let told = true;
+    try {
+      told = !!localStorage.getItem(TOLD_KEY);
+    } catch {}
+    const fetch = setTimeout(() => (Story.get(), import("@/parts3d/story")).catch(() => {}), 900);
+    const begin = told || matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : setTimeout(() => !document.hidden && setStory((s) => s ?? "auto"), TELL_AFTER);
+    const stop = () => clearTimeout(begin);
+    const on = ["pointerdown", "keydown", "wheel", "scroll"] as const;
+    on.forEach((e) => el.addEventListener(e, stop, { passive: true }));
+    return () => {
+      clearTimeout(fetch);
+      stop();
+      on.forEach((e) => el.removeEventListener(e, stop));
+    };
+  }, [ready]);
+  useEffect(() => {
+    if (!story) return;
+    try {
+      localStorage.setItem(TOLD_KEY, "1");
+    } catch {}
+  }, [story]);
+  const told = () => {
+    // the keyboard goes back to where it came from
+    const back = box.current?.querySelector(".story-keys")?.contains(document.activeElement);
+    setStory(null);
+    if (back) requestAnimationFrame(() => teller.current?.focus({ preventScroll: true }));
+  };
+
   if (gone) return null;
   const pct = ready ? 100 : Math.min(99, Math.round(shown));
   const door = (to: PanelId) =>
@@ -138,10 +188,13 @@ export function IntroScreen({ onLeave, onGone }: { /** the bench behind it may b
 
   return (
     <div ref={box} role="dialog" inert={leaving} aria-modal="true" aria-labelledby="intro-title" data-leaving={leaving || undefined} className="intro scroll-thin" dir={L === "ar" ? "rtl" : "ltr"}>
-      <section className="intro-hero">
-        <div aria-hidden className="hero-scene">
+      <section ref={hero} className="intro-hero">
+        <div className="hero-scene">
           <Tile charge={pct / 100} />
           <Mascot pose="hello" alive className="hero-bot" />
+          <button ref={teller} data-story="" className="hero-tell lens" aria-disabled={!ready} aria-busy={!!story || undefined} onClick={() => ready && setStory("own")}>
+            <Play /> {TXT.story[L]}
+          </button>
         </div>
         <header className="intro-bar">
           <span className="min-w-0">{brand}</span>
@@ -161,12 +214,17 @@ export function IntroScreen({ onLeave, onGone }: { /** the bench behind it may b
         </header>
 
         <div className="intro-words">
-          <h1 id="intro-title" className="intro-title">
-            {TXT.title[L].map((x) => (
-              <span key={x}>{x} </span>
-            ))}
-          </h1>
-          <p className="intro-purpose">{TXT.purpose[L]}</p>
+          <div className="intro-say">
+            <div>
+              <h1 id="intro-title" className="intro-title">
+                {TXT.title[L].map((x) => (
+                  <span key={x}>{x} </span>
+                ))}
+              </h1>
+              <p className="intro-purpose">{TXT.purpose[L]}</p>
+            </div>
+            {story && <Story L={L} hero={hero} under={under} own={story === "own"} onDone={told} />}
+          </div>
           {retry && (
             <p role="alert" data-load-failed className="mt-4 rounded-2xl bg-[var(--color-panel)] px-4 py-2.5 text-[.8125rem] leading-relaxed text-bad-ink">
               {TXT.failed[L]}
@@ -179,20 +237,20 @@ export function IntroScreen({ onLeave, onGone }: { /** the bench behind it may b
             </button>
             {/* the tour enters the lab too */}
             <button className="intro-tour" aria-disabled={!ready} onClick={() => enter(startTour)}>
-              <svg aria-hidden viewBox="0 0 12 14" width="11" height="13" fill="currentColor">
-                <path d="M1.2.6 11 6.1a1 1 0 0 1 0 1.8L1.2 13.4A.8.8 0 0 1 0 12.7V1.3A.8.8 0 0 1 1.2.6Z" />
-              </svg>
+              <Play />
               {TXT.tour[L]}
             </button>
           </div>
-          <dl className="intro-facts">
-            {FACTS.map(([n, ar, en]) => (
-              <div key={en}>
-                <dt>{L === "ar" ? ar : en}</dt>
-                <dd>{n}</dd>
-              </div>
-            ))}
-          </dl>
+          <div ref={under} className="intro-under">
+            <dl className="intro-facts">
+              {FACTS.map(([n, ar, en]) => (
+                <div key={en}>
+                  <dt>{L === "ar" ? ar : en}</dt>
+                  <dd>{n}</dd>
+                </div>
+              ))}
+            </dl>
+          </div>
         </div>
       </section>
       {more && <Landing ready={ready} enter={begin} />}

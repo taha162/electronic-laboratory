@@ -1,0 +1,354 @@
+/*
+ * The story of the mark on the first page. The picture gives way to a stage of its own colour, the title to
+ * the words of the story, the figures to its keys; the way into the lab stays where it is.
+ */
+
+/* the key to it, under the tile it is about */
+.hero-tell {
+  position: absolute;
+  top: 34%;
+  left: 49.6%;
+  display: flex;
+  min-height: 44px;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0 1.05rem;
+  --round: 99px;
+  border-radius: var(--round);
+  font-size: max(0.8125rem, 12px);
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+  color: var(--color-ink);
+  cursor: pointer;
+  translate: -50% 0;
+}
+.hero-tell[aria-disabled="true"] {
+  visibility: hidden;
+}
+
+.intro-say,
+.intro-under {
+  display: grid;
+}
+:is(.intro-say, .intro-under) > * {
+  grid-area: 1 / 1;
+  min-width: 0;
+}
+.intro-hero {
+  --turn: 0.5s var(--ease);
+}
+.hero-scene {
+  transform-origin: 49.6% 25%;
+  transition:
+    transform 1.25s var(--ease),
+    opacity 0.7s ease;
+}
+.intro-hero .hero-tile {
+  transition: opacity 0.2s 1s;
+}
+:is(.intro-say > :first-child, .intro-facts) {
+  transition:
+    opacity var(--turn),
+    transform var(--turn),
+    visibility 0s;
+}
+.intro-hero[data-story="on"] .hero-scene {
+  visibility: hidden;
+  opacity: 0;
+  transform: scale(1.32);
+  transition:
+    transform 1.25s cubic-bezier(0.5, 0, 0.3, 1),
+    opacity 0.6s 0.15s ease,
+    visibility 0s 1.25s;
+}
+.intro-hero[data-story="on"] .hero-tile {
+  opacity: 0;
+  transition: opacity 0.1s;
+}
+.intro-hero[data-story="on"] :is(.intro-say > :first-child, .intro-facts) {
+  visibility: hidden;
+  opacity: 0;
+  transform: translateY(-14px);
+  transition:
+    opacity 0.28s ease,
+    transform 0.4s ease,
+    visibility 0s 0.4s;
+}
+
+/* ---------- the stage ---------- */
+.story-stage {
+  --x: 50%;
+  --y: 27%;
+  --sky-a: #fffaf1;
+  --sky-b: #f7e6d0;
+  --sky-c: #ecd8c0;
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+}
+[data-theme="dark"] .story-stage {
+  --sky-a: #4c382a;
+  --sky-b: #30261f;
+  --sky-c: #201d1e;
+}
+.story-stage > :is(i, canvas, svg) {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.story-stage > i {
+  opacity: 0;
+  background:
+    linear-gradient(transparent 30%, var(--floor) 78%),
+    radial-gradient(circle at var(--x) var(--y), var(--sky-a), var(--sky-b) 34%, var(--sky-c) 72%);
+  transition: opacity 0.8s ease;
+}
+/* what the spark throws on the wall */
+.story-stage > i::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  background: radial-gradient(38% 30% at var(--x) var(--y), rgb(255 176 74 / 0.75), rgb(255 160 60 / 0.22) 60%, transparent);
+  transition: opacity 1.2s 0.4s ease;
+}
+[data-story="on"] .story-stage > i {
+  opacity: 1;
+}
+.story-stage[data-lit] > i::after {
+  opacity: 1;
+}
+.story-stage > canvas {
+  opacity: 0;
+}
+:is([data-story="on"], [data-story="out"]) .story-stage > canvas {
+  opacity: 1;
+}
+/* where the jar stands (parts3d/story.ts measures it), and the hand's place on it */
+.story-aim {
+  position: absolute;
+  top: 4.1rem;
+  left: calc(50cqw - 7.5rem);
+  width: 15rem;
+  height: calc(max(min(100cqw, 53cqh), 59.8cqw) - 4.6rem);
+  cursor: grab;
+  touch-action: pan-y;
+}
+.story-aim:active {
+  cursor: grabbing;
+}
+.story-stage > svg > path {
+  fill: none;
+  stroke: var(--color-ink);
+  stroke-width: 1.4;
+  opacity: 0.55;
+}
+.story-tag {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.15rem;
+  padding: 0.5rem 0.8rem;
+  border-radius: 1rem;
+  font-size: max(0.8125rem, 12px);
+  line-height: 1.15;
+  white-space: nowrap;
+  color: var(--color-ink);
+  background-color: color-mix(in srgb, var(--color-panel) 88%, transparent);
+  border: 1.5px solid var(--rim);
+  box-shadow: 0 10px 22px -12px rgb(var(--shadow) / 0.6);
+  pointer-events: none;
+}
+.story-tag > b {
+  font-weight: 600;
+}
+.story-tag > bdi {
+  font-family: var(--font-mono);
+  font-size: max(0.75rem, 11px);
+  color: var(--ink2);
+}
+.story-flat {
+  position: absolute !important;
+  top: 4.6rem;
+  left: calc(50cqw - 4.5rem);
+  width: 9rem;
+}
+
+/* ---------- its words ---------- */
+.story-card {
+  align-self: end;
+  margin-inline: -0.5rem;
+  padding: 0.95rem 1.15rem 1.05rem;
+  --round: 1.75rem;
+  border-radius: var(--round);
+  color: var(--color-ink);
+  transition:
+    opacity 0.5s 0.25s ease,
+    transform 0.6s 0.25s var(--ease);
+}
+.story-card[data-out] {
+  opacity: 0;
+  transform: translateY(16px) scale(0.97);
+  transition-duration: 0.3s;
+  transition-delay: 0s;
+}
+.story-card h2 {
+  font-size: 1.25rem;
+  font-weight: 700;
+  line-height: 1.3;
+  text-wrap: balance;
+}
+.story-card p {
+  margin-top: 0.3rem;
+  font-size: 0.9375rem;
+  line-height: 1.6;
+  color: var(--ink2);
+}
+.story-card :is(h2, p) {
+  animation: story-word 0.55s var(--ease) both;
+}
+.story-card p {
+  animation-delay: 0.09s;
+}
+@keyframes story-word {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+.story-keys {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  margin-top: 1.05rem;
+  transition: opacity 0.4s 0.3s ease;
+}
+.story-keys[data-out] {
+  opacity: 0;
+  transition-delay: 0s;
+}
+.story-keys .round {
+  width: 2.9rem;
+  height: 2.9rem;
+  min-width: 44px;
+  min-height: 44px;
+}
+.story-bars {
+  display: flex;
+  flex: 1;
+  gap: 0.3rem;
+  margin-inline-end: 0.5rem;
+}
+.story-bars > i {
+  height: 5px;
+  flex: 1;
+  overflow: hidden;
+  border-radius: 9px;
+  background-color: color-mix(in srgb, var(--color-ink) 18%, transparent);
+}
+.story-bars > i[data-was],
+.story-bars b {
+  background-color: var(--accent-ink);
+}
+.story-bars b {
+  display: block;
+  height: 100%;
+  border-radius: 9px;
+  transform-origin: 0 50%;
+  animation: story-bar var(--for) linear both;
+}
+[dir="rtl"] .story-bars b {
+  transform-origin: 100% 50%;
+}
+.story-bars b[data-still] {
+  animation: none;
+}
+@keyframes story-bar {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+@media (min-aspect-ratio: 1 / 1) {
+  .hero-tell {
+    top: 33%;
+    font-size: clamp(0.8125rem, 1.1cqw, 1.15rem);
+  }
+  [dir="ltr"] .hero-tell {
+    left: 48.6%;
+  }
+  [dir="ltr"] .hero-scene {
+    transform-origin: 48.6% 25%;
+  }
+  .story-stage {
+    --x: 33%;
+    --y: 52%;
+  }
+  [dir="ltr"] .story-stage {
+    --x: 67%;
+  }
+  [dir="ltr"] .story-flat {
+    left: 58cqw;
+  }
+  .story-stage > i {
+    background: radial-gradient(circle at var(--x) var(--y), var(--sky-a), var(--sky-b) 30%, var(--sky-c) 78%);
+  }
+  .story-stage > i::after {
+    background: radial-gradient(24% 40% at var(--x) var(--y), rgb(255 176 74 / 0.75), rgb(255 160 60 / 0.22) 60%, transparent);
+  }
+  .story-aim {
+    top: 15%;
+    left: 17cqw;
+    width: 32cqw;
+    height: 72%;
+  }
+  [dir="ltr"] .story-aim {
+    left: 51cqw;
+  }
+  .story-flat {
+    top: 20%;
+    left: 24cqw;
+    width: 18cqw;
+  }
+  .story-card {
+    margin-inline: 0;
+    padding: 1.7cqw 1.9cqw 1.9cqw;
+    border-radius: min(2.6cqw, 2.6rem);
+  }
+  .story-card h2 {
+    font-size: clamp(1.25rem, 2.35cqw, 2.7rem);
+  }
+  .story-card p {
+    margin-top: 0.6cqw;
+    font-size: clamp(0.875rem, 1.36cqw, 1.6rem);
+  }
+  .story-keys {
+    margin-top: min(3.7cqw, 6cqh);
+  }
+}
+@media (max-height: 519px) and (min-aspect-ratio: 1 / 1) {
+  .story-card {
+    padding: 0.7rem 0.9rem;
+  }
+  .story-card h2 {
+    font-size: 1.0625rem;
+  }
+  .story-card p {
+    font-size: 0.8125rem;
+    line-height: 1.5;
+  }
+  .story-keys {
+    margin-top: 0.7rem;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .intro-hero[data-story="on"] .hero-scene {
+    transform: none;
+  }
+}

@@ -27,9 +27,11 @@ export function clarity({ open, ready, settled, lab, soon, check, choose, openFo
     await ready(page);
     await lab(page, (l) => window.__lab.bench.getState().setLang(l), lang);
     await at(page, "ex1", 2, "do");
-    const box = (sel) => page.locator(sel).first().boundingBox();
-    const [sw, plate] = [await box('[data-switch="dvm.rng"]'), await lab(page, () => new DOMMatrix(getComputedStyle(document.querySelector("[data-bench] > .lit")).transform).a)];
+    // read in one go: the bench may still be moving to its place
+    const [sw, plate] = await lab(page, () => { const r = document.querySelector('[data-switch="dvm.rng"]').getBoundingClientRect(); return [{ width: r.width, height: r.height }, new DOMMatrix(getComputedStyle(document.querySelector("[data-bench] > .lit")).transform).a]; });
     check(sw.width / plate >= 17 && sw.height / plate >= 48, `${say}: the whole plate of the RANGE switch answers`, [sw.width / plate, sw.height / plate]);
+    // the page has seen the circuit complete and shows its table: only then is the knob turned, as a student does
+    await page.locator('[data-table="t12"]').waitFor();
     // the meter shows what the readout beside the bench shows
     await lab(page, () => window.__lab.bench.getState().setKnob("vr2", 0.9));
     await settled(page);

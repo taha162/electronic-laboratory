@@ -81,8 +81,10 @@ function insets(card = true) {
   if (low) i.bottom = Math.max(i.bottom, h - low.offsetTop + 6);
   if (!useUi.getState().schematic) return i;
   // the schematic is docked over one side (or the lower part) of the bench
-  const d = document.querySelector("[data-analysis-dock]")?.getBoundingClientRect();
-  if (!d || !d.width) return i;
+  // (it eases in as well, so its place too is read from the layout)
+  const dock = document.querySelector<HTMLElement>("[data-analysis-dock]");
+  if (!dock || !dock.offsetWidth) return i;
+  const d = { left: dock.offsetLeft, right: dock.offsetLeft + dock.offsetWidth, top: dock.offsetTop, width: dock.offsetWidth };
   if (besideCard && g) return i; // the card stands beyond the schematic
   if (d.width > w * 0.8) return { ...i, bottom: Math.max(i.bottom, h - d.top + 6) };
   return (d.left + d.right) / 2 < w / 2 ? { ...i, left: Math.max(i.left, d.right + 8) } : { ...i, right: Math.max(i.right, w - d.left + 8) };
@@ -949,6 +951,8 @@ export function Viewport({ world, home, core, children, overlay }: { world: { W:
     frame: (r, animate = true) => {
       besideCard = false;
       const to = ctl.target(r);
+      // made for the room there is now: else the next change beside the bench would move it for the same page again
+      ctl.room = ctl.area(false);
       if (animate) ctl.animateTo(to);
       else {
         ctl.stop();
@@ -962,7 +966,10 @@ export function Viewport({ world, home, core, children, overlay }: { world: { W:
     toWorld: (cx, cy) => ctl.toWorld(cx, cy),
     scale: () => ctl.v.s,
     get: () => ({ ...ctl.v }),
-    goto: (v) => ctl.animateTo(ctl.inside(v)),
+    goto: (v) => {
+      ctl.room = ctl.area(false);
+      ctl.animateTo(ctl.inside(v));
+    },
     whole: () => ctl.whole(),
     surround: () => ctl.surround(),
     follow: (at, focus, zoom) => {

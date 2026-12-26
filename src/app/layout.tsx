@@ -3,6 +3,8 @@ import { IBM_Plex_Mono, Readex_Pro } from "next/font/google";
 import { THEME_SCRIPT } from "@/ui/themeScript";
 import "./globals.css";
 import "./pages.css";
+import "./story.css";
+import "./glass.css";
 
 const readex = Readex_Pro({ subsets: ["arabic", "latin"], variable: "--font-readex", display: "swap" });
 const mono = IBM_Plex_Mono({ subsets: ["latin"], weight: ["400", "600"], variable: "--font-plex-mono" });

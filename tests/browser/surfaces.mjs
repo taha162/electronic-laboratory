@@ -9,7 +9,7 @@ export const audit = () => {
   const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
   const ground = (e) => { const stack = []; for (; e; e = e.parentElement) { const s = getComputedStyle(e); const q = getComputedStyle(e, "::before"); if (q.content !== "none" && q.position === "absolute") { const k = rgb(q.backgroundColor); if (k[3] > 0) stack.push(k); if (k[3] > 0.98) break; } const c = rgb(s.backgroundColor); if (c[3] > 0) stack.push(c); if (c[3] > 0.98) break; } let b = rgb(getComputedStyle(document.body).backgroundColor); for (const c of stack.reverse()) b = over(c, b); return b; };
   // over a painted ground (a gradient, a sky, a picture) no one colour can be named: `overPaint` measures these by their pixels
-  const PAINTED = ".go-on,.sky-page,.fan-card,.exp-card,.hunt-card,.done-page,.intro-hero,main:has(.sky-page) .top-bar";
+  const PAINTED = ".page,.land,.circuit,.gauge,.go-on,.sky-page,.fan-card,.exp-card,.hunt-card,.done-page,.intro-hero,main:has(.sky-page) .top-bar";
   const painted = [];
   const out = { contrast: new Map(), small: new Set(), names: new Set(), targets: new Set(), tiny: new Map(), cut: new Set(), latin: new Set(), arabic: new Set() };
   // the round ends of the bar at the foot leave the corners of a word free that lies half under it
@@ -31,7 +31,8 @@ export const audit = () => {
     const bg = ground(svg ? svg.parentElement : e); const c = rgb(svg ? cs.fill : cs.color); const fg = over([c[0], c[1], c[2], c[3] * op], bg);
     const size = parseFloat(cs.fontSize), big = size >= 24 || (size >= 18.6 && +cs.fontWeight >= 700); const q = ratio(fg, bg);
     // what is half under a bar, or runs out of its row, is judged when it has been brought into view
-    const whole = [[r.left + 2, r.top + 2], [r.right - 2, r.top + 2], [r.left + 2, r.bottom - 2], [r.right - 2, r.bottom - 2]].every(([x, y]) => { const t = document.elementFromPoint(x, y); return !!t && (e.contains(t) || t.contains(e)); }) && !(foot && !e.closest("[data-nav]") && r.right > foot.left && r.left < foot.right && r.bottom > foot.top && r.top < foot.bottom);
+    const hold = e.closest("aside")?.getBoundingClientRect();
+    const whole = !(hold && (r.bottom > hold.bottom - 2 || r.top < hold.top + 2)) && [[r.left + 2, r.top + 2], [r.right - 2, r.top + 2], [r.left + 2, r.bottom - 2], [r.right - 2, r.bottom - 2]].every(([x, y]) => { const t = document.elementFromPoint(x, y); return !!t && (e.contains(t) || t.contains(e)); }) && !(foot && !e.closest("[data-nav]") && r.right > foot.left && r.left < foot.right && r.bottom > foot.top && r.top < foot.bottom);
     if (!svg && e.closest(PAINTED)) whole && painted.push({ name: `${txt.slice(0, 26)}|${where(e)}`, fg: [c[0], c[1], c[2], c[3] * op], need: big ? 3 : 4.5, box: [Math.max(0, r.left), Math.max(0, r.top), Math.min(innerWidth, r.right), Math.min(innerHeight, r.bottom)] });
     else if (q < (big ? 3 : 4.5)) out.contrast.set(`${txt.slice(0, 26)}|${where(e)}`, +q.toFixed(2));
     if (!svg && size < 10.9 && !e.closest("sub,sup,[aria-hidden=true],.r-page")) out.tiny.set(`${txt.slice(0, 20)}`, size);
@@ -88,6 +89,24 @@ export async function tour(p, lang, at) {
   await lab((l) => window.__lab.bench.getState().setLang(l), lang);
   await wait(200);
   await at("intro");
+  // the story of the mark, scene by scene: with less motion each waits
+  await p.emulateMedia({ reducedMotion: "reduce" });
+  await p.locator("button[data-story]").click();
+  await p.locator('.story-card[data-beat="0"]').waitFor();
+  await wait(500);
+  await at("the mark's story");
+  for (const k of [1, 2]) {
+    await p.locator("[data-story-next]").click();
+    await p.waitForFunction((n) => [...document.querySelectorAll(".story-tag")].filter((e) => +getComputedStyle(e).opacity > 0.9).length === n, k === 1 ? 3 : 2);
+    await at(`the mark's story, scene ${k + 1}`);
+  }
+  await p.locator("[data-story-end]").click();
+  await p.locator(".story-card").waitFor({ state: "detached" });
+  await p.emulateMedia({ reducedMotion: null });
+  await p.locator(".land-card").first().evaluate((e) => e.scrollIntoView({ block: "start" }));
+  await wait(300);
+  await at("the cards of the first page");
+  await p.locator(".intro").evaluate((e) => e.scrollTo(0, 0));
   await p.locator("[data-enter]").click();
   await wait(700);
   await at("home");
