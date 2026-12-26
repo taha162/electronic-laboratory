@@ -22,6 +22,7 @@ import { useLive } from "@/lab/live";
 import { useHeat } from "@/lab/heat";
 import { t, useT } from "./i18n";
 import { part } from "./part";
+import { startGlass } from "./glass";
 import { followTheme } from "./theme";
 import { followTextSize } from "./textSize";
 import { startOffline, useOffline } from "./offline";
@@ -94,7 +95,7 @@ export default function AppShell() {
   }, [lang]);
   useEffect(() => {
     installAudioUnlock();
-    const ends = [followTheme(), followTextSize(), startOffline()];
+    const ends = [followTheme(), followTextSize(), startOffline(), startGlass()];
     // the connection goes or comes back while the lab is open
     const unsub = useOffline.subscribe((s, p) => {
       if (s.online === p.online) return;

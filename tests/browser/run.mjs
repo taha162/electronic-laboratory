@@ -10,6 +10,7 @@ import { readFileSync, mkdirSync } from "node:fs";
 import { audit, overPaint, tour as everywhere, PRINTED } from "./surfaces.mjs";
 import { clarity } from "./clarity.mjs";
 import { phoneBar } from "./phone.mjs";
+import { first } from "./first.mjs";
 import { parts3d } from "./parts3d.mjs";
 import { places } from "./places.mjs";
 
@@ -80,7 +81,7 @@ const SCREEN = {
   tablet: { viewport: { width: 820, height: 1106 }, hasTouch: true, isMobile: true },
 };
 /** a page past the intro, with every console problem collected */
-async function open(kind, { enter = true, prepare, to = "" } = {}) {
+async function open(kind, { enter = true, untold = false, prepare, to = "" } = {}) {
   const ctx = await browser.newContext(SCREEN[kind]);
   const page = await ctx.newPage();
   const problems = [];
@@ -88,6 +89,8 @@ async function open(kind, { enter = true, prepare, to = "" } = {}) {
   // a browser without a graphics card remarks on its own speed when it draws the parts: that is not the page's fault
   page.on("console", (m) => ["error", "warning"].includes(m.type()) && !/GL Driver Message .*GPU stall due to ReadPixels/.test(m.text()) && problems.push(`${m.type()}: ${m.text()}`));
   page.on("response", (r) => r.status() >= 400 && problems.push(`${r.status()} ${r.url()}`));
+  // the story of the mark begins by itself once on a device; only its own part (first.mjs) waits for that
+  if (!untold) await page.addInitScript(() => localStorage.setItem("mosul-elab-story", "1"));
   if (enter)
     await page.addInitScript(() => {
       localStorage.setItem("mosul-elab-welcomed", "1");
@@ -2080,6 +2083,7 @@ const PARTS = {
   offline: () => Promise.all([offline("desktop"), offline("phone"), missing(), appearance()]),
   ...clarity({ open, ready, settled, lab, soon, check, choose, openFold, showCards }),
   ...parts3d({ open, ready, lab, soon, check }),
+  ...first({ open, ready, lab, soon, check }),
   ...phoneBar({ browser, devices, URL_, ready, settled, lab, soon, check }),
   ...places({ open, ready, settled, lab, soon, check, URL_, openFold, showCards }),
   visit,

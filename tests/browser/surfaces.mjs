@@ -9,7 +9,7 @@ export const audit = () => {
   const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
   const ground = (e) => { const stack = []; for (; e; e = e.parentElement) { const s = getComputedStyle(e); const q = getComputedStyle(e, "::before"); if (q.content !== "none" && q.position === "absolute") { const k = rgb(q.backgroundColor); if (k[3] > 0) stack.push(k); if (k[3] > 0.98) break; } const c = rgb(s.backgroundColor); if (c[3] > 0) stack.push(c); if (c[3] > 0.98) break; } let b = rgb(getComputedStyle(document.body).backgroundColor); for (const c of stack.reverse()) b = over(c, b); return b; };
   // over a painted ground (a gradient, a sky, a picture) no one colour can be named: `overPaint` measures these by their pixels
-  const PAINTED = ".go-on,.sky-page,.fan-card,.exp-card,.hunt-card,.done-page,.intro-hero,main:has(.sky-page) .top-bar";
+  const PAINTED = ".page,.land,.circuit,.gauge,.go-on,.sky-page,.fan-card,.exp-card,.hunt-card,.done-page,.intro-hero,main:has(.sky-page) .top-bar";
   const painted = [];
   const out = { contrast: new Map(), small: new Set(), names: new Set(), targets: new Set(), tiny: new Map(), cut: new Set(), latin: new Set(), arabic: new Set() };
   // the round ends of the bar at the foot leave the corners of a word free that lies half under it
@@ -88,6 +88,24 @@ export async function tour(p, lang, at) {
   await lab((l) => window.__lab.bench.getState().setLang(l), lang);
   await wait(200);
   await at("intro");
+  // the story of the mark, scene by scene: with less motion each waits
+  await p.emulateMedia({ reducedMotion: "reduce" });
+  await p.locator("button[data-story]").click();
+  await p.locator('.story-card[data-beat="0"]').waitFor();
+  await wait(500);
+  await at("the mark's story");
+  for (const k of [1, 2]) {
+    await p.locator("[data-story-next]").click();
+    await p.waitForFunction((n) => [...document.querySelectorAll(".story-tag")].filter((e) => +getComputedStyle(e).opacity > 0.9).length === n, k === 1 ? 3 : 2);
+    await at(`the mark's story, scene ${k + 1}`);
+  }
+  await p.locator("[data-story-end]").click();
+  await p.locator(".story-card").waitFor({ state: "detached" });
+  await p.emulateMedia({ reducedMotion: null });
+  await p.locator(".land-card").first().evaluate((e) => e.scrollIntoView({ block: "start" }));
+  await wait(300);
+  await at("the cards of the first page");
+  await p.locator(".intro").evaluate((e) => e.scrollTo(0, 0));
   await p.locator("[data-enter]").click();
   await wait(700);
   await at("home");

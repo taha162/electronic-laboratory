@@ -75,6 +75,7 @@ export function Story({ L, hero, under, own, onDone }: { L: "ar" | "en"; hero: R
     tags = useRef<HTMLDivElement>(null),
     first = useRef<HTMLButtonElement>(null);
   const stage = useRef<Stage | null>(null);
+  const late = useRef<ReturnType<typeof setTimeout>>(undefined);
   const [still] = useState(reducedMotion);
   const kit = useRef<(typeof import("@/parts3d/story"))["TAGS"]>([]);
 
@@ -99,7 +100,7 @@ export function Story({ L, hero, under, own, onDone }: { L: "ar" | "en"; hero: R
         const e = tags.current?.children[i] as HTMLElement | undefined,
           a = t.beat === b ? k : 0;
         if (!e) return;
-        if (e.style.opacity !== String(a)) e.style.opacity = String(a);
+        if (e.style.opacity !== String(a)) (e.style.opacity = String(a)), (e.style.visibility = a ? "visible" : "hidden");
         if (!a) return;
         const { mark, tag } = at(t);
         // a word never leaves the screen
@@ -159,6 +160,12 @@ export function Story({ L, hero, under, own, onDone }: { L: "ar" | "en"; hero: R
     if (beat + 1 < BEATS.length) setBeat(beat + 1);
     else leave();
   }, [beat, leave]);
+  /** its time is over; where drawing is slow, the scene is seen to its end all the same */
+  const over = useCallback(() => {
+    if (stage.current && !stage.current.stands) late.current = setTimeout(over, 120);
+    else next();
+  }, [next]);
+  useEffect(() => () => clearTimeout(late.current), [beat]);
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
       if (e.key !== "Escape") return;
@@ -208,7 +215,7 @@ export function Story({ L, hero, under, own, onDone }: { L: "ar" | "en"; hero: R
             </svg>
             <div ref={tags} aria-hidden>
               {TAGS.map((t) => (
-                <span key={t.en} className="story-tag" style={{ opacity: 0 }}>
+                <span key={t.en} className="story-tag" style={{ opacity: 0, visibility: "hidden" }}>
                   <b>{t[L]}</b>
                   {t.sub && <bdi dir="ltr">{t.sub}</bdi>}
                 </span>
@@ -223,7 +230,7 @@ export function Story({ L, hero, under, own, onDone }: { L: "ar" | "en"; hero: R
             <span className="story-bars" role="img" aria-label={T.step[L](Math.max(0, beat) + 1)}>
               {BEATS.map((x, k) => (
                 <i key={k} data-was={k < beat || undefined}>
-                  {k === beat && <b key={beat} style={{ "--for": `${x.s}s`, animationPlayState: paused ? "paused" : "running" } as CSSProperties} data-still={still || undefined} onAnimationEnd={still ? undefined : next} />}
+                  {k === beat && <b key={beat} style={{ "--for": `${x.s}s`, animationPlayState: paused ? "paused" : "running" } as CSSProperties} data-still={still || undefined} onAnimationEnd={still ? undefined : over} />}
                 </i>
               ))}
             </span>

@@ -94,6 +94,8 @@ export class Stage {
   private moves = new Map<keyof Pose, Move>();
   private beat = -1;
   private at = 0;
+  /** when this beat has said all it has to say */
+  private full = 0;
   private time = 0;
   private last = 0;
   private asked = 0;
@@ -160,8 +162,18 @@ export class Stage {
     if (this.still) this.now = { ...end };
     this.moves = new Map(b.moves.map((m) => [m[0], m]));
     this.at = 0;
+    this.full = Math.max(this.tagsAt() + 0.45, 0.7, ...b.moves.map((m) => m[1] + m[2]));
     this.wake();
   }
+  /** the words come in when the thing they name stands still */
+  private tagsAt() {
+    return this.beat === 1 ? 3.1 : this.beat === 2 ? 2.4 : 2.5;
+  }
+  /** the scene stands as it is meant to: only now may the next one come */
+  get stands() {
+    return this.still || this.at >= this.full;
+  }
+  /** held, it goes on until the scene stands, and is still from then on */
   pause(on: boolean) {
     this.paused = on;
     this.wake();
@@ -202,7 +214,7 @@ export class Stage {
       this.size();
     }
     this.last = t;
-    const dt = this.paused ? 0 : Math.min(0.12, gap / 1000);
+    const dt = this.paused && this.stands ? 0 : Math.min(0.12, gap / 1000);
     this.at += dt;
     this.time += dt;
     let more = false;
@@ -221,7 +233,7 @@ export class Stage {
       this.ended = null;
     }
     // over its whole length something is alive in it, unless it is stopped or asked to be still
-    if (!this.paused && !this.still) this.asked = requestAnimationFrame(this.frame);
+    if (!(this.paused && this.stands) && !this.still) this.asked = requestAnimationFrame(this.frame);
   };
 
   private s = 1;
@@ -243,8 +255,7 @@ export class Stage {
     root.rotation.set(p.tip + this.lean, p.yaw + this.spin + Math.sin(this.time * 0.55) * 0.13 * idle, p.tilt, "ZXY");
     this.jar.set(p, this.time);
     this.r.render(this.scene, this.eye);
-    const late = this.beat === 1 ? 3.1 : this.beat === 2 ? 2.4 : 2.5;
-    this.drawn(this.still ? 1 : Math.min(1, Math.max(0, (this.at - late) / 0.45)), this.beat, (t) => {
+    this.drawn(this.still ? 1 : Math.min(1, Math.max(0, (this.at - this.tagsAt()) / 0.45)), this.beat, (t) => {
       const [o, v] = this.jar.marks[t.on] as readonly [Object3D, readonly number[]],
         q = new Vector3(v[0], v[1], v[2]);
       o.localToWorld(q).project(this.eye);
