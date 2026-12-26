@@ -431,9 +431,9 @@ export function clarity({ open, ready, settled, lab, soon, check, choose, openFo
     const controls = (sel) => page.evaluate((sel) => [...document.querySelectorAll(`${sel} button, ${sel} select`)].map((e) => { const r = e.getBoundingClientRect(); const w = e.querySelector("span:last-child"); return { word: e.tagName === "SELECT" ? e.selectedOptions[0].text : (w && w.getBoundingClientRect().width > 8 ? w.innerText.trim() : e.querySelector("svg") ? "" : e.innerText.trim()), name: e.getAttribute("aria-label") || e.title || e.textContent.trim(), in: r.left >= 0 && r.right <= innerWidth && r.width > 0, h: r.height, w: r.width }; }), sel);
     const [top, dock] = [await controls("[data-topbar]"), await controls("[data-dock]")];
     if (kind === "phone") {
-      // the lab's name between the way back and More; the tools are six signs, each with a name, and the places stand below
-      check(top.length === 3 && top.every((x) => x.name && x.in) && top.some((x) => x.word), `${say}: three buttons on top, the lab's name among them`, top);
-      check(dock.length === 6 && dock.every((x) => x.name && x.in), `${say}: six tools over the bench, each with a name`, dock);
+      // the way back and More, and between them, where the lab's name stood until it was taken off the bench, six tools; the places stand below
+      check(top.length === 2 && top.every((x) => x.name && x.in) && !top.some((x) => x.word), `${say}: two signs at the ends of the bar, and no name between them`, top);
+      check(dock.length === 6 && dock.every((x) => x.name && x.in), `${say}: six tools between them, each with a name`, dock);
       const nav = await controls("[data-nav]");
       check(nav.length === 4 && nav.every((x) => x.name && x.in && x.h >= 43.5 && x.w >= 43.5), `${say}: and the four places below them`, nav);
     } else {

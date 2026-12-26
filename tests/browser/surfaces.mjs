@@ -12,6 +12,8 @@ export const audit = () => {
   const PAINTED = ".go-on,.sky-page,.fan-card,.exp-card,.hunt-card,.done-page,.intro-hero,main:has(.sky-page) .top-bar";
   const painted = [];
   const out = { contrast: new Map(), small: new Set(), names: new Set(), targets: new Set(), tiny: new Map(), cut: new Set(), latin: new Set(), arabic: new Set() };
+  // the round ends of the bar at the foot leave the corners of a word free that lies half under it
+  const foot = document.querySelector("[data-nav]")?.getBoundingClientRect();
   const coarse = matchMedia("(pointer: coarse)").matches;
   const where = (e) => { const r = e.getBoundingClientRect(); return `${(e.closest("[data-coach],aside,[data-analysis-dock],#lab-report,section,button") ?? e).className?.toString().slice(0, 24)}@${Math.round(r.x)},${Math.round(r.y)}`; };
   const seen = (e, r) => { if (r.width < 1 || r.height < 1 || r.bottom < 0 || r.top > innerHeight || r.right < 0 || r.left > innerWidth) return false; const x = Math.min(Math.max(r.left + r.width / 2, 1), innerWidth - 1), y = Math.min(Math.max(r.top + r.height / 2, 1), innerHeight - 1); const t = document.elementFromPoint(x, y); return !!t && (e.contains(t) || t.contains(e)); };
@@ -29,7 +31,7 @@ export const audit = () => {
     const bg = ground(svg ? svg.parentElement : e); const c = rgb(svg ? cs.fill : cs.color); const fg = over([c[0], c[1], c[2], c[3] * op], bg);
     const size = parseFloat(cs.fontSize), big = size >= 24 || (size >= 18.6 && +cs.fontWeight >= 700); const q = ratio(fg, bg);
     // what is half under a bar, or runs out of its row, is judged when it has been brought into view
-    const whole = [[r.left + 2, r.top + 2], [r.right - 2, r.top + 2], [r.left + 2, r.bottom - 2], [r.right - 2, r.bottom - 2]].every(([x, y]) => { const t = document.elementFromPoint(x, y); return !!t && (e.contains(t) || t.contains(e)); });
+    const whole = [[r.left + 2, r.top + 2], [r.right - 2, r.top + 2], [r.left + 2, r.bottom - 2], [r.right - 2, r.bottom - 2]].every(([x, y]) => { const t = document.elementFromPoint(x, y); return !!t && (e.contains(t) || t.contains(e)); }) && !(foot && !e.closest("[data-nav]") && r.right > foot.left && r.left < foot.right && r.bottom > foot.top && r.top < foot.bottom);
     if (!svg && e.closest(PAINTED)) whole && painted.push({ name: `${txt.slice(0, 26)}|${where(e)}`, fg: [c[0], c[1], c[2], c[3] * op], need: big ? 3 : 4.5, box: [Math.max(0, r.left), Math.max(0, r.top), Math.min(innerWidth, r.right), Math.min(innerHeight, r.bottom)] });
     else if (q < (big ? 3 : 4.5)) out.contrast.set(`${txt.slice(0, 26)}|${where(e)}`, +q.toFixed(2));
     if (!svg && size < 10.9 && !e.closest("sub,sup,[aria-hidden=true],.r-page")) out.tiny.set(`${txt.slice(0, 20)}`, size);
@@ -141,6 +143,12 @@ export async function tour(p, lang, at) {
   await panel("experiment");
   await lab(() => window.__lab.bench.getState().setExperiment(null));
   await at("experiments");
+  // a list has its last cards further down; the fan of a wide screen has all of them side by side
+  if (await p.locator(".exp-card").count()) {
+    await p.locator(".exp-card").last().evaluate((e) => e.scrollIntoView({ block: "center" }));
+    await wait(150);
+    await at("experiments, its end");
+  }
   await lab(() => {
     const b = window.__lab.bench.getState();
     b.setExperiment("ex4");

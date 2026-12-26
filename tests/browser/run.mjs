@@ -9,6 +9,7 @@ import { execSync, spawn } from "node:child_process";
 import { readFileSync, mkdirSync } from "node:fs";
 import { audit, overPaint, tour as everywhere, PRINTED } from "./surfaces.mjs";
 import { clarity } from "./clarity.mjs";
+import { phoneBar } from "./phone.mjs";
 import { parts3d } from "./parts3d.mjs";
 import { places } from "./places.mjs";
 
@@ -2077,6 +2078,7 @@ const PARTS = {
   offline: () => Promise.all([offline("desktop"), offline("phone"), missing(), appearance()]),
   ...clarity({ open, ready, settled, lab, soon, check, choose, openFold, showCards }),
   ...parts3d({ open, ready, lab, soon, check }),
+  ...phoneBar({ browser, devices, URL_, ready, settled, lab, soon, check }),
   ...places({ open, ready, settled, lab, soon, check, URL_, openFold, showCards }),
   visit,
 };

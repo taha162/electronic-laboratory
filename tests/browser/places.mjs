@@ -110,9 +110,17 @@ export function places({ open, ready, settled, lab, soon, check, URL_, openFold,
     await ready(page);
     await speak(page, lang);
     const px = (sel) => page.locator(sel).first().evaluate((e) => parseFloat(getComputedStyle(e).fontSize));
-    // a word of the bars: the places on a wide screen, the lab's name on a phone, whose bars are signs
-    const WORD = kind === "phone" || kind === "side" ? "[data-logo] b" : "[data-tour=experiments]";
-    const was = await px(WORD);
+    // a word of the bars: the places on a wide screen; on a phone, whose bars are signs alone, a line of the menu
+    const hand = kind === "phone" || kind === "side";
+    const word = async () => {
+      if (!hand) return px("[data-tour=experiments]");
+      const shut = !(await page.locator("[data-more-menu]").count());
+      if (shut) await page.locator("[data-more]").click();
+      const v = await px("[data-more-menu] [data-tour=help]");
+      if (shut) await page.locator("[data-more]").click();
+      return v;
+    };
+    const was = await word();
     // by their middles: a sign is a little higher than a word beside it. An upright tablet has the places in a row of their own
     const rows = () => page.locator("[data-topbar] button").evaluateAll((l) => l.map((b) => { const r = b.getBoundingClientRect(); return r.top + r.height / 2; }).sort((a, b) => a - b).filter((y, i, all) => !i || y - all[i - 1] > 8).length);
     check((await rows()) === (kind === "tablet" ? 2 : 1), `${say}: at 100% the bar is ${kind === "tablet" ? "two rows" : "one row"}`, await rows());
@@ -121,10 +129,10 @@ export function places({ open, ready, settled, lab, soon, check, URL_, openFold,
     await page.locator("[data-more]").click();
     check((await page.locator("[data-text-size]").count()) === 4 && (await page.locator('[data-text-size="100"]').getAttribute("aria-checked")) === "true", `${say}: four sizes under More`);
     await page.locator('[data-text-size="150"]').click();
-    check(larger(await px(WORD)), `${say}: the words of the bars are half as large again`, [was, await px(WORD)]);
+    check(larger(await word()), `${say}: the words of the bars are half as large again`, [was, await word()]);
     await page.reload();
     await ready(page);
-    check(larger(await px(WORD)), `${say}: remembered on the device`);
+    check(larger(await word()), `${say}: remembered on the device`);
     const out = async (where) => {
       await page.waitForTimeout(450);
       // a page that slides in is measured where it comes to rest
@@ -166,7 +174,7 @@ export function places({ open, ready, settled, lab, soon, check, URL_, openFold,
     await lab(page, () => window.__lab.ui.getState().setInside(false));
     await page.locator("[data-more]").click();
     await page.locator('[data-text-size="100"]').click();
-    check(Math.abs((await px(WORD)) - was) < 0.05 && !(await page.evaluate(() => localStorage.getItem("mosul-elab-text"))), `${say}: and back to 100%`);
+    check(Math.abs((await word()) - was) < 0.05 && !(await page.evaluate(() => localStorage.getItem("mosul-elab-text"))), `${say}: and back to 100%`);
     check(!problems.length, `${say}: no console errors`, problems.slice(0, 5));
     await ctx.close();
   }
