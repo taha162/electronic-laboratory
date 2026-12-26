@@ -55,6 +55,8 @@ It can be held, moved on, ended (also with Escape) and turned by hand; *Enter th
 | Test | Change |
 | --- | --- |
 | `desk`, `touch`, `wide` (contrast) | every text on a page, on the cards of the first page, on a circuit and on a gauge is now measured by the pixels behind it, not by a colour in the style sheet, because something may lie behind it. Text that runs out of a sheet is judged when it is in view. Four more surfaces: three scenes of the story and the cards of the first page |
+| `clarity` | it turned a knob before the page had seen the circuit complete, and measured a switch while the bench was still moving; under load it stopped in one run of three. It now waits for the table and reads the measures in one go: 9 of 9 under the same load. What it asks for is the same |
+| `views` | one check more: the board stays in view when the schematic opens |
 | all | the story does not begin by itself in the other parts: they say that it has been told |
 | new: `story`, `glass` (`tests/browser/first.mjs`) | the five scenes by hand on a phone, a phone on its side and a wide screen; the names in the picture lie on the screen and on nothing else; hold, turn, Escape, the drawing place given back; by itself once and never again, not after a touch, not with less motion; without 3D. Cards seen through on both pages, no blur over the bench, no bend on a phone or on a leaning card, light under finger and pointer, solid when that is asked for |
 
@@ -62,9 +64,34 @@ Found by them and mended: the thin words of the headings and the numbers under t
 
 **One older fault of the bench, on the live site too.** On a phone, opening the schematic could push the board out of the screen: the bench made room for the sheet but remembered the room it had before, so the next change of a bar moved it for the same sheet once more. It showed when the schematic was opened within half a second of choosing a circuit, and `views` found it on this computer in every run of that day, on `main` as well. The bench now remembers the room a view was made for, and reads the place of the schematic from the layout, not from the screen where it is still easing in (`src/bench2d/Viewport.tsx`). `views` has a new check for it.
 
+**What the glass costs.** The first version of it made a page on a phone open in 120 ms instead of 80 (median, processor slowed four times, no graphics card). Two causes were found by measuring and taken away: `border-radius: inherit` on the edge of a card made the browser work out all that lies in the card again with every picture of its entrance, so a card now says its corner in `--round`; and the cord behind the cards was blurred by a filter that was drawn again with every page, so its shadow is now made of clear lines laid over each other.
+
+| Opening a page, processor slowed four times, 30 presses, `main` and this version in turn | `main` | now |
+| --- | --- | --- |
+| phone, median | 72 ms | 88 ms |
+| phone, 90th percentile | 96 ms | 112 ms |
+| 1440 × 900, median (8 presses) | 88 ms | 144 ms |
+
+What is left is the drawing of the glass itself, which this computer does by its processor and a phone or a laptop by its graphics card. The limit of 100 ms for a knob, a cord, a typed value and another stage is held (`visit`).
+
 **Where it is too slow.** A device without a graphics card draws glass by its processor. If more than half of the pictures of a page come later than 40 ms, twice, the cards are plain for the rest of the visit (`watchPace` in `src/ui/glass.ts`).
 
-CHECKS_HERE
+### Checks at the end
+
+Run on 2026-12-26 on the last state of the program.
+
+| Suite | Result |
+| --- | --- |
+| `npx tsc --noEmit` | clean |
+| `npm test` | 765 of 765 |
+| `npm run test:sim`, `test:boards` | all pass, four boards |
+| `npm run test:browser`, its 31 parts | 1419 checks, all pass (`clarity` after the change named above). `bars` and `tour` failed once while the unit tests ran beside them and passed in the two full runs after it |
+| `visit`: knob, cord, typed value, another stage, processor slowed four times | under 100 ms |
+| `npm run test:cloud` (local database) | 43 of 43 |
+| `test:cloud:browser`: accounts, assignments, whole path, shared bench | 82, 112, 87, 153; none failed |
+| `test:cloud:restore` | all pass |
+
+First load 242 kB, limit 286 kB. `tests/baseline/accepted.json`, `src/sim` and the wiring of the 58 steps are the same files as on `main`. **Not tested on a real iPhone**; the phone was Chromium with the measures of one, without a graphics card. The pages about the Baghdad Battery could not be opened from here; what the story says is taken from what a search showed of them.
 
 # Four points on the phone (December 2026)
 
