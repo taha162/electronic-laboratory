@@ -58,7 +58,18 @@ const theoryToo = () => st().may({ k: "theory" }) && (st().using("theory"), true
 const dataCsv = (id: string) => theoryToo() && saveFile(new Blob([resultsCsv(recordOf(id), st().lang === "ar")], { type: "text/csv;charset=utf-8" }), `experiment-${EXPERIMENT_BY_ID[id].no}-data.csv`);
 
 /** the page of one stage */
-const Page = memo(function Page({ id, stage, circuit, picked, cur, half }: { id: string; stage: Stage; circuit: Circuit; picked: boolean; cur: number; half: "wire" | "measure" }) {
+interface PageProps {
+  id: string;
+  stage: Stage;
+  circuit: Circuit;
+  picked: boolean;
+  cur: number;
+  half: "wire" | "measure";
+  /** another stage was pressed: this page stands as it is until that one takes its place */
+  leaving: boolean;
+}
+const samePage = (a: PageProps, b: PageProps) => b.leaving || (a.id === b.id && a.stage === b.stage && a.circuit === b.circuit && a.picked === b.picked && a.cur === b.cur && a.half === b.half);
+const Page = memo(function Page({ id, stage, circuit, picked, cur, half }: PageProps) {
   const exp = EXPERIMENT_BY_ID[id];
   const circuits = useMemo(() => circuitsOf(exp), [exp]);
   const next = circuits[circuits.findIndex((c) => c.id === circuit.id) + 1];
@@ -76,7 +87,7 @@ const Page = memo(function Page({ id, stage, circuit, picked, cur, half }: { id:
     default:
       return <Analyze key={circuit.id} exp={exp} circuit={circuit} next={follow} go={go} csv={() => dataCsv(id)} />;
   }
-});
+}, samePage);
 
 /** which circuit is open: a pill that opens the list of them, and the way to its neighbours; at the bench it goes step by step */
 function Where({ id, circuits, at, cur, stage, x }: { id: string; circuits: Circuit[]; at: number; cur: number; stage: Stage; x: Ctx }) {
@@ -187,6 +198,9 @@ function Workspace({ id }: { id: string }) {
     useUi.setState({ half: null });
   }, [wired]);
   const half = useUi((s) => s.half) ?? (wired ? "measure" : "wire");
+  // the half on the page: it does not change under a student who is leaving it
+  const shown = useRef(half);
+  if (page === stage) shown.current = half;
   /** a stage is ticked when nothing of it is left */
   const left = useMemo(() => openItems(exp, x), [exp, x]);
   const measured = !left.some((o) => o.stage === "do");
@@ -234,7 +248,7 @@ function Workspace({ id }: { id: string }) {
       <Panel
         title={own ? circuit.title[lang] : exp.title[lang]}
         onClose={() => st().setPanel("none")}
-        scrollKey={`${id}/${page}/${own ? circuit.id : ""}/${stage === "do" ? cur : ""}/${half}`}
+        scrollKey={`${id}/${page}/${own ? circuit.id : ""}/${page === "do" ? `${cur}/${shown.current}` : ""}`}
         bar={
           <>
             <div className="px-5 pb-2">{own ? <Where id={id} circuits={circuits} at={at} cur={cur} stage={stage} x={x} /> : <p className="text-[.875rem] text-[var(--color-mute)]">{w("expNo", { n: exp.no })}</p>}</div>
@@ -259,7 +273,7 @@ function Workspace({ id }: { id: string }) {
         }
       >
         <div data-page={page} className="page-in" key={page}>
-          <Page id={id} stage={page} circuit={circuit} picked={picked} cur={cur} half={half} />
+          <Page id={id} stage={page} circuit={circuit} picked={picked} cur={cur} half={half} leaving={page !== stage} />
         </div>
       </Panel>
     </>

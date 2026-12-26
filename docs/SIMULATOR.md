@@ -29,7 +29,7 @@ The schematic, the X-ray, the current view, the tables and the inspector do not 
 
 ## Teaching and Real Lab modes
 
-The circuit's physics is the same in both. Real Lab adds what makes one real bench differ from the nominal one. This table is `EFFECTS` in `src/lab/realism.ts`; the app shows it under *Instruments → Mode*.
+The circuit's physics is the same in both. Real Lab adds what makes one real bench differ from the nominal one. This table is `EFFECTS` in `src/lab/realism.ts`. The mode is switched under *More → Lab mode*.
 
 | Effect | Teaching | Real Lab | Figures |
 | --- | --- | --- | --- |

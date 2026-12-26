@@ -95,7 +95,7 @@ export function CoachCard({ title, sub, name, onClose, closeLabel, stay, childre
       : `${scope ? "left-2" : "start-2"} bottom-2 !z-40 w-[min(20rem,40vw)] max-h-[60dvh]`
     : upright
     ? drawing || lift
-      ? `inset-x-2 ${lift ? "top-[calc(var(--top-h)+var(--read-h,0px))]" : "top-[calc(var(--top-h)+0.2rem)]"} max-h-[38dvh]`
+      ? `inset-x-2 ${lift ? "top-[calc(var(--top-h)+var(--bar-h,0px))]" : "top-[calc(var(--top-h)+0.2rem)]"} max-h-[38dvh]`
       : "inset-x-2 bottom-[calc(var(--dock-h)+0.4rem)] max-h-[46dvh]"
     : phone
       ? `${drawing ? "start-[calc(52vw+0.9rem)]" : lift && dir === "rtl" ? "end-2" : "start-2"} bottom-[calc(var(--dock-h)+0.4rem)] w-[min(23rem,46vw)] max-h-[calc(100dvh-8.5rem)]`

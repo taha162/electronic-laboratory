@@ -7,6 +7,7 @@
 import { useEffect, useMemo } from "react";
 import { useBench } from "@/store/bench";
 import type { Analysis, Net, Path, Target } from "@/lab/analysis";
+import { useHeat } from "@/lab/heat";
 import { reducedMotion, scaleMax, useAnalysis, useLive, usePath, wiringKey } from "@/lab/live";
 import { CURRENT_COLOR, FLOAT_COLOR, netColor } from "@/lab/scale";
 import { TRAINER_JACKS } from "@/lab/trainer";
@@ -14,13 +15,15 @@ import type { ModuleDef } from "@/lab/types";
 import { reading } from "@/lab/units";
 import { Arrow, FlowPath } from "@/ui/LiveSchematic";
 import { useUi } from "@/ui/uiState";
+import { levelOf } from "@/lab/thermal";
 import { useT } from "@/ui/i18n";
 import { cordEnds, cordPath, pluggedLeads } from "./Cords2D";
 import { jackWorld, moduleFrame, type Layout, type P } from "./geometry";
 import { partCentre } from "./Module2D";
 
 const SEL = "#ffb000",
-  PATH = "#10b981";
+  PATH = "#10b981",
+  HEAT = { normal: "#2f9e63", elevated: "#e08a00", excessive: "#d2380f", failed: "#a92a1e" };
 
 /** where a component, supply or meter is on the bench, and how large its highlight is */
 function partSpot(id: string, an: Analysis, mod: ModuleDef, L: Layout): { p: P; r: number } | null {
@@ -120,6 +123,8 @@ export function Live2D({ L, mod }: { L: Layout; mod: ModuleDef }) {
     sel2 = useLive((s) => s.sel2),
     q = useLive((s) => s.quantity);
   const veil = useUi((s) => s.veil);
+  const heat = useUi((s) => s.heat && !s.veil);
+  const hot = useHeat((s) => (heat ? s.h : null));
   const on = !veil && (xray || flow || inspect || open || !!sel);
   const inst = q === "inst" && (xray || flow);
   const phase = useLive((s) => (inst ? s.phase : 0));
@@ -231,6 +236,20 @@ export function Live2D({ L, mod }: { L: Layout; mod: ModuleDef }) {
     }
   });
 
+  const warm: React.ReactNode[] = [];
+  if (hot && an)
+    for (const [id, h] of Object.entries(hot)) {
+      const s = h >= 0.02 ? partSpot(id, an, mod, L) : null;
+      if (!s) continue;
+      const c = HEAT[levelOf(h)];
+      warm.push(
+        <g key={id} data-hot={id}>
+          <circle cx={s.p[0]} cy={s.p[1]} r={s.r} fill={c} fillOpacity={0.14 + 0.3 * Math.min(h, 1)} stroke={c} strokeWidth={1.4} />
+          <Tag p={[s.p[0], s.p[1] + s.r + 4]} text={`${Math.round(h * 100)} %`} color={c} />
+        </g>,
+      );
+    }
+
   const cur: React.ReactNode[] = [];
   if (flow && an) {
     const along = (k: string, id: string, d: string, mid: P | null, dir: P, a: string) => {
@@ -289,6 +308,7 @@ export function Live2D({ L, mod }: { L: Layout; mod: ModuleDef }) {
   return (
     <svg data-live2d width={L.W} height={L.H} viewBox={`0 0 ${L.W} ${L.H}`} className="pointer-events-none absolute left-0 top-0" style={{ overflow: "visible", willChange: flow ? "transform" : undefined }} aria-hidden direction="ltr">
       {glow}
+      {warm}
       {cur}
       {xray && an && (
         <g>

@@ -121,6 +121,19 @@ const P: Record<string, ReactNode> = {
       <circle cx="12" cy="17" r="1" fill="currentColor" stroke="none" />
     </>
   ),
+  // closer: a lens on a place of the bench
+  closer: (
+    <>
+      <circle cx="10.6" cy="10.6" r="6.6" />
+      <path d="M15.5 15.5L20.5 20.5M10.6 7.9v5.4M7.9 10.6h5.4" />
+    </>
+  ),
+  // heat: a flame
+  heat: (
+    <>
+      <path d="M12 3.2c.6 3 4.9 5 4.9 10a4.9 4.9 0 0 1-9.8 0c0-2 .9-3.2 1.9-4.2.2 1.3.8 2 1.6 2.3-.4-3 .1-5.9 1.4-8.1z" />
+    </>
+  ),
   // render quality: meter dial
   gauge: (
     <>

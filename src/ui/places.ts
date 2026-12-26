@@ -55,7 +55,7 @@ export function usePlaces(): Place[] {
   return [
     { id: "home", icon: "home", word: "home", on: panel === "home", go: goHome, mark: { "data-home": "" } },
     second,
-    { id: "bench", icon: "bench", word: "s_seat", on: panel === "none" || panel === "scope" || panel === "parts" || panel === "dmm" || panel === "micro", go: goBench, mark: { "data-to-bench": "" } },
+    { id: "bench", icon: "bench", word: "s_seat", on: panel === "none" || panel === "scope" || panel === "parts" || panel === "micro", go: goBench, mark: { "data-to-bench": "" } },
     { id: "saves", icon: "saves", word: "myWork", on: panel === "saves", go: () => panel !== "saves" && st().setPanel("saves"), mark: { "data-tour": "saves" } },
   ];
 }

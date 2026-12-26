@@ -9,6 +9,7 @@ import { execSync, spawn } from "node:child_process";
 import { readFileSync, mkdirSync } from "node:fs";
 import { audit, overPaint, tour as everywhere, PRINTED } from "./surfaces.mjs";
 import { clarity } from "./clarity.mjs";
+import { parts3d } from "./parts3d.mjs";
 import { places } from "./places.mjs";
 
 const require = createRequire(import.meta.url);
@@ -48,6 +49,17 @@ const choose = async (page, id) => {
   if (await at.count()) await at.click();
   await page.locator(`[data-experiment="${id}"]`).first().click();
 };
+/** a folded part of a page, opened by its line as a finger does it */
+const openFold = async (page, sel) => {
+  const f = page.locator(sel).first();
+  await f.waitFor();
+  if (!(await f.evaluate((d) => d.open))) await f.locator("summary").first().click();
+};
+/** the circuits of an experiment: they fill its page until one is chosen, and are folded away then */
+const showCards = async (page) => {
+  await page.locator("[data-card], [data-fold=circuits]").first().waitFor();
+  if (!(await page.locator("[data-card]").count())) await openFold(page, "[data-fold=circuits]");
+};
 /** the condition holds now or within two seconds (pages of the workspace follow the pressed button) */
 const soon = async (f, tries = 40) => {
   for (let k = 0; k < tries; k++) {
@@ -70,7 +82,8 @@ async function open(kind, { enter = true, prepare, to = "" } = {}) {
   const page = await ctx.newPage();
   const problems = [];
   page.on("pageerror", (e) => problems.push(`exception: ${e.message}`));
-  page.on("console", (m) => ["error", "warning"].includes(m.type()) && problems.push(`${m.type()}: ${m.text()}`));
+  // a browser without a graphics card remarks on its own speed when it draws the parts: that is not the page's fault
+  page.on("console", (m) => ["error", "warning"].includes(m.type()) && !/GL Driver Message .*GPU stall due to ReadPixels/.test(m.text()) && problems.push(`${m.type()}: ${m.text()}`));
   page.on("response", (r) => r.status() >= 400 && problems.push(`${r.status()} ${r.url()}`));
   if (enter)
     await page.addInitScript(() => {
@@ -100,6 +113,7 @@ async function walk(kind, ids) {
         bench.getState().setWork(id, () => ({ stage: "prepare", circuit: null }));
       }, [id, i]);
       // open the card that holds the step, as a student does
+      await showCards(page);
       await page.locator(`[data-card][data-steps~="${i}"]`).first().click();
       await lab(page, (i) => window.__lab.bench.getState().setStep(i), i);
       await page.locator('[data-stage="do"]').click();
@@ -150,7 +164,13 @@ const wireIt = async (page, act = "click") => {
   await page.locator("aside [data-autowire]")[act]();
 };
 /** the middle of an element, wherever it is on the bench */
+/** the bench has come to rest, counted in frames that were really drawn: a busy machine may draw none for a while */
+const rest = (page) => page.evaluate(async () => {
+  const lit = document.querySelector("[data-bench] > .lit");
+  for (let same = 0, was = ""; lit && same < 9; same = lit.style.transform === was ? same + 1 : 0) (was = lit.style.transform), await new Promise((r) => requestAnimationFrame(r));
+});
 const press = async (page, kind, sel) => {
+  await rest(page);
   const r = await page.locator(sel).last().boundingBox();
   const p = [r.x + r.width / 2, r.y + r.height / 2];
   await (kind === "phone" ? page.touchscreen.tap(...p) : page.mouse.click(...p));
@@ -481,6 +501,7 @@ async function hands(kind) {
     if (b.panel !== "experiment") b.setPanel("experiment");
   });
   await page.waitForTimeout(300);
+  await showCards(page);
   await page.locator("[data-card]").first().click();
   await toDo(page);
   await toTables(page);
@@ -510,7 +531,7 @@ async function hands(kind) {
 
   // every panel is on the screen, and its close button works
   for (const lang of ["ar", "en"])
-    for (const p of ["experiment", "scope", "saves", "help", "dmm"]) {
+    for (const p of ["experiment", "scope", "saves", "help"]) {
       await lab(page, ([l, p]) => {
         const b = window.__lab.bench.getState();
         b.setLang(l);
@@ -546,7 +567,7 @@ async function hands(kind) {
 
   // main controls are big enough for a finger
   if (kind === "phone") {
-    for (const p of ["none", "experiment", "scope", "saves", "help", "dmm"]) {
+    for (const p of ["none", "experiment", "scope", "saves", "help"]) {
       await lab(page, (p) => {
         const b = window.__lab.bench.getState();
         b.setPanel("none");
@@ -743,7 +764,11 @@ async function views(kind, lang) {
   await ctx.close();
 }
 
-/** the instruments panel, the lab modes, heat, the fuse, and what the oscilloscope says when it has nothing to measure */
+/**
+ * What the page of the instruments used to hold, where it is now: the meter's function and the generator's exact
+ * values at the control on the bench, the fuse in its message, the lab mode in the menu, heat beside voltage and
+ * current; and what the oscilloscope says when it has nothing to measure.
+ */
 async function instruments(kind, lang) {
   const { ctx, page, problems } = await open(kind);
   const say = `${kind}/${lang}`;
@@ -755,46 +780,58 @@ async function instruments(kind, lang) {
     for (const k of ["dmm.v", "dmm.com"]) b.attachLead(k, null);
     window.__lab.ui.getState().setPartsOpen(false);
   }, [lang, mod]);
-  const tab = (en, ar) => page.getByRole("tab", { name: T(en, ar), exact: true }).click();
-  const remarks = () => page.locator('[data-meter="dmm"] [data-remark]').evaluateAll((e) => e.map((x) => x.dataset.remark));
   const until = (f, a) => page.waitForFunction(f, a, { timeout: 15000 }).then(() => true, () => false);
+  /** the sheet of one control, as a tap on it opens it */
+  const control = (id) => lab(page, (id) => window.__lab.ui.getState().setCtrl(id), id);
 
-  // a reading is tapped: the panel opens at the meters
+  // no page of the instruments, and no line of readings over the bench: the instruments themselves are read
   await fresh("kl23001");
   await settled(page);
-  await page.locator("button.lcd").filter({ hasText: /①|1/ }).first().click();
-  await page.locator('[data-meter="dmm"]').waitFor();
-  check((await remarks()).join() === "noLeads", `${say}: a tapped reading opens the panel, which says that the leads hang free`, await remarks());
+  check((await page.locator("[data-readings], button.lcd, [data-instruments]").count()) === 0, `${say}: no line of readings and no key to a page of instruments`);
+  await page.evaluate(() => (location.hash = "#/instruments"));
+  await page.waitForTimeout(300);
+  check((await lab(page, () => window.__lab.bench.getState().panel)) !== "dmm" && (await page.locator("#instruments, [data-meter]").count()) === 0, `${say}: an old address of that page leads to nothing broken`);
+  await fresh("kl23001");
 
-  // an ammeter across a supply: explained, the supply limits, the fuse blows, a new one is put in
-  await page.locator('[data-meter="dmm"]').getByRole("radio", { name: T("DC current", "تيار مستمر") }).click();
+  // an ammeter across a supply: the supply limits, the fuse blows, the guide explains it, a new one is put in
+  await control("dial:dmm");
+  await page.locator("[data-knob-sheet] [data-function=dca]").click();
+  check((await lab(page, () => window.__lab.bench.getState().dmmMode)) === "dca", `${say}: the function of the meter is set at its dial`);
+  await control(null);
   await lab(page, () => {
     const b = window.__lab.bench.getState();
     b.attachLead("dmm.v", "tr:ps.p12"), b.attachLead("dmm.com", "tr:ps.gnd");
   });
-  const told = await until(() => document.querySelector('[data-remark="shortsSource"], [data-remark="fuse"]'));
-  check(told, `${say}: an ammeter across a supply is explained`);
-  check(await until(() => window.__lab.bench.getState().fuses.includes("dmm")), `${say}: and its fuse blows`);
-  await until(() => document.querySelector('[data-remark="fuse"]'));
-  check((await lab(page, () => window.__lab.sim.getState().readings.dmm.text)) === "0.0" && (await remarks()).includes("fuse"), `${say}: then it reads nothing, and says why`, await remarks());
-  await lab(page, () => window.__lab.bench.getState().attachLead("dmm.v", null));
-  await page.getByRole("button", { name: T("Replace the fuse", "استبدل الفيوز") }).click();
-  check((await lab(page, () => window.__lab.bench.getState().fuses.length)) === 0, `${say}: the fuse is replaced`);
+  check(await until(() => window.__lab.bench.getState().fuses.includes("dmm")), `${say}: an ammeter across a supply blows its fuse`);
+  await page.locator('[data-alert="fuse"]').waitFor({ timeout: 5000 }).catch(() => {});
+  await settled(page);
+  check((await lab(page, () => window.__lab.sim.getState().readings.dmm.text)) === "0.0" && (await page.locator('[data-alert="fuse"]').count()) === 1, `${say}: then it reads nothing, and a message says why`);
+  await lab(page, () => window.__lab.ui.getState().setGuide(true));
+  await page.locator('[data-guide-card="fuse/dmm"], [data-issue="fuse/dmm"], [data-guide-more], [data-guide-act]').first().waitFor({ timeout: 5000 }).catch(() => {});
+  for (let k = 0; k < 4 && !(await page.locator("[data-guide-act=fuse]").count()) && (await page.locator("[data-guide-more]").count()); k++) await page.locator("[data-guide-more]").click();
+  check((await page.locator("[data-guide-act=fuse]").count()) === 1, `${say}: the guide explains it and offers a new one`);
+  await lab(page, () => (window.__lab.ui.getState().setGuide(false), window.__lab.bench.getState().attachLead("dmm.v", null)));
+  await page.locator('[data-alert="fuse"]').getByRole("button", { name: T("Replace", "استبدال") }).click();
+  check((await lab(page, () => window.__lab.bench.getState().fuses.length)) === 0 && (await soon(async () => (await page.locator('[data-alert="fuse"]').count()) === 0)), `${say}: the fuse is replaced from its message`);
 
-  // a short circuit: the pill leads to the source, whose state is the calculated one
-  await lab(page, () => (window.__lab.bench.getState().setPanel("none"), window.__lab.bench.getState().addWire("tr:ps.p5", "tr:ps.gnd")));
+  // a short circuit: the message names the source, and leads to the guide
+  await lab(page, () => window.__lab.bench.getState().addWire("tr:ps.p5", "tr:ps.gnd"));
+  await until(() => document.querySelector('[data-alert="overload"]'));
+  check((await lab(page, () => window.__lab.sim.getState().readings.overload.join())) === "src.ps.p5" && /\+5V/.test(await page.locator("[data-alert=overload]").innerText()), `${say}: only the shorted supply is in current limit, and is named`, await page.locator('[data-alert="overload"]').innerText());
   await page.locator('[data-alert="overload"]').click();
-  await until(() => document.querySelector('[data-source="src.ps.p5"]')?.dataset.state === "limit");
-  const src = await lab(page, () => [...document.querySelectorAll("[data-source]")].map((r) => [r.dataset.source, r.dataset.state, r.textContent]));
-  check(src.filter((x) => x[1] === "limit").map((x) => x[0]).join() === "src.ps.p5" && /1\.00 A/.test(src.find((x) => x[0] === "src.ps.p5")[2]), `${say}: only the shorted supply is in current limit, at 1 A`, src);
-  await lab(page, () => window.__lab.bench.getState().clearWires());
+  check(await soon(() => lab(page, () => window.__lab.ui.getState().guide === true)), `${say}: the message leads to the guide`);
+  await lab(page, () => (window.__lab.ui.getState().setGuide(false), window.__lab.bench.getState().clearWires()));
 
-  // the generator set in numbers
-  await page.locator('aside input[type="number"]').first().fill("2500");
-  await page.getByRole("button", { name: T("Set exactly", "ضبط دقيق") }).last().click();
-  await page.waitForTimeout(150);
-  const hz = await page.locator('aside input[type="number"]').first().inputValue();
-  check(Math.abs(+hz - 2500) < 5, `${say}: the generator takes an exact frequency`, hz);
+  // the generator and the variable supply set in numbers, at their knobs
+  for (const [id, x, off] of [["fg.freq", 2500, 5], ["fg.amp", 6, 0.05], ["adj.v", 9, 0.05]]) {
+    await control(id);
+    const field = page.locator(`[data-exact="${id}"]`);
+    await field.fill(String(x));
+    await page.locator("[data-knob-sheet]").getByRole("button", { name: T("Set exactly", "ضبط دقيق") }).click();
+    await page.waitForTimeout(120);
+    check(Math.abs(+(await field.inputValue()) - x) < off, `${say}: ${id} takes an exact value`, await field.inputValue());
+  }
+  await control(null);
 
   // Real Lab: the wiring and the recorded result stay, the reading gets its limit
   await lab(page, () => {
@@ -803,25 +840,23 @@ async function instruments(kind, lang) {
     b.setDmmMode("dcv"), b.attachLead("dmm.v", "tr:ps.p12"), b.attachLead("dmm.com", "tr:ps.gnd");
   });
   await settled(page);
-  await tab("Lab mode", "وضع المختبر");
   const kept = () => lab(page, () => { const b = window.__lab.bench.getState(); return JSON.stringify([b.wires, b.leads, b.knobs, b.results]); });
   const before = await kept();
+  await page.locator("[data-more]").first().click();
+  check((await page.locator("[data-lab-mode] [role=radio]").count()) === 2 && (await page.locator("[data-effects]").count()) === 0, `${say}: the menu holds the two lab modes, without a page about them`);
   await page.locator('[data-mode="real"]').click();
+  await page.keyboard.press("Escape");
   await settled(page);
   check((await kept()) === before, `${say}: changing the mode leaves wiring, settings and results alone`);
-  check((await page.locator("[data-effects] > li").count()) >= 12, `${say}: the table of effects is there`);
-  await tab("Meters", "القياس");
-  await until(() => document.querySelector('[data-meter="dmm"] [data-limit]'));
+  await until(() => window.__lab.sim.getState().readings.dmm.limit?.abs > 0 && window.__lab.sim.getState().readings.dmm.value !== 12);
   const real = await lab(page, () => { const r = window.__lab.sim.getState().readings.dmm; return { v: r.value, exact: r.exact, lim: r.limit.abs }; });
   check(real.v !== 12 && Math.abs(real.v - real.exact) <= real.lim && Math.abs(real.exact - 12) <= 0.24, `${say}: 12 V is read within the supply's and the meter's limits`, real);
-  check((await page.locator("[data-remarks]").count()) === 0, `${say}: explanations wait to be asked for`);
-  await page.locator('[data-meter="dmm"]').getByRole("button", { name: T("Explain this reading", "اشرح هذه القراءة") }).click();
-  check((await page.locator("[data-remarks]").count()) === 1, `${say}: and come when asked`);
   await lab(page, () => {
     const b = window.__lab.bench.getState();
     b.setCell("ex1", window.__lab.EXPERIMENTS[0].tables[0].id, 0, 1, "0.6");
     b.setPanel("experiment");
   });
+  await showCards(page);
   await page.locator("[data-card]").first().click();
   await toDo(page);
   await toTables(page);
@@ -864,22 +899,26 @@ async function instruments(kind, lang) {
   check(!now.damaged.length && now.h < 0.7, `${say}: a new part is whole and cool`, now);
   await lab(page, () => window.__lab.bench.getState().setPower(true));
 
-  // every page of the panel fits, with names, large controls and real numbers
-  for (const t of ["meters", "sources", "heat", "mode"]) {
-    await lab(page, (t) => (window.__lab.ui.setState({ instTab: t }), window.__lab.bench.getState().panel !== "dmm" && window.__lab.bench.getState().setPanel("dmm")), t);
-    await page.waitForTimeout(350);
-    const s = await lab(page, () => {
-      const a = document.querySelector("aside"), r = a.getBoundingClientRect(), body = a.querySelector(".overflow-y-auto");
-      const c = [...a.querySelectorAll("button, input, select")];
+  // heat stands beside voltage and current, and the sheets of the controls fit: names, large controls, real numbers
+  await lab(page, () => window.__lab.ui.getState().setHeat(true));
+  await page.locator("[data-heat-list]").waitFor({ timeout: 5000 }).catch(() => {});
+  check((await page.locator('[data-colours] [data-colour="heat"], [data-colours] button').count()) >= 3, `${say}: heat is chosen beside voltage and current`);
+  for (const [name, at, on] of [["heat", "[data-analysis-dock]", null], ["meter's dial", "[data-knob-sheet]", "dial:dmm"], ["frequency", "[data-knob-sheet]", "fg.freq"]]) {
+    if (on) await lab(page, () => window.__lab.ui.getState().setHeat(false));
+    await control(on);
+    await page.waitForTimeout(450);
+    const s = await lab(page, (at) => {
+      const a = document.querySelector(at), r = a.getBoundingClientRect();
+      const c = [...a.querySelectorAll("button, input, select")].filter((e) => e.offsetWidth);
       return {
-        out: r.left < -1 || r.right > innerWidth + 1 || r.bottom > innerHeight + 1 || body.scrollWidth > body.clientWidth + 1,
+        out: r.left < -1 || r.right > innerWidth + 1 || r.bottom > innerHeight + 1 || a.scrollWidth > a.clientWidth + 1,
         nan: /NaN|undefined|Infinity/.test(a.textContent),
         unnamed: c.filter((e) => e.tagName === "BUTTON" && !(e.getAttribute("aria-label") || e.textContent.trim())).length,
-        small: c.filter((e) => { const q = (e.closest("label") ?? e).getBoundingClientRect(); return q.height < 43.5 || q.width < 40; }).map((e) => e.getAttribute("aria-label") || e.textContent || e.type),
+        small: c.filter((e) => { const q = (e.closest("label") ?? e).getBoundingClientRect(); return e.type !== "range" && (q.height < 43.5 || q.width < 40); }).map((e) => e.getAttribute("aria-label") || e.textContent || e.type),
       };
-    });
-    check(!s.out && !s.nan && !s.unnamed && (kind !== "phone" || !s.small.length), `${say}: the ${t} page fits, with named controls`, s);
-    if (SHOTS) await page.screenshot({ path: `${SHOTS}/inst-${t}-${kind}-${lang}.png` });
+    }, at);
+    check(!s.out && !s.nan && !s.unnamed && (kind !== "phone" || !s.small.length), `${say}: the ${name} fits, with named controls`, s);
+    if (SHOTS) await page.screenshot({ path: `${SHOTS}/inst-${name.split(" ")[0]}-${kind}-${lang}.png` });
   }
   check(!problems.length, `${say}: no console errors with the instruments`, problems.slice(0, 5));
   await ctx.close();
@@ -899,8 +938,9 @@ async function workspace(kind, lang) {
   const sound = async (what) => {
     await page.locator("aside").first().waitFor();
     await page.waitForTimeout(250);
-    // on a busy machine the panel may still be growing into its place
-    await lab(page, () => Promise.all(document.querySelector("aside").getAnimations().map((x) => x.finished.catch(() => {}))));
+    // on a busy machine the panel, or the page in it, may still be moving into its place
+    await lab(page, () => Promise.all(document.querySelector("aside").getAnimations({ subtree: true }).filter((x) => x.effect.getComputedTiming().iterations !== Infinity).map((x) => x.finished.catch(() => {}))));
+    await page.waitForFunction(() => { const r = document.querySelector("aside").getBoundingClientRect(), now = [r.left, r.right, r.bottom].join(); const same = window.__aside === now; window.__aside = now; return same; }, null, { polling: 90 });
     const s = await lab(page, () => {
       const a = document.querySelector("aside"), r = a.getBoundingClientRect(), body = a.querySelector(".overflow-y-auto");
       const stages = [...document.querySelectorAll("[data-stages] button")];
@@ -909,6 +949,7 @@ async function workspace(kind, lang) {
       const tabs = stages.map((e) => { const q = document.createRange(); q.selectNodeContents(e); return q.getBoundingClientRect(); }).sort((x, y) => x.left - y.left);
       return {
         out: r.left < -1 || r.right > innerWidth + 1 || r.bottom > innerHeight + 1 || body.scrollWidth > body.clientWidth + 1,
+        at: [r.left, r.right, r.bottom, body.scrollWidth, body.clientWidth].map(Math.round),
         nan: /NaN|undefined|Infinity|\[object/.test(a.textContent),
         raw: /[A-Za-z]_\{?[A-Za-z]/.test(body.innerText) ? body.innerText.match(/.{0,20}[A-Za-z]_\{?[A-Za-z].{0,10}/)[0] : "",
         unnamed: c.filter((e) => !name(e)).map((e) => e.outerHTML.slice(0, 90)),
@@ -925,12 +966,14 @@ async function workspace(kind, lang) {
   await choose(page, "ex2");
   await page.locator('[data-page="prepare"]').waitFor();
   await sound("prepare");
-  check((await page.locator("[data-card]").count()) === 19 && (await page.locator('[data-progress="none"]').count()) === 19, `${say}: 19 circuits, none begun`);
+  await showCards(page);
+  check(await soon(async () => (await page.locator("[data-card]").count()) === 19 && (await page.locator('[data-progress="none"]').count()) === 19), `${say}: 19 circuits, none begun`);
   await stage("analyze");
   check((await page.locator("[data-finish]").isDisabled()) && (await page.locator("[data-open-items] button").count()) > 19, `${say}: an experiment that was only opened cannot be finished`);
 
   // predict
   await stage("prepare");
+  await showCards(page);
   await page.locator('[data-card="s-a"]').click();
   await page.locator("[data-predict-now]").waitFor();
   await sound("predict");
@@ -1109,8 +1152,18 @@ async function calm() {
 
 /** a first visit, and how quickly the bench answers on a slow phone */
 async function visit() {
+  // the first page ends with a key of the same name under "start with the half-wave rectifier": it opens that circuit
+  {
+    const { ctx, page } = await open("phone", { enter: false });
+    const last = page.locator(".land-close button");
+    await last.waitFor({ timeout: 30000 });
+    await soon(async () => (await last.getAttribute("aria-disabled")) === "false", 400);
+    await last.click();
+    check(await soon(() => lab(page, () => { const b = window.__lab.bench.getState(); return b.panel === "experiment" && b.experimentId === "ex3" && b.work.ex3?.circuit === "hw"; })), "first visit: the key at the foot of the first page opens the half-wave rectifier it speaks of");
+    await ctx.close();
+  }
   const { ctx, page, problems } = await open("phone", { enter: false });
-  const go = page.getByRole("button", { name: /ادخل|دخول|Enter/ }).first();
+  const go = page.locator("[data-enter]").filter({ hasText: /ادخل|Enter/ });
   await go.waitFor({ timeout: 30000 });
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/intro.png` });
   await go.click();
@@ -1290,13 +1343,6 @@ async function keys(lang) {
   await ready(page);
   await lab(page, (l) => window.__lab.bench.getState().setLang(l), lang);
   const say = `keyboard ${lang}:`;
-  // in Arabic a number stays with its word: "MNA 6×6 · 120 steps · 9 ms", not "120 9 steps · ms"
-  await lab(page, () => (window.__lab.ui.setState({ instTab: "meters" }), window.__lab.bench.getState().setPanel("dmm")));
-  check(await soon(() => lab(page, (l) => {
-    const steps = document.querySelector("[data-steps]")?.getBoundingClientRect();
-    const ms = document.querySelector("[data-steps] ~ bdi")?.getBoundingClientRect();
-    return !!steps && !!ms && steps.width > 0 && (l === "ar" ? ms.right <= steps.left : steps.right <= ms.left);
-  }, lang)), `${say} the pieces of the solver's line stay apart and in order`);
   await lab(page, () => window.__lab.bench.getState().setPanel("none"));
   // every stop of the Tab key is visible and shows where it is
   const dim = [];
@@ -1412,7 +1458,7 @@ async function offline(kind) {
   const sim = await lab(page, () => ((s) => ({ error: s.error, vpp: s.readings.dmm.text, steps: s.result?.stats.steps }))(window.__lab.sim.getState()));
   check(!sim.error && sim.steps > 0, `${say} a circuit is simulated`, sim);
   const shut = [];
-  for (const x of ["experiment", "scope", "saves", "help", "hunt", "dmm"]) {
+  for (const x of ["experiment", "scope", "saves", "help", "hunt"]) {
     await panel(x);
     if (!(await page.locator("aside").first().waitFor({ timeout: 4000 }).then(() => true, () => false)) || (await page.locator("[data-part=failed]").count())) shut.push(x);
   }
@@ -1547,6 +1593,7 @@ async function still() {
     await page.waitForTimeout(250);
   };
   const see = () => lab(page, () => ({ bench: document.querySelector(".lit").style.transform, page: window.scrollY, zoom: visualViewport.scale, panel: document.querySelector("aside .overflow-y-auto").scrollTop }));
+  await rest(page);
   const a = await see();
   await swipe(500, 200);
   const b = await see();
@@ -2028,8 +2075,9 @@ const PARTS = {
   wide: () => Promise.all([surfaces("side", "ar"), surfaces("side", "en"), surfaces("tablet", "ar"), surfaces("tablet", "en")]),
   keys: () => Promise.all([keys("ar"), keys("en"), still()]),
   offline: () => Promise.all([offline("desktop"), offline("phone"), missing(), appearance()]),
-  ...clarity({ open, ready, settled, lab, soon, check, choose }),
-  ...places({ open, ready, settled, lab, soon, check, URL_ }),
+  ...clarity({ open, ready, settled, lab, soon, check, choose, openFold, showCards }),
+  ...parts3d({ open, ready, lab, soon, check }),
+  ...places({ open, ready, settled, lab, soon, check, URL_, openFold, showCards }),
   visit,
 };
 try {

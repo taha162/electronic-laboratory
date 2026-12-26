@@ -22,3 +22,8 @@ export function openExperiment(id: string) {
   if (st().panel !== "experiment") st().setPanel("experiment");
   useUi.setState({ expList: false });
 }
+/** the circuit the first page ends with */
+export function openHalfWave() {
+  openExperiment("ex3");
+  openCircuit("ex3", circuitsOf(EXPERIMENT_BY_ID.ex3)[0]);
+}

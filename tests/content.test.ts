@@ -49,3 +49,13 @@ test("interface texts exist in both languages", () => {
   for (const k of keys) for (const l of ["en", "ar"] as const) assert.ok(t(l, k as TKey)?.trim(), `${k} ${l}`);
   for (const c of ["op", "transient", "kcl", "timeout", "crash"]) assert.ok(AR.test(t("ar", `simFail_${c}` as TKey)));
 });
+
+test("the first page: its numbers are those of the lab", () => {
+  const src = readFileSync(new URL("../src/ui/IntroScreen.tsx", import.meta.url), "utf8");
+  const said = Number(/CIRCUITS = (\d+)/.exec(src)?.[1]);
+  assert.equal(said, EXPERIMENTS.reduce((n, e) => n + circuitsOf(e).length, 0));
+  // "only four connections" of the circuit it begins with
+  const ex3 = EXPERIMENTS.find((e) => e.id === "ex3")!;
+  const hw = ex3.steps[circuitsOf(ex3).find((c) => c.id === "hw")!.idx[0]];
+  assert.equal(hw.wires!.length, 4);
+});

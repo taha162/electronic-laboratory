@@ -25,7 +25,7 @@ export interface DevicePose {
   rot: number;
 }
 
-export type PanelId = "none" | "home" | "scope" | "dmm" | "experiment" | "saves" | "parts" | "help" | "hunt" | "micro" | "design" | "account" | "task" | "share";
+export type PanelId = "none" | "home" | "scope" | "experiment" | "saves" | "parts" | "help" | "hunt" | "micro" | "design" | "account" | "task" | "share";
 
 export interface Placing {
   kind: PartKind;

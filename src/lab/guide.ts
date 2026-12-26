@@ -575,7 +575,7 @@ export function guideNow(live: Live, skipped: ReadonlySet<string> = new Set()): 
                 ? T("Record what can be read from this circuit, then go to the next step of the circuit for the rest.", "سجّل ما يمكن قراءته من هذه الدائرة، ثم انتقل إلى الخطوة التالية من الدائرة لإكمال الباقي.")
                 : T("Set the condition of the row, wait for the reading to settle, and record it with “Read” or type it.", "اضبط شرط الصف، وانتظر حتى تستقر القراءة، ثم سجّلها بزر «اقرأ» أو اكتبها."),
             ],
-            marks: ["[data-readings]"],
+            marks: ['[data-dial="dmm"]', '[data-dial="dmm2"]'],
             act: { do: "table" },
             free: true,
           };

@@ -88,7 +88,7 @@ export function PartsPanel() {
     return (
       <button
         className={`glass pointer-events-auto absolute z-20 flex items-center gap-2 rounded-full py-2 pe-4 ps-3 text-[.8125rem] font-semibold sheet-in ${
-          phone ? "bottom-[calc(var(--dock-h)+0.5rem)] start-3" : "end-[calc(var(--tools-w,0px)+0.75rem)] top-[calc(var(--top-h)+var(--read-h,0px)+0.4rem)]"
+          phone ? "bottom-[calc(var(--dock-h)+0.5rem)] start-3" : "end-[calc(var(--tools-w,0px)+0.75rem)] top-[calc(var(--top-h)+var(--bar-h,0px)+0.4rem)]"
         }`}
         onClick={() => setOpen(true)}
       >
@@ -114,7 +114,7 @@ export function PartsPanel() {
       className={`pointer-events-auto absolute z-20 flex flex-col ${
         phone
           ? "sheet dip sheet-up inset-x-0 bottom-0 max-h-[62vh] pb-[max(0.75rem,env(safe-area-inset-bottom))]"
-          : "glass sheet sheet-in end-[calc(var(--tools-w,0px)+0.75rem)] top-[calc(var(--top-h)+var(--read-h,0px)+0.4rem)] max-h-[calc(100vh-11rem)] w-[19rem] rounded-[2rem]"
+          : "glass sheet sheet-in end-[calc(var(--tools-w,0px)+0.75rem)] top-[calc(var(--top-h)+var(--bar-h,0px)+0.4rem)] max-h-[calc(100vh-11rem)] w-[19rem] rounded-[2rem]"
       }`}
     >
       {phone && <Grip down={() => setOpen(false)} />}
@@ -193,7 +193,7 @@ function PlacingBar({ placing }: { placing: Placing }) {
   const leg = order[k] ?? 0;
   return (
     <div
-      className={`pointer-events-none absolute inset-x-0 z-30 flex justify-center px-2 top-[calc(var(--top-h)+var(--read-h,0px)+0.3rem)]`}
+      className={`pointer-events-none absolute inset-x-0 z-30 flex justify-center px-2 top-[calc(var(--top-h)+var(--bar-h,0px)+0.3rem)]`}
     >
       <div className="glass pointer-events-auto flex max-w-full items-center gap-3 rounded-[1.6rem] py-2 pe-2 ps-3 sheet-in">
         <span className="grid h-10 w-12 shrink-0 place-items-center rounded-xl bg-[var(--color-wash)]">

@@ -8,7 +8,7 @@ import { useHeat } from "@/lab/heat";
 import { THERMAL_SPEED } from "@/lab/realism";
 import { ELEVATED, levelOf } from "@/lab/thermal";
 import { useT } from "./i18n";
-import { openInstruments, useUi } from "./uiState";
+import { useUi } from "./uiState";
 
 const pill = "glass flex min-h-11 items-center gap-2 rounded-full px-3.5 py-1 text-xs";
 
@@ -31,7 +31,7 @@ export function Alerts() {
   return (
     // on a wide screen the lines stand in what an open panel (end) and the schematic (start) leave free
     <div
-      className="between pointer-events-none absolute top-[calc(var(--top-h)+var(--read-h,0px)+var(--share-h,0px)+0.35rem)] z-[15] flex flex-col items-center gap-1.5 px-2 text-[.8125rem] md:text-sm [&>*]:pointer-events-auto"
+      className="between pointer-events-none absolute top-[calc(var(--top-h)+var(--bar-h,0px)+var(--share-h,0px)+0.35rem)] z-[15] flex flex-col items-center gap-1.5 px-2 text-[.8125rem] md:text-sm [&>*]:pointer-events-auto"
     >
       {error && (
         <div role="alert" className="glass flex max-w-[26rem] items-start gap-3 rounded-2xl !border-[var(--color-bad)]/50 px-4 py-3 text-xs">
@@ -46,28 +46,32 @@ export function Alerts() {
       )}
       {unsettled && <div role="status" className="glass rounded-full px-3 py-1.5 text-xs">{t("simUnsettled")}</div>}
       {names.length > 0 && (
-        <button className={`${pill} !border-[var(--color-bad)]/40 text-bad-ink`} data-alert="overload" onClick={() => openInstruments("sources")}>
+        // the guide looks for the short circuit
+        <button className={`${pill} !border-[var(--color-bad)]/40 text-bad-ink`} data-alert="overload" onClick={() => useUi.getState().setGuide(true)}>
           <Icon name="bolt" size={16} className="shrink-0 text-hot" />
           <span>
-            {t("overload")}: <b dir="ltr">{names.join(", ")}</b>
+            {t("overload")}: <b dir="ltr">{names.join(", ")}</b> · <u>{t("why")}</u>
           </span>
         </button>
       )}
-      {fuses.length > 0 && (
-        <button className={pill} data-alert="fuse" onClick={() => openInstruments("meters")}>
+      {fuses.map((f) => (
+        <div key={f} className={pill} data-alert="fuse">
           <Icon name="bolt" size={16} className="shrink-0 text-bad-ink" />
           <span>
-            {t("fuseBlown")} <bdi>{fuses.map((f) => (f === "dmm" ? 1 : 2)).join(" + ")}</bdi> · <u>{t("why")}</u>
+            {t("fuseBlown")} <bdi>{f === "dmm" ? 1 : 2}</bdi>
           </span>
-        </button>
-      )}
+          <button className="btn min-h-11 shrink-0 !rounded-full" onClick={() => useBench.getState().replaceFuse(f)}>
+            {t("replace")}
+          </button>
+        </div>
+      ))}
       {hot.length > 0 && veil && (
         <div role="status" className={`${pill} text-warn-ink`} data-alert="hot">
           <Icon name="flame" size={16} className="shrink-0 text-hot" /> {t("smellsHot")}
         </div>
       )}
       {hot.length > 0 && !veil && (
-        <button className={`${pill} text-warn-ink`} data-alert="hot" onClick={() => openInstruments("heat")}>
+        <button className={`${pill} text-warn-ink`} data-alert="hot" onClick={() => useUi.getState().setHeat(true)}>
           <Icon name="flame" size={16} className="shrink-0 text-hot" />
           <span className="text-start">
             {hot.slice(0, 3).map((id) => {

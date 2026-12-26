@@ -1,7 +1,7 @@
 "use client";
 /**
- * The tools over the bench: a column with words beside it on a wide screen, a bar under it on an upright tablet, round
- * keys above the sheet on a phone. The views of the single instruments are in the menu of one of them.
+ * The tools over the bench: a column with words beside it on a wide screen; on an upright tablet and on a phone a row
+ * under the bar at the top. The views of the single places of the bench are in the menu of one of them.
  */
 import { useEffect, useRef, useState } from "react";
 import { canRedo, canUndo, lent, useBench } from "@/store/bench";
@@ -49,18 +49,15 @@ export function Dock() {
     const el = bar.current;
     if (!el) return;
     const root = document.documentElement.style;
-    const names = ["--dock-h", "--tools-w"];
-    if (kind === "round") {
-      root.setProperty("--dock-h", `calc(max(var(--strip-h, 0px), var(--nav-h, 0px)) + ${landscape ? "3.4rem" : "3.9rem"})`);
-      return () => names.forEach((n) => root.removeProperty(n));
-    }
+    // what stands at the foot of a phone, whatever it is
+    if (kind === "round") root.setProperty("--dock-h", "max(var(--strip-h, 0px), var(--nav-h, 0px), env(safe-area-inset-bottom))");
     const ro = new ResizeObserver(() => {
-      if (kind === "bar") root.setProperty("--dock-h", `${el.offsetHeight + 12}px`);
-      else root.setProperty("--tools-w", `${el.offsetWidth + 20}px`);
+      if (kind === "column") root.setProperty("--tools-w", `${el.offsetWidth + 20}px`);
+      else root.setProperty("--bar-h", `${el.offsetHeight + 6}px`);
     });
     ro.observe(el);
-    return () => (ro.disconnect(), names.forEach((n) => root.removeProperty(n)));
-  }, [kind, landscape]);
+    return () => (ro.disconnect(), ["--dock-h", "--tools-w", "--bar-h"].forEach((n) => root.removeProperty(n)));
+  }, [kind]);
 
   const plain = kind === "round";
   const key = plain ? "round" : "tool";
@@ -127,10 +124,10 @@ export function Dock() {
       {face("fit", t("s_all"))}
     </button>
   );
-  const instruments = (
+  const views = (
     <div key="views" className="tool-box">
       <button className={key} data-views {...menu.button("views")} title={t("views")}>
-        {face("gauge", t("instruments"))}
+        {face("closer", t("s_views"))}
       </button>
       {menu.open === "views" && (
         <div role="group" aria-label={t("views")} className="popover menu-of-tool z-40 flex w-44 flex-col gap-0.5" data-place={kind}>
@@ -178,12 +175,12 @@ export function Dock() {
     return (
       <>
         <i data-dock-room aria-hidden className="invisible absolute bottom-0 h-[var(--dock-h)] w-px" />
-        <div ref={menu.box} style={landscape && docked ? { insetInlineStart: "calc(52vw + 0.5rem)" } : undefined} className="tools-at pointer-events-none absolute inset-x-0 z-[12] flex justify-center">
+        <div ref={menu.box} style={landscape && docked ? { insetInlineStart: "calc(52vw + 0.5rem)" } : undefined} className={`tools-at pointer-events-none absolute start-0 flex justify-center ${menu.open ? "z-[17]" : "z-[12]"}`}>
           <div ref={bar} data-dock className="tools-row pointer-events-auto relative flex gap-[min(0.5rem,1.6vw)]">
             {whole}
             {onOff}
             {wire}
-            {instruments}
+            {views}
             {look}
             {undo}
           </div>
@@ -193,23 +190,25 @@ export function Dock() {
     );
   if (kind === "bar")
     return (
-      <div className="between pointer-events-none absolute bottom-0 z-[12] flex flex-col items-center py-3">
-        <div ref={menu.box} className="flex max-w-full">
-          <div ref={bar} data-dock className="glass tool-bar pointer-events-auto flex max-w-full flex-wrap items-center justify-center gap-1 rounded-[2rem] px-3 py-1.5">
-            {undo}
-            {redo}
-            {rule}
-            {wire}
-            {onOff}
-            {rule}
-            {whole}
-            {instruments}
-            {look}
-            {board}
+      <>
+        <div className={`between pointer-events-none absolute top-[var(--top-h)] flex flex-col items-center ${menu.open ? "z-[17]" : "z-[12]"}`}>
+          <div ref={menu.box} className="flex max-w-full">
+            <div ref={bar} data-dock className="glass tool-bar pointer-events-auto flex max-w-full flex-wrap items-center justify-center gap-1 rounded-[2rem] px-3 py-1.5">
+              {undo}
+              {redo}
+              {rule}
+              {wire}
+              {onOff}
+              {rule}
+              {whole}
+              {views}
+              {look}
+              {board}
+            </div>
           </div>
         </div>
         <StatusHint />
-      </div>
+      </>
     );
   return (
     <>
@@ -222,7 +221,7 @@ export function Dock() {
           {onOff}
           {rule}
           {whole}
-          {instruments}
+          {views}
           {look}
           {board}
         </div>

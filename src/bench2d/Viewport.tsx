@@ -8,11 +8,14 @@ import { useUi } from "@/ui/uiState";
 import { useLive } from "@/lab/live";
 import { useT } from "@/ui/i18n";
 import { benchPick } from "./Live2D";
+import type { LeadId } from "@/lab/types";
 import type { P, Rect } from "./geometry";
 
 /** live pointer position on the bench (world mm) for the cord / lead being carried */
 export const usePointer = create<{ p: P | null; set(p: P | null): void }>((set) => ({ p: null, set: (p) => set({ p }) }));
 
+/** px per mm that the bench stands at, or is going to: the guide's marks keep their size on the screen by it */
+export const useScale = create<{ s: number }>(() => ({ s: 1 }));
 /** the socket a dragged cord end / lead would drop into (it snaps there) */
 export const useSnap = create<{ id: string | null; set(id: string | null): void }>((set) => ({ id: null, set: (id) => set({ id }) }));
 
@@ -20,7 +23,9 @@ export const useSnap = create<{ id: string | null; set(id: string | null): void 
 export const gesture = { pinching: false };
 
 export interface ViewApi {
-  frame(r: Rect, animate?: boolean, clearOfCard?: boolean): void;
+  frame(r: Rect, animate?: boolean): void;
+  /** the whole trainer clear of the guide's card, leaning towards r */
+  approach(r: Rect): void;
   toWorld(clientX: number, clientY: number): P;
   /** current scale (screen px per mm) */
   scale(): number;
@@ -91,17 +96,16 @@ function bars() {
   // the bars grow with the size of the text
   const k = parseFloat(getComputedStyle(root).fontSize) / 16 || 1;
   const px = (k: string) => parseFloat(root.style.getPropertyValue(k)) || 0;
-  // under the bar at the top stands the line of readouts, in one row or two
-  const line = document.querySelector("[data-readings]")?.getBoundingClientRect();
-  const top = Math.max(px("--top-h") + 8, line?.height ? line.bottom + 6 : 0);
+  // on a phone and an upright tablet the tools stand under the bar at the top
+  const top = px("--top-h") + px("--bar-h") + 8;
   const dock = document.querySelector("[data-dock]")?.getBoundingClientRect();
-  // a phone's tools glide to their new height; the room they will have there is known at once
-  const room = document.querySelector<HTMLElement>("[data-dock-room]")?.offsetHeight;
-  if (phone) return { top, bottom: room ? room + 2 : (w > h ? 60 : 68) * k, left: 6, right: 6 };
-  // the tools: a column at the end side (the left one in Arabic), or a bar below on an upright tablet
+  // the places or the strip at a phone's foot
+  const foot = document.querySelector<HTMLElement>("[data-dock-room]")?.offsetHeight;
+  if (phone) return { top, bottom: (foot ?? 8 * k) + 6, left: 6, right: 6 };
+  // the tools of a wide screen: a column at the end side (the left one in Arabic)
   const column = !!dock && dock.height > dock.width;
   const end = column ? dock.width + 32 : 14,
-    bottom = column || !dock ? 16 : h - dock.top + 10;
+    bottom = 16;
   // an open page stands at the other side. It is still easing in when it is measured, so its place is read from the layout, not from the screen
   const side = document.querySelector<HTMLElement>("aside[data-side]");
   const start = side ? (root.dir === "rtl" ? w - side.offsetLeft : side.offsetLeft + side.offsetWidth) + 12 : 14;
@@ -131,8 +135,16 @@ interface PtrEvent {
   target: EventTarget | null;
 }
 
-/** the least width (px) of a socket that the student is led to on a phone */
-const FINGER = 26;
+/** how much closer than the whole bench a wide screen comes to the place that is meant */
+const CLOSER = 1.3;
+/** and how far it goes towards it, of the way that would bring it to the middle */
+const LEAN = 0.22;
+/** the height (px) of the line that names the picked socket, over the lower edge of the bench */
+const HINT = 54;
+/** how far (px) from the place that is meant a fingertip may come down, and how much nearer another socket must be to take the tap */
+const REACH = 24;
+const CLEARLY = 13;
+type Meant = { kind: "jack" | "lead" | "knob" | "dial"; id: string };
 /** sockets nearly as close to a finger as the nearest one (px): the tap may have meant any of them */
 const DOUBT = 7.5;
 const SLOP = 7;
@@ -175,9 +187,8 @@ class ViewCtl {
   edge = { vx: 0, vy: 0, cx: 0, cy: 0 };
   edgeRaf = 0;
 
-  toWorld(cx: number, cy: number): P {
+  toWorld(cx: number, cy: number, { s, x, y } = this.v): P {
     const { left, top } = this.origin();
-    const { s, x, y } = this.v;
     return [(cx - left - x) / s, (cy - top - y) / s];
   }
   /** every socket on the bench, in bench mm (read from the drawing itself) */
@@ -288,6 +299,7 @@ class ViewCtl {
     const el = this.inner;
     if (!el || this.ptrs.size > 1) return;
     this.sharpS = this.v.s;
+    if (!this.raf) useScale.setState({ s: this.v.s });
     el.style.willChange = "auto";
     requestAnimationFrame(() =>
       requestAnimationFrame(() => {
@@ -334,6 +346,7 @@ class ViewCtl {
       o = this.room;
     this.room = a;
     if (!o || [a.x - o.x, a.y - o.y, a.w - o.w, a.h - o.h].every((d) => Math.abs(d) < 1)) return;
+    if (this.led && !this.led.card && this.isLed()) return this.approach(this.led.f);
     if (this.whole(o)) {
       const half = this.core && document.querySelector("aside[data-low]");
       const to = this.target(half ? this.core! : this.home);
@@ -343,6 +356,59 @@ class ViewCtl {
     const { s, x, y } = this.goal();
     this.animateTo(this.inside({ s, x: x + a.x + a.w / 2 - o.x - o.w / 2, y: y + a.y + a.h / 2 - o.y - o.h / 2 }));
   }
+  /** the view the guide has chosen, and the place it leans towards: made again when the room for it changes */
+  led: { to: V; f: Rect; card: boolean } | null = null;
+  isLed() {
+    const { s, x, y } = this.goal(),
+      q = this.led?.to;
+    return !!q && Math.abs(q.s / s - 1) < 0.01 && Math.abs(q.x - x) < 3 && Math.abs(q.y - y) < 3;
+  }
+  /**
+   * What is meant now, without diving in: the whole trainer stays in view (and the place itself where it lies
+   * outside of it), a little closer than the whole bench, and leans towards the place.
+   */
+  approach(f: Rect, card = false) {
+    const a = this.area(card);
+    if (!card) this.room = a;
+    const c = this.core ?? this.home,
+      m = 10;
+    const x0 = Math.min(c.x, f.x - m),
+      y0 = Math.min(c.y, f.y - m),
+      w = Math.max(c.x + c.w, f.x + f.w + m) - x0,
+      h = Math.max(c.y + c.h, f.y + f.h + m) - y0;
+    const { min, max } = this.limits();
+    // a wide screen has room for more than a slight step
+    const most = this.phone() ? max : this.target(this.home).s * CLOSER;
+    const at = (tall: number): V => {
+      const s = clamp(Math.min(Math.min(a.w / w, tall / h) * 0.93, most), min, max);
+      // from the middle a part of the way towards the place, and never so far that an edge of the trainer leaves the screen
+      const lean = (p: number, from: number, len: number, a0: number, al: number) => {
+        const free = Math.max(0, al - len * s) / 2;
+        return a0 + al / 2 - (from + len / 2) * s + clamp((from + len / 2 - p) * s * LEAN, -free, free);
+      };
+      return { s, x: lean(f.x + f.w / 2, x0, w, a.x, a.w), y: lean(f.y + f.h / 2, y0, h, a.y, tall) };
+    };
+    let to = at(a.h);
+    // with an end in hand the line that names it stands over the lower edge: never over what is meant
+    const hand = useBench.getState();
+    if ((hand.pending || hand.heldLead) && to.y + (f.y + f.h) * to.s > a.y + a.h - HINT) to = at(Math.max(60, a.h - HINT));
+    const { s, x, y } = this.goal();
+    // a student who has zoomed in on their own stays that close, as long as all that is meant has room there
+    const [w0, h0] = [a.w - 40, a.h - 20 - HINT];
+    if (!this.isLed() && s > to.s * 1.12 && f.w * s <= w0 && f.h * s <= h0) {
+      const [l, t] = [x + f.x * s, y + f.y * s];
+      const seen = l >= a.x + 20 && l + f.w * s <= a.x + 20 + w0 && t >= a.y + 20 && t + f.h * s <= a.y + 20 + h0;
+      if (!seen) this.animateTo(this.inside({ s, x: a.x + a.w / 2 - (f.x + f.w / 2) * s, y: a.y + 20 + h0 / 2 - (f.y + f.h / 2) * s }));
+      return;
+    }
+    this.led = { to, f, card };
+    this.animateTo(to, 460);
+  }
+  phone() {
+    const { w, h } = this.size();
+    return Math.min(w, h) < 520;
+  }
+  /** `zoom`: the student is being led; without it the bench only moves when the place is out of view */
   follow(at: string[], focus: number, zoom: boolean) {
     const rects = at.map((q): Rect | null => {
       const r = this.inner?.querySelector(q)?.getBoundingClientRect();
@@ -352,33 +418,56 @@ class ViewCtl {
     });
     const f = rects[focus] ?? rects.find(Boolean);
     if (!f) return;
-    const a = this.area(false);
-    this.room = a;
-    const mid = (r: Rect, s: number) => this.animateTo(this.inside({ s, x: a.x + a.w / 2 - (r.x + r.w / 2) * s, y: a.y + a.h / 2 - (r.y + r.h / 2) * s }));
-    if (!zoom) {
-      const { s, x, y } = this.goal();
+    if (zoom) this.approach(f);
+    else {
+      const a = this.area(false),
+        { s, x, y } = this.goal();
+      this.room = a;
       const [px, py] = [x + (f.x + f.w / 2) * s, y + (f.y + f.h / 2) * s];
-      if (px < a.x || px > a.x + a.w || py < a.y || py > a.y + a.h) mid(f, s);
-      return;
+      if (px < a.x || px > a.x + a.w || py < a.y || py > a.y + a.h) this.animateTo(this.inside({ s, x: a.x + a.w / 2 - (f.x + f.w / 2) * s, y: a.y + a.h / 2 - (f.y + f.h / 2) * s }));
     }
-    // the line that names the picked socket stands over the lower edge
-    a.h = Math.max(60, a.h - 56);
-    const all = rects.filter((r): r is Rect => !!r);
-    const x0 = Math.min(...all.map((r) => r.x)),
-      y0 = Math.min(...all.map((r) => r.y)),
-      box = { x: x0, y: y0, w: Math.max(...all.map((r) => r.x + r.w)) - x0, h: Math.max(...all.map((r) => r.y + r.h)) - y0 };
-    const need = FINGER / Math.min(f.w, f.h);
-    const fit = Math.min((a.w - 40) / box.w, (a.h - 40) / box.h);
-    if (fit >= need) mid(box, Math.min(fit, Math.max(need * 1.1, 3.2)));
-    else mid(f, need * 1.1);
     // the small map steps aside for what is meant
+    const all = rects.filter((r): r is Rect => !!r);
     const m = this.box?.querySelector("[data-minimap]")?.getBoundingClientRect(),
       { s, x, y } = this.goal();
     this.box?.toggleAttribute("data-covered", !!m && all.some((r) => x + (r.x + r.w) * s > m.left - 24 && x + r.x * s < m.right + 24 && y + (r.y + r.h) * s > m.top - 24 && y + r.y * s < m.bottom + 24));
   }
+  /**
+   * The place that the guide points at, when a finger comes down on it or just beside it. The whole trainer is in
+   * view meanwhile, so its sockets are smaller than a fingertip; a tap clearly on another socket stays that socket's.
+   */
+  meant(cx: number, cy: number, v = this.v): Meant | null {
+    const { mark, inspect } = useUi.getState();
+    if (!mark || inspect) return null;
+    const s = useBench.getState();
+    const jack = (id: string): Meant => (id.includes(":") ? { kind: "jack", id } : { kind: "lead", id });
+    const hand = s.heldLead ?? s.pending;
+    const name = (q: string) => /^\[data-(jack|knob|dial)="([^"]+)"\]$/.exec(q);
+    const want: Meant[] = mark.pair
+      ? mark.pair.filter((id) => id !== hand && (!hand || id.includes(":"))).map(jack)
+      : s.placing
+        ? mark.sels.slice(s.placing.pins.length, s.placing.pins.length + 1).flatMap((q) => ((m) => (m?.[1] === "jack" ? [jack(m[2])] : []))(name(q)))
+        : hand
+          ? []
+          : mark.sels.flatMap((q) => ((m) => (m && m[1] !== "jack" ? [{ kind: m[1] as "knob" | "dial", id: m[2] }] : []))(name(q)));
+    const p = this.toWorld(cx, cy, v);
+    let best: Meant | null = null,
+      bd = REACH;
+    for (const w of want) {
+      const r = this.inner?.querySelector(`[data-${w.kind}="${w.id}"]`)?.getBoundingClientRect();
+      if (!r?.width) continue;
+      const q = this.toWorld((r.left + r.right) / 2, (r.top + r.bottom) / 2);
+      const d = Math.hypot(q[0] - p[0], q[1] - p[1]) * v.s;
+      if (d < bd) (bd = d), (best = w);
+    }
+    if (!best || best.kind === "knob" || best.kind === "dial") return best;
+    const other = Math.min(...this.loadJacks().map((j) => (j.id === best.id ? Infinity : Math.hypot(j.p[0] - p[0], j.p[1] - p[1]) * v.s)));
+    return bd - other < CLEARLY ? best : null;
+  }
   animateTo(to: V, ms = 320) {
     this.stop();
     this.aim = to;
+    useScale.setState({ s: to.s });
     const from = { ...this.v };
     const t0 = performance.now();
     const step = () => {
@@ -389,8 +478,9 @@ class ViewCtl {
     };
     this.raf = requestAnimationFrame(step);
   }
-  /** spring back into the bounds after a gesture */
+  /** spring back into the bounds after a gesture; a view that the guide has chosen stays */
   settle() {
+    if (this.isLed()) return void (this.raw = { ...this.v });
     const to = this.inside(this.v);
     if (Math.abs(to.x - this.v.x) > 0.5 || Math.abs(to.y - this.v.y) > 0.5) this.animateTo(to, 280);
     else this.raw = { ...this.v };
@@ -408,11 +498,14 @@ class ViewCtl {
   }
 
   /* ---- fingers / mouse ---- */
-  /** where the finger really went down: the browser moves a tap's click to what it takes for the target */
-  touch: { x: number; y: number } | null = null;
+  /** where the finger really went down, and the view it saw: the browser moves a tap's click to what it takes for the target */
+  touch: { x: number; y: number; v: V } | null = null;
+  /** the glide that a finger has stopped */
+  cut: V | null = null;
   down(e: PtrEvent) {
-    this.touch = e.pointerType === "touch" ? { x: e.clientX, y: e.clientY } : null;
+    this.touch = e.pointerType === "touch" ? { x: e.clientX, y: e.clientY, v: { ...this.v } } : null;
     if (e.pointerType === "mouse" && e.button !== 0) return;
+    this.cut = this.isLed() && this.raf ? this.led!.to : null;
     this.stop();
     // a new touch sequence: forget any finger whose lift we never heard of
     if (e.isPrimary) {
@@ -437,7 +530,10 @@ class ViewCtl {
         const lead = t?.closest?.("[data-lead]")?.getAttribute("data-lead");
         // while inspecting, nothing is unplugged or wired by accident
         if (!s.placing && !s.heldLead && (!useUi.getState().inspect || s.pending)) {
-          if (lead) this.grab = { kind: "lead", id: lead, from: s.leads[lead as keyof typeof s.leads] ?? null };
+          const m = this.touch && !s.pending ? this.meant(e.clientX, e.clientY) : null;
+          if (m?.kind === "jack") this.grab = { kind: "wire", id: m.id, from: null };
+          else if (m?.kind === "lead") this.grab = { kind: "lead", id: m.id, from: s.leads[m.id as LeadId] ?? null };
+          else if (lead) this.grab = { kind: "lead", id: lead, from: s.leads[lead as keyof typeof s.leads] ?? null };
           else {
             let jack = t?.closest?.("[data-jack]")?.getAttribute("data-jack") ?? null;
             if (!jack && t?.closest?.("[data-wire]") && !t.closest("[data-del]")) jack = this.nearest(this.toWorld(e.clientX, e.clientY), this.snapR(true));
@@ -554,7 +650,9 @@ class ViewCtl {
       return this.doubleTap(e.clientX, e.clientY);
     }
     this.lastTap = mode === "pan" && !onHit(e.target) ? { t: performance.now(), x: e.clientX, y: e.clientY } : { t: 0, x: 0, y: 0 };
-    this.settle();
+    // a tap does not keep the guide's view from getting where it was going
+    if (this.cut) this.animateTo(this.cut);
+    else this.settle();
   }
   /* ---- laying a cord by dragging from a socket (or moving a probe / pen) ---- */
   startDrag() {
@@ -573,7 +671,8 @@ class ViewCtl {
     if (!G) return;
     const p = this.toWorld(cx, cy);
     usePointer.getState().set(p);
-    const snap = this.nearest(p, this.snapR(), G.kind === "wire" ? G.id : null);
+    const m = this.touch && this.meant(cx, cy);
+    const snap = m && m.kind === "jack" ? m.id : this.nearest(p, this.snapR(), G.kind === "wire" ? G.id : null);
     if (snap !== useSnap.getState().id) useSnap.getState().set(snap);
     // near the edge of the screen the bench scrolls under the cord
     const a = this.area(),
@@ -664,8 +763,16 @@ class ViewCtl {
     if (!t?.closest || t.closest("[data-del]")) return false;
     const s = useBench.getState();
     const carrying = !!(s.pending || s.heldLead || s.placing);
+    /** a key, a knob or a screen of its own, which no cord is meant for */
+    const own = !!t.closest("[data-hit]") && !t.closest("[data-jack],[data-lead],[data-wire]");
+    const m = this.meant(this.touch.x, this.touch.y, this.touch.v);
+    if (m && !own && m.kind === "jack") return s.clickJack(m.id), sfx("plug"), true;
+    if (m && !own && m.kind === "lead") return s.pickLead(m.id as LeadId), sfx("unplug"), true;
+    // on the dial itself: it turns to the function under the finger, and shows its keys
+    if (m && !carrying && m.kind === "dial" && t.closest(`[data-dial="${m.id}"]`)) return false;
+    if (m && !carrying && (m.kind === "knob" || m.kind === "dial")) return useUi.getState().setCtrl(m.kind === "dial" ? `dial:${m.id}` : m.id), true;
     if (!t.closest("[data-jack]") && t.closest("[data-hit]") && !(carrying && t.closest("[data-lead],[data-wire]"))) return false;
-    const p = this.toWorld(this.touch.x, this.touch.y);
+    const p = this.toWorld(this.touch.x, this.touch.y, this.touch.v);
     const list = this.loadJacks()
       .map((j) => ({ id: j.id, d: Math.hypot(j.p[0] - p[0], j.p[1] - p[1]) * this.v.s }))
       .sort((a, b) => a.d - b.d);
@@ -801,6 +908,12 @@ class ViewCtl {
     const o = this.lastSize;
     this.lastSize = { w, h };
     if (!o.w || (o.w === w && o.h === h)) return;
+    // a phone turned on its side: what the guide has chosen is chosen again for the new screen
+    if (this.led && !this.led.card && this.isLed()) {
+      this.stop();
+      this.v = this.led.to;
+      return this.approach(this.led.f);
+    }
     const whole = this.whole();
     this.room = this.area(false);
     if (whole) {
@@ -831,14 +944,18 @@ export function Viewport({ world, home, core, children, overlay }: { world: { W:
   ctl.home = home;
   ctl.core = core;
   const [api] = useState<ViewApi>(() => ({
-    frame: (r, animate = true, clearOfCard = false) => {
-      besideCard = clearOfCard;
+    frame: (r, animate = true) => {
+      besideCard = false;
       const to = ctl.target(r);
       if (animate) ctl.animateTo(to);
       else {
         ctl.stop();
         ctl.set(to);
       }
+    },
+    approach: (r) => {
+      besideCard = true;
+      ctl.approach(r, true);
     },
     toWorld: (cx, cy) => ctl.toWorld(cx, cy),
     scale: () => ctl.v.s,

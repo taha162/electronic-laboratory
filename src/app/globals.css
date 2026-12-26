@@ -377,6 +377,10 @@ h1.duo > i {
 [dir="rtl"] .page-in {
   --from: -26px;
 }
+/* a page that slides in is no reason to scroll sideways */
+.panel-body {
+  overflow-x: hidden;
+}
 
 /* ---------- buttons ---------- */
 .btn {
@@ -861,6 +865,11 @@ textarea {
   resize: vertical;
   line-height: 1.6;
   user-select: text;
+}
+/* a note grows with its words; a field that asks for a number of rows keeps them */
+textarea:not([rows]) {
+  min-height: 3.2rem;
+  field-sizing: content;
 }
 .task {
   display: flex;

@@ -40,7 +40,8 @@ export async function device(kind: string, lang: string, ctx?: any) {
   page.setDefaultTimeout(12_000);
   const problems: string[] = [];
   page.on("pageerror", (e: Error) => problems.push(`exception: ${e.message}`));
-  page.on("console", (m: any) => ["error", "warning"].includes(m.type()) && problems.push(m.text()));
+  // a browser without a graphics card remarks on its own speed when it draws the parts: that is not the page's fault
+  page.on("console", (m: any) => ["error", "warning"].includes(m.type()) && !/GL Driver Message .*GPU stall due to ReadPixels/.test(m.text()) && problems.push(m.text()));
   // what the TypeScript runner wraps functions in, for those that are sent into the page
   await page.addInitScript("globalThis.__name = (f) => f");
   await page.addInitScript(() => {

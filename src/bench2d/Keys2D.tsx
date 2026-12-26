@@ -11,7 +11,7 @@ import { jackLabel, leadName } from "@/lab/experimentActions";
 import { useLive } from "@/lab/live";
 import { TRAINER_KNOBS } from "@/lab/trainer";
 import type { LeadId } from "@/lab/types";
-import { openInstruments, useUi } from "@/ui/uiState";
+import { useUi } from "@/ui/uiState";
 import { useT } from "@/ui/i18n";
 import { ahead, DIR } from "./arrow";
 import type { P } from "./geometry";
@@ -168,7 +168,7 @@ export function Keys2D() {
         const j = all().find((x) => x.key === `jack ${back}`) ?? near(s.p);
         if (j) go(j);
       } else if (at.key.startsWith("knob ")) useUi.getState().setCtrl(id);
-      else if (at.key.startsWith("dial ")) openInstruments("meters");
+      else if (at.key.startsWith("dial ")) useUi.getState().setCtrl(`dial:${id}`);
       else if (at.key === "screen") S.setPanel("scope");
       else s.el.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
     };

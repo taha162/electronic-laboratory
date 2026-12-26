@@ -60,7 +60,7 @@ export const huntNow = () => (get().id ? HUNT_BY_ID[get().id!] : null);
 function veil() {
   const on = !!get().id && !get().over;
   if (useUi.getState().veil === on) return;
-  useUi.setState({ veil: on, ...(on ? { insight: false, flow: false, schematic: false, inspect: false } : {}) });
+  useUi.setState({ veil: on, ...(on ? { insight: false, flow: false, heat: false, schematic: false, inspect: false } : {}) });
 }
 if (typeof window !== "undefined") {
   useHunt.subscribe(veil);

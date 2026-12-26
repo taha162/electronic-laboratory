@@ -1,8 +1,8 @@
 "use client";
 /**
  * The Inside View beside the bench: the drawing of the circuit that is really wired (or the same values as tables), one
- * switch that colours it and the bench by voltage or by current, which quantity of a varying circuit, the legends, and
- * the values of the part, point or cord that was tapped. Docked at the start side; on an upright phone above the bottom bar.
+ * switch that colours it and the bench by voltage or by current or lists the heat of the parts, which quantity of a
+ * varying circuit, the legends, and the values of the part, point or cord that was tapped. Docked at the start side; on an upright phone above the bottom bar.
  */
 import { useEffect, useState } from "react";
 import { useBench } from "@/store/bench";
@@ -20,6 +20,7 @@ import { Icon } from "./icons";
 import { Inspector, ltr } from "./Inspector";
 import { SchematicView } from "./SchematicView";
 import { Flow } from "./Flow";
+import { Heat } from "./Heat";
 
 /** "about 1500×": the slow-down factor in round figures */
 export function slowDown(period: number): string {
@@ -213,6 +214,7 @@ export function AnalysisDock() {
   const caps = phone || narrow;
   const xray = useUi((s) => s.insight),
     flow = useUi((s) => s.flow),
+    heat = useUi((s) => s.heat),
     open = useUi((s) => s.schematic),
     inspect = useUi((s) => s.inspect),
     view = useUi((s) => s.schematicView);
@@ -240,7 +242,7 @@ export function AnalysisDock() {
   }, [sel, open, nothing]);
   const on = xray || flow || open;
   useRootMark("otherCard", on ? "" : null);
-  useRootMark("flowFull", open && view === "flow" && phone && !landscape ? "" : null);
+  useRootMark("flowFull", open && !heat && view === "flow" && phone && !landscape ? "" : null);
   if (!on) return null;
   const U = useUi.getState();
   const upright = phone && !landscape;
@@ -262,6 +264,7 @@ export function AnalysisDock() {
         [
           ["xrayV", "xray", xray, () => U.setInsight(true), "insightTip"],
           ["flowI", "flow", flow, () => U.setFlow(true), "flowTip"],
+          ["heatT", "heat", heat, () => U.setHeat(true), "heatTip"],
         ] as const
       ).map(([k, icon, active, run, tip]) => (
         <button key={k} role="radio" aria-checked={active} data-on={active} data-colour={k} className="btn slim" aria-label={t(k)} title={t(tip)} onClick={run}>
@@ -283,7 +286,7 @@ export function AnalysisDock() {
   };
   const end = (
     <span className="ms-auto flex shrink-0">
-      {(xray || flow) && !wide && (
+      {(xray || flow || heat) && !wide && (
         <button className="btn btn-ghost icon-btn !rounded-full" aria-label={t("legend")} title={t("legend")} aria-expanded={notes} data-on={notes} onClick={() => setNotes(!notes)}>
           <Icon name="help" size={17} />
         </button>
@@ -293,13 +296,13 @@ export function AnalysisDock() {
       </button>
     </span>
   );
-  const values = (
+  const values = !heat && (
     <>
       <Quantity an={an} />
       {!an && <span className="px-1 text-[.71875rem] text-[var(--color-mute)]">{t(error ? "noValues" : "stale")}</span>}
     </>
   );
-  const page = view === "flow" && open;
+  const page = view === "flow" && open && !heat;
   const place = upright && page
     ? "flow-full inset-0"
     : upright
@@ -329,7 +332,7 @@ export function AnalysisDock() {
       )}
     </>
   );
-  const inspector = sel && !page && <Inspector an={an} path={path} />;
+  const inspector = sel && !page && !heat && <Inspector an={an} path={path} />;
   return (
     <section data-analysis-dock data-circuit={an ? circuitVersion(an.built.snap) : ""} aria-label={t("inside")} dir={dir} className={`pointer-events-auto absolute flex flex-col overflow-hidden ${upright && page ? "z-[21]" : "glass sheet sheet-in z-[13] rounded-[2rem]"} ${place}`} data-page={page || undefined}>
       {upright && page ? null : upright || (open && !phone) ? (
@@ -342,7 +345,7 @@ export function AnalysisDock() {
             </div>
             {end}
           </div>
-          {!page && <div className="flex shrink-0 flex-wrap items-center gap-1.5 px-2 pb-1.5">{values}</div>}
+          {!page && !heat && <div className="flex shrink-0 flex-wrap items-center gap-1.5 px-2 pb-1.5">{values}</div>}
         </>
       ) : (
         <div className={`flex shrink-0 items-center gap-1 p-1.5 ${phone ? "no-bar overflow-x-auto" : "flex-wrap"}`}>
@@ -355,8 +358,10 @@ export function AnalysisDock() {
       )}
       {inspect && <p className="shrink-0 bg-inv px-3 py-1.5 text-[.71875rem] text-on-inv">{t("inspectOn")}</p>}
       {!page && <Legends an={an} notes={notes || wide} />}
-      {open && !page && (nothing || !power) && <p className="shrink-0 border-t border-[var(--color-edge)] px-3 py-1.5 text-[.71875rem] text-[var(--color-mute)]">{nothing ? t(breadboard ? "emptyBoard" : "nothingWired") : t("powerOff")}</p>}
-      {open ? (
+      {open && !page && !heat && (nothing || !power) && <p className="shrink-0 border-t border-[var(--color-edge)] px-3 py-1.5 text-[.71875rem] text-[var(--color-mute)]">{nothing ? t(breadboard ? "emptyBoard" : "nothingWired") : t("powerOff")}</p>}
+      {heat ? (
+        <Heat notes={notes || wide} />
+      ) : open ? (
         <div className={`flex min-h-0 flex-1 ${phone && landscape ? "flex-row" : "flex-col"}`}>
           <div className="flex min-h-0 min-w-0 flex-1 flex-col">
             <div className="@container relative flex min-h-0 flex-1 flex-col">

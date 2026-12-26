@@ -2,8 +2,6 @@
 import { create } from "zustand";
 import { useBench, type PanelId } from "@/store/bench";
 
-export type InstTab = "meters" | "sources" | "heat" | "mode";
-
 /** transient UI state that should not be persisted */
 interface UiState {
   hover: { id: string; label: string } | null;
@@ -13,11 +11,13 @@ interface UiState {
   viewCmd: { name: string; t: number } | null;
   /** first frame drawn */
   ready: boolean;
-  // the Inside View: the bench coloured by its voltages or by its currents, one of the two, beside the drawing of the circuit
+  // the Inside View: the bench coloured by its voltages, its currents or its heat, one of the three, beside the drawing of the circuit
   /** the voltage of every point */
   insight: boolean;
   /** the current in every cord, printed line and component */
   flow: boolean;
+  /** how hot each part is */
+  heat: boolean;
   /** the live schematic is open beside the bench */
   schematic: boolean;
   /** its contents: the drawing, the same values as tables, or the whole circuit on one page */
@@ -46,14 +46,13 @@ interface UiState {
   sky: boolean;
   /** a Fault Hunt is on: no view, alert or explanation may name what is wrong */
   veil: boolean;
-  /** page of the instruments panel */
-  instTab: InstTab;
   setHover(h: UiState["hover"]): void;
   setCtrl(id: string | null): void;
   view(name: string): void;
   setReady(r: boolean): void;
   setInsight(v: boolean): void;
   setFlow(v: boolean): void;
+  setHeat(v: boolean): void;
   setSchematic(v: boolean): void;
   setInside(v: boolean): void;
   setInspect(v: boolean): void;
@@ -68,6 +67,7 @@ export const useUi = create<UiState>((set) => ({
   ready: false,
   insight: false,
   flow: false,
+  heat: false,
   schematic: false,
   schematicView: "drawing",
   inspect: false,
@@ -80,17 +80,17 @@ export const useUi = create<UiState>((set) => ({
   expList: false,
   choose: null,
   partsOpen: true,
-  instTab: "meters",
   sky: false,
   veil: useBench.getState().stash?.by === "hunt",
   setHover: (hover) => set({ hover }),
   setCtrl: (ctrl) => set({ ctrl }),
   view: (name) => set({ viewCmd: { name, t: Date.now() } }),
   setReady: (ready) => set({ ready }),
-  setInsight: (insight) => set((s) => (s.veil && insight ? {} : { insight, flow: s.flow && !insight, inspect: s.inspect && (insight || s.flow || s.schematic), partsOpen: s.partsOpen && !insight })),
-  setFlow: (flow) => set((s) => (s.veil && flow ? {} : { flow, insight: s.insight && !flow, inspect: s.inspect && (flow || s.insight || s.schematic), partsOpen: s.partsOpen && !flow })),
-  setSchematic: (schematic) => set((s) => (s.veil && schematic ? {} : { schematic, inspect: s.inspect && (schematic || s.insight || s.flow), partsOpen: s.partsOpen && !schematic })),
-  setInside: (on) => set((s) => (s.veil && on ? {} : on ? { schematic: true, insight: !s.flow, partsOpen: false } : { schematic: false, insight: false, flow: false, inspect: false })),
+  setInsight: (insight) => set((s) => (s.veil && insight ? {} : { insight, flow: s.flow && !insight, heat: s.heat && !insight, inspect: s.inspect && (insight || s.flow || s.schematic), partsOpen: s.partsOpen && !insight })),
+  setFlow: (flow) => set((s) => (s.veil && flow ? {} : { flow, insight: s.insight && !flow, heat: s.heat && !flow, inspect: s.inspect && (flow || s.insight || s.schematic), partsOpen: s.partsOpen && !flow })),
+  setHeat: (heat) => set((s) => (s.veil && heat ? {} : heat ? { heat, schematic: true, insight: false, flow: false, inspect: false, partsOpen: false } : { heat })),
+  setSchematic: (schematic) => set((s) => (s.veil && schematic ? {} : { schematic, heat: s.heat && schematic, inspect: s.inspect && (schematic || s.insight || s.flow), partsOpen: s.partsOpen && !schematic })),
+  setInside: (on) => set((s) => (s.veil && on ? {} : on ? { schematic: true, insight: !s.flow && !s.heat, partsOpen: false } : { schematic: false, insight: false, flow: false, heat: false, inspect: false })),
   setInspect: (inspect) => set((s) => (s.veil && inspect ? {} : { inspect })),
   setGuide: (guide) => set((s) => (s.veil && guide ? {} : { guide })),
   setPartsOpen: (partsOpen) => set({ partsOpen }),
@@ -109,10 +109,4 @@ export function openFlow() {
   useUi.setState({ schematicView: "flow" });
   ui.setFlow(true);
   ui.setInside(true);
-}
-
-/** open the instruments panel at one of its pages */
-export function openInstruments(instTab: InstTab) {
-  useUi.setState({ instTab });
-  if (useBench.getState().panel !== "dmm") useBench.getState().setPanel("dmm");
 }

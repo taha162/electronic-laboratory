@@ -213,6 +213,9 @@ export function Dmm2D({ L, which, label }: { L: Layout; which: DmmId; label: str
         className="cursor-pointer"
         onClick={(e) => {
           e.stopPropagation();
+          // too small on the screen for a finger to be sure of its positions: they come up as keys too, and a touch between two of them turns nothing
+          const small = matchMedia("(pointer: coarse)").matches && e.currentTarget.getBoundingClientRect().width < 120;
+          if (small) useUi.getState().setCtrl(`dial:${which}`);
           const svg = (e.currentTarget as SVGGElement).ownerSVGElement!;
           const pt = svg.createSVGPoint();
           pt.x = e.clientX;
@@ -220,13 +223,14 @@ export function Dmm2D({ L, which, label }: { L: Layout; which: DmmId; label: str
           const p = pt.matrixTransform(svg.getScreenCTM()!.inverse());
           const dx = p.x - dcx,
             dy = p.y - dcy;
-          if (Math.hypot(dx, dy) < DIAL.r * k * 0.55) return setMode(DMM_MODES[(idx + 1) % DMM_MODES.length]);
+          if (Math.hypot(dx, dy) < DIAL.r * k * 0.55) return small ? undefined : setMode(DMM_MODES[(idx + 1) % DMM_MODES.length]);
           // angle from "toward the display" (up), clockwise
           const a = Math.atan2(dx, -dy);
           let best = 0;
           DMM_MODES.forEach((_, i) => {
             if (Math.abs(DIAL_ANG(i) - a) < Math.abs(DIAL_ANG(best) - a)) best = i;
           });
+          if (small && Math.abs(DIAL_ANG(best) - a) > 0.3 * Math.abs(DIAL_ANG(1) - DIAL_ANG(0))) return;
           setMode(DMM_MODES[best]);
         }}
         onWheel={(e) => {
@@ -255,11 +259,6 @@ export function Dmm2D({ L, which, label }: { L: Layout; which: DmmId; label: str
       })}
     </g>
   );
-}
-
-/** open the big control sheet of a DMM function from the dock / readings (kept for parity with knobs) */
-export function focusDmm() {
-  useUi.getState().view("dmm");
 }
 
 export { DMM_BODY };

@@ -169,11 +169,17 @@ export async function tour(p, lang, at) {
     await panel(x);
     await at(x);
   }
-  for (const x of ["meters", "sources", "heat", "mode"]) {
-    await lab((x) => window.__lab.ui.setState({ instTab: x }), x);
-    await panel("dmm");
-    await at(`instruments: ${x}`);
+  // the sheets of the controls, and heat beside voltage and current
+  await panel("none");
+  for (const x of ["dial:dmm", "fg.freq", "fg.func"]) {
+    await lab((x) => window.__lab.ui.getState().setCtrl(x), x);
+    await wait(150);
+    await at(`control: ${x}`);
   }
+  await lab(() => (window.__lab.ui.getState().setCtrl(null), window.__lab.ui.getState().setHeat(true)));
+  await wait(300);
+  await at("heat");
+  await lab(() => window.__lab.ui.getState().setInside(false));
   // the microscope: its list, a transistor at every level, a hypothesis, a part it does not open
   await panel("none");
   await lab(() => {

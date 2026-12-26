@@ -1,5 +1,5 @@
 /** Addresses, the size of the text, the first page and small faults of the interface audit. Called from run.mjs with its helpers. */
-export function places({ open, ready, settled, lab, soon, check, URL_ }) {
+export function places({ open, ready, settled, lab, soon, check, URL_, openFold, showCards }) {
   const hash = (page) => page.evaluate(() => location.hash);
   const speak = (page, lang) => lab(page, (l) => window.__lab.bench.getState().setLang(l), lang);
 
@@ -73,7 +73,7 @@ export function places({ open, ready, settled, lab, soon, check, URL_ }) {
     // a link to the report that the lab once had leads to the page that took its place
     await other.page.evaluate(() => (location.hash = "#/ex2/report"));
     check(await soon(async () => (await lab(other.page, () => { const s = window.__lab.bench.getState(); return [s.panel, s.experimentId, s.work.ex2?.stage].join(); })) === "experiment,ex2,analyze"), `${say}: an old link to a report opens the analysis`);
-    for (const [to, panel] of [["#/help", "help"], ["#/saved", "saves"], ["#/instruments", "dmm"], ["#/fault-hunt", "hunt"], ["#/design", "design"]]) {
+    for (const [to, panel] of [["#/help", "help"], ["#/saved", "saves"], ["#/instruments", "none"], ["#/fault-hunt", "hunt"], ["#/design", "design"]]) {
       await other.page.evaluate((h) => (location.hash = h), to);
       check(await soon(async () => (await lab(other.page, () => window.__lab.bench.getState().panel)) === panel), `${say}: ${to}`);
     }
@@ -110,8 +110,8 @@ export function places({ open, ready, settled, lab, soon, check, URL_ }) {
     await ready(page);
     await speak(page, lang);
     const px = (sel) => page.locator(sel).first().evaluate((e) => parseFloat(getComputedStyle(e).fontSize));
-    // a word of the bars: the places on a wide screen, the readouts on a phone, whose bars are signs
-    const WORD = kind === "phone" || kind === "side" ? "[data-readings]" : "[data-tour=experiments]";
+    // a word of the bars: the places on a wide screen, the lab's name on a phone, whose bars are signs
+    const WORD = kind === "phone" || kind === "side" ? "[data-logo] b" : "[data-tour=experiments]";
     const was = await px(WORD);
     // by their middles: a sign is a little higher than a word beside it. An upright tablet has the places in a row of their own
     const rows = () => page.locator("[data-topbar] button").evaluateAll((l) => l.map((b) => { const r = b.getBoundingClientRect(); return r.top + r.height / 2; }).sort((a, b) => a - b).filter((y, i, all) => !i || y - all[i - 1] > 8).length);
@@ -127,6 +127,8 @@ export function places({ open, ready, settled, lab, soon, check, URL_ }) {
     check(larger(await px(WORD)), `${say}: remembered on the device`);
     const out = async (where) => {
       await page.waitForTimeout(450);
+      // a page that slides in is measured where it comes to rest
+      await page.evaluate(() => Promise.all([...document.querySelectorAll("aside, [data-strip], .page")].flatMap((e) => e.getAnimations()).filter((a) => a.effect.getTiming().iterations !== Infinity).map((a) => a.finished.catch(() => {}))));
       const bad = await page.evaluate(() => {
         const inScroller = (e) => { for (let p = e.parentElement; p; p = p.parentElement) if (/auto|scroll/.test(getComputedStyle(p).overflowX) && p.scrollWidth > p.clientWidth + 1) return true; return false; };
         const shown = [...document.querySelectorAll("main button, main select, main input, main a")].filter((e) => !e.closest("[data-bench]") && e.offsetParent && e.getBoundingClientRect().width);
@@ -145,7 +147,7 @@ export function places({ open, ready, settled, lab, soon, check, URL_ }) {
     await page.locator("[data-more]").click();
     await out("More");
     await page.keyboard.press("Escape");
-    for (const [name, h] of [["experiments", "#/experiments"], ["predictions", "#/ex1/fwd/prepare"], ["a step", "#/ex1/fwd/1"], ["analysis", "#/ex1/fwd/analyze"], ["home", "#/home"], ["saved work", "#/saved"], ["help", "#/help"], ["instruments", "#/instruments"], ["oscilloscope", "#/oscilloscope"], ["Fault Hunt", "#/fault-hunt"], ["design", "#/design"], ["microscope", "#/microscope"]]) {
+    for (const [name, h] of [["experiments", "#/experiments"], ["predictions", "#/ex1/fwd/prepare"], ["a step", "#/ex1/fwd/1"], ["analysis", "#/ex1/fwd/analyze"], ["home", "#/home"], ["saved work", "#/saved"], ["help", "#/help"], ["oscilloscope", "#/oscilloscope"], ["Fault Hunt", "#/fault-hunt"], ["design", "#/design"], ["microscope", "#/microscope"]]) {
       await page.evaluate((x) => (location.hash = x), h);
       await page.locator("aside, [data-strip]").first().waitFor();
       await out(name);
@@ -230,6 +232,7 @@ export function places({ open, ready, settled, lab, soon, check, URL_ }) {
     let n = 0;
     for (const ex of await lab(page, () => window.__lab.EXPERIMENTS.map((e) => e.id))) {
       await page.evaluate((h) => (location.hash = h), `#/${ex}`);
+      await showCards(page);
       await page.locator("aside [data-card] svg").first().waitFor();
       await page.waitForTimeout(150);
       const r = await page.evaluate(() => [...document.querySelectorAll("aside [data-card] svg")].flatMap((s) => { const b = s.getBoundingClientRect(); return [...s.querySelectorAll("text")].map((t) => { const q = t.getBoundingClientRect(); return [t.textContent.trim(), Math.round(Math.max(b.left - q.left, q.right - b.right, b.top - q.top, q.bottom - b.bottom) * 10) / 10]; }); }));

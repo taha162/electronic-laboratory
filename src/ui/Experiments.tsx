@@ -20,6 +20,17 @@ import { usePhone } from "./usePhone";
 import { counted, useW } from "./lab/words";
 
 const st = () => useBench.getState();
+/** what is done in each experiment, in a line; the sheet's full objective stands on its own page */
+const AIM: Record<string, [en: string, ar: string]> = {
+  ex1: ["Test diodes, then plot V–I for silicon and Zener.", "افحص الدايود ثم ارسم V–I للسيليكون والزينر."],
+  ex2: ["Cut or shift a 10 Vp-p wave and watch it on the scope.", "اقطع موجة 10Vp-p أو أزحها، وراقبها على الراسم."],
+  ex3: ["Turn 9 V AC into DC, then smooth it.", "حوّل 9V AC إلى مستمر، ثم رشّحه."],
+  ex4: ["Measure IB, IC and β, and plot IC–VCE.", "قِس IB و IC و β، وارسم IC–VCE."],
+  ex5: ["Set the operating point, then measure gain and phase.", "اضبط نقطة العمل، ثم قِس الكسب والطور."],
+  ex6: ["Common base, a switch, and two stages in a row.", "قاعدة مشتركة، ومفتاح، ومرحلتان متتاليتان."],
+  ex7: ["Measure IDSS and VGS(off), and plot both curves.", "قِس IDSS و VGS(off)، وارسم المنحنيين."],
+  rc: ["Watch a 1 kHz square wave integrated and differentiated.", "شاهد موجة مربعة 1kHz بعد التكامل والتفاضل."],
+};
 const FILTERS = { all: () => true, begun: (e: Standing) => e.any && !e.finishedAt && e.n < e.of, done: (e: Standing) => !!e.finishedAt || e.n === e.of } as const;
 
 /** the fault hunt, the design page and the free bench */
@@ -214,7 +225,7 @@ function Wide({ all }: { all: Standing[] }) {
             >
               <span className="block text-[3.2rem] font-light leading-none">{x.exp.no}</span>
               <span className="fan-name">{LOOK[x.exp.id][lang]}</span>
-              <span className="fan-goal">{x.exp.objective[lang]}</span>
+              <span className="fan-goal">{AIM[x.exp.id]?.[lang === "ar" ? 1 : 0] ?? x.exp.objective[lang]}</span>
               <PartImg id={x.exp.id} alive={d === 0} className="fan-part" />
               {x.finishedAt && <Seal at={x.finishedAt} ar={lang === "ar"} size={104} className="absolute bottom-5 start-5" />}
             </button>
