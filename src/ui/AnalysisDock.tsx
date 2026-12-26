@@ -253,7 +253,7 @@ export function AnalysisDock() {
       ["inspect", "inspect", inspect, () => U.setInspect(!inspect), "inspectTip"],
     ] as const
   ).map(([k, icon, active, run, tip]) => (
-    <button key={k} data-tool={k} className={caps ? `btn key-cap shrink-0 ${words ? "" : "!min-w-[2.75rem]"}` : `btn ${active ? "" : "btn-ghost"} shrink-0 !px-2.5`} data-on={active} aria-pressed={active} aria-label={t(k)} title={t(tip)} onClick={run}>
+    <button key={k} data-tool={k} className={caps ? `btn key-cap shrink-0 ${words ? "" : "!min-w-[var(--tap)]"}` : `btn ${active ? "" : "btn-ghost"} shrink-0 !px-2.5`} data-on={active} aria-pressed={active} aria-label={t(k)} title={t(tip)} onClick={run}>
       <Icon name={icon} size={17} />
       {words && <span>{t(k)}</span>}
     </button>
@@ -275,7 +275,7 @@ export function AnalysisDock() {
     </div>
   );
   const drawer = breadboard && (
-    <button className={caps ? `btn key-cap shrink-0 ${words ? "" : "!min-w-[2.75rem]"}` : "btn btn-ghost shrink-0 !px-2.5"} aria-label={t("parts")} title={t("parts")} onClick={() => U.setPartsOpen(true)}>
+    <button className={caps ? `btn key-cap shrink-0 ${words ? "" : "!min-w-[var(--tap)]"}` : "btn btn-ghost shrink-0 !px-2.5"} aria-label={t("parts")} title={t("parts")} onClick={() => U.setPartsOpen(true)}>
       <Icon name="part" size={17} />
       {words && <span>{t("parts")}</span>}
     </button>
@@ -315,8 +315,8 @@ export function AnalysisDock() {
   const tab = "btn shrink-0 justify-center border border-[var(--color-edge)] !px-2.5 !text-[length:max(.75rem,11px)]";
   /** a word, or its sign alone where the drawing is narrow: beside an open card on a phone that lies */
   const brief = phone && landscape && !!sel && !page;
-  /** an upright phone has the words for one of them, and the keys of the drawing beside */
-  const signs = upright && !page && view === "drawing";
+  /** a phone has the words for one of them, and the keys of the drawing beside */
+  const signs = phone && !page && view === "drawing";
   const face = (icon: string, word: string, sign = brief || signs) => (sign ? <Icon name={icon} size={18} /> : word);
   const tabs = (
     <>

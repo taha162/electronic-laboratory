@@ -800,7 +800,7 @@ input:focus-visible {
   justify-content: center;
   gap: 0.3rem;
   min-height: var(--tap);
-  min-width: min(3rem, 12.3vw);
+  min-width: min(max(3rem, 44px), 12.3vw);
   padding: 0.35rem min(0.4rem, 1.7vw);
   font-size: max(0.6875rem, 11px);
   color: var(--color-ink);
